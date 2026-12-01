@@ -1,6 +1,6 @@
 # Product requirements
 
-Coordinate humans and agents from a phone/tablet, progressively becoming a standalone workspace. V1 existing entitled workspace; no desktop needs to be running. V2 complete onboarding. Semantic parity, platform-appropriate UX.
+Coordinate humans and agents from a phone/tablet, progressively becoming a standalone workspace. V1 existing entitled account and ready workspace; no desktop needs to be running. V2 complete signup/create/join/setup and workspace administration. Semantic parity, platform-appropriate UX.
 
 | Requirement | Gate | Outcome |
 |---|---|---|
@@ -17,6 +17,6 @@ Coordinate humans and agents from a phone/tablet, progressively becoming a stand
 | MR11 | M8 | Evidence-led realtime voice, App Intents/Shortcuts, widgets, sharing, wearables |
 | MR12 | All | Cross-client continuity, canonical contracts and explicit unsupported capability |
 
-V1: sign in or join existing ready workspace -> delegate -> leave app -> receive push -> authenticate/fetch live approval -> decide -> inspect result -> resume another client. New workspace/full setup V2; unready users get verified setup/support path. No fake onboarding.
+V1: sign in or join existing ready workspace -> delegate -> leave app -> receive push -> authenticate/fetch live approval -> decide -> inspect result -> resume another client. Full signup, new workspace and setup are V2; existing authorized invitation entry in V1 only if the owning contract supports it without new provisioning. Unready users get a verified setup/support path. No fake onboarding.
 
-Proposed tabs Chats, Inbox, Tasks, More. Inbox prioritizes blockers. Tablet split navigation, native back, safe areas, keyboard, accessible font scale. Do not copy desktop/CCP layout. Gate unsafe media/MCP independently. Measure accepted task, approval resolution, recovery and retention.
+Proposed tabs Chats, Inbox, Tasks, More. Inbox prioritizes blockers. Tablet split navigation, native back, safe areas, keyboard, accessible font scale. Do not copy desktop/CCP layout. Gate unsafe media/MCP independently. Measure accepted task, approval resolution, recovery and retention. See [UX/AX standards](UX-AX-STANDARDS.md) for complete mobile journeys and accessibility evidence.
