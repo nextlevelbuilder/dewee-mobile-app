@@ -7,7 +7,7 @@
 | M0 | [#2](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/2) | Native shells/physical devices, fixtures, tooling/licenses, baseline |
 | M1 | [#3](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/3) | M0 + upstream #3228; real SSO/sync/revoke |
 | M2 | [#4](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/4) | M1 + #3230/#3234; real chat/rooms/durable ACK, optional media |
-| M3 | [#5](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/5) | M1/M2 + #3231/shared push; task/approval survives app death |
+| M3 | [#5](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/5) | M1/M2 + upstream #3231/#3345; task/approval survives app death |
 | M4 | [#6](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/6) | M1/M3 + #3232/#3233; isolated MCP, independent |
 | M5 | [#7](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/7) | M0–M3 + owner/review; signed V1 pilot; M4/media optional if unsafe |
 | M6 | [#8](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/8) | M5 + #3229; V2 standalone, owner scope |
