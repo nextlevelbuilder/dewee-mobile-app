@@ -1,0 +1,22 @@
+# Product requirements
+
+Coordinate humans and agents from a phone/tablet, progressively becoming a standalone workspace. V1 existing entitled workspace; no desktop needs to be running. V2 complete onboarding. Semantic parity, platform-appropriate UX.
+
+| Requirement | Gate | Outcome |
+|---|---|---|
+| MR01 | M0 | Native phone/tablet shell, accessible theme, English/Vietnamese, physical-device baseline |
+| MR02 | M1 | Verified login, workspace/cell switch, revoke/logout and scoped sync |
+| MR03 | M2 | Super Agent, rooms/DM, native incremental Markdown/code, pagination and durable ACK |
+| MR04 | M2 | Camera/files/share sheet/voice messages, explicit permission and safe media gate |
+| MR05 | M3 | Agent delegation, task progress/results/cancel, authoritative inbox and trusted approvals |
+| MR06 | M3 | APNs/FCM, preferences, mute/quiet hours, links and missed push recovery |
+| MR07 | M4 | MCP Forms/MRTR, isolated Apps, portable package capability report; independent |
+| MR08 | M5 | Signed pilot, physical devices, performance/accessibility/security/store gates |
+| MR09 | M6 | Signup/create/join, Setup Concierge, agents, members, permissions, integrations, knowledge/memory/vault |
+| MR10 | M7 | Remote DevBox/Computer Use, scheduling/workflows/analytics/federation as available |
+| MR11 | M8 | Evidence-led realtime voice, App Intents/Shortcuts, widgets, sharing, wearables |
+| MR12 | All | Cross-client continuity, canonical contracts and explicit unsupported capability |
+
+V1: sign in or join existing ready workspace -> delegate -> leave app -> receive push -> authenticate/fetch live approval -> decide -> inspect result -> resume another client. New workspace/full setup V2; unready users get verified setup/support path. No fake onboarding.
+
+Proposed tabs Chats, Inbox, Tasks, More. Inbox prioritizes blockers. Tablet split navigation, native back, safe areas, keyboard, accessible font scale. Do not copy desktop/CCP layout. Gate unsafe media/MCP independently. Measure accepted task, approval resolution, recovery and retention.

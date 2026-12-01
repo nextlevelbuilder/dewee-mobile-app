@@ -1,0 +1,5 @@
+# Research entry points
+
+Verify current versions and policies at M0/M5, not a claim of completed verification.
+
+[SwiftUI](https://developer.apple.com/documentation/swiftui), [UIKit](https://developer.apple.com/documentation/uikit), [Apple authentication](https://developer.apple.com/documentation/authenticationservices), [Apple notifications](https://developer.apple.com/documentation/usernotifications), [App Review](https://developer.apple.com/app-store/review/guidelines/), [Jetpack Compose](https://developer.android.com/compose), [Android architecture](https://developer.android.com/topic/architecture), [Android performance](https://developer.android.com/topic/performance), [FCM](https://firebase.google.com/docs/cloud-messaging), [Google Play target SDK](https://support.google.com/googleplay/android-developer/answer/11926878), [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html), [Dewee architecture](https://github.com/nextlevelbuilder/dewee-desktop-app/blob/main/docs/ARCHITECTURE.md).
