@@ -1,0 +1,3 @@
+# ADR 0005: Native multimodal live workspace
+
+Accepted product direction C/D3/E3, 2026-12-03; implementation candidates not locked. See [native design](../MULTIMODAL-LIVE-WORKSPACE.md) and [epic #14](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/14). Shared Gateway contract and native UI, typed @ / # $ references, media and gated A2UI, WebRTC/SFU candidate and provider-neutral voice; adaptive participation and configurable knowledge lifecycle. No changes to MD01–MD14, M5 or native security boundary. LiveKit/Gemini 4 Live pending real-device L0 and data processor/cost review. No raw recording by default or unsafe bridge; no second runtime. Reject hybrid app or provider-specific UI authority. Independent capability release, no store submission.

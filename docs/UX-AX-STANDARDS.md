@@ -35,3 +35,7 @@ Both clients support English/Vietnamese, system/light/dark, device locale/timezo
 ## UX/AX release evidence
 
 For every shared feature: record the human journey from start to recovery; the agent's discover/request/execute/observe/reconcile journey; actual backend authority and trace; capability matrix for each platform; current role/tenant tests. An OS-only or later feature is explicitly unsupported, not faked. Track time to first useful result, accepted tasks, approval resolution, retry/recovery, opt-in notification usefulness and support issues with privacy-safe aggregate metrics. Proposed numeric targets require calibration; do not claim measured UX from a mock.
+
+## Multimodal UX / AX / DX / CX
+
+Use [live interaction standards](MULTIMODAL-LIVE-WORKSPACE.md): discoverable typed @ / # $, touch/IME, accessible media playback and captions, explicit capture/stop/denial, same typed action for speech/text/click, provenance review and cross-device task continuity. No new SDK format or duplicate integration. Capability-gated, real-device evidence.
