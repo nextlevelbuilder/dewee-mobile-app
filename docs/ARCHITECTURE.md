@@ -32,3 +32,7 @@ flowchart TD
 Pin versions/minimum OS/licenses at M0, not now. Parsing, storage and networking off UI thread. Local state never grants authority. No KMP/Rust FFI until evidence. WKWebView/Android WebView only isolated gated MCP HTML/artifact/terminal; no general native bridge. Device execution remote, no phone automation.
 
 Target layout (create only as needed): ios/, android/, shared/ (design tokens, strings, assets), contracts/ (generated bindings, fixtures, provenance), tests/conformance/, tests/benchmarks/, docs/, plans/. See [contracts](CONTRACTS.md), [auth](AUTH-SYNC.md), [notifications](NOTIFICATIONS.md).
+
+## Multimodal live interaction
+
+[Design](MULTIMODAL-LIVE-WORKSPACE.md) adds separately gated native composer, media, catalog renderers and OS audio/video/screen adapters to existing Gateway contract; no additional business authority or React sharing. WebRTC/SFU and Gemini 4 Live are candidates pending L0. Track consent, participation and E3 retention are Gateway-owned.

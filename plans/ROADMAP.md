@@ -15,3 +15,7 @@
 | M8 | [#10](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/10) | Evidence/owner choice; V4 native capabilities |
 
 Stop or disable capability for tenant/auth isolation, privacy, lifecycle, license or signing failure. No second backend. Independent review and owner release approval. See [implementation handoff](IMPLEMENTATION.md) and [evidence](EVIDENCE.md).
+
+## Independent interaction/live lanes
+
+[Mobile #14](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/14) coordinates #4 typed composer/media, #6 MCP and #16 native A2UI; #15 L0–L6 live with upstream dewee#3463/#3455/#3465/#3466. See [design](../docs/MULTIMODAL-LIVE-WORKSPACE.md). No change to M0–M5 gates; optional live does not block core pilot.

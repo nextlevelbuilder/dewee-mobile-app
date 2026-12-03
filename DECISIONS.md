@@ -20,3 +20,13 @@
 | MD14 | Owner gates: supported OS, dependencies, store accounts/IDs, signing, billing, region/privacy, release |
 
 Measure accepted work, time to useful result, approval resolution and recovery, not message volume. Revisit with evidence. [ADR register](docs/adr/README.md), [roadmap](plans/ROADMAP.md).
+
+## MD15–MD17: owner-approved live workspace (2026-12-03)
+
+| ID | Decision |
+|---|---|
+| MD15 | C: native multimodal live workspace, typed @ / # $, multimedia, voice control, camera/screen, group rooms and translation; shared schemas, independent gates |
+| MD16 | D3: adaptive listener/on-demand/proactive/moderator, scoped track consent and human priority |
+| MD17 | E3: configurable data-kind/participant lifecycle, review and promote via canonical stores; default no raw recording |
+
+[ADR 0005](docs/adr/0005-multimodal-live-workspace.md), [design](docs/MULTIMODAL-LIVE-WORKSPACE.md). L0 validates candidates, no dependency approval. M5 unaffected.

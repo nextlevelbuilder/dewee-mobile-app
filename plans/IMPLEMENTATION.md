@@ -44,3 +44,7 @@ M6 #8: standalone onboarding/workspace/agents/permissions/knowledge and integrat
 ## Contract and release discipline
 
 Use canonical versioned schemas and fixtures, verify provenance/compatibility for installed clients, run denied/revoke/unknown-effect and cross-client tests, record performance for actual workload. Do not add generic privileged proxy or second state engine. Security stop conditions: any unauthorized disclosure/effect, unsafe bridge, stale approval, incompatible schema or unreviewed dependency/signing path. Disable affected feature; no silent downgrade. Re-evaluate after M0 and pilot. [Evidence template](EVIDENCE.md), [release gates](../docs/RELEASE.md).
+
+## Live workspace execution handoff
+
+[Design](../docs/MULTIMODAL-LIVE-WORKSPACE.md) and #14 own this independent lane. #4 typed composer/media, #6 Forms/MCP, #16 native catalog, #15 per-platform live implementation. Use L0 shared provider/transport and consent baseline before L1; L2 commands, L3 vision, L4 group, L5 translation, L6 release. Gateway #3466 owns lifecycle. Split slices after contract review; no duplicate M8 voice work or M5 dependency.
