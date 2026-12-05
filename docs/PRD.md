@@ -1,22 +1,23 @@
 # Product requirements
 
-Coordinate humans and agents from a phone/tablet, progressively becoming a standalone workspace. V1 existing entitled account and ready workspace; no desktop needs to be running. V2 complete signup/create/join/setup and workspace administration. Semantic parity, platform-appropriate UX.
+Coordinate humans and agents from a phone or tablet, progressively becoming a standalone workspace. V1 serves existing entitled accounts with a ready workspace (Cloud or Self-hosted); no desktop needs to be running. V2 adds complete signup, workspace create/join, Setup Concierge, workspace administration, and mandatory in-app account deletion. Semantic parity, platform-idiomatic UX.
 
 | Requirement | Gate | Outcome |
 |---|---|---|
-| MR01 | M0 | Native phone/tablet shell, accessible theme, English/Vietnamese, physical-device baseline |
-| MR02 | M1 | Verified login, workspace/cell switch, revoke/logout and scoped sync |
-| MR03 | M2 | Super Agent, rooms/DM, native incremental Markdown/code, pagination and durable ACK |
-| MR04 | M2 | Camera/files/share sheet/voice messages, explicit permission and safe media gate |
-| MR05 | M3 | Agent delegation, task progress/results/cancel, authoritative inbox and trusted approvals |
-| MR06 | M3 | APNs/FCM, preferences, mute/quiet hours, links and missed push recovery |
-| MR07 | M4 | MCP Forms/MRTR, isolated Apps, portable package capability report; independent |
-| MR08 | M5 | Signed pilot, physical devices, performance/accessibility/security/store gates |
-| MR09 | M6 | Signup/create/join, Setup Concierge, agents, members, permissions, integrations, knowledge/memory/vault |
-| MR10 | M7 | Remote DevBox/Computer Use, scheduling/workflows/analytics/federation as available |
-| MR11 | M8 | Evidence-led realtime voice, App Intents/Shortcuts, widgets, sharing, wearables |
-| MR12 | All | Cross-client continuity, canonical contracts and explicit unsupported capability |
+| MR01 | M0 | Native phone/tablet shell (4-tab V1 baseline), accessible Giấy/Đèn dầu theme (`dewee-tokens.json`), English/Vietnamese, physical-device baseline on 4 reference devices |
+| MR02 | M1 | Verified Cloud/Self-hosted discovery & OIDC login, workspace/server switch, session-generation fencing, revoke/offline logout, capability negotiation, and scoped sync core |
+| MR03a | M2a | Super Agent & existing sessions chat, block-level incremental Markdown/code streaming, pagination, composer, durable ACK, and unknown-effect reconciliation |
+| MR03b | M2b | Native Rooms/DM, threads, room creation, monotonic read cursors, and subscribe-before-catchup sync (tracked on `#3230`) |
+| MR04 | M2c (optional) | Camera/files/share sheet/voice messages, explicit OS permissions, destination review, background-resilient upload, and scan/quarantine media gate (`#3234`) |
+| MR05 | M3 | Agent delegation, task progress/results/cancel, authoritative inbox, trusted native approvals (with optional local step-up biometrics), and agent self-check result acceptance |
+| MR06 | M3 | APNs/FCM per-install registration, quiet preferences, mute/quiet hours, generic lock-screen hints (no lock-screen Approve/Deny), allowlisted deep links, PWA coexistence, and missed-push recovery |
+| MR07 | M4 (optional) | Native MCP Forms/MRTR, isolated WebView Apps, portable package permission-diff review; independently gated (lives in `More` until `capabilities.apps == live`) |
+| MR08 | M5 | Signed V1 pilot on physical reference devices; performance, accessibility, security, store compliance (native value, read-only billing, privacy manifest), and rollback gates |
+| MR09 | M6 | Signup/create/join, Setup Concierge (`#3229`), agents, members, permissions, integrations, knowledge/memory/vault, read-only usage/budget, and **mandatory in-app account deletion** |
+| MR10 | M7 | Remote DevBox/Computer Use (high-priority Emergency Stop), scheduling/workflows/analytics/federation shared rooms as upstream gates land |
+| MR11 | M8 | Evidence-led realtime voice, Live Activities (with lock-screen redaction), Widgets, App Intents/Shortcuts, wearables |
+| MR12 | All | Cross-client continuity, canonical generated contracts, Gateway Trace correlation (`X-Request-Id`/`traceparent`), and explicit unsupported capability gating |
 
-V1: sign in or join existing ready workspace -> delegate -> leave app -> receive push -> authenticate/fetch live approval -> decide -> inspect result -> resume another client. Full signup, new workspace and setup are V2; existing authorized invitation entry in V1 only if the owning contract supports it without new provisioning. Unready users get a verified setup/support path. No fake onboarding.
+**V1 core journey:** sign in to Cloud or verified Self-hosted server with an existing ready workspace → chat/delegate to Super Agent → leave or force-kill app → receive generic push hint → authenticate and fetch live approval → decide via trusted native UI → review agent self-checks and accept result → resume on Desktop/Web. Unready users receive a verified setup/support path; no fake onboarding or V1 account creation.
 
-Proposed tabs Chats, Inbox, Tasks, More. Inbox prioritizes blockers. Tablet split navigation, native back, safe areas, keyboard, accessible font scale. Do not copy desktop/CCP layout. Gate unsafe media/MCP independently. Measure accepted task, approval resolution, recovery and retention. See [UX/AX standards](UX-AX-STANDARDS.md) for complete mobile journeys and accessibility evidence.
+V1 ships 4 bottom tabs: **Chats**, **Inbox**, **Tasks**, **More**. Inbox prioritizes blockers. Tablet split navigation, native back, safe areas, keyboard, accessible font scale up to 200%, and `>= 44 pt / 48 dp` hit targets. Do not copy desktop/CCP layout. Gate optional media and MCP independently. Measure accepted task, approval resolution, recovery, and retention. See [UX/AX standards](UX-AX-STANDARDS.md) and [screen map](SCREEN-MAP.md).
