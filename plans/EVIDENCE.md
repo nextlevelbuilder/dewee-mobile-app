@@ -1,19 +1,41 @@
 # Evidence ledger
 
-All gates NOT TESTED. Planning not implementation proof.
+All gates are currently **NOT TESTED**. Planning and UI design artifacts are not implementation proof.
 
-| Gate | Issue | Status |
-|---|---|---|
-| M0 | #2 | NOT TESTED |
-| M0 iOS | #11 | NOT TESTED |
-| M0 Android | #12 | NOT TESTED |
-| M1 | #3 | NOT TESTED |
-| M2 | #4 | NOT TESTED |
-| M3 | #5 | NOT TESTED |
-| M4 | #6 | NOT TESTED (independent) |
-| M5 | #7 | NOT TESTED |
-| M6 | #8 | NOT TESTED |
-| M7 | #9 | NOT TESTED |
-| M8 | #10 | NOT TESTED |
+## Owner Gates
 
-M0 parent passes only after both native child gates are accepted. Record pinned commit/build digest, contract version, exact commands/results, actual device/OS/network, workload/sample, latency/jank/RAM/energy/crash as appropriate, wrong-tenant/revoke/unknown-effect tests, cross-client proof, limitations, independent reviewer and owner decision. Synthetic data. PASS real evidence; FAIL tested unmet; BLOCKED exact dependency; NOT TESTED otherwise. Track accepted slices/review/rework.
+| Owner Gate | Scope | Status | Notes |
+|---|---|---|---|
+| **OG-0** | Minimum OS, 4 reference physical devices, dependencies/licenses, Bundle/App IDs, CI | **IN PROGRESS** | Minimum OS baseline approved (`iOS 17+`, `Android API 26+`); 4 device models, Bundle/App IDs, dependency allowlist & CI pending |
+| **OG-1** | OAuth iOS/Android clients, AASA/`assetlinks.json`, APNs/FCM staging | **NOT TESTED** | Required before M1 exit / M3 start |
+| **OG-2** | Signing, store accounts, privacy manifest/data safety, pilot go/no-go | **NOT TESTED** | Required before M5 pilot |
+
+## Milestone Gates
+
+| Gate | Issue | Status | Notes |
+|---|---|---|---|
+| **M0** | [#2](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/2) | NOT TESTED | Passes only after both `#11` and `#12` pass on physical devices |
+| **M0 iOS** | [#11](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/11) | NOT TESTED | Requires 2 named physical iOS/iPadOS devices |
+| **M0 Android** | [#12](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/12) | NOT TESTED | Requires 2 named physical Android devices (incl. low/mid-range) |
+| **M1** | [#3](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/3) | NOT TESTED | Depends on M0 + `#3228` + OG-1 (OAuth) |
+| **M2a** | [#4](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/4) | NOT TESTED | Real Super Agent & existing sessions chat (decoupled from `#3230`) |
+| **M2b** | [#4](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/4) | NOT TESTED | Native Rooms/DM (depends on `#3230`); SQLite promotion review point |
+| **M2c** | [#4](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/4) | NOT TESTED (optional) | Scoped Media & Share Extension handoff (`#3234`) |
+| **M3** | [#5](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/5) | NOT TESTED | Depends on M1 + M2a + `#3231/#3328/#1440/#3345` + OG-1 (APNs/FCM) |
+| **M4** | [#6](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/6) | NOT TESTED (optional) | Isolated MCP Forms/Apps (`#3232/#3233`) |
+| **M5** | [#7](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/7) | NOT TESTED | Core V1 Pilot (requires M0–M3 + OG-2 + independent review) |
+| **M6** | [#8](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/8) | NOT TESTED | V2 Standalone + mandatory in-app account deletion (`#3229`) |
+| **M7** | [#9](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/9) | NOT TESTED | V3 Remote DevBox / Computer Use / Federation |
+| **M8** | [#10](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/10) | NOT TESTED | V4 Native enhancements (evidence-led) |
+
+## Required evidence record per gate
+
+For every gate transition to `PASS`, record:
+1. Pinned repo commit, build digest, `contracts/manifest.json` revision, and upstream Gateway version.
+2. Exact build/test/benchmark commands and pass/fail outputs (synthetic data only).
+3. Named physical device models, OS versions, refresh rates, thermal/network conditions, workload revision, sample counts, cold/warm start, p50/p95 input latency, jank %, peak RAM, energy, and crash-free rate (as applicable).
+4. Negative security tests: wrong tenant/workspace, concurrent 401 refresh serialization, mid-flight switch & offline logout, stale/resolved approval, unknown-effect reconciliation, backup exclusion, lock-screen redaction, and WebView isolation (where applicable).
+5. Cross-client continuity proof (Desktop/Web ↔ iOS ↔ Android) and Gateway Trace parity (`X-Request-Id` / `traceparent` visible in RGD/CCP/CLI or explicit N/A).
+6. Known limitations, disabled capabilities (`CapabilityMap`), independent reviewer sign-off, and owner decision.
+
+Status definitions: `PASS` = real physical-device evidence verified; `FAIL` = tested and unmet; `BLOCKED` = exact missing prerequisite recorded; `NOT TESTED` = otherwise. Track accepted slices, review cycles, and rework per gate.
