@@ -6,10 +6,10 @@ Coordinate humans and agents from a phone or tablet, progressively becoming a st
 |---|---|---|
 | MR01 | M0 | Native phone/tablet shell (4-tab V1 baseline), accessible Giấy/Đèn dầu theme (`dewee-tokens.json`), English/Vietnamese, physical-device baseline on 4 reference devices |
 | MR02 | M1 | Verified Cloud/Self-hosted discovery & OIDC login, workspace/server switch, session-generation fencing, revoke/offline logout, capability negotiation, and scoped sync core |
-| MR03a | M2a | Super Agent & existing sessions chat, block-level incremental Markdown/code streaming, pagination, composer, durable ACK, and unknown-effect reconciliation |
+| MR03a | M2a | Super Agent & existing sessions chat, block-level incremental Markdown/code streaming, pagination, composer (+ Voice-to-Draft & zero-state quick prompts), durable ACK, and unknown-effect reconciliation |
 | MR03b | M2b | Native Rooms/DM, threads, room creation, monotonic read cursors, and subscribe-before-catchup sync (tracked on `#3230`) |
 | MR04 | M2c (optional) | Camera/files/share sheet/voice messages, explicit OS permissions, destination review, background-resilient upload, and scan/quarantine media gate (`#3234`) |
-| MR05 | M3 | Agent delegation, task progress/results/cancel, authoritative inbox, trusted native approvals (with optional local step-up biometrics), and agent self-check result acceptance |
+| MR05 | M3 | Agent delegation, task progress/results/cancel, Zero-Inbox actionable queue (with triage & Quick-Reason rework), trusted native approvals (anti-mis-tap + optional local step-up biometrics), and agent self-check result acceptance (`v1 → v2` diff) |
 | MR06 | M3 | APNs/FCM per-install registration, quiet preferences, mute/quiet hours, generic lock-screen hints (no lock-screen Approve/Deny), allowlisted deep links, PWA coexistence, and missed-push recovery |
 | MR07 | M4 (optional) | Native MCP Forms/MRTR, isolated WebView Apps, portable package permission-diff review; independently gated (lives in `More` until `capabilities.apps == live`) |
 | MR08 | M5 | Signed V1 pilot on physical reference devices; performance, accessibility, security, store compliance (native value, read-only billing, privacy manifest), and rollback gates |
