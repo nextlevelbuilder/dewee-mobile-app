@@ -1,22 +1,22 @@
 # Decisions
 
-2026-12-01 | Approved product direction; engineering details below are baselines/candidates, not release approval.
+2026-12-01 (refined 2026-12-05) | Approved product direction and M0 baseline choices; signing, store submission, and release approval remain separate Owner Gates (OG-0 / OG-1 / OG-2).
 
 | ID | Decision |
 |---|---|
 | MD01 | Separate public Apache-2.0 repo with both iOS and Android |
-| MD02 | Native Swift/SwiftUI/UIKit, Kotlin/Compose/Views; no hybrid main UI |
+| MD02 | Native Swift/SwiftUI/UIKit, Kotlin/Compose/Views; no hybrid main UI; V1 uses 4 core tabs (`Chats`, `Inbox`, `Tasks`, `More`) |
 | MD03 | Parallel development; independent mobile release gates, no blocker for desktop/web G7 |
-| MD04 | Progressive parity: V1 command center, V2 standalone, V3 advanced operations, V4 native enhancements |
-| MD05 | Gateway sole business authority; share versioned schemas/fixtures/design specs, not React UI |
-| MD06 | Independent native client logic; Rust/KMP only after measured benefit and review |
-| MD07 | First-party native OIDC code + PKCE, separate mobile session audience, OS secure storage |
-| MD08 | Durable server jobs and inbox; APNs/FCM/Web Push best-effort hints |
-| MD09 | Memory-first cache; scoped encrypted SQLite only after validation |
-| MD10 | Isolated WebViews only for gated HTML capabilities; native trusted UI |
+| MD04 | Progressive parity: V1 command center (splitting M2a Super Agent chat from M2b Native Rooms and M2c optional Media), V2 standalone (+ mandatory in-app account deletion), V3 advanced operations, V4 native enhancements |
+| MD05 | Gateway sole business authority; share versioned schemas, golden fixtures, and W3C design tokens (`shared/tokens/dewee-tokens.json`), not React UI |
+| MD06 | Independent native client logic using a symmetric layered architecture; Rust/KMP deferred until measured parity-defect and performance evidence |
+| MD07 | First-party native OIDC code + PKCE S256, separate mobile session audience, single-process serialized token refresh, OS device-bound secure storage, optional local step-up biometrics/passcode for high-impact approvals |
+| MD08 | Durable server jobs and inbox; APNs/FCM/Web Push best-effort generic hints only (no lock-screen secrets or direct Approve/Deny buttons); no iOS NSE auth fetch in V1 |
+| MD09 | Memory-first cache for V1 M0–M2a (+ small encrypted draft/outbox metadata); promote to scoped encrypted SQLite only at M2a→M2b if physical-device measurements justify it and security/license review passes |
+| MD10 | Isolated WebViews only for gated HTML capabilities; native trusted UI for auth, secrets, approvals, and Emergency Stop |
 | MD11 | Remote Computer Use through Gateway and trusted target broker; no phone-wide automation |
-| MD12 | Proposed physical-device performance/accessibility budgets, calibrate M0 |
-| MD13 | V2–V4 require evidence, owner scope and owning gates |
-| MD14 | Owner gates: supported OS, dependencies, store accounts/IDs, signing, billing, region/privacy, release |
+| MD12 | Physical-device performance/accessibility budgets calibrated at M0 on 4 reference devices (2 iOS, 2 Android); approved minimum OS baseline: **iOS 17+** and **Android API 26 (Android 8.0)+** |
+| MD13 | V2–V4 require evidence, owner scope, and owning upstream gates |
+| MD14 | Owner Gates: **OG-0** (OS minimums, 4 reference devices, dependencies/licenses, Bundle/App IDs, CI), **OG-1** (OAuth clients, AASA/`assetlinks.json`, APNs/FCM staging), **OG-2** (signing, store accounts, privacy manifest/data safety, read-only V1 billing, pilot go/no-go) |
 
-Measure accepted work, time to useful result, approval resolution and recovery, not message volume. Revisit with evidence. [ADR register](docs/adr/README.md), [roadmap](plans/ROADMAP.md).
+Measure accepted work, time to useful result, approval resolution, and recovery — not message volume. Revisit with evidence. [ADR register](docs/adr/README.md), [screen map](docs/SCREEN-MAP.md), [roadmap](plans/ROADMAP.md).

@@ -1,0 +1,40 @@
+# Mobile UI screen map & milestone gating
+
+Maps the iOS & Android UI design baseline (`docs/Dewee Mobile UI (iOS & Android)/`) to the progressive delivery roadmap (`M0`–`M8`) and `CapabilityMap` gates. **No screen outside an active milestone's scope may ship with fake backend behavior.**
+
+## Design-to-engineering alignment rules
+
+1. **V1 navigation is 4 tabs:** `Chats`, `Inbox`, `Tasks`, `More` (`PRD.md`, `UX-AX-STANDARDS.md`). `Mini-app` stays inside `More` (or dynamically adds a 5th tab only when `capabilities.apps == live` at M4+ and verified at 200% font scale).
+2. **Lock-screen privacy is non-negotiable:** Default push notifications show generic localized text only and **never** expose private amounts, customer names, message previews, or direct `Approve`/`Deny` buttons on a locked screen (`NOTIFICATIONS.md`, `SECURITY.md`).
+3. **Trusted OS auth only:** `SignIn` illustrates the OS system browser sheet (`ASWebAuthenticationSession` / Android Custom Tabs), never an embedded WebView. V1 sign-in targets existing entitled accounts only (in-app account creation moves to V2 M6 alongside mandatory in-app account deletion).
+4. **Memory-first honesty (MD09):** Local full-text search ("On this device") and "7-day encrypted offline cache" settings remain gated until encrypted SQLite passes M2a/M2b profiling and security review (ADR 0005).
+5. **Tokens & accessibility:** Both platforms consume `shared/tokens/dewee-tokens.json` (explicit Display-P3/sRGB Light *"Giấy"* and Dark *"Đèn dầu"* tokens, zero CSS filter hacks). All interactive targets enforce `>= 44 pt` (iOS) / `>= 48 dp` (Android). Filter bars use scrollable chips rather than clipped 5-item segmented controls.
+
+## Screen-to-milestone matrix
+
+| # | Artboard | Target gate | Capability key | Engineering & gating notes |
+|---|---|---|---|---|
+| 32 | `Platform` | **M0** | Core shell | Source spec for `shared/tokens/dewee-tokens.json` and iOS vs Android idiomatic component mapping; 4-tab V1 baseline |
+| 01 | `Main` | **M0 / M1** | Core shell | Entry to Dewee Cloud sign-in, Self-hosted server setup, and EN/VI toggle; gate invite button if `#3228` requires new provisioning |
+| 02, 02a, 02b | `SignIn`, `Server`, `ServerSignIn` | **M1** | `auth` | OS Auth Session (not WebView); Self-hosted HTTPS discovery, version check, QR scan, MDM/Enterprise CA guidance (no cert bypass); V1 existing-account copy |
+| 03 | `Workspace` | **M1** | `workspaces` | Workspace picker with recency & readiness; hide/gate "Create workspace" (M6) and partner invites (M7) in V1 |
+| 29 | `Settings` | **M1 / M3** | Core shell | Account/server switcher, biometric app lock, notifications, theme, EN/VI, redacted diagnostics preview (`request_id`/`trace_id`), logout; gate 7-day offline cache until SQLite promoted; add Account Deletion in M6 |
+| 31 | `States` | **M1 / M2a** | Core shell | Offline queue, failed send, `Unknown (Reconciling)`, removed-from-room local purge, expired session keeping drafts, force-update prompt, already-resolved approval, unready V1 workspace, empty inbox |
+| 06 | `Chats` | **M2a → M2b** | `chat`, `rooms` | M2a shows Super Agent & existing sessions; M2b enables Rooms/DM tabs via horizontal scrollable filter chips |
+| 06a | `AgentChat` | **M2a** | `chat` | 1-1 Super Agent streaming chat: block-level Markdown/code, collapsible thinking/tool blocks, Stop button, Jump-to-latest pill, `Unknown (Reconciling)` delivery state |
+| 07, 08, 09, 11, 12 | `Room`, `Thread`, `Composer`, `Search`, `NewRoom` | **M2a / M2b** | `rooms`, `search` | `Composer` (`@agent` / slash commands) shared across M2a/M2b; `Room`, `Thread`, `NewRoom` land in M2b (`#3230`); `Search` uses server + in-memory cache until SQLite FTS is approved |
+| 07a, 28 | `MediaReview`, `ShareExt` | **M2c (Optional)** | `attachments` | Voice recorder + destination/scope review + scan/quarantine states; iOS Share Extension stages to protected App Group and hands off to Main App (no token refresh in extension) |
+| 05, 13, 14, 15*, 16, 17, 26 | `Notify`, `Inbox`, `Approve`, `Task`*, `Review`, `Tasks`, `Lock` | **M3** | `inbox`, `tasks`, `approvals` | Quiet notification preferences; `Approve` trusted native UI + optional local step-up biometrics; `Review` with agent self-check list + accept/revise; `Lock` uses generic hidden content by default with **no** lock-screen Deny/Approve buttons; *MCP Form inside `Task` is gated to M4 |
+| 10, 22, 23 | `AppSheet`, `AppStore`, `AppInstall` | **M4 (Optional)** | `apps`, `plugins` | Isolated WebView sandbox & permission diff review; lives under `More` unless `capabilities.apps == live` |
+| 04, 20, 30 | `Setup`, `Knowledge`, `Admin` | **M6 (V2)** | `onboarding`, `knowledge`, `members`, `usage` | Full Setup Concierge (`#3229`), Knowledge/AgentWiki, member management, read-only usage/budget (no external checkout CTA) |
+| 18, 19 | `More`, `Agent` | **M1–M3 → M6–M7** | `agents` | V1 displays only `live` entries (account, agents, settings, notifications, support); hides/gates V2–V3 rows until active |
+| 21, 24, 25 | `DevBox`, `Devices`, `Shared` | **M7 (V3)** | `workbench`, `computer-use`, `shared-rooms` | Shipped `dark` until upstream gates pass; `Devices` keeps high-priority Emergency Stop and confirms phone is never remotely controlled |
+| 27 | `Live` | **M8 (V4)** | Native extras | Live Activity, Ongoing Notification, WidgetKit / Glance; mandatory lock-screen redaction (`privacySensitive()`) |
+| T1, T2 | `TabletChat`, `TabletInboxApprove` | **M0 / M2a / M3** | Adaptive UI | iPadOS `NavigationSplitView` & Android two-pane `WindowSizeClass` (`1024×768` reference layout) |
+
+## Repository asset hygiene note
+
+The raw HTML design canvas export (`docs/Dewee Mobile UI (iOS & Android)/`) contains third-party browser preview runtime files (`_runtime/`) and uploaded image/SVG assets (`assets/`). Before committing any design bundle into this public Apache-2.0 repository:
+- Audit every asset in `assets/` for license compatibility and attribution,
+- Exclude third-party preview runtime binaries (`_runtime/`) or document their license/provenance separately,
+- Use `shared/tokens/dewee-tokens.json` and this `SCREEN-MAP.md` as the canonical engineering contract for M0–M8.

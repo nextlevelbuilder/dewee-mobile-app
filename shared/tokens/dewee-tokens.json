@@ -1,0 +1,131 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "$metadata": {
+    "name": "Dewee Mobile Design Tokens",
+    "version": "1.0.0",
+    "source": "Derived from dewee-desktop-app/packages/ui/src/tokens.css (OKLCH) and Dewee Mobile UI baseline",
+    "themes": {
+      "light": "Giấy (Paper)",
+      "dark": "Đèn dầu (Oil Lamp)"
+    },
+    "notes": "Explicit sRGB hex values converted mathematically from OKLCH for native SwiftUI Color and Jetpack Compose Color consumption. Avoid runtime CSS filter hacks; omit unused decorative fonts (e.g., Ms Madi) from mobile bundles."
+  },
+  "color": {
+    "light": {
+      "paper": { "$type": "color", "$value": "#FAFAFE", "$description": "oklch(0.986 0.005 290) — primary background" },
+      "paper2": { "$type": "color", "$value": "#F3F3FB", "$description": "oklch(0.967 0.010 288) — secondary surface / grouped container" },
+      "paper3": { "$type": "color", "$value": "#E9E9F5", "$description": "oklch(0.938 0.016 286) — subtle track / recessed fill" },
+      "surface": { "$type": "color", "$value": "#FEFEFF", "$description": "oklch(0.997 0.002 290) — elevated card / sheet" },
+      "ink": { "$type": "color", "$value": "#141B3C", "$description": "oklch(0.235 0.065 272) — primary text" },
+      "ink2": { "$type": "color", "$value": "#3F455F", "$description": "oklch(0.395 0.045 275) — secondary text" },
+      "ink3": { "$type": "color", "$value": "#66697C", "$description": "oklch(0.525 0.030 278) — muted / metadata text" },
+      "rule": { "$type": "color", "$value": "#D7D8E5", "$description": "oklch(0.885 0.018 282) — hairline divider" },
+      "ruleStrong": { "$type": "color", "$value": "#B9BCD1", "$description": "oklch(0.80 0.030 280) — control border" },
+      "bronze": { "$type": "color", "$value": "#A17745", "$description": "oklch(0.60 0.085 70) — heritage bronze accent" },
+      "bronzeInk": { "$type": "color", "$value": "#714D1D", "$description": "oklch(0.45 0.08 70) — readable bronze text" },
+      "accent": { "$type": "color", "$value": "#524CE3", "$description": "oklch(0.52 0.22 277) — iris AI/primary accent" },
+      "accentPrimaryFill": { "$type": "color", "$value": "#524CE3", "$description": "Primary CTA fill with white text" },
+      "accentInk": { "$type": "color", "$value": "#4437CE", "$description": "oklch(0.46 0.22 277) — accessible accent text" },
+      "accentSoft": { "$type": "color", "$value": "#E5E7FF", "$description": "oklch(0.935 0.035 282) — soft accent chip/pill bg" },
+      "accentContrast": { "$type": "color", "$value": "#FCFBFF", "$description": "oklch(0.99 0.005 290) — text on accent fill" },
+      "seal": { "$type": "color", "$value": "#C22823", "$description": "oklch(0.53 0.19 28) — acceptance seal & notification badge" },
+      "success": { "$type": "color", "$value": "#14874E", "$description": "oklch(0.55 0.13 155)" },
+      "successPrimaryFill": { "$type": "color", "$value": "#14874E", "$description": "Accept/approve CTA fill with white text" },
+      "successInk": { "$type": "color", "$value": "#07502C", "$description": "oklch(0.38 0.09 155)" },
+      "successSoft": { "$type": "color", "$value": "#DAF7E3", "$description": "oklch(0.95 0.04 155)" },
+      "warning": { "$type": "color", "$value": "#BB7400", "$description": "oklch(0.62 0.14 70)" },
+      "warningInk": { "$type": "color", "$value": "#6F4100", "$description": "oklch(0.42 0.1 70)" },
+      "warningSoft": { "$type": "color", "$value": "#FFF0CC", "$description": "oklch(0.96 0.05 85)" },
+      "danger": { "$type": "color", "$value": "#CC272E", "$description": "oklch(0.55 0.20 25) — destructive / Emergency Stop" },
+      "dangerSoft": { "$type": "color", "$value": "#FFE7E4", "$description": "oklch(0.95 0.03 25)" },
+      "overlay": { "$type": "color", "$value": "rgba(21, 25, 48, 0.42)", "$description": "oklch(0.2 0.05 275 / 0.42) — modal scrim" },
+      "terminalBg": { "$type": "color", "$value": "#090A14", "$description": "oklch(0.15 0.022 278) — DevBox/code terminal" },
+      "terminalFg": { "$type": "color", "$value": "#DBDDF0", "$description": "oklch(0.90 0.02 280)" },
+      "avatarGreenBg": { "$type": "color", "$value": "#CFF2DA" },
+      "avatarGreenFg": { "$type": "color", "$value": "#004824" },
+      "avatarOchreBg": { "$type": "color", "$value": "#FDE7CF" },
+      "avatarOchreFg": { "$type": "color", "$value": "#633F0C" },
+      "categoryBlue": { "$type": "color", "$value": "#0465AF" },
+      "categoryGreen": { "$type": "color", "$value": "#00713E" },
+      "searchHighlight": { "$type": "color", "$value": "rgba(250, 232, 162, 0.75)" }
+    },
+    "dark": {
+      "paper": { "$type": "color", "$value": "#121421", "$description": "oklch(0.195 0.028 278) — primary dark background" },
+      "paper2": { "$type": "color", "$value": "#181A2B", "$description": "oklch(0.225 0.032 278) — secondary dark surface" },
+      "paper3": { "$type": "color", "$value": "#202235", "$description": "oklch(0.26 0.036 278) — recessed dark fill" },
+      "surface": { "$type": "color", "$value": "#1A1C2E", "$description": "oklch(0.235 0.034 278) — elevated dark card" },
+      "ink": { "$type": "color", "$value": "#EFEFF8", "$description": "oklch(0.955 0.012 285) — primary dark text" },
+      "ink2": { "$type": "color", "$value": "#C8C9D9", "$description": "oklch(0.84 0.022 283) — secondary dark text" },
+      "ink3": { "$type": "color", "$value": "#A1A3B6", "$description": "oklch(0.72 0.028 282) — muted dark text" },
+      "rule": { "$type": "color", "$value": "#34364A", "$description": "oklch(0.34 0.035 280)" },
+      "ruleStrong": { "$type": "color", "$value": "#4E5069", "$description": "oklch(0.44 0.04 280)" },
+      "bronze": { "$type": "color", "$value": "#CDAB76", "$description": "oklch(0.76 0.08 78)" },
+      "bronzeInk": { "$type": "color", "$value": "#CDAB76", "$description": "oklch(0.76 0.08 78)" },
+      "accent": { "$type": "color", "$value": "#8985FF", "$description": "oklch(0.68 0.18 282)" },
+      "accentPrimaryFill": { "$type": "color", "$value": "#5E53E3", "$description": "oklch(0.54 0.21 280) — accessible CTA fill with white text" },
+      "accentInk": { "$type": "color", "$value": "#B6B3FF", "$description": "oklch(0.80 0.12 285)" },
+      "accentSoft": { "$type": "color", "$value": "#292850", "$description": "oklch(0.30 0.07 282)" },
+      "accentContrast": { "$type": "color", "$value": "#0A0C1A", "$description": "oklch(0.16 0.03 278)" },
+      "seal": { "$type": "color", "$value": "#F17260", "$description": "oklch(0.70 0.16 30)" },
+      "success": { "$type": "color", "$value": "#5EC386", "$description": "oklch(0.74 0.13 155)" },
+      "successPrimaryFill": { "$type": "color", "$value": "#0B7643", "$description": "oklch(0.50 0.12 155) — accessible CTA fill with white text" },
+      "successInk": { "$type": "color", "$value": "#7AD59C", "$description": "oklch(0.80 0.12 155)" },
+      "successSoft": { "$type": "color", "$value": "#173523", "$description": "oklch(0.30 0.05 155)" },
+      "warning": { "$type": "color", "$value": "#E9B452", "$description": "oklch(0.80 0.13 80)" },
+      "warningInk": { "$type": "color", "$value": "#F4C677", "$description": "oklch(0.85 0.11 80)" },
+      "warningSoft": { "$type": "color", "$value": "#403012", "$description": "oklch(0.32 0.05 80)" },
+      "danger": { "$type": "color", "$value": "#F97770", "$description": "oklch(0.72 0.16 25)" },
+      "dangerSoft": { "$type": "color", "$value": "#4D2623", "$description": "oklch(0.32 0.06 25)" },
+      "overlay": { "$type": "color", "$value": "rgba(8, 10, 22, 0.56)" },
+      "terminalBg": { "$type": "color", "$value": "#090A14" },
+      "terminalFg": { "$type": "color", "$value": "#DBDDF0" },
+      "avatarGreenBg": { "$type": "color", "$value": "#153C25" },
+      "avatarGreenFg": { "$type": "color", "$value": "#A1E3B7" },
+      "avatarOchreBg": { "$type": "color", "$value": "#493319" },
+      "avatarOchreFg": { "$type": "color", "$value": "#F1D3A4" },
+      "categoryBlue": { "$type": "color", "$value": "#73B6FA" },
+      "categoryGreen": { "$type": "color", "$value": "#74C692" },
+      "searchHighlight": { "$type": "color", "$value": "rgba(207, 182, 86, 0.28)" }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "display": { "$type": "fontFamily", "$value": ["Newsreader", "Georgia", "serif"] },
+      "body": { "$type": "fontFamily", "$value": ["Be Vietnam Pro", "system-ui", "sans-serif"] },
+      "mono": { "$type": "fontFamily", "$value": ["JetBrains Mono", "monospace"] }
+    },
+    "scale": {
+      "largeTitleIOS": { "$type": "dimension", "$value": "34pt" },
+      "topAppBarAndroid": { "$type": "dimension", "$value": "26sp" },
+      "sectionHeading": { "$type": "dimension", "$value": "22sp" },
+      "body": { "$type": "dimension", "$value": "15sp" },
+      "secondary": { "$type": "dimension", "$value": "13.5sp" },
+      "caption": { "$type": "dimension", "$value": "12sp" },
+      "eyebrow": { "$type": "dimension", "$value": "11sp" }
+    }
+  },
+  "spacing": {
+    "screenHorizontal": { "$type": "dimension", "$value": "16dp" },
+    "cardPaddingVertical": { "$type": "dimension", "$value": "14dp" },
+    "cardPaddingHorizontal": { "$type": "dimension", "$value": "16dp" },
+    "stackGap": { "$type": "dimension", "$value": "10dp" },
+    "listItemMinHeight": { "$type": "dimension", "$value": "64dp" },
+    "groupItemMinHeight": { "$type": "dimension", "$value": "52dp" }
+  },
+  "touchTarget": {
+    "minIOS": { "$type": "dimension", "$value": "44pt" },
+    "minAndroid": { "$type": "dimension", "$value": "48dp" },
+    "primaryButtonMinHeight": { "$type": "dimension", "$value": "52dp" }
+  },
+  "radius": {
+    "card": { "$type": "dimension", "$value": "14dp" },
+    "widget": { "$type": "dimension", "$value": "16dp" },
+    "buttonIOS": { "$type": "dimension", "$value": "12pt" },
+    "buttonAndroid": { "$type": "dimension", "$value": "999dp" },
+    "sheetIOS": { "$type": "dimension", "$value": "22pt" },
+    "sheetAndroid": { "$type": "dimension", "$value": "28dp" },
+    "groupIOS": { "$type": "dimension", "$value": "14pt" },
+    "groupAndroid": { "$type": "dimension", "$value": "22dp" },
+    "chip": { "$type": "dimension", "$value": "999dp" }
+  }
+}

@@ -1,7 +1,59 @@
 # Shared contracts
 
-Requirements, not existing route names. Publish approved language-neutral API/event schemas from Dewee, pin source commit/digest and generator version; generate Swift/Kotlin bindings; no manual forks. Shared golden conformance across all clients. Record canonical schema URL/path, upstream commit, schema digest, generator name/version/config and fixture revision in the consuming PR; generated output must be reproducible, and never manually redefine security semantics. Upstream contract availability is a dependency, not assumed shipped. Independent client releases require compatibility with previously supported installed versions; incompatible changes require reviewed migration and fail-safe capability gating. Unknown optional presentation fields degrade; unknown security fields deny; explicit unsupported capabilities.
+Requirements and compatibility rules, not claims about shipped route names. Upstream contract availability is an explicit dependency and must be re-scouted before each integration slice.
 
-Reuse upstream #3227 coordination, #3228 session, #3229 provisioning, #3230 rooms/sync, #3231 tasks/interaction, #3232 MCP, #3233 plugins, #3234 attachments, #3235 device protocol, #3236 federation; #3258/#3259 Computer Use and existing DevBox authority. [Upstream epic](https://github.com/nextlevelbuilder/dewee/issues/3227). Mobile native session issuance is included in upstream #3228; shared notification delivery is tracked in [#3345](https://github.com/nextlevelbuilder/dewee/issues/3345). Preserve existing domain ownership.
+## Schema authority & reproducible codegen
 
-Verified principal/workspace/current ACL; scoped typed requests, stable ID/idempotency key, deadline and durable ACK after commit. Separate accepted/pending/denied/failed/cancelled/unknown. Reconcile unknown effects, no blind replay. Opaque cursor, authorized snapshot/replay, event/version dedup. Push hint never authority. API/RPC, scoped CLI/MCP, CCP/RGD/ACP, traces and conversation parity or N/A. Tests wrong tenant/resource, removed member, expired ticket, stale approval, lost ACK, duplicates, private result, cross-client resume.
+1. **Language-neutral source of truth:** Approved API and event schemas live in `nextlevelbuilder/dewee` (OpenAPI 3.1 for HTTP endpoints; JSON Schema for SSE/WebSocket/event envelopes and capability descriptors). Never manually fork wire types or redefine security semantics in client code.
+2. **Pinned provenance:** `contracts/manifest.json` records for every consumed schema revision:
+   - Canonical upstream schema path/URL,
+   - Upstream commit SHA and SHA-256 schema digest,
+   - Generator name, pinned version, and config (candidates: `swift-openapi-generator` / Swift `Codable` and Kotlin `OpenAPI Generator` / `kotlinx.serialization`, Apache-2.0 compatible),
+   - Golden fixture revision (`tests/conformance/`).
+3. **Golden conformance suite:** Both iOS (`XCTest`) and Android (`JUnit`) decode, round-trip, and semantically validate the same pinned JSON fixtures in CI, including:
+   - **Forward compatibility:** Unknown optional presentation fields degrade safely.
+   - **Fail-closed security:** Unknown security/scope/approval/action kinds or invalid capability fields are rejected.
+
+## Capability negotiation & store-delay compatibility
+
+Mobile app updates lag server releases due to App Store and Google Play review queues and user update behavior. Therefore:
+
+- **Bootstrap handshake (`ClientBootstrap`):** Returns `server_version`, `api_version`, `min_supported_client_version`, `recommended_client_version`, `server_mode` (`hosted | self_hosted`), `policy_version`, authorized workspaces, and a typed `CapabilityMap` (`live | gated | dark | unsupported`) matching `dewee-desktop-app` semantics.
+- **Version gates:**
+  - Below `min_supported_client_version`: fail closed with a clear native update prompt (never silently call incompatible routes).
+  - Below `recommended_client_version`: show a non-blocking update banner while keeping supported features working.
+- **Additive evolution:** Within a major contract version, changes are additive; incompatible changes require reviewed migration, epoch negotiation, and explicit capability gating.
+
+## Progressive transport alignment (avoiding upstream deadlocks)
+
+Dewee Gateway currently operates WebSocket RPC v3 and HTTP/SSE surfaces while native collaboration (`/v1/collab`) and shared push delivery are tracked upstream. To avoid stalling Mobile after M0 while keeping one clean contract boundary:
+
+- **M1–M2a (Early real value):** Consume upstream mobile session (`#3228`) + existing authorized Gateway Super Agent / session chat contracts behind a typed `TransportAdapter`.
+- **M2b–M3 (Full collaboration & work center):** Adopt canonical native rooms/sync (`#3230`), Work Center tasks/approvals (`#3231`, `#3328`, `#1440`), and shared push delivery (`#3345`) via the same `SyncEngine` and `CapabilityMap` without rewriting Presentation UI.
+- **Deferred capabilities:** Features whose upstream contracts are not yet `live` render honestly as `gated`/`dark` (or stay hidden per [SCREEN-MAP.md](SCREEN-MAP.md)).
+
+## Upstream domain ownership
+
+Preserve existing upstream ownership rather than duplicating specs:
+
+| Domain | Upstream tracking | Mobile gate |
+|---|---|---|
+| Cross-client contract coordination | [#3227](https://github.com/nextlevelbuilder/dewee/issues/3227) | M0+ |
+| Native mobile OIDC session & bootstrap | [#3228](https://github.com/nextlevelbuilder/dewee/issues/3228) | M1 |
+| Super Agent / existing sessions chat | Gateway existing + `#3228` | M2a |
+| Native rooms, DM, durable event sync | [#3230](https://github.com/nextlevelbuilder/dewee/issues/3230) | M2b |
+| Scoped private attachments & scan gate | [#3234](https://github.com/nextlevelbuilder/dewee/issues/3234) | M2c (optional) |
+| Agent tasks, inbox, approvals (reuse `#3328`, `#1440`, `#3255`) | [#3231](https://github.com/nextlevelbuilder/dewee/issues/3231) | M3 |
+| Shared push registration & delivery outbox | [#3345](https://github.com/nextlevelbuilder/dewee/issues/3345) | M3 |
+| MCP Forms/Apps & portable plugin packages | [#3232](https://github.com/nextlevelbuilder/dewee/issues/3232), [#3233](https://github.com/nextlevelbuilder/dewee/issues/3233) | M4 (optional) |
+| Workspace provisioning & Setup Concierge | [#3229](https://github.com/nextlevelbuilder/dewee/issues/3229) | M6 (V2) |
+| Remote DevBox, Device Protocol, Computer Use | [#3235](https://github.com/nextlevelbuilder/dewee/issues/3235), `#3258`, `#3259` | M7 (V3) |
+| Cross-workspace federation | [#3236](https://github.com/nextlevelbuilder/dewee/issues/3236) | M7 (V3) |
+
+## Delivery semantics, parity & negative tests
+
+- Verified principal, workspace, and current ACL enforced server-side on every request, retry, replay, attach, and approval.
+- Typed scoped requests carry stable IDs / idempotency keys (`client_message_id`, `action_id`), deadlines, and durable server ACK after commit.
+- Separate states explicitly: `accepted`, `pending`, `denied`, `failed`, `cancelled`, `unknown`. Reconcile unknown effects via opaque cursor or receipt query; never blind-replay uncertain side effects.
+- Every client integration records parity across Gateway API/RPC, CLI/MCP, CCP/RGD/ACP, and Gateway Traces (or explicit N/A rationale).
+- Required negative contract tests: wrong tenant/workspace, removed member, expired ticket/session, stale or already-resolved approval, lost ACK, duplicate delivery, private outcome leak, and cross-client resume.
