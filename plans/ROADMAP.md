@@ -44,3 +44,7 @@ flowchart LR
 | **M8** | [#10](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/10) | Post-pilot demand & privacy review; V4 Live Activities (lock-screen redacted), Widgets, App Intents/Shortcuts, realtime voice |
 
 Stop or disable capability for any tenant/auth isolation, privacy, refresh-family race, lifecycle, license, or signing failure. No second backend. Independent review and owner release approval. See [implementation handoff](IMPLEMENTATION.md), [screen map](../docs/SCREEN-MAP.md), and [evidence ledger](EVIDENCE.md).
+
+## Independent post-MVP Adaptive Intelligence lane
+
+[Epic #26](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/26) / [design](../docs/ADAPTIVE-INTELLIGENCE.md): V0 baseline; V1 suggestions #27 and existing editor/timeline owners; V2 Gateway loop; V3/V5 #9 remote control; V4 approved catalog/renderer; V6 Gateway cache experiment; V7 outcomes/learning. M5 unaffected. Gate each measured outcome independently.

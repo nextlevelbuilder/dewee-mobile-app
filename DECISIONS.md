@@ -20,3 +20,7 @@
 | MD14 | Owner Gates: **OG-0** (OS minimums, 4 reference devices, dependencies/licenses, Bundle/App IDs, CI), **OG-1** (OAuth clients, AASA/`assetlinks.json`, APNs/FCM staging), **OG-2** (signing, store accounts, privacy manifest/data safety, read-only V1 billing, pilot go/no-go) |
 
 Measure accepted work, time to useful result, approval resolution, and recovery — not message volume. Revisit with evidence. [ADR register](docs/adr/README.md), [screen map](docs/SCREEN-MAP.md), [roadmap](plans/ROADMAP.md).
+
+## Adaptive Intelligence (owner decision B+B, 2026-12-08)
+
+[ADR 0007](docs/adr/0007-adaptive-intelligence.md) and [design](docs/ADAPTIVE-INTELLIGENCE.md): cross-cutting post-MVP, outcome-driven slices. Existing core decisions and trust lanes remain in force; per-consumer opt-in and qualified activation, no new dependency or release approval.

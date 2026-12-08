@@ -82,3 +82,7 @@ Track privacy-safe aggregate pilot metrics (zero raw user content) at M5:
 - **First-Pass Acceptance Rate:** Share of results accepted on first review vs sent back for revision.
 - **Inbox Zero & 14-day Notification Opt-in Retention:** Share of users keeping notifications enabled after 2 weeks (direct signal against notification fatigue).
 - **Mis-tap / Immediate-Undo Rate:** Accidental actions or immediate cancellations on decision screens.
+
+## Cognitive continuity and optional intelligence
+
+[Adaptive UX/AX/DX/CX standards](ADAPTIVE-INTELLIGENCE.md): stable semantic anchors, complete protected draft envelope, atomic outbox, IME/selection and accessibility, no late overwrite or focus/layout jump. Local/empty fallback, no optional inference critical path or default cloud draft egress. Shared typed actions and receipts; measure actual accepted outcomes, latency/cost and recovery on supported hosts.

@@ -7,3 +7,5 @@ Swift/SwiftUI/UIKit (`iOS 17+`) and Kotlin/Compose/Views (`Android API 26+`), in
 [Decisions](DECISIONS.md) · [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Auth & sync](docs/AUTH-SYNC.md) · [Notifications](docs/NOTIFICATIONS.md) · [Security](docs/SECURITY.md) · [UX/AX standards](docs/UX-AX-STANDARDS.md) · [Screen map](docs/SCREEN-MAP.md) · [ADRs](docs/adr/README.md) · [Roadmap](plans/ROADMAP.md) · [Implementation handoff](plans/IMPLEMENTATION.md) · [Evidence](plans/EVIDENCE.md) · [Epic #1](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/1).
 
 Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [security policy](SECURITY.md). Original material under [Apache 2.0](LICENSE); third-party materials retain their licenses.
+
+Post-MVP direction: [Adaptive Intelligence & Effortless UX](docs/ADAPTIVE-INTELLIGENCE.md). Planning, independent capability gates.
