@@ -9,3 +9,5 @@ Architectural Decision Records for `nextlevelbuilder/dewee-mobile-app`. Decision
 | [0003](0003-notifications.md) | Durable inbox and minimal best-effort push hints | Accepted (2026-12-01) | MD08 |
 | [0004](0004-delivery.md) | Progressive parity and independent mobile release gates | Accepted (2026-12-01) | MD03, MD04, MD13, MD14 |
 | [0005](0005-sync-storage-and-sessions.md) | Symmetric client layering, single-process auth, and memory-first storage | Proposed (2026-12-05) | MD06, MD07, MD09, MD12 |
+
+- [0007 Adaptive Intelligence](0007-adaptive-intelligence.md)

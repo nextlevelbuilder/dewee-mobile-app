@@ -38,3 +38,7 @@ M0 parent [#2](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/2) pi
   - **Android (2):** 1 low/mid-range 60 Hz phone (4–6 GB RAM) + 1 mid/high 120 Hz device (or tablet/foldable).
 
 Test Vietnamese IME composition, VoiceOver/TalkBack, Dynamic Type / Font Scale up to 200%, adaptive tablet split layout, suspend/kill/network transitions, and battery impact using Instruments/MetricKit and Macrobenchmark/Perfetto. Make no benchmark claims before recorded physical-device evidence.
+
+## Adaptive suggestions and continuity evidence
+
+[Design](ADAPTIVE-INTELLIGENCE.md): calibrate on physical devices, compare local-only/hybrid/no-suggestion, measure latency, energy, memory, thermal and frame stability, draft/anchor invariants and accepted-task outcomes. Proposed budgets are not measurements.

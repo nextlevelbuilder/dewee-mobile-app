@@ -57,3 +57,7 @@ Core M5 requires **M0 + M1 + M2a + M3**; **M2b, M2c, and M4** are independently 
 ## Contract & security stop conditions
 
 Use pinned generated schemas/fixtures (`contracts/manifest.json`), verify compatibility for installed versions, run negative security and cross-client continuity tests, and record Gateway Trace correlation. **Immediate stop/disable triggers:** any cross-tenant disclosure, stale approval execution, multi-process refresh replay bug, unsafe WebView bridge, incompatible unreviewed schema, or unvetted dependency/signing path. Disable the affected feature via capability gate; never silently downgrade security. See [evidence template](EVIDENCE.md) and [release gates](../docs/RELEASE.md).
+
+## Adaptive Intelligence handoff
+
+[Design](../docs/ADAPTIVE-INTELLIGENCE.md), #26. Recheck active owners/branches; one journey, baseline, minimal integration, matched eval, independent review, per-consumer activation/rollback. #4/#21 retain timeline/composer, #27 suggestions, #9 remote execution. Reuse catalog and existing task/authority. No MVP dependency expansion or automatic implementation.

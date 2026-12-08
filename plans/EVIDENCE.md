@@ -39,3 +39,13 @@ For every gate transition to `PASS`, record:
 6. Known limitations, disabled capabilities (`CapabilityMap`), independent reviewer sign-off, and owner decision.
 
 Status definitions: `PASS` = real physical-device evidence verified; `FAIL` = tested and unmet; `BLOCKED` = exact missing prerequisite recorded; `NOT TESTED` = otherwise. Track accepted slices, review cycles, and rework per gate.
+
+## Independent Adaptive Intelligence evidence (post-MVP)
+
+| Slice | Owner | Status |
+|---|---|---|
+| V1 protected interaction / suggestions | #27 + existing composer/timeline owners | NOT TESTED |
+| V3/V5 execution target journey | #9 | NOT TESTED |
+| V0/V2/V4/V6/V7 contracts/outcomes | #26 + owning Gateway issues | NOT TESTED |
+
+[Design and gates](../docs/ADAPTIVE-INTELLIGENCE.md). No existing acceptance status changed.

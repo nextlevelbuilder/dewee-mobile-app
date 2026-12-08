@@ -21,3 +21,7 @@ Coordinate humans and agents from a phone or tablet, progressively becoming a st
 **V1 core journey:** sign in to Cloud or verified Self-hosted server with an existing ready workspace → chat/delegate to Super Agent → leave or force-kill app → receive generic push hint → authenticate and fetch live approval → decide via trusted native UI → review agent self-checks and accept result → resume on Desktop/Web. Unready users receive a verified setup/support path; no fake onboarding or V1 account creation.
 
 V1 ships 4 bottom tabs: **Chats**, **Inbox**, **Tasks**, **More**. Inbox prioritizes blockers. Tablet split navigation, native back, safe areas, keyboard, accessible font scale up to 200%, and `>= 44 pt / 48 dp` hit targets. Do not copy desktop/CCP layout. Gate optional media and MCP independently. Measure accepted task, approval resolution, recovery, and retention. See [UX/AX standards](UX-AX-STANDARDS.md) and [screen map](SCREEN-MAP.md).
+
+## Post-MVP adaptive intelligence outcomes
+
+[Design](ADAPTIVE-INTELLIGENCE.md) and #26: protected composer and semantic reading continuity, optional 0–3 contextual suggestions, intelligent approved widget selection, eligible execution profiles, safe remote execution, verified results and privacy-aware learning. Existing MVP scope and ownership unchanged; no claims of implementation.
