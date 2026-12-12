@@ -1,5 +1,7 @@
 # Product requirements
 
+**iOS 1.0 subset** · [#29](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/29) precedes the full V1 journey below. Existing Cloud login → ready workspace → two independent Super Agent text sessions → leave and recover results. Offer support, privacy, account switching and logout. For no ready workspace, offer retry, switch or support. Exclude signup, automatic provisioning, trials, purchase prompts, self-hosted endpoints, unimplemented tabs and actions requiring unsupported approval.
+
 Coordinate humans and agents from a phone or tablet, progressively becoming a standalone workspace. V1 serves existing entitled accounts with a ready workspace (Cloud or Self-hosted); no desktop needs to be running. V2 adds complete signup, workspace create/join, Setup Concierge, workspace administration, and mandatory in-app account deletion. Semantic parity, platform-idiomatic UX.
 
 | Requirement | Gate | Outcome |
