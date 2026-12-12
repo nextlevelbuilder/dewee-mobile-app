@@ -1,5 +1,11 @@
 # Decisions
 
+## Existing Cloud users first · 2026-12-12
+
+The [early iOS submission](plans/ROADMAP.md) is a scoped exception to the four-tab and joint pilot sequence below. It uses Chats and Settings for existing accounts in ready Cloud workspaces. Apply iOS portions of OG-0 through OG-2. Android, self-hosted and push evidence remains due at the full pilot. This decision does not authorize signing, submission or publication.
+
+## Full mobile program
+
 2026-12-01 (refined 2026-12-05) | Approved product direction and M0 baseline choices; signing, store submission, and release approval remain separate Owner Gates (OG-0 / OG-1 / OG-2).
 
 | ID | Decision |

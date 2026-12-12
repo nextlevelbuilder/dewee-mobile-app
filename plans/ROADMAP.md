@@ -1,5 +1,32 @@
 # Native mobile roadmap
 
+## Early iOS 1.0 submission · [#29](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/29)
+
+The first iOS build serves existing Cloud users with a ready, authorized workspace. Run this path alongside the full program below. Reuse platform evidence and pinned contracts. Passing this checkpoint does not close joint M0, M1, M2a or M5.
+
+```mermaid
+flowchart TD
+ A["iOS foundation and Cloud sign-in #30"] --> B["Super Agent sessions #31"]
+ B --> C["Server recovery #32"]
+ C --> D["Internal TestFlight and readiness #34"]
+ E["Billing, privacy and reviewer access #33"] --> D
+ D --> F{"Owner approves submission?"}
+ F -->|Yes| G["App Review with manual release"]
+ F -->|No| H["Resolve blockers"]
+ H --> D
+ G --> I["Separate publication decision"]
+```
+
+| Scope | Acceptance |
+|---|---|
+| [#30](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/30) · #11 + Cloud subset of #3 | Verify iOS identifiers, dependencies, physical devices, system sign-in and workspace discovery against [Dewee #3228](https://github.com/nextlevelbuilder/dewee/issues/3228). Within the first two days attempt a real send and history reload. Re-estimate if blocked. |
+| [#31](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/31) · #4 | Native SwiftUI Chats and Settings. VI/EN, accessible streaming text, Markdown, separate drafts and sessions, scoped stop and honest queue state. Limit the Gateway to read-only work, including delegation. |
+| [#32](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/32) · #4 | Recover both jobs after termination without push. Reconcile uncertain sends, test revocation, prevent data crossover and verify web continuity. |
+| [#33](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/33) · #7 | Start alongside #30. Resolve actual payment eligibility, login, consent and reviewer access early. |
+| [#34](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/34) · #7 | Collect independent review, device and recovery evidence per [release checks](../docs/RELEASE.md). Record submission and publication separately. |
+
+The 7–10 working day target excludes Apple review time and assumes ready contracts, hardware, signing and compliance. Revisit after the device spike. Android #12 continues independently. Target Tasks, Inbox, approvals and push (#5) for 1.1. Retain self-hosted, Rooms, media, MCP and later features on their own gates. Preserve the full pilot below.
+
 [EPIC #1](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/1). Parallel iOS/Android lanes ([#11](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/11), [#12](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/12) under #2) and pinned upstream fixtures; no automatic dispatch. Re-estimate after M0 physical-device evidence; no calendar commitment.
 
 ## Dependency graph (M0–M8)

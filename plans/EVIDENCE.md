@@ -1,5 +1,20 @@
 # Evidence ledger
 
+## Early iOS 1.0 · [#29](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/29)
+
+Record build, contract revision, device and OS, command, evidence link, failures and limitations for each row. Never paste reviewer credentials.
+
+| Workstream | State |
+|---|---|
+| [#30](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/30) Native foundation and existing Cloud sign-in | NOT TESTED |
+| [#31](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/31) Super Agent chat and independent sessions | NOT TESTED |
+| [#32](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/32) Server execution and recovery after app termination | NOT TESTED |
+| [#33](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/33) App Review compliance and reviewer workspace | NOT TESTED |
+| [#34](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/34) Internal TestFlight, release candidate and manual App Store release | NOT TESTED |
+| Submission approval / submission / Apple approval / publication | All pending |
+
+The remaining tables track the full program independently.
+
 All gates are currently **NOT TESTED**. Planning and UI design artifacts are not implementation proof.
 
 ## Owner Gates

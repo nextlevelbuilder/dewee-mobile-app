@@ -1,5 +1,7 @@
 # Implementation handoff
 
+**First iOS submission** · Follow [the early path](ROADMAP.md) for [#29](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/29). Start #30 and #33 in parallel. Follow #30 with #31 and #32, then join both tracks at #34. Reuse the implementations below. Keep Android independent and preserve full M5 evidence requirements.
+
 2026-12-01 (hardened 2026-12-05) | Proposed execution plan; no automatic implementation dispatch or release approval. [Epic #1](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/1), [roadmap](ROADMAP.md), [screen map](../docs/SCREEN-MAP.md), [evidence ledger](EVIDENCE.md). Start from [decisions](../DECISIONS.md), [PRD](../docs/PRD.md), [architecture](../docs/ARCHITECTURE.md), [auth & sync](../docs/AUTH-SYNC.md), [security](../docs/SECURITY.md), and [UX/AX standards](../docs/UX-AX-STANDARDS.md).
 
 ## Ownership and parallel execution

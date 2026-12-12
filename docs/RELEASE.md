@@ -1,5 +1,14 @@
 # Release gates
 
+## iOS 1.0 only · [#29](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/29)
+
+Before the full M5 pilot, apply the iOS portions of OG-0, OG-1 (Cloud OAuth and verified callback) and OG-2. Do not require Android, self-hosted, APNs or M3 for this smaller build.
+
+- [#33](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/33) Validate [Apple guidelines](https://developer.apple.com/app-store/review/guidelines/) against actual entitlements, including individual subscriptions. Existing login alone does not establish an IAP exemption. Check 3.1, 4.2, 4.8 and 5.1. Ensure SSO cannot create accounts. Explain recipients and obtain permission before sending personal data to third-party AI. Verify refusal and provider changes.
+- Supply an isolated live reviewer workspace, safe sample jobs and exact recovery instructions. Provide access privately through App Store Connect. Check supported SDK, signing, labels, privacy manifest, URLs, screenshots and metadata against the actual binary.
+- [#34](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/34) With authorization, run internal TestFlight on two named physical iOS devices. Verify access isolation, expiry, accessibility, termination, recovery, server compatibility and rollback. Require independent architecture and security review, zero unresolved Critical/High issues and explicit owner submission approval.
+- Choose [manual release](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/select-an-app-store-version-release-option/). Keep release/ios-1.0 fixes separate from main. Preserve reviewed behavior, resubmit changed binaries and obtain separate owner approval before publishing.
+
 Mobile releases independently of Web/PWA + Desktop G7 (ADR 0004, MD03).
 
 ## V1 M5 scope & optional gates
