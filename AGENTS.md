@@ -40,9 +40,11 @@ work around plumbing Dewee could have handled, that is a product bug, not a docs
 
 ### Default ON, owner self-serves
 
-- Shipped features are ON; a flag is a kill switch, not a gate a customer must ask to open.
-  Flag defaults and who may change them follow the Gateway; the app displays them, it does not
-  decide them.
+- Every feature flag is ON by default. The workspace owner or admin turns any flag on or off
+  for their own workspace in CCP, the API, MCP, the `dewee` CLI and in chat, with its
+  description and risk note shown; gateway-wide flags are toggled by the install's operator
+  (the self-hosted owner). The app displays and uses the Gateway's flag state and never
+  invents its own gate.
 - Every setting ships with a working preset shown in plain language and usable immediately;
   the user customizes later. A missing default is a product bug.
 - The owner can do everything in their own workspace from the app without operator help.
@@ -78,7 +80,8 @@ empty scaffolding.
   master key, generic privileged proxy or UI-only policy. Reconcile unknown effects; never act
   on stale authority.
 - Tokens live only in OS secure storage (Keychain / Android Keystore); never in JS, URLs,
-  logs, push payloads or caches. Never print or commit secrets, credentials or customer data.
+  logs, push payloads or caches. Never print or commit secrets, credentials, customer data or
+  private security findings.
 - Model output, plugins, HTML and links are untrusted: isolated WebViews, a typed bridge, no
   arbitrary IPC. Trusted target-broker consent and stop remain independent of the app.
 - Test wrong tenant/account, revoke, stale approval, suspend/kill, offline, duplicates,
@@ -91,6 +94,6 @@ empty scaffolding.
 - One focused change per PR with a fresh independent review; check for concurrent work first.
   Preserve upstream ownership.
 - Never force-push and never skip hooks (`--no-verify`).
-- No automatic dispatch, merge, signing, store submission or production change without owner
+- No automatic dispatch, `ai-handle` labelling, merge, signing, store submission or production change without owner
   authorization. Critical or high findings block the affected release; see
   [docs/RELEASE.md](docs/RELEASE.md).
