@@ -30,9 +30,11 @@ work around plumbing Dewee could have handled, that is a product bug, not a docs
 1. **Conversation is the control surface.** The default question for any capability: can an
    authorized user ask an agent to do it in the current conversation? Secure steps (sign-in,
    consent, secret entry) open a hosted or system flow and return to the same conversation.
-2. **Approve where you are.** Approvals work from the chat card, the push notification and
-   the lock screen where the OS allows, with one tap plus device authentication when the risk
-   requires it. A sole owner approves their own work; never send them to "ask your admin".
+2. **Approve where you are.** Approvals work from the chat card; a push notification opens
+   the app straight to that decision, which fetches live state and asks for device
+   authentication when the risk requires it. No approve/deny action on the lock screen or
+   in the push payload (MD08, [Notifications](docs/NOTIFICATIONS.md)). A sole owner approves
+   their own work; never send them to "ask your admin".
 3. **Blocks explain themselves.** A refusal says why in one plain sentence and offers the next
    step (approve here, edit, request access).
 4. **Pause is always one step away.** Users see what runs in the background and today's spend,
@@ -43,14 +45,20 @@ work around plumbing Dewee could have handled, that is a product bug, not a docs
 - Every feature flag is ON by default. The workspace owner or admin turns any flag on or off
   for their own workspace in CCP, the API, MCP, the `dewee` CLI and in chat, with its
   description and risk note shown; gateway-wide flags are toggled by the install's operator
-  (the self-hosted owner). The app displays and uses the Gateway's flag state and never
-  invents its own gate.
+  (the self-hosted owner, or the Dewee team on Dewee Cloud). The app displays and uses the
+  Gateway's flag state and never invents its own gate.
+- Default ON never relaxes consent, privacy or security: flags are kill switches, not a way
+  around authority, identity, secret or data-processor consent. Capabilities that send data
+  to a new processor or capture media stay opt-in per consumer (see
+  [Adaptive intelligence](docs/ADAPTIVE-INTELLIGENCE.md) and
+  [Multimodal live workspace](docs/MULTIMODAL-LIVE-WORKSPACE.md)).
 - Every setting ships with a working preset shown in plain language and usable immediately;
   the user customizes later. A missing default is a product bug.
 - The owner can do everything in their own workspace from the app without operator help.
 - Approval stays only where harm leaves the workspace: external sends, publishing and writes;
   money; sensitive data. Everything the requester already has authority for runs without an
-  approval step.
+  approval step. Step-up authentication and the trusted native approval screen stay in force
+  for the approvals that remain.
 
 ### Mobile UX basics
 
@@ -91,8 +99,9 @@ empty scaffolding.
 
 ## Workflow and release boundary
 
-- One focused change per PR with a fresh independent review; check for concurrent work first.
-  Preserve upstream ownership.
+- Claim one issue; one focused change per PR with a fresh independent review; check for
+  concurrent work first. Preserve upstream ownership. Milestone and platform issue owners are
+  tracked in [plans/EVIDENCE.md](plans/EVIDENCE.md).
 - Never force-push and never skip hooks (`--no-verify`).
 - No automatic dispatch, `ai-handle` labelling, merge, signing, store submission or production change without owner
   authorization. Critical or high findings block the affected release; see
