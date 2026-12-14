@@ -32,7 +32,7 @@ Maps the iOS & Android UI design baseline (`docs/Dewee Mobile UI (iOS & Android)
 | 10, 22, 23 | `AppSheet`, `AppStore`, `AppInstall` | **M4 (Optional)** | `apps`, `plugins` | Isolated WebView sandbox & permission diff review; lives under `More` unless `capabilities.apps == live` |
 | 04, 20, 30 | `Setup`, `Knowledge`, `Admin` | **M6 (V2)** | `onboarding`, `knowledge`, `members`, `usage` | Full Setup Concierge (`#3229`), Knowledge/AgentWiki, member management, read-only usage/budget (no external checkout CTA) |
 | 18, 19 | `More`, `Agent` | **M1–M3 → M6–M7** | `agents` | V1 displays only `live` entries (account, agents, settings, notifications, support); hides/gates V2–V3 rows until active |
-| 21, 24, 25 | `DevBox`, `Devices`, `Shared` | **M7 (V3)** | `workbench`, `computer-use`, `shared-rooms` | Shipped `dark` until upstream gates pass; `Devices` keeps high-priority Emergency Stop and confirms phone is never remotely controlled |
+| 21, 24, 25 | `DevBox`, `Devices`, `Shared` | **M7 (V3)** | `workbench`, `computer-use`, `shared-rooms` | Shown as unavailable (capability not `on`) until upstream gates pass; `Devices` keeps high-priority Emergency Stop and confirms phone is never remotely controlled |
 | 27 | `Live` | **M8 (V4)** | Native extras | Live Activity, Ongoing Notification, WidgetKit / Glance; mandatory lock-screen redaction (`privacySensitive()`) |
 | T1, T2 | `TabletChat`, `TabletInboxApprove` | **M0 / M2a / M3** | Adaptive UI | iPadOS `NavigationSplitView` & Android two-pane `WindowSizeClass` (`1024×768` reference layout) |
 

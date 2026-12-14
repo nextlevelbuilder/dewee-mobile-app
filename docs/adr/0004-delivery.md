@@ -26,7 +26,7 @@ Shipping full desktop parity (onboarding, native rooms, media, MCP apps, DevBox,
 ## Consequences
 
 - Enables an independently verifiable, useful V1 pilot on real devices sooner while preserving the full target PRD.
-- Requires honest capability gating (`live | gated | dark | unsupported`) so deferred screens never present fake functionality.
+- Requires honest capability gating (`on | off | scope_required | forbidden | unsupported`) so deferred screens never present fake functionality.
 
 ## Revisit triggers
 
