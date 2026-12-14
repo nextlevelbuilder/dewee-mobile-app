@@ -15,7 +15,7 @@ the same relay Dewee Desktop and chat web use. The Gateway stays the authority b
 | Sign-in `auth/{exchange,refresh,revoke}`, opaque 15-min access + rotating 30-day refresh, replay revokes the family | Exists for desktop (loopback PKCE) and web BFF only; **no mobile client**, `dewee://` not accepted; behind `first_party_clients` (default off) | dewee#3228, **dewee#4256 (new)** |
 | Chat SSE `workspaces/{id}/chat/stream`, `history`, `abort`, run status | Exists; run status and detached runs dark | dewee#3228 |
 | Sessions list, agents | Partial: own app chats only; Super Agent bootstrap only in CCP | dewee#3228 |
-| Approvals, interactions, tasks (with `Idempotency-Key`) | Partial: `first_party_clients_work`, poll only, no unified inbox or live stream | dewee#1440, #3328, #4213 |
+| Approvals, interactions, tasks (with `Idempotency-Key`) | Partial: `first_party_clients_work`, poll only, no unified inbox or live stream | dewee#1440, #3231, #3328, #4213 |
 | Push device registration (APNs/FCM) and hints | Missing | dewee#3345 |
 | Feature flags / capabilities | Partial: `/meta`, `/workspaces/{id}/capabilities` | dewee#3451 |
 | Pause all / resume | Gateway and CCP only, no relay route | dewee#4197 |
@@ -76,7 +76,7 @@ models that drift (mitigation: block M1 on dewee#4257); physical device availabi
 stop, drafts per session, attachments where the flag allows, recovery after app termination
 (re-attach via history and run status), honest offline and revoked states.
 
-**Dewee dependencies:** exists: chat stream/history/abort, sessions, agents. Needed: Super Agent
+**Dewee dependencies:** OG-1 (OAuth clients, AASA and `assetlinks.json`) via dewee#4256; exists: chat stream/history/abort, sessions, agents. Needed: Super Agent
 bootstrap on the relay and session run status out of dark (dewee#3228), relay schema (dewee#4257),
 `traceparent` (dewee#4258) for trace parity.
 
@@ -107,7 +107,7 @@ that opens the app to the decision (no lock-screen approve, MD08), Pause all / R
 today's spend.
 
 **Dewee dependencies:** exists (dark): approvals, interactions, tasks, usage. Missing: device
-registration and hints dewee#3345, unified inbox/live updates dewee#1440/#3328/#4213, pause relay
+registration and hints dewee#3345, unified inbox/live updates and tasks/approvals dewee#1440/#3231/#3328/#4213, pause relay
 route dewee#4197.
 
 **Done when:** a pending approval reaches the device, opens to the live decision, resolves once
@@ -121,7 +121,13 @@ push is recovered from the inbox.
 Core V1 pilot on reference devices once M0–M3 pass with OG-2 (signing, store accounts,
 privacy/data safety) and an independent security review. Kill switch and rollback verified.
 
+**Dewee dependencies:** everything in Phases 0–3 shipped to staging. **Risks:** single
+reference device hides performance outliers; pilot feedback may reopen Phase 1 scope.
+
 ## Later phases (independently gated, do not block the pilot)
+
+Risk common to all later phases: each depends on Gateway work that is not yet built, so a
+phase starts only when its Dewee issues ship to staging.
 
 | Phase | Scope | Dewee dependencies | Done when |
 |---|---|---|---|
@@ -150,12 +156,14 @@ capability above must already exist (or be filed) on the Gateway with CLI and MC
    issue had no owner, so a dedicated session is implementing it in `nextlevelbuilder/dewee`.
 4. **Redirect: Universal Links (iOS) and verified App Links (Android)** on the hosted SSO
    domain, as filed in dewee#4256. Reason: the OS verifies domain ownership, so another app
-   cannot claim the callback, unlike a custom scheme; PKCE stays mandatory. A custom scheme is
-   rejected.
+   cannot claim the callback, unlike a custom scheme; PKCE stays mandatory. For Dewee Cloud a custom scheme is
+   rejected; self-hosted installs may still use a custom scheme with PKCE per RFC 8252
+   ([auth](../../docs/AUTH-SYNC.md)).
 5. **CI and devices.** The repo is public, so GitHub-hosted macOS and Linux runners are free
    for it; CI builds and tests on simulators and emulators. Physical-device evidence uses the
    owner's single device and M1 MacBook before any store submission. The four-device
-   reference set in OG-0 is reduced to that one device for iOS 1.0; the others are recorded as
+   reference set (MD12, MD14, OG-0) stays the target for the full program; iOS 1.0 is an
+   explicit exception that uses that one device; the others are recorded as
    `BLOCKED` limits in [EVIDENCE.md](../EVIDENCE.md), not faked.
 6. **iOS first.** Android follows after iOS 1.0; its lane stays independent and does not gate
    iOS.
