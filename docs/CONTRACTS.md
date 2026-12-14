@@ -57,3 +57,7 @@ Preserve existing upstream ownership rather than duplicating specs:
 - Separate states explicitly: `accepted`, `pending`, `denied`, `failed`, `cancelled`, `unknown`. Reconcile unknown effects via opaque cursor or receipt query; never blind-replay uncertain side effects.
 - Every client integration records parity across Gateway API/RPC, CLI/MCP, CCP/RGD/ACP, and Gateway Traces (or explicit N/A rationale).
 - Required negative contract tests: wrong tenant/workspace, removed member, expired ticket/session, stale or already-resolved approval, lost ACK, duplicate delivery, private outcome leak, and cross-client resume.
+
+## Adaptive Intelligence contract consumption
+
+[Design](ADAPTIVE-INTELLIGENCE.md) uses Gateway-owned scoped candidate/revision/TTL, capability, policy/receipt and effective target contracts; version pins and conformance fixtures, no handwritten competing schema. Deterministic authorization never client-side or model-derived. New wire shapes remain proposals.

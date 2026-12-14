@@ -27,3 +27,7 @@ V1 ships 4 bottom tabs: **Chats**, **Inbox**, **Tasks**, **More**. Inbox priorit
 ## Approved multimodal expansion (MD15–MD17)
 
 See [native live design](MULTIMODAL-LIVE-WORKSPACE.md), #14/#15/#16. MR03/MR04 gain typed @ / # $ references and multimodal assets under #4. MR07 retains MCP and gains independent native A2UI #16. MR11 realtime scope is owned by #15 L0–L6, not an M8 duplicate. Live voice/control/camera/screen/group/translation, adaptive roles and E3 knowledge review are target features, not claims; M5 independent.
+
+## Post-MVP adaptive intelligence outcomes
+
+[Design](ADAPTIVE-INTELLIGENCE.md) and #26: protected composer and semantic reading continuity, optional 0–3 contextual suggestions, intelligent approved widget selection, eligible execution profiles, safe remote execution, verified results and privacy-aware learning. Existing MVP scope and ownership unchanged; no claims of implementation.

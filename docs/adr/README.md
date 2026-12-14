@@ -10,3 +10,4 @@ Architectural Decision Records for `nextlevelbuilder/dewee-mobile-app`. Decision
 | [0004](0004-delivery.md) | Progressive parity and independent mobile release gates | Accepted (2026-12-01) | MD03, MD04, MD13, MD14 |
 | [0005](0005-sync-storage-and-sessions.md) | Symmetric client layering, single-process auth, and memory-first storage | Proposed (2026-12-05) | MD06, MD07, MD09, MD12 |
 | [0006](0006-multimodal-live-workspace.md) | Native multimodal live workspace | Accepted (2026-12-03) | MD15, MD16, MD17 |
+| [0007](0007-adaptive-intelligence.md) | Adaptive intelligence and effortless UX (post-MVP) | Accepted (2026-12-08) | MD18 |

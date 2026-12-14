@@ -36,3 +36,11 @@ Measure accepted work, time to useful result, approval resolution, and recovery 
 | MD17 | E3: configurable data-kind/participant lifecycle, review and promote via canonical stores; default no raw recording |
 
 [ADR 0006](docs/adr/0006-multimodal-live-workspace.md), [design](docs/MULTIMODAL-LIVE-WORKSPACE.md). L0 validates candidates, no dependency approval. M5 unaffected.
+
+## MD18: Adaptive intelligence (owner decision B+B, 2026-12-08)
+
+| ID | Decision |
+|---|---|
+| MD18 | Cross-cutting post-MVP adaptive intelligence in outcome-driven slices; per-consumer opt-in and qualified activation |
+
+[ADR 0007](docs/adr/0007-adaptive-intelligence.md) and [design](docs/ADAPTIVE-INTELLIGENCE.md): cross-cutting post-MVP, outcome-driven slices. Existing core decisions and trust lanes remain in force; per-consumer opt-in and qualified activation, no new dependency or release approval.

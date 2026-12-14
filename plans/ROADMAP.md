@@ -75,3 +75,7 @@ Stop or disable capability for any tenant/auth isolation, privacy, refresh-famil
 ## Independent interaction/live lanes
 
 [Mobile #14](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/14) coordinates #4 typed composer/media, #6 MCP and #16 native A2UI; #15 L0–L6 live with upstream dewee#3463/#3455/#3465/#3466. See [design](../docs/MULTIMODAL-LIVE-WORKSPACE.md). No change to M0–M5 gates; optional live does not block core pilot.
+
+## Independent post-MVP Adaptive Intelligence lane
+
+[Epic #26](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/26) / [design](../docs/ADAPTIVE-INTELLIGENCE.md): V0 baseline; V1 suggestions #27 and existing editor/timeline owners; V2 Gateway loop; V3/V5 #9 remote control; V4 approved catalog/renderer; V6 Gateway cache experiment; V7 outcomes/learning. M5 unaffected. Gate each measured outcome independently.

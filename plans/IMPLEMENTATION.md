@@ -63,3 +63,7 @@ Use pinned generated schemas/fixtures (`contracts/manifest.json`), verify compat
 ## Live workspace execution handoff
 
 [Design](../docs/MULTIMODAL-LIVE-WORKSPACE.md) and #14 own this independent lane. #4 typed composer/media, #6 Forms/MCP, #16 native catalog, #15 per-platform live implementation. Use L0 shared provider/transport and consent baseline before L1; L2 commands, L3 vision, L4 group, L5 translation, L6 release. Gateway #3466 owns lifecycle. Split slices after contract review; no duplicate M8 voice work or M5 dependency.
+
+## Adaptive Intelligence handoff
+
+[Design](../docs/ADAPTIVE-INTELLIGENCE.md), #26. Recheck active owners/branches; one journey, baseline, minimal integration, matched eval, independent review, per-consumer activation/rollback. #4/#21 retain timeline/composer, #27 suggestions, #9 remote execution. Reuse catalog and existing task/authority. No MVP dependency expansion or automatic implementation.

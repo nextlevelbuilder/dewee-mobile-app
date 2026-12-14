@@ -65,3 +65,13 @@ Status definitions: `PASS` = real physical-device evidence verified; `FAIL` = te
 | D3/E3 client policy/review | #15 | NOT TESTED |
 
 See [native live design](../docs/MULTIMODAL-LIVE-WORKSPACE.md). No core gate status change.
+
+## Independent Adaptive Intelligence evidence (post-MVP)
+
+| Slice | Owner | Status |
+|---|---|---|
+| V1 protected interaction / suggestions | #27 + existing composer/timeline owners | NOT TESTED |
+| V3/V5 execution target journey | #9 | NOT TESTED |
+| V0/V2/V4/V6/V7 contracts/outcomes | #26 + owning Gateway issues | NOT TESTED |
+
+[Design and gates](../docs/ADAPTIVE-INTELLIGENCE.md). No existing acceptance status changed.

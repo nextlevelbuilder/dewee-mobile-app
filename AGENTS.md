@@ -67,6 +67,10 @@ stale states are designed, not left to defaults, and every failure offers safe r
 Native adaptive accessible UI: font scaling, VoiceOver/TalkBack, keyboard/IME and reduced
 motion.
 
+### Adaptive intelligence (post-MVP)
+
+Follow [design](docs/ADAPTIVE-INTELLIGENCE.md): goal-first defaults, progressive disclosure, measured end-to-end slices; reuse existing owners and Gateway authority. Protect reading anchor and complete scoped draft deterministically; optional suggestions/decisions never block or overwrite input. Per-consumer opt-in, explicit processor consent, safe bounded fallback and evidence before activation. No raw sensitive telemetry, new privilege or core release dependency. Native mobile remains remote execution, no autonomous local runtime.
+
 ## Parity: the Gateway is the authority
 
 The app consumes Gateway contracts; it never reimplements authorization, policy or business
