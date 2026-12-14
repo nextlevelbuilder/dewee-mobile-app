@@ -42,42 +42,69 @@ work around plumbing Dewee could have handled, that is a product bug, not a docs
 
 ### Default ON, owner self-serves
 
-- Every feature flag is ON by default. The workspace owner or admin turns any flag on or off
-  for their own workspace in CCP, the API, MCP, the `dewee` CLI and in chat, with its
-  description and risk note shown; gateway-wide flags are toggled by the install's operator
-  (the self-hosted owner, or the Dewee team on Dewee Cloud). The app displays and uses the
-  Gateway's flag state and never invents its own gate.
-- Default ON never relaxes consent, privacy or security: flags are kill switches, not a way
-  around authority, identity, secret or data-processor consent. Capabilities that send data
-  to a new processor or capture media stay opt-in per consumer (see
+- **Product features ship ON, and every feature flag is ON by default and self-managed.** The
+  flag is a kill switch, not a gate a customer must ask to open; this includes live, media and
+  AI capabilities on staging and in the app. The workspace owner or admin turns any
+  workspace (`tenant`) flag on or off themselves in CCP, the API, MCP, the `dewee` CLI and in
+  chat, with its description and risk note in plain language. Gateway-wide (`system`) flags
+  stay with the install's operator (the self-hosted owner, or the Dewee team on Dewee Cloud);
+  a workspace admin never flips one. The app displays and uses the Gateway's flag state and
+  never invents its own gate.
+- Default ON never relaxes consent, privacy or security: a flag being ON does not replace the
+  user's own consent. Sending data to a new processor or capturing camera, microphone or
+  screen still asks the person at first use, per consumer, with a working default (see
   [Adaptive intelligence](docs/ADAPTIVE-INTELLIGENCE.md) and
   [Multimodal live workspace](docs/MULTIMODAL-LIVE-WORKSPACE.md)).
-- Every setting ships with a working preset shown in plain language and usable immediately;
-  the user customizes later. A missing default is a product bug.
+- Every setting ships with a working preset (spend limit, schedule, model, notification
+  level) shown in plain language and usable immediately; the user customizes later from the
+  app, chat, CCP, CLI or MCP. A missing default is a product bug.
 - The owner can do everything in their own workspace from the app without operator help.
 - Approval stays only where harm leaves the workspace: external sends, publishing and writes;
   money; sensitive data. Everything the requester already has authority for runs without an
   approval step. Step-up authentication and the trusted native approval screen stay in force
-  for the approvals that remain.
+  for the approvals that remain. Reviewing a candidate before it enters knowledge or memory
+  is a review, not an approval gate: it follows this same rule.
 
-### Mobile UX basics
+### Mobile UX: "Don't make me think"
 
-Task first: one clear next action per screen. Offline, loading, empty, error, revoked and
-stale states are designed, not left to defaults, and every failure offers safe recovery.
-Native adaptive accessible UI: font scaling, VoiceOver/TalkBack, keyboard/IME and reduced
-motion.
+- Task first: one clear next action per screen; smart defaults, simple first, advanced behind
+  a disclosure.
+- Never ask for an ID or show internals. Pick by name; UUIDs, permission keys and jargon
+  appear only under a collapsed "Technical details" with the request id to copy.
+- State survives: relaunch, process death and re-login return to the same screen, session and
+  draft. Deep links and push open the exact item.
+- One of each primitive (sheet, confirm, toast, empty state, filter); destructive actions
+  confirm by name.
+- Every state is designed: skeleton loading, a one-sentence empty state with a starter or
+  "Ask Super Agent to set this up", errors with a human sentence and a next action, offline,
+  revoked and stale states with safe recovery.
+- Native adaptive accessible UI: font scaling to 200%, VoiceOver/TalkBack, keyboard/IME
+  (Vietnamese included), reduced motion, light and dark. Check every screen on a small phone,
+  a large phone and a tablet.
 
 ### Adaptive intelligence (post-MVP)
 
-Follow [design](docs/ADAPTIVE-INTELLIGENCE.md): goal-first defaults, progressive disclosure, measured end-to-end slices; reuse existing owners and Gateway authority. Protect reading anchor and complete scoped draft deterministically; optional suggestions/decisions never block or overwrite input. Per-consumer opt-in, explicit processor consent, safe bounded fallback and evidence before activation. No raw sensitive telemetry, new privilege or core release dependency. Native mobile remains remote execution, no autonomous local runtime.
+Model proposes, deterministic policy authorizes, executor acts, evidence verifies (Gateway
+ADR 044). Follow [design](docs/ADAPTIVE-INTELLIGENCE.md): goal-first defaults, progressive disclosure, measured end-to-end slices; reuse existing owners and Gateway authority. Protect reading anchor and complete scoped draft deterministically; optional suggestions/decisions never block or overwrite input. Per-consumer opt-in, explicit processor consent, safe bounded fallback and evidence before activation. No raw sensitive telemetry, new privilege or core release dependency. Native mobile remains remote execution, no autonomous local runtime.
 
 ## Parity: the Gateway is the authority
 
 The app consumes Gateway contracts; it never reimplements authorization, policy or business
 rules. A capability behaves the same here as in CCP, CLI and MCP: same contract, same result,
 same errors. Use versioned generated schemas and fixtures; no manual contract forks and no
-private upstream source in this public repo. Each change states its API/RPC, CLI/MCP,
-CCP/RGD/ACP and trace parity, or N/A, and verifies cross-client continuity.
+private upstream source in this public repo. A mobile feature whose capability is missing on
+the Gateway, CLI or MCP gets a focused issue in `nextlevelbuilder/dewee` first.
+
+Every PR states each surface it touches, or `N/A because …`:
+
+| Surface | Evidence |
+|---|---|
+| Gateway API / client relay | Route, contract version, auth, scope, tenant boundary |
+| CCP, `dewee` CLI, Dewee MCP | Same capability exists with the same result (link) |
+| iOS / Android | Platform implemented, or explicitly gated with a reason |
+| Conversation | In-chat journey and hand-off back to the same conversation |
+| Traces | App actions carry `X-Request-Id` / `traceparent` and are findable in RGD, CCP and `dewee traces` |
+| Docs | This repo's `docs/`; cross-client continuity verified |
 
 ## Architecture boundaries
 
@@ -87,10 +114,16 @@ empty scaffolding.
 
 ## Safety
 
-- **Client checks are not authorization.** The Gateway verifies actor, tenant, workspace,
-  resource and current permission at dispatch, retry, replay, attachment and approval. No
+Security is a boundary, never a UX trade-off; Default ON and self-service never loosen it.
+
+- **Client checks are not authorization.** Effective authority is verified requester ∩
+  agent's permitted capabilities ∩ resource ACL ∩ server policy, checked by the Gateway at the
+  side effect: at dispatch, retry, replay, attachment and approval. Tenant, user and role come
+  from the authenticated session, never from client-supplied IDs, headers or UI state. No
   master key, generic privileged proxy or UI-only policy. Reconcile unknown effects; never act
   on stale authority.
+- Secrets are entered only through hosted or system flows, never as chat plaintext; private
+  outcomes never go to group rooms (the group sees a neutral status).
 - Tokens live only in OS secure storage (Keychain / Android Keystore); never in JS, URLs,
   logs, push payloads or caches. Never print or commit secrets, credentials, customer data or
   private security findings.
@@ -103,10 +136,16 @@ empty scaffolding.
 
 ## Workflow and release boundary
 
-- Claim one issue; one focused change per PR with a fresh independent review; check for
-  concurrent work first. Preserve upstream ownership. Milestone and platform issue owners are
+- Claim before coding: assign yourself, add `in progress`, comment `Claimed by <branch>`;
+  check assignees, claim comments and open PRs first, and the earliest claim wins. One
+  lifecycle label at a time (`in progress` → `blocked` → `in review` → `done` → `shipped`).
+  One focused change per PR with an independent QA review (never self-review) and its
+  evidence posted on the PR. Preserve upstream ownership. Milestone and platform issue owners are
   tracked in [plans/EVIDENCE.md](plans/EVIDENCE.md).
 - Never force-push and never skip hooks (`--no-verify`).
+- Staging is the test environment and is open for development; production follows the
+  Gateway's production boundary. Run heavy builds through `ak host gate -- <cmd>` when `ak`
+  is installed.
 - No automatic dispatch, `ai-handle` labelling, merge, signing, store submission or production change without owner
   authorization. Critical or high findings block the affected release; see
   [docs/RELEASE.md](docs/RELEASE.md).
