@@ -1,9 +1,0 @@
-{
-  "status": 401,
-  "body": {
-    "error": {
-      "code": "token_revoked",
-      "message": "The refresh token was already used; sign in again."
-    }
-  }
-}

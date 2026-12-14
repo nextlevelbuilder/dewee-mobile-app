@@ -15,7 +15,7 @@ import org.junit.Test
 class ShellModelTest {
     private val capabilities: WorkspaceCapabilities = RelayJson.json.decodeFromString(
         WorkspaceCapabilities.serializer(),
-        File(requireNotNull(System.getProperty("dewee.conformanceDir")), "capabilities.json").readText(),
+        File(requireNotNull(System.getProperty("dewee.conformanceDir")), "fixtures/http/capabilities-ok.json").readText(),
     )
 
     @Test
@@ -39,10 +39,10 @@ class ShellModelTest {
     }
 
     @Test
-    fun missingOrUnknownCapabilityClosesTheTab() {
-        val bare = WorkspaceCapabilities(contractVersion = "x")
+    fun missingCapabilityClosesTheTab() {
+        val bare = WorkspaceCapabilities(contractVersion = "2026-12-03", features = emptyMap())
         assertEquals(FeatureState.UNSUPPORTED, tabGate(ShellTab.CHATS, bare))
-        assertEquals(R.string.feature_reason_unsupported, unavailableReason(FeatureState.UNKNOWN))
+        assertEquals(R.string.feature_reason_unsupported, unavailableReason(FeatureState.UNSUPPORTED))
     }
 
     @Test

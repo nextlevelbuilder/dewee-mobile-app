@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "client_unavailable",
+    "message": "Synthetic: not available.",
+    "details": {
+      "synthetic": true
+    }
+  }
+}

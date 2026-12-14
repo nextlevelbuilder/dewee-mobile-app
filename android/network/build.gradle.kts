@@ -12,6 +12,7 @@ dependencies {
     api(libs.okhttp)
     implementation(libs.okhttp.sse)
     api(libs.kotlinx.coroutines.core)
+    testImplementation(testFixtures(project(":core")))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

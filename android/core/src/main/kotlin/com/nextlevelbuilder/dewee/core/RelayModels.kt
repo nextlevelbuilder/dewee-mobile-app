@@ -3,36 +3,54 @@ package com.nextlevelbuilder.dewee.core
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Wire models of the Dewee client relay (`/api/client/v1`).
  *
- * Hand-written until the relay publishes its schema (dewee#4257); they are pinned by the shared
- * fixtures in `tests/conformance/` and are meant to be replaced by generated code, so keep them
- * plain data with no behaviour beyond reading the wire safely.
+ * Hand-written until the relay publishes its schema (dewee#4257). They follow the provisional
+ * schemas of the shared golden suite in `tests/conformance/` and are meant to be replaced by
+ * generated code. Unknown fields are ignored; security-relevant values are closed and a value
+ * outside them makes decoding fail (an `IllegalArgumentException` naming the field).
  */
 object RelayJson {
-    /** Unknown fields are presentation detail and must never break decoding. */
     val json: Json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false
     }
 }
 
+private val CONTRACT_VERSION = Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+private val ERROR_CODE = Regex("^[a-z][a-z0-9_]*$")
+
 /** `GET /meta`: the pre-sign-in server check. */
 @Serializable
 data class RelayMeta(
     @SerialName("contract_version") val contractVersion: String,
-    @SerialName("sign_in") val signIn: SignInInfo? = null,
+    @SerialName("sign_in") val signIn: SignInInfo,
     val supports: RelaySupports = RelaySupports(),
-    @SerialName("console_origin") val consoleOrigin: String? = null,
-)
+    /** https origin only; null disables console handoff links. */
+    @SerialName("console_origin") val consoleOrigin: String?,
+) {
+    init {
+        require(CONTRACT_VERSION.matches(contractVersion)) { "contract_version is not a date" }
+        require(consoleOrigin == null || CONSOLE_ORIGIN.matches(consoleOrigin)) { "console_origin is not a bare https origin" }
+    }
+
+    private companion object {
+        val CONSOLE_ORIGIN = Regex("^https://[^/?#@\\s]+$")
+    }
+}
 
 @Serializable
 data class SignInInfo(
     @SerialName("authorize_path") val authorizePath: String,
-)
+) {
+    init {
+        // A path on the same server; `//host` would leave it.
+        require(authorizePath.length > 1 && authorizePath[0] == '/' && authorizePath[1] != '/') { "authorize_path is not a local path" }
+    }
+}
 
 /** A missing switch reads as unsupported, never as on. */
 @Serializable
@@ -42,7 +60,7 @@ data class RelaySupports(
     @SerialName("chat_attachments") val chatAttachments: Boolean = false,
 )
 
-/** `GET /workspaces`. */
+/** `GET /workspaces`. Role and status are display hints; the server enforces access. */
 @Serializable
 data class WorkspaceList(
     val workspaces: List<Workspace>,
@@ -52,26 +70,31 @@ data class WorkspaceList(
 data class Workspace(
     val id: String,
     val name: String,
-    val role: String = "member",
-    val status: String? = null,
-)
+    val role: String,
+    val status: String,
+) {
+    init {
+        require(id.isNotEmpty()) { "id is empty" }
+    }
+}
 
-/** Success body of `auth/exchange` and `auth/refresh`. */
+/** Success body of `auth/exchange` and `auth/refresh`. Tokens are opaque and never parsed. */
 @Serializable
 data class TokenResponse(
     @SerialName("access_token") val accessToken: String,
     @SerialName("token_type") val tokenType: String,
     @SerialName("expires_in") val expiresInSeconds: Long,
     @SerialName("refresh_token") val refreshToken: String,
-    @SerialName("refresh_expires_in") val refreshExpiresInSeconds: Long = 0,
-    val scope: String = "",
+    @SerialName("refresh_expires_in") val refreshExpiresInSeconds: Long,
+    val scope: String,
 ) {
-    /** A response the client can safely store: a bearer pair with a positive lifetime. */
-    val isUsable: Boolean
-        get() = tokenType.equals("Bearer", ignoreCase = true) &&
-            accessToken.isNotBlank() &&
-            refreshToken.isNotBlank() &&
-            expiresInSeconds > 0
+    init {
+        require(tokenType == "Bearer") { "token_type is not Bearer" }
+        require(accessToken.isNotEmpty()) { "access_token is empty" }
+        require(refreshToken.isNotEmpty()) { "refresh_token is empty" }
+        require(expiresInSeconds >= 1) { "expires_in is not positive" }
+        require(refreshExpiresInSeconds >= 0) { "refresh_expires_in is negative" }
+    }
 
     /** Never print credentials, even in a debugger or a crash log. */
     override fun toString(): String = "TokenResponse(tokenType=$tokenType, expiresIn=$expiresInSeconds, scope=$scope)"
@@ -86,7 +109,11 @@ data class ErrorEnvelope(
 @Serializable
 data class ErrorBody(
     val code: String,
-    val message: String = "",
+    val message: String,
     @SerialName("retry_after_seconds") val retryAfterSeconds: Long? = null,
-    val details: JsonElement? = null,
-)
+    val details: JsonObject? = null,
+) {
+    init {
+        require(ERROR_CODE.matches(code)) { "code is malformed" }
+    }
+}

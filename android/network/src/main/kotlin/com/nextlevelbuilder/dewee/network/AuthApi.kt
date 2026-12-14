@@ -35,9 +35,8 @@ class RelayAuthApi(private val transport: RelayTransport) : AuthApi {
 
     private suspend fun tokenCall(route: String, body: RequestBody): TokenResponse {
         val request = transport.request(transport.url("auth", route)).post(body).build()
-        val response = transport.call(request, TokenResponse.serializer())
-        if (!response.isUsable) throw RelayError.Malformed(request.header(RequestTracingInterceptor.REQUEST_ID), null)
-        return response
+        // TokenResponse refuses anything but a Bearer pair with a positive lifetime (Malformed).
+        return transport.call(request, TokenResponse.serializer())
     }
 
     private fun <B> encode(serializer: KSerializer<B>, body: B): RequestBody =

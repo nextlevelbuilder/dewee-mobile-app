@@ -54,7 +54,7 @@ fun <T> loadStateOf(result: Result<T>, isEmpty: (T) -> Boolean): LoadState<T> =
 
 /**
  * Whether a tab's capability group is usable in this workspace. The Gateway decides; a group the
- * answer does not mention or a state this build does not know reads as unavailable.
+ * answer does not mention reads as unsupported.
  */
 fun tabGate(tab: ShellTab, capabilities: WorkspaceCapabilities): FeatureState? {
     val group = tab.capability ?: return null
@@ -67,5 +67,5 @@ fun unavailableReason(state: FeatureState): Int = when (state) {
     FeatureState.OFF -> R.string.feature_reason_off
     FeatureState.SCOPE_REQUIRED -> R.string.feature_reason_scope
     FeatureState.FORBIDDEN -> R.string.feature_reason_forbidden
-    FeatureState.UNSUPPORTED, FeatureState.UNKNOWN, FeatureState.ON -> R.string.feature_reason_unsupported
+    FeatureState.UNSUPPORTED, FeatureState.ON -> R.string.feature_reason_unsupported
 }

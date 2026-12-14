@@ -1,6 +1,5 @@
 package com.nextlevelbuilder.dewee.network
 
-import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -60,10 +59,7 @@ class FakeRelay : Interceptor {
         const val BASE_URL = "https://relay.example.invalid/api/client/v1/"
         private const val BASE_PATH = "/api/client/v1/"
 
-        fun fixture(name: String): String {
-            val dir = requireNotNull(System.getProperty("dewee.conformanceDir")) { "dewee.conformanceDir is not set" }
-            return File(dir, name).readText()
-        }
+        fun fixture(file: String): String = com.nextlevelbuilder.dewee.core.ConformanceSuite.read(file)
     }
 }
 

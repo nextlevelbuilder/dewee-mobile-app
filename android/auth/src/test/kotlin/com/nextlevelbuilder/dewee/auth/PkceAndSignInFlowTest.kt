@@ -1,9 +1,5 @@
 package com.nextlevelbuilder.dewee.auth
 
-import com.nextlevelbuilder.dewee.core.RelayJson
-import java.io.File
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
@@ -20,12 +16,10 @@ class PkceAndSignInFlowTest {
     )
 
     @Test
-    fun challengeMatchesTheRfc7636Vector() {
-        val dir = requireNotNull(System.getProperty("dewee.conformanceDir"))
-        val vector = RelayJson.json.parseToJsonElement(File(dir, "pkce-rfc7636.json").readText()) as JsonObject
+    fun challengeMatchesTheRfc7636AppendixBVector() {
         assertEquals(
-            vector.getValue("code_challenge").jsonPrimitive.content,
-            Pkce.challenge(vector.getValue("code_verifier").jsonPrimitive.content),
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+            Pkce.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
         )
     }
 

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "some_future_code",
+    "message": "Synthetic future error.",
+    "trace_hint": "synthetic"
+  }
+}

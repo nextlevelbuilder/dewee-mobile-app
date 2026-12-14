@@ -2,17 +2,15 @@
   "workspaces": [
     {
       "id": "ws_synthetic_0001",
-      "name": "Synthetic Workspace A",
+      "name": "Synthetic Studio",
       "role": "owner",
-      "status": "active",
-      "synthetic_unknown_field": 42
+      "status": "active"
     },
     {
       "id": "ws_synthetic_0002",
-      "name": "Không gian thử nghiệm B",
+      "name": "Nhóm Thử Nghiệm",
       "role": "member",
       "status": "active"
     }
-  ],
-  "synthetic_next_cursor": null
+  ]
 }

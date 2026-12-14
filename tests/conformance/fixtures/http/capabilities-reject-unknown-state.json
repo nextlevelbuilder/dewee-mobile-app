@@ -1,0 +1,8 @@
+{
+  "contract_version": "2026-12-03",
+  "features": {
+    "chat": {
+      "state": "enabled_for_everyone"
+    }
+  }
+}

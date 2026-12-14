@@ -1,0 +1,13 @@
+{
+  "contract_version": "2026-12-03",
+  "features": {
+    "chat": {
+      "state": "on",
+      "label": "synthetic presentation field"
+    },
+    "future_group": {
+      "state": "off",
+      "reason": "client_unavailable"
+    }
+  }
+}

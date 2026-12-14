@@ -17,9 +17,9 @@ class RelayClientTest {
 
     @Test
     fun everyCallCarriesRequestIdAndTraceparentAndOnlyResourcesCarryBearer() = runBlocking {
-        relay.on("meta", FakeRelay.Answer.Body(200, FakeRelay.fixture("meta.json")))
-        relay.on("workspaces", FakeRelay.Answer.Body(200, FakeRelay.fixture("workspaces.json")))
-        relay.on("auth/refresh", FakeRelay.Answer.Body(200, FakeRelay.fixture("token-response.json")))
+        relay.on("meta", FakeRelay.Answer.Body(200, FakeRelay.fixture("fixtures/http/meta-ok.json")))
+        relay.on("workspaces", FakeRelay.Answer.Body(200, FakeRelay.fixture("fixtures/http/workspaces-ok.json")))
+        relay.on("auth/refresh", FakeRelay.Answer.Body(200, FakeRelay.fixture("fixtures/http/auth-refresh-ok.json")))
         val client = RelayClient(transport, StaticTokens("dfa_SYNTHETIC_a"))
 
         client.meta()
@@ -73,7 +73,7 @@ class RelayClientTest {
         relay.on(
             "workspaces/ws_1/capabilities",
             FakeRelay.Answer.Body(401, """{"error":{"code":"unauthorized","message":"expired"}}"""),
-            FakeRelay.Answer.Body(200, FakeRelay.fixture("capabilities.json")),
+            FakeRelay.Answer.Body(200, FakeRelay.fixture("fixtures/http/capabilities-ok.json")),
         )
         val tokens = StaticTokens("dfa_SYNTHETIC_old", fresh = "dfa_SYNTHETIC_new")
         val caps = RelayClient(transport, tokens).capabilities("ws_1")
@@ -93,18 +93,17 @@ class RelayClientTest {
     fun chatStreamDecodesTheSharedFixtureInOrder() = runBlocking {
         relay.on(
             "workspaces/ws_1/chat/stream",
-            FakeRelay.Answer.Body(200, FakeRelay.fixture("chat-stream.sse"), contentType = "text/event-stream"),
+            FakeRelay.Answer.Body(200, FakeRelay.fixture("fixtures/sse/stream-unknown-optional-field.sse"), contentType = "text/event-stream"),
         )
         val events = RelayClient(transport, StaticTokens("dfa_SYNTHETIC_a"))
             .chatStream("ws_1", ChatTurn(message = "Xin chào"))
             .toList()
         assertEquals(
             listOf(
-                ChatStreamEvent.Started("run_synthetic_0001", "sess_synthetic_0001"),
-                ChatStreamEvent.Delta("Xin chào"),
-                ChatStreamEvent.Ignored("synthetic.future_event"),
-                ChatStreamEvent.Delta(", world"),
-                ChatStreamEvent.Completed("sess_synthetic_0001"),
+                ChatStreamEvent.Started("run_synthetic_0001", "sess_synthetic_0001", "super-agent"),
+                ChatStreamEvent.Skipped("future.event"),
+                ChatStreamEvent.Delta("ok"),
+                ChatStreamEvent.Completed("Xin chào! Synthetic reply."),
             ),
             events,
         )
@@ -134,7 +133,7 @@ class RelayClientTest {
 
     @Test
     fun exchangeSendsTheAuthorizationCodeGrant() = runBlocking {
-        relay.on("auth/exchange", FakeRelay.Answer.Body(200, FakeRelay.fixture("token-response.json")))
+        relay.on("auth/exchange", FakeRelay.Answer.Body(200, FakeRelay.fixture("fixtures/http/auth-refresh-ok.json")))
         RelayAuthApi(transport).exchange("dfc_SYNTHETIC", "verifier", "https://app.example.invalid/cb", "client")
         val body = relay.requests.single().body.orEmpty()
         assertTrue(body, body.contains("\"grant_type\":\"authorization_code\""))
@@ -143,7 +142,7 @@ class RelayClientTest {
 
     @Test
     fun refreshReplayAnswerEndsTheSignIn() = runBlocking {
-        relay.on("auth/refresh", FakeRelay.Answer.Body(401, replayBody()))
+        relay.on("auth/refresh", FakeRelay.Answer.Body(401, FakeRelay.fixture("fixtures/http/error-refresh-replay-revoked.json")))
         val error = runCatching { RelayAuthApi(transport).refresh("dfr_SYNTHETIC_old", "client") }.exceptionOrNull()
         assertTrue(error is RelayError.Server && error.code == "token_revoked" && error.endsSignIn)
     }
@@ -156,8 +155,10 @@ class RelayClientTest {
         assertTrue(result.exceptionOrNull() is IllegalArgumentException)
     }
 
-    private fun replayBody(): String {
-        val root = com.nextlevelbuilder.dewee.core.RelayJson.json.parseToJsonElement(FakeRelay.fixture("error-refresh-replay.json"))
-        return (root as kotlinx.serialization.json.JsonObject)["body"].toString()
+    @Test
+    fun tokenAnswerThatIsNotBearerIsMalformed() = runBlocking {
+        relay.on("auth/exchange", FakeRelay.Answer.Body(200, FakeRelay.fixture("fixtures/http/auth-reject-token-type.json")))
+        val error = runCatching { RelayAuthApi(transport).exchange("dfc_SYNTHETIC", "v", "https://app.example.invalid/cb", "c") }.exceptionOrNull()
+        assertTrue("got $error", error is RelayError.Malformed)
     }
 }
