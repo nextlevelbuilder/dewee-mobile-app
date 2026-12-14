@@ -15,15 +15,16 @@ final class AuthSessionTests: XCTestCase {
     }
 
     func testTokenGrantFixtureDecodesAndNeverPrintsTokens() throws {
-        let grant = try JSONDecoder().decode(TokenGrant.self, from: ConformanceFixtures.data("relay/token-response.json"))
+        let grant = try JSONDecoder().decode(TokenGrant.self, from: ConformanceFixtures.data("fixtures/http/auth-exchange-ok.json"))
         XCTAssertEqual(grant.expiresIn, 900)
         XCTAssertEqual(grant.scope, "workspaces chat")
         let credentials = Credentials(grant: grant, receivedAt: Date(timeIntervalSince1970: 0))
         XCTAssertEqual(credentials.accessTokenExpiresAt, Date(timeIntervalSince1970: 900))
         for text in [String(describing: grant), String(reflecting: grant), String(describing: credentials), "\(credentials)"] {
-            XCTAssertFalse(text.contains("dfa_"), text)
-            XCTAssertFalse(text.contains("dfr_"), text)
+            XCTAssertFalse(text.contains(grant.accessToken), text)
+            XCTAssertFalse(text.contains(grant.refreshToken), text)
         }
+        XCTAssertThrowsError(try JSONDecoder().decode(TokenGrant.self, from: ConformanceFixtures.data("fixtures/http/auth-reject-token-type.json")))
     }
 
     func testFreshTokenIsReturnedWithoutRefresh() async throws {

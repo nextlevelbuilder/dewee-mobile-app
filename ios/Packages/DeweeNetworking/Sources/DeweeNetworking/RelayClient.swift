@@ -51,8 +51,9 @@ public struct RelayClient: Sendable {
         try await send(method: "POST", path: path, body: try JSONEncoder().encode(body), tokens: nil)
     }
 
-    /// `POST /workspaces/{id}/chat/stream`: yields typed events until a terminal one or the end of
-    /// the body. Cancelling the consuming task closes the connection.
+    /// `POST /workspaces/{id}/chat/stream`: yields typed events until a terminal one. A body that
+    /// ends without a terminal frame throws `streamEndedWithoutTerminal`. Cancelling the consuming
+    /// task closes the connection.
     public func chatStream<Body: Encodable>(
         workspaceID: String, body: Body, tokens: AccessTokenProviding
     ) async throws -> AsyncThrowingStream<ChatStreamEvent, Error> {
@@ -87,7 +88,7 @@ public struct RelayClient: Sendable {
                             }
                         }
                     }
-                    continuation.finish()
+                    continuation.finish(throwing: RelayError.streamEndedWithoutTerminal(requestID: correlation.requestID))
                 } catch {
                     continuation.finish(throwing: Self.transportError(error, requestID: correlation.requestID))
                 }

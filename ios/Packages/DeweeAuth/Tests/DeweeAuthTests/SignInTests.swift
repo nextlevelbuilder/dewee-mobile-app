@@ -44,10 +44,10 @@ final class SignInFlowTests: XCTestCase {
     }
 
     func testTodayServersReportMobileSignInNotEnabled() throws {
-        let current = try meta("relay/meta.json")
+        let current = try meta("fixtures/http/meta-ok.json")
         XCTAssertEqual(flow().availability(for: current), .mobileClientNotEnabled)
         // A build without a registered client is never available, even against a proposed server.
-        let proposed = try meta("relay/meta-mobile-sign-in.proposed.json")
+        let proposed = try meta("proposed/meta-mobile-sign-in.json")
         XCTAssertEqual(flow(clientID: "").availability(for: proposed), .mobileClientNotEnabled)
         XCTAssertEqual(flow(redirectURI: "").availability(for: proposed), .mobileClientNotEnabled)
         XCTAssertEqual(flow(redirectURI: "dewee://callback").availability(for: proposed), .mobileClientNotEnabled)
@@ -55,7 +55,7 @@ final class SignInFlowTests: XCTestCase {
 
     func testUnavailableFlowRefusesToRun() async throws {
         do {
-            _ = try await flow().run(meta: try meta("relay/meta.json"))
+            _ = try await flow().run(meta: try meta("fixtures/http/meta-ok.json"))
             XCTFail("expected unavailable")
         } catch {
             XCTAssertEqual(error as? SignInError, .unavailable)
@@ -64,7 +64,7 @@ final class SignInFlowTests: XCTestCase {
 
     func testAuthorizeURLCarriesPKCEAndState() throws {
         let pkce = try PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
-        let url = try flow().authorizeURL(meta: try meta("relay/meta.json"), redirectURI: URL(string: redirect)!, pkce: pkce, state: "st")
+        let url = try flow().authorizeURL(meta: try meta("fixtures/http/meta-ok.json"), redirectURI: URL(string: redirect)!, pkce: pkce, state: "st")
         let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
         XCTAssertEqual(components.host, "relay.staging.example.invalid")
         XCTAssertEqual(components.path, "/oauth/client/authorize")
@@ -96,7 +96,7 @@ final class SignInFlowTests: XCTestCase {
                 .queryItems?.first { $0.name == "state" }?.value ?? ""
             return URL(string: "https://sso.staging.example.invalid/mobile/callback?code=dfc_SYNTHETIC&state=\(state)")!
         }
-        let grant = try await flow(authenticator: authenticator).run(meta: try meta("relay/meta-mobile-sign-in.proposed.json"))
+        let grant = try await flow(authenticator: authenticator).run(meta: try meta("proposed/meta-mobile-sign-in.json"))
         XCTAssertEqual(grant.accessToken, "dfa_exchanged")
     }
 }

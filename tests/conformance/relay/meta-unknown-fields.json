@@ -1,6 +1,0 @@
-{
-  "contract_version": "2026-11-01",
-  "sign_in": { "authorize_path": "/oauth/client/authorize", "future_hint": "ignored" },
-  "console_origin": null,
-  "brand_new_top_level": { "nested": [1, 2, 3] }
-}

@@ -1,0 +1,8 @@
+{
+  "access_token": "synthetic-access-token-not-real",
+  "token_type": "MAC",
+  "expires_in": 900,
+  "refresh_token": "synthetic-refresh-token-not-real",
+  "refresh_expires_in": 2592000,
+  "scope": "workspaces chat"
+}

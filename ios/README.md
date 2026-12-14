@@ -15,6 +15,8 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 | `Dewee/` | App: 4-tab shell (Chats, Inbox, Tasks, More), `NavigationSplitView` at regular width, EN/VI String Catalog, empty/offline/error states. |
 | `DeweeTests/` | Hosted unit tests: server states, bundled config, tokens, Vietnamese catalog, Keychain round trip. |
 
+Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` (copied with identical
+names and content from the joint contracts lane, PR #39, which supersedes them when merged).
 Wire models are hand-written from the relay docs until the relay publishes a schema
 (dewee#4257); `RelayClient` is the seam generated code will replace.
 
@@ -36,4 +38,4 @@ No Dewee server registers a mobile OAuth client yet (dewee#4256), so the app sho
 "Sign-in for mobile is not enabled on this server yet". It enables sign-in only when the build
 has a client id and an https redirect **and** `GET /meta` lists that client under
 `sign_in.mobile_clients`. That field is a proposal (see
-`tests/conformance/relay/meta-mobile-sign-in.proposed.json`) to settle in dewee#4256.
+`tests/conformance/proposed/meta-mobile-sign-in.json`) to settle in dewee#4256.

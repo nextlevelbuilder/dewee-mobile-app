@@ -8,21 +8,28 @@ final class RelayModelDecodingTests: XCTestCase {
     }
 
     func testMetaDecodesCurrentServerWithoutMobileSignIn() throws {
-        let meta = try decode(RelayMeta.self, "relay/meta.json")
+        let meta = try decode(RelayMeta.self, "fixtures/http/meta-ok.json")
         XCTAssertEqual(meta.contractVersion, "2026-12-03")
         XCTAssertEqual(meta.signIn.authorizePath, "/oauth/client/authorize")
         XCTAssertTrue(meta.supports.sessionRunStatus)
-        XCTAssertFalse(meta.supports.chatAttachments)
-        XCTAssertEqual(meta.consoleOrigin?.host, "console.staging.example.invalid")
+        XCTAssertFalse(meta.supports.runsContinueAfterDisconnect)
+        XCTAssertTrue(meta.supports.chatAttachments)
+        XCTAssertEqual(meta.consoleOrigin?.host, "console.synthetic.example")
         XCTAssertFalse(meta.advertisesMobileSignIn(clientID: "dewee-ios"))
         XCTAssertFalse(meta.advertisesMobileSignIn(clientID: ""))
     }
 
-    func testMetaIgnoresUnknownFieldsAndReadsMissingSupportsAsUnsupported() throws {
-        let meta = try decode(RelayMeta.self, "relay/meta-unknown-fields.json")
+    func testOlderServerReadsMissingSupportsAsUnsupported() throws {
+        let meta = try decode(RelayMeta.self, "fixtures/http/meta-older-server.json")
         XCTAssertEqual(meta.supports, .none)
         XCTAssertNil(meta.consoleOrigin)
         XCTAssertTrue(meta.signIn.mobileClients.isEmpty)
+    }
+
+    func testMetaIgnoresUnknownFields() throws {
+        let meta = try decode(RelayMeta.self, "fixtures/http/meta-unknown-optional-field.json")
+        XCTAssertEqual(meta.supports, .none)
+        XCTAssertEqual(meta.signIn.authorizePath, "/oauth/client/authorize")
     }
 
     func testMetaRejectsNonHTTPSConsoleOriginAndNonBooleanSupports() throws {
@@ -33,7 +40,7 @@ final class RelayModelDecodingTests: XCTestCase {
     }
 
     func testProposedMobileSignInIsOnlyAvailableForAListedClient() throws {
-        let meta = try decode(RelayMeta.self, "relay/meta-mobile-sign-in.proposed.json")
+        let meta = try decode(RelayMeta.self, "proposed/meta-mobile-sign-in.json")
         XCTAssertTrue(meta.advertisesMobileSignIn(clientID: "dewee-ios"))
         XCTAssertFalse(meta.advertisesMobileSignIn(clientID: "dewee-desktop"))
         XCTAssertFalse(meta.advertisesMobileSignIn(clientID: ""))
@@ -43,28 +50,39 @@ final class RelayModelDecodingTests: XCTestCase {
         XCTAssertThrowsError(try JSONDecoder().decode(RelayMeta.self, from: Data(#"{"sign_in":{}}"#.utf8)))
     }
 
-    func testWorkspacesDecodeWithUnknownFields() throws {
-        let list = try decode(WorkspaceList.self, "relay/workspaces.json")
-        XCTAssertEqual(list.workspaces.map(\.id), ["ws_synthetic_alpha", "ws_synthetic_beta"])
-        XCTAssertEqual(list.workspaces[1].name, "Không gian Beta")
+    func testWorkspacesDecodeIncludingEmptyList() throws {
+        let list = try decode(WorkspaceList.self, "fixtures/http/workspaces-ok.json")
+        XCTAssertEqual(list.workspaces.map(\.id), ["ws_synthetic_0001", "ws_synthetic_0002"])
+        XCTAssertEqual(list.workspaces[1].name, "Nhóm Thử Nghiệm")
+        XCTAssertTrue(try decode(WorkspaceList.self, "fixtures/http/workspaces-empty.json").workspaces.isEmpty)
     }
 
-    func testCapabilitiesFailClosedOnUnknownStates() throws {
-        let caps = try decode(WorkspaceCapabilities.self, "relay/capabilities.json")
+    func testCapabilitiesMapEveryState() throws {
+        let caps = try decode(WorkspaceCapabilities.self, "fixtures/http/capabilities-ok.json")
         XCTAssertEqual(caps.state(of: "chat"), .on)
         XCTAssertTrue(caps.state(of: "chat").isUsable)
-        XCTAssertEqual(caps.state(of: "work"), .off)
-        XCTAssertEqual(caps.state(of: "usage"), .scopeRequired)
-        XCTAssertEqual(caps.state(of: "knowledge"), .forbidden)
-        XCTAssertEqual(caps.state(of: "activity"), .unsupported)
-        XCTAssertEqual(caps.state(of: "connectors"), .unknown("teleport"))
-        XCTAssertFalse(caps.state(of: "connectors").isUsable)
+        XCTAssertEqual(caps.state(of: "work"), .scopeRequired)
+        XCTAssertEqual(caps.state(of: "usage"), .off)
+        XCTAssertEqual(caps.state(of: "knowledge"), .unsupported)
+        XCTAssertEqual(caps.state(of: "activity"), .forbidden)
         XCTAssertEqual(caps.state(of: "not_reported"), .unsupported)
         XCTAssertFalse(caps.state(of: "not_reported").isUsable)
     }
 
-    func testErrorEnvelopeDecodes() throws {
-        let envelope = try decode(RelayErrorEnvelope.self, "relay/error-envelope.json")
-        XCTAssertEqual(envelope.error, .init(code: "rate_limited", message: "Too many requests.", retryAfterSeconds: 12))
+    func testCapabilitiesFailClosedOnUnknownStateAndIgnoreUnknownGroups() throws {
+        let unknown = try decode(WorkspaceCapabilities.self, "fixtures/http/capabilities-reject-unknown-state.json")
+        XCTAssertEqual(unknown.state(of: "chat"), .unknown("enabled_for_everyone"))
+        XCTAssertFalse(unknown.state(of: "chat").isUsable)
+        let extra = try decode(WorkspaceCapabilities.self, "fixtures/http/capabilities-unknown-group.json")
+        XCTAssertEqual(extra.state(of: "chat"), .on)
+        XCTAssertEqual(extra.state(of: "future_group"), .off)
+    }
+
+    func testErrorEnvelopesDecode() throws {
+        let limited = try decode(RelayErrorEnvelope.self, "fixtures/http/error-rate-limited.json")
+        XCTAssertEqual(limited.error, .init(code: "rate_limited", message: "Synthetic: too many requests.", retryAfterSeconds: 30))
+        let replay = try decode(RelayErrorEnvelope.self, "fixtures/http/error-refresh-replay-revoked.json")
+        XCTAssertEqual(replay.error.code, "token_revoked")
+        XCTAssertNil(replay.error.retryAfterSeconds)
     }
 }

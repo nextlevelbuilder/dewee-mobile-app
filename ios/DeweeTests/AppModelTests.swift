@@ -47,7 +47,7 @@ final class AppModelTests: XCTestCase {
     }
 
     func testCurrentServerReportsMobileSignInNotEnabled() async throws {
-        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("relay/meta.json")))
+        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("fixtures/http/meta-ok.json")))
         await model.refreshServer()
         guard case .ready(let meta, let availability) = model.server else { return XCTFail("got \(model.server)") }
         XCTAssertEqual(meta.contractVersion, "2026-12-03")
@@ -58,7 +58,7 @@ final class AppModelTests: XCTestCase {
     }
 
     func testProposedServerMakesSignInAvailable() async throws {
-        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("relay/meta-mobile-sign-in.proposed.json")))
+        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("proposed/meta-mobile-sign-in.json")))
         await model.refreshServer()
         guard case .ready(_, .available) = model.server else { return XCTFail("got \(model.server)") }
     }

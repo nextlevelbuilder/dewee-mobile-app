@@ -19,7 +19,7 @@ final class RelayClientTests: XCTestCase {
     }
 
     func testMetaSendsCorrelationHeadersAndNoAuthorization() async throws {
-        let transport = RecordingTransport([.response(status: 200, body: try ConformanceFixtures.data("relay/meta.json"))])
+        let transport = RecordingTransport([.response(status: 200, body: try ConformanceFixtures.data("fixtures/http/meta-ok.json"))])
         let meta = try await makeClient(transport).meta()
         XCTAssertEqual(meta.contractVersion, "2026-12-03")
 
@@ -32,7 +32,7 @@ final class RelayClientTests: XCTestCase {
     }
 
     func testEveryRequestGetsFreshCorrelation() async throws {
-        let body = try ConformanceFixtures.data("relay/meta.json")
+        let body = try ConformanceFixtures.data("fixtures/http/meta-ok.json")
         let transport = RecordingTransport([.response(status: 200, body: body), .response(status: 200, body: body)])
         let client = try makeClient(transport)
         _ = try await client.meta()
@@ -45,15 +45,15 @@ final class RelayClientTests: XCTestCase {
 
     func testAuthorizedRoutesSendBearerAndCorrelation() async throws {
         let transport = RecordingTransport([
-            .response(status: 200, body: try ConformanceFixtures.data("relay/workspaces.json")),
-            .response(status: 200, body: try ConformanceFixtures.data("relay/capabilities.json")),
+            .response(status: 200, body: try ConformanceFixtures.data("fixtures/http/workspaces-ok.json")),
+            .response(status: 200, body: try ConformanceFixtures.data("fixtures/http/capabilities-ok.json")),
         ])
         let client = try makeClient(transport)
         let tokens = StaticTokens(token: "dfa_SYNTHETIC")
         let list = try await client.workspaces(tokens: tokens)
         let caps = try await client.capabilities(workspaceID: list.workspaces[0].id, tokens: tokens)
         XCTAssertEqual(caps.state(of: "chat"), .on)
-        XCTAssertEqual(transport.requests[1].url?.path, "/api/client/v1/workspaces/ws_synthetic_alpha/capabilities")
+        XCTAssertEqual(transport.requests[1].url?.path, "/api/client/v1/workspaces/ws_synthetic_0001/capabilities")
         for request in transport.requests {
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer dfa_SYNTHETIC")
             XCTAssertTrue(matches(Self.uuidV4, request.value(forHTTPHeaderField: "X-Request-Id")))
@@ -77,14 +77,14 @@ final class RelayClientTests: XCTestCase {
 
     func testErrorEnvelopeMapsToTypedErrorWithEchoedRequestID() async throws {
         let transport = RecordingTransport([.response(
-            status: 429, body: try ConformanceFixtures.data("relay/error-envelope.json"),
+            status: 429, body: try ConformanceFixtures.data("fixtures/http/error-rate-limited.json"),
             headers: ["X-Request-Id": "req-from-server"]
         )])
         do {
             _ = try await makeClient(transport).meta()
             XCTFail("expected an error")
         } catch {
-            XCTAssertEqual(error as? RelayError, .server(status: 429, code: "rate_limited", message: "Too many requests.", retryAfterSeconds: 12, requestID: "req-from-server"))
+            XCTAssertEqual(error as? RelayError, .server(status: 429, code: "rate_limited", message: "Synthetic: too many requests.", retryAfterSeconds: 30, requestID: "req-from-server"))
         }
     }
 
@@ -122,28 +122,57 @@ final class RelayClientTests: XCTestCase {
         }
     }
 
-    func testChatStreamYieldsTypedEventsAndStopsAtTerminal() async throws {
-        let fixture = try ConformanceFixtures.data("relay/chat-stream.sse")
-        // Feed one byte per chunk to exercise boundaries inside UTF-8 sequences and CRLF pairs.
-        let transport = RecordingTransport([.stream(status: 200, chunks: fixture.map { Data([$0]) })])
-        struct Turn: Encodable { let message: String }
+    private struct Turn: Encodable { let message: String }
+
+    private func streamEvents(_ bytes: Data) async throws -> ([ChatStreamEvent], RecordingTransport) {
+        // One byte per chunk: boundaries fall inside UTF-8 sequences and between lines.
+        let transport = RecordingTransport([.stream(status: 200, chunks: bytes.map { Data([$0]) })])
         let stream = try await makeClient(transport).chatStream(
-            workspaceID: "ws_synthetic_alpha", body: Turn(message: "hi"), tokens: StaticTokens(token: "dfa_SYNTHETIC")
+            workspaceID: "ws_synthetic_0001", body: Turn(message: "hi"), tokens: StaticTokens(token: "dfa_SYNTHETIC")
         )
         var events: [ChatStreamEvent] = []
         for try await event in stream { events.append(event) }
+        return (events, transport)
+    }
+
+    func testChatStreamYieldsTypedEventsSkippingUnknownOnes() async throws {
+        let (events, transport) = try await streamEvents(ConformanceFixtures.data("fixtures/sse/stream-unknown-optional-field.sse"))
         XCTAssertEqual(events, [
-            .started(runID: "run_synthetic_1", sessionKey: "sess_synthetic"),
-            .messageDelta("Xin chào"),
-            .messageDelta(", thế giới"),
-            .unknown(name: "reasoning.galaxy"),
-            .malformed(name: "thinking.delta"),
-            .messageCompleted(content: "Xin chào, thế giới"),
+            .started(runID: "run_synthetic_0001", sessionKey: "sess_synthetic_0001"),
+            .unknown(name: "future.event"),
+            .messageDelta("ok"),
+            .messageCompleted(content: "Xin chào! Synthetic reply."),
         ])
         let request = try XCTUnwrap(transport.requests.first)
+        XCTAssertEqual(request.url?.path, "/api/client/v1/workspaces/ws_synthetic_0001/chat/stream")
         XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "text/event-stream")
         XCTAssertEqual(request.httpMethod, "POST")
-        XCTAssertNotNil(request.value(forHTTPHeaderField: "traceparent"))
+        XCTAssertTrue(matches(Self.traceparent, request.value(forHTTPHeaderField: "traceparent")))
+        XCTAssertTrue(matches(Self.uuidV4, request.value(forHTTPHeaderField: "X-Request-Id")))
+    }
+
+    func testChatStreamErrorAndStopAreTerminal() async throws {
+        let (failed, _) = try await streamEvents(ConformanceFixtures.data("fixtures/sse/stream-error-ok.sse"))
+        XCTAssertEqual(failed.last, .error(.init(code: "runtime_unavailable", message: nil, recoveryAction: "retry", turnAccepted: true)))
+        let (stopped, _) = try await streamEvents(ConformanceFixtures.data("fixtures/sse/stream-stopped-ok.sse"))
+        XCTAssertEqual(stopped.last, .stopped)
+    }
+
+    func testChatStreamWithoutTerminalFrameFails() async throws {
+        let full = String(decoding: try ConformanceFixtures.data("fixtures/sse/stream-text-ok.sse"), as: UTF8.self)
+        let cut = try XCTUnwrap(full.components(separatedBy: "event: message.completed").first)
+        do {
+            _ = try await streamEvents(Data(cut.utf8))
+            XCTFail("a stream that closes without a terminal frame must fail")
+        } catch let error as RelayError {
+            guard case .streamEndedWithoutTerminal(let id) = error else { return XCTFail("got \(error)") }
+            XCTAssertFalse(id.isEmpty)
+        }
+    }
+
+    func testChatStreamMalformedKnownFrameIsSurfaced() async throws {
+        let (events, _) = try await streamEvents(ConformanceFixtures.data("fixtures/sse/stream-reject-malformed-data.sse"))
+        XCTAssertTrue(events.contains(.malformed(name: "message.delta")))
     }
 
     func testChatStreamRefusalIsTypedError() async throws {

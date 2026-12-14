@@ -1,0 +1,38 @@
+{
+  "contract_version": "2026-12-03",
+  "features": {
+    "chat": {
+      "state": "on",
+      "children": {
+        "attachments": {
+          "state": "off",
+          "reason": "client_unavailable"
+        },
+        "run_status": {
+          "state": "unsupported",
+          "reason": "unsupported"
+        }
+      }
+    },
+    "work": {
+      "state": "scope_required",
+      "reason": "scope_required"
+    },
+    "usage": {
+      "state": "off",
+      "reason": "client_unavailable"
+    },
+    "knowledge": {
+      "state": "unsupported",
+      "reason": "unsupported"
+    },
+    "activity": {
+      "state": "forbidden",
+      "reason": "forbidden"
+    },
+    "connectors": {
+      "state": "off",
+      "reason": "client_unavailable"
+    }
+  }
+}

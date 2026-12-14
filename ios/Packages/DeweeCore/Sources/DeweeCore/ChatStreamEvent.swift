@@ -53,7 +53,7 @@ public enum ChatStreamEvent: Equatable, Sendable {
             self = name == "message.delta" ? .messageDelta(body.delta) : .thinkingDelta(body.delta)
         case "message.completed":
             guard let body = decode(CompletedPayload.self) else { self = .malformed(name: name); return }
-            self = .messageCompleted(content: body.assistantMessage.content)
+            self = .messageCompleted(content: body.message.content)
         case "chat.error":
             guard let body = decode(ChatStreamFailure.self) else { self = .malformed(name: name); return }
             self = .error(body)
@@ -77,10 +77,11 @@ public enum ChatStreamEvent: Equatable, Sendable {
         let delta: String
     }
 
+    /// The runtime frame carries the finished reply under `message` (see the relay's
+    /// `chat-stream-event-mapper.ts`, `assistantMessageFromPayload(payload.message)`).
     private struct CompletedPayload: Decodable {
         struct Message: Decodable { let content: String }
-        let assistantMessage: Message
-        enum CodingKeys: String, CodingKey { case assistantMessage = "assistant_message" }
+        let message: Message
     }
 }
 

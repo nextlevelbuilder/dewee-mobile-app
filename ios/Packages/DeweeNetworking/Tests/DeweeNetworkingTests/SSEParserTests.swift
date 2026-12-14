@@ -17,17 +17,27 @@ final class SSEParserTests: XCTestCase {
         return frames
     }
 
-    func testFixtureParsesIdenticallyForEveryChunkSize() throws {
-        let text = String(decoding: try ConformanceFixtures.data("relay/chat-stream.sse"), as: UTF8.self)
-        let whole = try parse(text)
-        XCTAssertEqual(whole.count, 8)
-        XCTAssertEqual(whole[1], SSEFrame(event: "message.delta", data: #"{"delta":"Xin chào"}"#))
-        XCTAssertEqual(whole[4].data.components(separatedBy: "\n").count, 2, "multi-line data joins with LF")
-        XCTAssertEqual(whole[5].id, "7")
-        XCTAssertEqual(whole[6].id, "7", "last event id persists")
-        for size in [1, 2, 3, 7, 64] {
-            XCTAssertEqual(try parse(text, chunkSize: size), whole, "chunk size \(size)")
+    func testFixturesParseIdenticallyForEveryChunkSize() throws {
+        let fixtures = ["stream-text-ok", "stream-error-ok", "stream-stopped-ok", "stream-unknown-optional-field", "stream-reject-malformed-data"]
+        for name in fixtures {
+            let text = String(decoding: try ConformanceFixtures.data("fixtures/sse/\(name).sse"), as: UTF8.self)
+            let whole = try parse(text)
+            XCTAssertFalse(whole.isEmpty, name)
+            // Size 1 splits every multi-byte Vietnamese character across chunks.
+            for size in [1, 2, 3, 7, 64] {
+                XCTAssertEqual(try parse(text, chunkSize: size), whole, "\(name) chunk size \(size)")
+            }
         }
+        let text = String(decoding: try ConformanceFixtures.data("fixtures/sse/stream-text-ok.sse"), as: UTF8.self)
+        let frames = try parse(text, chunkSize: 1)
+        XCTAssertEqual(frames.map(\.event), ["chat.started", "message.delta", "message.delta", "message.completed"])
+        XCTAssertEqual(frames[2], SSEFrame(event: "message.delta", data: #"{"delta":"chào!"}"#))
+    }
+
+    func testMultiLineDataAndLastEventID() throws {
+        let frames = try parse("id: 7\nevent: a\ndata: one\ndata: two\n\nevent: b\ndata: x\n\n")
+        XCTAssertEqual(frames[0], SSEFrame(event: "a", data: "one\ntwo", id: "7"))
+        XCTAssertEqual(frames[1].id, "7", "last event id persists")
     }
 
     func testLineEndingsCRLFAndCRAndCommentsAndBOM() throws {

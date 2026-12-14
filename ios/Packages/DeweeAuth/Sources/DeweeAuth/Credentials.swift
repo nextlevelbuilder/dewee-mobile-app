@@ -16,6 +16,22 @@ public struct TokenGrant: Decodable, Equatable, Sendable {
         case scope
     }
 
+    public enum GrantError: Error, Equatable {
+        case unsupportedTokenType
+    }
+
+    /// Fails closed: only `Bearer` tokens are accepted, and a missing refresh token is refused so
+    /// the old (already spent) one is never reused.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        tokenType = try container.decode(String.self, forKey: .tokenType)
+        guard tokenType == "Bearer" else { throw GrantError.unsupportedTokenType }
+        accessToken = try container.decode(String.self, forKey: .accessToken)
+        expiresIn = try container.decode(Int.self, forKey: .expiresIn)
+        refreshToken = try container.decode(String.self, forKey: .refreshToken)
+        scope = (try? container.decodeIfPresent(String.self, forKey: .scope)) ?? ""
+    }
+
     public init(accessToken: String, tokenType: String = "Bearer", expiresIn: Int, refreshToken: String, scope: String) {
         self.accessToken = accessToken
         self.tokenType = tokenType

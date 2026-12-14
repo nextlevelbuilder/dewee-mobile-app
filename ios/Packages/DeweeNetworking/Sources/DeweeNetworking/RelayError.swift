@@ -11,12 +11,16 @@ public enum RelayError: Error, Equatable, Sendable {
     case decoding(requestID: String)
     /// No answer: offline, DNS, TLS, timeout, cancelled.
     case transport(code: Int, requestID: String)
+    /// A chat stream closed without `message.completed`, `chat.error` or `chat.stopped`: the
+    /// turn's outcome is unknown and must be reconciled, never assumed.
+    case streamEndedWithoutTerminal(requestID: String)
     /// Refused locally before sending (for example an unsafe path segment). No request id.
     case invalidInput(String)
 
     public var requestID: String? {
         switch self {
-        case .server(_, _, _, _, let id), .unexpectedStatus(_, let id), .decoding(let id), .transport(_, let id):
+        case .server(_, _, _, _, let id), .unexpectedStatus(_, let id), .decoding(let id), .transport(_, let id),
+             .streamEndedWithoutTerminal(let id):
             return id
         case .invalidInput:
             return nil
