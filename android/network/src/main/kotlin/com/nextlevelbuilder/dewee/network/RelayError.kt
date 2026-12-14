@@ -20,8 +20,28 @@ sealed class RelayError(message: String, cause: Throwable? = null) : Exception(m
             get() = status == 401 || (status == 400 && code == "invalid_grant")
     }
 
-    /** No answer: offline, DNS, TLS or timeout. Never a reason to sign out. */
-    class Network(override val requestId: String?, cause: Throwable) : RelayError("network failure", cause)
+    /**
+     * No readable answer: offline, DNS, TLS, timeout or a connection lost mid-answer.
+     * [mayHaveReachedServer] is false only when the request provably never left the device
+     * (no route, DNS or connect failure, TLS handshake); otherwise the server may have acted on it.
+     */
+    class Network(
+        override val requestId: String?,
+        cause: Throwable,
+        val mayHaveReachedServer: Boolean = true,
+    ) : RelayError("network failure", cause) {
+        companion object {
+            /** Whether an I/O failure from executing a call could have happened after the request was sent. */
+            fun mayHaveReachedServer(e: java.io.IOException): Boolean = when (e) {
+                is java.net.UnknownHostException,
+                is java.net.ConnectException,
+                is java.net.NoRouteToHostException,
+                is javax.net.ssl.SSLHandshakeException,
+                -> false
+                else -> true
+            }
+        }
+    }
 
     /** An answer this build cannot read. */
     class Malformed(override val requestId: String?, cause: Throwable?) : RelayError("unreadable response", cause)

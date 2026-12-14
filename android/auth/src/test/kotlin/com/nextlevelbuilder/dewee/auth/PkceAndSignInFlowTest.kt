@@ -5,6 +5,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -71,5 +72,40 @@ class PkceAndSignInFlowTest {
         assertFalse(missing.isConfigured)
         assertFalse(config.copy(redirectUri = "dewee://auth/callback").isConfigured)
         assertTrue(runCatching { SignInFlow(missing).start {} }.isFailure)
+    }
+
+    @Test
+    fun pendingSignInIsHandedToOnlyOneRedirect() {
+        val slot = PendingSignInSlot(now = { 0L })
+        val first = SignInFlow(config).start {}
+        slot.put(first)
+
+        val seenByBoth = listOf(slot.peek(), slot.peek())
+        assertEquals(listOf(first, first), seenByBoth)
+        assertTrue(slot.take(first))
+        assertFalse(slot.take(first))
+        assertNull(slot.peek())
+    }
+
+    @Test
+    fun newerAttemptCannotBeTakenWithTheOldOne() {
+        val slot = PendingSignInSlot(now = { 0L })
+        val old = SignInFlow(config).start {}
+        val newer = SignInFlow(config).start {}
+        slot.put(old)
+        slot.put(newer)
+        assertFalse(slot.take(old))
+        assertEquals(newer, slot.peek())
+    }
+
+    @Test
+    fun pendingSignInExpires() {
+        var clock = 0L
+        val slot = PendingSignInSlot(now = { clock }, ttlMs = 1_000)
+        slot.put(SignInFlow(config).start {})
+        clock = 1_000
+        assertTrue(slot.peek() != null)
+        clock = 1_001
+        assertNull(slot.peek())
     }
 }

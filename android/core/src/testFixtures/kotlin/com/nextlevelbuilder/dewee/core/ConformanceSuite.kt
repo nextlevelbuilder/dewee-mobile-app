@@ -52,4 +52,8 @@ object ConformanceSuite {
         val last = path.substringAfterLast(')').substringAfterLast('.').substringBefore('[')
         return if (last.isEmpty() || last == "$") rest else last
     }
+
+    /** Whether [message] names [field] as a whole word, so `id` never matches inside `invalid`. */
+    fun blames(message: String, field: String): Boolean =
+        Regex("(^|[^A-Za-z0-9_])${Regex.escape(field)}([^A-Za-z0-9_]|$)").containsMatchIn(message)
 }

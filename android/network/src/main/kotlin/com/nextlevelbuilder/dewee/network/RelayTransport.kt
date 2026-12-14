@@ -41,7 +41,7 @@ class RelayTransport(
         val response = try {
             http.newCall(request).execute()
         } catch (e: IOException) {
-            throw RelayError.Network(requestId, e)
+            throw RelayError.Network(requestId, e, RelayError.Network.mayHaveReachedServer(e))
         }
         response.use {
             if (!it.isSuccessful) throw errorOf(it)

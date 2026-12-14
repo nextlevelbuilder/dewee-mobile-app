@@ -1,6 +1,7 @@
 package com.nextlevelbuilder.dewee.auth
 
 import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicReference
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -82,5 +83,41 @@ class SignInFlow(
 
     companion object {
         val DEFAULT_SCOPES = listOf("workspaces", "chat")
+    }
+}
+
+/**
+ * Holds the one sign-in in progress. A redirect may arrive twice (or race a second attempt), so
+ * [take] hands a pending sign-in to exactly one caller, and an attempt older than [ttlMs] is
+ * dropped so a stale `state` can never be completed later.
+ */
+class PendingSignInSlot(
+    private val now: () -> Long = System::currentTimeMillis,
+    private val ttlMs: Long = DEFAULT_TTL_MS,
+) {
+    private class Entry(val pending: PendingSignIn, val startedAtMs: Long)
+
+    private val slot = AtomicReference<Entry?>(null)
+
+    fun put(pending: PendingSignIn) = slot.set(Entry(pending, now()))
+
+    /** The live attempt, or null when there is none or it expired. */
+    fun peek(): PendingSignIn? {
+        val entry = slot.get() ?: return null
+        if (now() - entry.startedAtMs > ttlMs) {
+            slot.compareAndSet(entry, null)
+            return null
+        }
+        return entry.pending
+    }
+
+    /** Removes [pending] if it is still the live attempt; false means another caller took it. */
+    fun take(pending: PendingSignIn): Boolean {
+        val entry = slot.get() ?: return false
+        return entry.pending === pending && slot.compareAndSet(entry, null)
+    }
+
+    companion object {
+        const val DEFAULT_TTL_MS: Long = 10 * 60 * 1000
     }
 }

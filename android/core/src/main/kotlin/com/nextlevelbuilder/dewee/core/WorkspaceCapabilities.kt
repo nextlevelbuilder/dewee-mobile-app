@@ -6,7 +6,10 @@ import kotlinx.serialization.Serializable
 /**
  * `GET /workspaces/{id}/capabilities`. The Gateway decides; the app only reads. `state` and
  * `reason` are closed: an unknown value rejects the whole answer, so it can never be read as on.
- * A group the answer does not mention reads as unsupported. Unknown groups are kept but unused.
+ * This applies to every group, including ones this build does not know: an unknown group with
+ * known values is kept but unused, while a new `state` or `reason` value anywhere fails closed and
+ * every tab reads as unavailable until the client learns it. A group the answer does not mention
+ * reads as unsupported.
  */
 @Serializable
 data class WorkspaceCapabilities(

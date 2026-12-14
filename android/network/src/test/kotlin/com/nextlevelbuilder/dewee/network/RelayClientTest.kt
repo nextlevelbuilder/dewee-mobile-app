@@ -69,6 +69,20 @@ class RelayClientTest {
     }
 
     @Test
+    fun networkErrorTellsWhetherTheRequestMayHaveReachedTheServer() = runBlocking {
+        relay.on(
+            "auth/refresh",
+            FakeRelay.Answer.Fail(java.net.ConnectException("refused")),
+            FakeRelay.Answer.Fail(java.net.SocketTimeoutException("read timed out")),
+        )
+        val api = RelayAuthApi(transport)
+        val unsent = runCatching { api.refresh("dfr_SYNTHETIC_r", "client") }.exceptionOrNull()
+        val maybeSent = runCatching { api.refresh("dfr_SYNTHETIC_r", "client") }.exceptionOrNull()
+        assertTrue("got $unsent", unsent is RelayError.Network && !unsent.mayHaveReachedServer)
+        assertTrue("got $maybeSent", maybeSent is RelayError.Network && maybeSent.mayHaveReachedServer)
+    }
+
+    @Test
     fun unauthorizedResourceRefreshesOnceAndRetries() = runBlocking {
         relay.on(
             "workspaces/ws_1/capabilities",
@@ -129,6 +143,44 @@ class RelayClientTest {
             RelayClient(transport, StaticTokens("dfa_SYNTHETIC_a")).chatStream("ws_1", ChatTurn("hi")).toList()
         }.exceptionOrNull()
         assertTrue("got $error", error is RelayError.Server && error.code == "client_unavailable")
+    }
+
+    @Test
+    fun unauthorizedStreamRefreshesOnceAndReopens() = runBlocking {
+        relay.on(
+            "workspaces/ws_1/chat/stream",
+            FakeRelay.Answer.Body(401, """{"error":{"code":"unauthorized","message":"expired"}}"""),
+            FakeRelay.Answer.Body(200, FakeRelay.fixture("fixtures/sse/stream-unknown-optional-field.sse"), contentType = "text/event-stream"),
+        )
+        val tokens = StaticTokens("dfa_SYNTHETIC_old", fresh = "dfa_SYNTHETIC_new")
+        val events = RelayClient(transport, tokens).chatStream("ws_1", ChatTurn("hi")).toList()
+
+        assertEquals(1, tokens.refreshes)
+        assertEquals(ChatStreamEvent.Completed("Xin chào! Synthetic reply."), events.last())
+        assertEquals(listOf("Bearer dfa_SYNTHETIC_old", "Bearer dfa_SYNTHETIC_new"), relay.requests.map { it.request.header("Authorization") })
+        assertEquals(listOf("""{"message":"hi"}""", """{"message":"hi"}"""), relay.requests.map { it.body })
+    }
+
+    @Test
+    fun streamRefusedAgainAfterRefreshSurfacesTheErrorWithoutLooping() = runBlocking {
+        val unauthorized = FakeRelay.Answer.Body(401, """{"error":{"code":"unauthorized","message":"expired"}}""")
+        relay.on("workspaces/ws_1/chat/stream", unauthorized, unauthorized)
+        val tokens = StaticTokens("dfa_SYNTHETIC_old", fresh = "dfa_SYNTHETIC_new")
+        val error = runCatching { RelayClient(transport, tokens).chatStream("ws_1", ChatTurn("hi")).toList() }.exceptionOrNull()
+
+        assertTrue("got $error", error is RelayError.Server && error.status == 401)
+        assertEquals(1, tokens.refreshes)
+        assertEquals(2, relay.requests.size)
+    }
+
+    @Test
+    fun unauthorizedStreamWhenRefreshEndsTheSignInIsSignedOut() = runBlocking {
+        relay.on("workspaces/ws_1/chat/stream", FakeRelay.Answer.Body(401, """{"error":{"code":"unauthorized","message":"revoked"}}"""))
+        val error = runCatching {
+            RelayClient(transport, StaticTokens("dfa_SYNTHETIC_old", fresh = null)).chatStream("ws_1", ChatTurn("hi")).toList()
+        }.exceptionOrNull()
+        assertTrue("got $error", error is RelayError.SignedOut)
+        assertEquals(1, relay.requests.size)
     }
 
     @Test

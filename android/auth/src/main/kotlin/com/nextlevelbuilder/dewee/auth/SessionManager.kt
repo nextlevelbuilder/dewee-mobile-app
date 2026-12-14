@@ -22,15 +22,24 @@ enum class SignOutReason {
     /** The person signed out here. */
     USER,
 
-    /** The server ended the sign-in (revoked, expired, or a refresh replay elsewhere). */
+    /**
+     * The server ended the sign-in (revoked, expired, or a refresh replay elsewhere), or a refresh
+     * may have rotated the pair without the answer arriving, so the stored one can no longer be used.
+     */
     REVOKED,
 }
 
 /**
  * Owns the stored sign-in. The relay rotates refresh tokens and treats a second use of one as a
  * replay that revokes the whole sign-in, so every refresh runs under one [Mutex] and the rotated
- * pair is persisted before the lock is released. A network failure never signs the person out;
- * only a definitive refusal or an unreadable refresh answer (the pair is already spent) does.
+ * pair is persisted before the lock is released, and a refresh token that may have reached the
+ * server is never sent again: a definitive refusal, an unreadable answer, or a connection lost
+ * after the request left the device all end the sign-in here. Only a failure that provably never
+ * reached the server (offline, DNS, connect) keeps it.
+ *
+ * [clearAccountState] runs whenever the signed-in account may change (sign-out, a sign-in that
+ * ended, or a new sign-in replacing a stored one); per-account caches must be cleared there so no
+ * data crosses accounts.
  */
 class SessionManager(
     private val store: TokenStore,
@@ -38,6 +47,7 @@ class SessionManager(
     private val clientId: String,
     private val now: () -> Long = System::currentTimeMillis,
     private val refreshWindowMs: Long = 60_000,
+    private val clearAccountState: () -> Unit = {},
 ) : AccessTokenSource {
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<SessionState>(
@@ -45,12 +55,20 @@ class SessionManager(
     )
     val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
+    /**
+     * Stores a new sign-in. One already stored here is replaced: its account state is cleared and
+     * its refresh token revoked (best effort) so the old sign-in is not left live on the server.
+     */
     suspend fun completeSignIn(code: String, codeVerifier: String, redirectUri: String) {
         val response = api.exchange(code, codeVerifier, redirectUri, clientId)
-        mutex.withLock {
+        val replaced = mutex.withLock {
+            val held = store.load()
+            if (held != null) clearAccountState()
             store.save(StoredTokens.from(response, now()))
             mutableState.value = SessionState.SignedIn
-        }
+            held
+        } ?: return
+        revokeQuietly(replaced.refreshToken)
     }
 
     override suspend fun accessToken(): String? {
@@ -81,6 +99,12 @@ class SessionManager(
             // spent and sending it again would be a replay. Start over instead.
             endSignIn()
             return@withLock null
+        } catch (e: RelayError.Network) {
+            if (!e.mayHaveReachedServer) throw e
+            // The relay may have rotated the pair and the answer was lost; resending the old
+            // refresh token would be a replay that revokes the sign-in everywhere. Start over.
+            endSignIn()
+            return@withLock null
         }
         store.save(StoredTokens.from(response, now()))
         response.accessToken
@@ -88,6 +112,7 @@ class SessionManager(
 
     private fun endSignIn() {
         store.clear()
+        clearAccountState()
         mutableState.value = SessionState.SignedOut(SignOutReason.REVOKED)
     }
 
@@ -96,11 +121,16 @@ class SessionManager(
         val tokens = mutex.withLock {
             val held = store.load()
             store.clear()
+            clearAccountState()
             mutableState.value = SessionState.SignedOut(SignOutReason.USER)
             held
         } ?: return
+        revokeQuietly(tokens.refreshToken)
+    }
+
+    private suspend fun revokeQuietly(refreshToken: String) {
         try {
-            api.revoke(tokens.refreshToken, clientId)
+            api.revoke(refreshToken, clientId)
         } catch (e: RelayError) {
             // Local tokens are already gone; the server expires the family on its own schedule.
         }

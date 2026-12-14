@@ -4,11 +4,14 @@ import com.nextlevelbuilder.dewee.core.TokenResponse
 import com.nextlevelbuilder.dewee.network.AuthApi
 import com.nextlevelbuilder.dewee.network.RelayError
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,7 +21,10 @@ class SessionManagerTest {
     private val store = MemoryTokenStore()
     private val server = RotatingAuthServer()
 
-    private fun session() = SessionManager(store, server, "synthetic-mobile-client", now = { clock })
+    private var accountClears = 0
+
+    private fun session() =
+        SessionManager(store, server, "synthetic-mobile-client", now = { clock }, clearAccountState = { accountClears++ })
 
     @Test
     fun concurrentCallersShareOneRefresh() = runTest {
@@ -90,6 +96,44 @@ class SessionManagerTest {
     }
 
     @Test
+    fun lostRefreshAnswerNeverReplaysTheMaybeRotatedToken() = runTest {
+        store.save(StoredTokens("dfa_0", server.validRefresh, accessExpiresAtMs = 0, scope = ""))
+        clock = 10_000
+        server.answerLost = true
+        val session = session()
+
+        assertNull(session.accessToken())
+        assertNull(session.accessToken())
+
+        assertEquals(1, server.refreshCalls)
+        assertNull(store.load())
+        assertEquals(1, accountClears)
+        assertEquals(SessionState.SignedOut(SignOutReason.REVOKED), session.state.value)
+        // The relay never saw a replay, so it did not revoke the family.
+        assertNotEquals("revoked", server.validRefresh)
+    }
+
+    @Test
+    fun signInOverAStoredOneRevokesItAndClearsAccountState() = runTest {
+        store.save(StoredTokens("dfa_0", "dfr_SYNTHETIC_previous", accessExpiresAtMs = Long.MAX_VALUE, scope = ""))
+        val session = session()
+
+        session.completeSignIn("dfc_SYNTHETIC", "verifier", "https://app.example.invalid/auth/callback")
+
+        assertEquals(listOf("dfr_SYNTHETIC_previous"), server.revoked)
+        assertEquals(1, accountClears)
+        assertEquals(server.validRefresh, store.load()?.refreshToken)
+        assertEquals(SessionState.SignedIn, session.state.value)
+    }
+
+    @Test
+    fun firstSignInHasNothingToRevoke() = runTest {
+        session().completeSignIn("dfc_SYNTHETIC", "verifier", "https://app.example.invalid/auth/callback")
+        assertTrue(server.revoked.isEmpty())
+        assertEquals(0, accountClears)
+    }
+
+    @Test
     fun freshTokenIsServedWithoutRefreshing() = runTest {
         store.save(StoredTokens("dfa_0", server.validRefresh, accessExpiresAtMs = 1_000_000, scope = ""))
         assertEquals("dfa_0", session().accessToken())
@@ -128,6 +172,7 @@ class SessionManagerTest {
         var refreshCalls = 0
         var offline = false
         var malformed = false
+        var answerLost = false
         val revoked = mutableListOf<String>()
         private var generation = 0
 
@@ -137,14 +182,18 @@ class SessionManagerTest {
         override suspend fun refresh(refreshToken: String, clientId: String): TokenResponse {
             refreshCalls++
             delay(50)
-            if (offline) throw RelayError.Network("req", IOException("offline"))
-            if (malformed) {
-                rotate()
-                throw RelayError.Malformed("req", null)
-            }
+            if (offline) throw RelayError.Network("req", ConnectException("offline"), mayHaveReachedServer = false)
             if (refreshToken != validRefresh) {
                 validRefresh = "revoked"
                 throw RelayError.Server(401, "token_revoked", "The refresh token was already used; sign in again.", null, "req")
+            }
+            if (answerLost) {
+                rotate()
+                throw RelayError.Network("req", SocketTimeoutException("read timed out"))
+            }
+            if (malformed) {
+                rotate()
+                throw RelayError.Malformed("req", null)
             }
             return rotate()
         }

@@ -5,10 +5,13 @@ import com.nextlevelbuilder.dewee.core.RelayJson
 import com.nextlevelbuilder.dewee.core.RelayMeta
 import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
 import com.nextlevelbuilder.dewee.core.WorkspaceList
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -52,19 +55,52 @@ class RelayClient(
     /**
      * Streams one chat turn. The flow completes after the terminal frame; a stream that closes
      * without one emits [ChatStreamEvent.closedWithoutEnd]. HTTP and network failures before the
-     * stream opens are thrown as [RelayError].
+     * stream opens are thrown as [RelayError]. A 401 before the stream opens refreshes the sign-in
+     * once and reopens the stream, the same as the other member routes.
      */
     fun chatStream(workspaceId: String, turn: ChatTurn): Flow<ChatStreamEvent> = callbackFlow {
-        val token = tokens.accessToken() ?: throw RelayError.SignedOut()
-        val body = RelayJson.json.encodeToString(ChatTurn.serializer(), turn).toRequestBody(RelayTransport.JSON)
-        val request = transport.request(transport.url("workspaces", requireId(workspaceId), "chat", "stream"))
-            .header("Accept", "text/event-stream")
-            .header("Authorization", "Bearer $token")
-            .post(body)
-            .build()
+        val url = transport.url("workspaces", requireId(workspaceId), "chat", "stream")
+        val json = RelayJson.json.encodeToString(ChatTurn.serializer(), turn)
+        val source = AtomicReference<EventSource?>(null)
+
+        fun open(token: String, mayRefresh: Boolean) {
+            val request = transport.request(url)
+                .header("Accept", "text/event-stream")
+                .header("Authorization", "Bearer $token")
+                .post(json.toRequestBody(RelayTransport.JSON))
+                .build()
+            val listener = streamListener(request, this) { rejectedWith401 ->
+                if (!mayRefresh) return@streamListener false
+                launch {
+                    try {
+                        val fresh = tokens.refreshAfterUnauthorized(rejectedWith401) ?: throw RelayError.SignedOut()
+                        open(fresh, mayRefresh = false)
+                    } catch (e: RelayError) {
+                        channel.close(e)
+                    }
+                }
+                true
+            }
+            source.getAndSet(EventSources.createFactory(transport.http).newEventSource(request, listener))?.cancel()
+        }
+
+        open(tokens.accessToken() ?: throw RelayError.SignedOut(), mayRefresh = true)
+        awaitClose { source.get()?.cancel() }
+    }
+
+    /**
+     * Forwards one event-source attempt into [scope]. [onUnauthorized] receives the rejected token
+     * on a 401 before any event and returns true when it takes over (refresh and reopen).
+     */
+    private fun streamListener(
+        request: Request,
+        scope: ProducerScope<ChatStreamEvent>,
+        onUnauthorized: (rejected: String) -> Boolean,
+    ): EventSourceListener = with(scope) {
         val requestId = request.header(RequestTracingInterceptor.REQUEST_ID)
+        val sentToken = request.header("Authorization").orEmpty().removePrefix("Bearer ")
         var ended = false
-        val listener = object : EventSourceListener() {
+        object : EventSourceListener() {
             override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
                 if (ended) return
                 val event = ChatStreamEvent.decode(type, data)
@@ -90,6 +126,7 @@ class RelayClient(
                     return
                 }
                 ended = true
+                if (t !is java.io.IOException && response?.code == 401 && onUnauthorized(sentToken)) return
                 val error = when {
                     t is java.io.IOException -> RelayError.Network(requestId, t)
                     response != null && !response.isSuccessful -> RelayTransport.errorOf(response)
@@ -100,8 +137,6 @@ class RelayClient(
                 channel.close(error)
             }
         }
-        val source = EventSources.createFactory(transport.http).newEventSource(request, listener)
-        awaitClose { source.cancel() }
     }
 
     private suspend fun <T> authorizedGet(deserializer: DeserializationStrategy<T>, vararg segments: String): T {

@@ -41,7 +41,7 @@ class SseConformanceTest {
                 val violation = (last as? ChatStreamEvent.Violation)?.detail.orEmpty()
                 assertTrue(
                     "${entry.file}: expected '$blamed' as the cause, got $events",
-                    violation.contains(blamed) || blamed in dropped,
+                    ConformanceSuite.blames(violation, blamed) || blamed in dropped,
                 )
                 val rendered = events.filterIsInstance<ChatStreamEvent.ToolCall>().mapNotNull { it.uiAction }
                 assertTrue("${entry.file}: rendered a rejected card", blamed !in dropped || rendered.isEmpty())

@@ -6,7 +6,7 @@ import androidx.annotation.StringRes
 import com.nextlevelbuilder.dewee.auth.AndroidTokenStorage
 import com.nextlevelbuilder.dewee.auth.BrowserLauncher
 import com.nextlevelbuilder.dewee.auth.OAuthClientConfig
-import com.nextlevelbuilder.dewee.auth.PendingSignIn
+import com.nextlevelbuilder.dewee.auth.PendingSignInSlot
 import com.nextlevelbuilder.dewee.auth.SessionManager
 import com.nextlevelbuilder.dewee.auth.SignInCallback
 import com.nextlevelbuilder.dewee.auth.SignInFlow
@@ -38,7 +38,7 @@ class AppGraph(context: Context) {
     val relay = RelayClient(transport, session)
 
     private val signInFlow = SignInFlow(oauthConfig)
-    private var pending: PendingSignIn? = null
+    private val pending = PendingSignInSlot()
     private val notice = MutableStateFlow<Int?>(null)
 
     /** A one-line explanation for the sign-in screen after a failed or refused attempt. */
@@ -46,13 +46,23 @@ class AppGraph(context: Context) {
 
     fun startSignIn(launcher: BrowserLauncher) {
         notice.value = null
-        pending = signInFlow.start(launcher = launcher)
+        pending.put(signInFlow.start(launcher = launcher))
     }
 
-    /** Handles the App Link redirect; anything that is not the pending sign-in's answer is ignored. */
+    /**
+     * Handles the App Link redirect; anything that is not the live sign-in's answer is ignored.
+     * The attempt is taken before its code is exchanged, so a duplicate redirect never spends the
+     * same code twice, and a rejected redirect leaves the real attempt waiting.
+     */
     suspend fun finishSignIn(redirect: String) {
-        val current = pending ?: return
-        @StringRes val outcome: Int? = when (val callback = signInFlow.handleRedirect(redirect, current)) {
+        val current = pending.peek() ?: return
+        val callback = signInFlow.handleRedirect(redirect, current)
+        if (callback == SignInCallback.Rejected) {
+            notice.value = R.string.signin_rejected
+            return
+        }
+        if (!pending.take(current)) return
+        @StringRes val outcome: Int? = when (callback) {
             is SignInCallback.Code -> try {
                 session.completeSignIn(callback.code, current.codeVerifier, oauthConfig.redirectUri)
                 null
@@ -62,7 +72,6 @@ class AppGraph(context: Context) {
             is SignInCallback.Refused -> R.string.signin_refused
             SignInCallback.Rejected -> R.string.signin_rejected
         }
-        if (outcome != R.string.signin_rejected) pending = null
         notice.value = outcome
     }
 }

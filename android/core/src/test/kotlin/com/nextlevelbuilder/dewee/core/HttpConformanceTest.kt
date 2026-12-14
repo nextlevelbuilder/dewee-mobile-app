@@ -45,8 +45,7 @@ class HttpConformanceTest {
         }
     }
 
-    private fun blames(e: Exception, field: String): Boolean =
-        Regex("(^|[^A-Za-z0-9_])${Regex.escape(field)}([^A-Za-z0-9_]|$)").containsMatchIn(e.message.orEmpty())
+    private fun blames(e: Exception, field: String): Boolean = ConformanceSuite.blames(e.message.orEmpty(), field)
 
     @Test
     fun everyIndexEntryIsHandledByAPlatformTest() {
@@ -95,5 +94,16 @@ class HttpConformanceTest {
         assertEquals("state", ConformanceSuite.blamedField("$.features.chat.children.attachments.state: "))
         assertEquals("kind", ConformanceSuite.blamedField("frame 1 (tool.call.completed).ui_action.kind: "))
         assertEquals("data is not JSON", ConformanceSuite.blamedField("frame 1 (message.delta): data is not JSON"))
+        assertTrue(ConformanceSuite.blames("$.workspaces[0].id: missing", "id"))
+        assertFalse(ConformanceSuite.blames("ui_action is invalid", "id"))
+        assertFalse(ConformanceSuite.blames("unkind frame", "kind"))
+    }
+
+    @Test
+    fun unknownGroupWithAnUnknownStateRejectsTheWholeAnswer() {
+        val answer = """{"contract_version":"2026-12-03","features":{"chat":{"state":"on"},"future_group":{"state":"paused"}}}"""
+        val result = runCatching { RelayJson.json.decodeFromString(WorkspaceCapabilities.serializer(), answer) }
+        // SerializationException extends IllegalArgumentException, so this covers both decode paths.
+        assertTrue("got $result", result.exceptionOrNull() is IllegalArgumentException)
     }
 }
