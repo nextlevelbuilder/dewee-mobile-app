@@ -1,0 +1,102 @@
+package com.nextlevelbuilder.dewee.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nextlevelbuilder.dewee.AppGraph
+import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.auth.CustomTabsBrowserLauncher
+import com.nextlevelbuilder.dewee.auth.SessionState
+import com.nextlevelbuilder.dewee.auth.SignOutReason
+import com.nextlevelbuilder.dewee.core.RelayMeta
+import com.nextlevelbuilder.dewee.network.RelayError
+
+@Composable
+fun DeweeApp(graph: AppGraph, widthSizeClass: WindowWidthSizeClass) {
+    val session by graph.session.state.collectAsStateWithLifecycle()
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        when (val current = session) {
+            SessionState.SignedIn -> AppShell(graph, navigationLayoutFor(widthSizeClass))
+            is SessionState.SignedOut -> SignInScreen(graph, current.reason)
+        }
+    }
+}
+
+@Composable
+private fun SignInScreen(graph: AppGraph, reason: SignOutReason) {
+    val context = LocalContext.current
+    val notice by graph.signInNotice.collectAsStateWithLifecycle()
+    val server by produceState<LoadState<RelayMeta>>(LoadState.Loading, graph) {
+        value = try {
+            loadStateOf(Result.success(graph.relay.meta())) { false }
+        } catch (e: RelayError) {
+            loadStateOf(Result.failure(e)) { false }
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.signin_title),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (reason == SignOutReason.REVOKED) {
+            Text(stringResource(R.string.signed_out_revoked), color = MaterialTheme.colorScheme.error)
+        }
+        Text(
+            text = stringResource(R.string.signin_body),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.widthIn(max = 480.dp),
+        )
+        Text(
+            text = when (val check = server) {
+                is LoadState.Content -> stringResource(R.string.server_ok, check.value.contractVersion)
+                LoadState.Loading -> stringResource(R.string.server_checking)
+                else -> stringResource(R.string.server_unreachable)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        notice?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+        if (graph.oauthConfig.isConfigured) {
+            Button(onClick = { graph.startSignIn(CustomTabsBrowserLauncher(context)) }) {
+                Text(stringResource(R.string.signin_button))
+            }
+        } else {
+            // Honest about the missing server piece (dewee#4256) instead of a button that cannot work.
+            Text(
+                text = stringResource(R.string.signin_unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.widthIn(max = 480.dp),
+            )
+        }
+    }
+}

@@ -1,0 +1,99 @@
+package com.nextlevelbuilder.dewee.auth
+
+import com.nextlevelbuilder.dewee.network.AccessTokenSource
+import com.nextlevelbuilder.dewee.network.AuthApi
+import com.nextlevelbuilder.dewee.network.RelayError
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+sealed interface SessionState {
+    data object SignedIn : SessionState
+
+    data class SignedOut(val reason: SignOutReason) : SessionState
+}
+
+enum class SignOutReason {
+    /** Nothing stored on this device yet. */
+    NEVER_SIGNED_IN,
+
+    /** The person signed out here. */
+    USER,
+
+    /** The server ended the sign-in (revoked, expired, or a refresh replay elsewhere). */
+    REVOKED,
+}
+
+/**
+ * Owns the stored sign-in. The relay rotates refresh tokens and treats a second use of one as a
+ * replay that revokes the whole sign-in, so every refresh runs under one [Mutex] and the rotated
+ * pair is persisted before the lock is released. A network failure never signs the person out;
+ * only a definitive refusal from the server does.
+ */
+class SessionManager(
+    private val store: TokenStore,
+    private val api: AuthApi,
+    private val clientId: String,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val refreshWindowMs: Long = 60_000,
+) : AccessTokenSource {
+    private val mutex = Mutex()
+    private val mutableState = MutableStateFlow<SessionState>(
+        if (store.load() != null) SessionState.SignedIn else SessionState.SignedOut(SignOutReason.NEVER_SIGNED_IN),
+    )
+    val state: StateFlow<SessionState> = mutableState.asStateFlow()
+
+    suspend fun completeSignIn(code: String, codeVerifier: String, redirectUri: String) {
+        val response = api.exchange(code, codeVerifier, redirectUri, clientId)
+        mutex.withLock {
+            store.save(StoredTokens.from(response, now()))
+            mutableState.value = SessionState.SignedIn
+        }
+    }
+
+    override suspend fun accessToken(): String? {
+        val tokens = store.load() ?: return null
+        if (!tokens.expiresWithin(now(), refreshWindowMs)) return tokens.accessToken
+        return refresh(seenAccessToken = tokens.accessToken)
+    }
+
+    override suspend fun refreshAfterUnauthorized(rejected: String): String? = refresh(seenAccessToken = rejected)
+
+    /**
+     * Refreshes unless another caller already rotated the pair while this one waited: then the
+     * newer access token is returned and the old refresh token is never sent again.
+     */
+    private suspend fun refresh(seenAccessToken: String): String? = mutex.withLock {
+        val current = store.load() ?: return@withLock null
+        if (current.accessToken != seenAccessToken && !current.expiresWithin(now(), refreshWindowMs)) {
+            return@withLock current.accessToken
+        }
+        val response = try {
+            api.refresh(current.refreshToken, clientId)
+        } catch (e: RelayError.Server) {
+            if (!e.endsSignIn) throw e
+            store.clear()
+            mutableState.value = SessionState.SignedOut(SignOutReason.REVOKED)
+            return@withLock null
+        }
+        store.save(StoredTokens.from(response, now()))
+        response.accessToken
+    }
+
+    /** Forgets the sign-in here first, then asks the server to revoke it (best effort). */
+    suspend fun signOut() {
+        val tokens = mutex.withLock {
+            val held = store.load()
+            store.clear()
+            mutableState.value = SessionState.SignedOut(SignOutReason.USER)
+            held
+        } ?: return
+        try {
+            api.revoke(tokens.refreshToken, clientId)
+        } catch (e: RelayError) {
+            // Local tokens are already gone; the server expires the family on its own schedule.
+        }
+    }
+}

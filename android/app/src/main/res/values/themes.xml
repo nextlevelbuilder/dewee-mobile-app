@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme only; all in-app colour comes from the Compose theme built from shared tokens. -->
+    <style name="Theme.Dewee" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+    </style>
+
+    <color name="paper">#FFFAFAFE</color>
+    <color name="accent">#FF524CE3</color>
+</resources>

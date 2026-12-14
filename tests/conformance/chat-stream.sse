@@ -1,0 +1,17 @@
+: synthetic stream, not a recording
+
+event: chat.started
+data: {"run_id":"run_synthetic_0001","session_key":"sess_synthetic_0001"}
+
+event: message.delta
+data: {"delta":"Xin chào"}
+
+event: synthetic.future_event
+data: {"anything":true}
+
+event: message.delta
+data: {"delta":", world"}
+
+event: message.completed
+data: {"session_key":"sess_synthetic_0001"}
+

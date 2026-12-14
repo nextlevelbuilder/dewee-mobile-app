@@ -1,0 +1,11 @@
+{
+  "contract_version": "2026-12-03",
+  "sign_in": { "authorize_path": "/oauth/client/authorize" },
+  "supports": {
+    "session_run_status": true,
+    "runs_continue_after_disconnect": false,
+    "chat_attachments": false
+  },
+  "console_origin": "https://console.example.invalid",
+  "synthetic_unknown_field": { "ignored": true }
+}

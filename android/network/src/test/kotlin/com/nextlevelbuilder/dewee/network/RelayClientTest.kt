@@ -1,0 +1,163 @@
+package com.nextlevelbuilder.dewee.network
+
+import com.nextlevelbuilder.dewee.core.ChatStreamEvent
+import java.io.IOException
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class RelayClientTest {
+    private val relay = FakeRelay()
+    private val transport = relay.transport()
+
+    @Test
+    fun everyCallCarriesRequestIdAndTraceparentAndOnlyResourcesCarryBearer() = runBlocking {
+        relay.on("meta", FakeRelay.Answer.Body(200, FakeRelay.fixture("meta.json")))
+        relay.on("workspaces", FakeRelay.Answer.Body(200, FakeRelay.fixture("workspaces.json")))
+        relay.on("auth/refresh", FakeRelay.Answer.Body(200, FakeRelay.fixture("token-response.json")))
+        val client = RelayClient(transport, StaticTokens("dfa_SYNTHETIC_a"))
+
+        client.meta()
+        client.workspaces()
+        RelayAuthApi(transport).refresh("dfr_SYNTHETIC_r", "client")
+
+        assertEquals(3, relay.requests.size)
+        relay.requests.forEach {
+            val id = it.request.header(RequestTracingInterceptor.REQUEST_ID).orEmpty()
+            assertTrue("request id $id", RequestTracingInterceptor.isRequestId(id))
+            val trace = it.request.header(RequestTracingInterceptor.TRACEPARENT).orEmpty()
+            assertTrue("traceparent $trace", RequestTracingInterceptor.TRACEPARENT_PATTERN.matches(trace))
+        }
+        assertNotEquals(
+            relay.requests[0].request.header(RequestTracingInterceptor.REQUEST_ID),
+            relay.requests[1].request.header(RequestTracingInterceptor.REQUEST_ID),
+        )
+        assertNull(relay.requests[0].request.header("Authorization"))
+        assertEquals("Bearer dfa_SYNTHETIC_a", relay.requests[1].request.header("Authorization"))
+        assertNull(relay.requests[2].request.header("Authorization"))
+    }
+
+    @Test
+    fun errorEnvelopeBecomesTypedErrorWithTheSentRequestId() = runBlocking {
+        relay.on(
+            "workspaces",
+            FakeRelay.Answer.Body(503, """{"error":{"code":"runtime_unavailable","message":"later","retry_after_seconds":5}}"""),
+        )
+        val client = RelayClient(transport, StaticTokens("dfa_SYNTHETIC_a"))
+        try {
+            client.workspaces()
+            fail("expected an error")
+        } catch (e: RelayError.Server) {
+            assertEquals(503, e.status)
+            assertEquals("runtime_unavailable", e.code)
+            assertEquals(5L, e.retryAfterSeconds)
+            assertEquals(relay.requests.single().request.header(RequestTracingInterceptor.REQUEST_ID), e.requestId)
+        }
+    }
+
+    @Test
+    fun ioFailureIsANetworkErrorAndUnreadableBodyIsMalformed() = runBlocking {
+        relay.on("meta", FakeRelay.Answer.Fail(IOException("offline")), FakeRelay.Answer.Body(200, "<html>"))
+        val client = RelayClient(transport, StaticTokens(null))
+        assertTrue(runCatching { client.meta() }.exceptionOrNull() is RelayError.Network)
+        assertTrue(runCatching { client.meta() }.exceptionOrNull() is RelayError.Malformed)
+    }
+
+    @Test
+    fun unauthorizedResourceRefreshesOnceAndRetries() = runBlocking {
+        relay.on(
+            "workspaces/ws_1/capabilities",
+            FakeRelay.Answer.Body(401, """{"error":{"code":"unauthorized","message":"expired"}}"""),
+            FakeRelay.Answer.Body(200, FakeRelay.fixture("capabilities.json")),
+        )
+        val tokens = StaticTokens("dfa_SYNTHETIC_old", fresh = "dfa_SYNTHETIC_new")
+        val caps = RelayClient(transport, tokens).capabilities("ws_1")
+        assertEquals(1, tokens.refreshes)
+        assertEquals("Bearer dfa_SYNTHETIC_new", relay.requests.last().request.header("Authorization"))
+        assertTrue(caps.isUsable("chat"))
+    }
+
+    @Test
+    fun signedOutSourceNeverCallsTheServer() = runBlocking {
+        val result = runCatching { RelayClient(transport, StaticTokens(null)).workspaces() }
+        assertTrue(result.exceptionOrNull() is RelayError.SignedOut)
+        assertTrue(relay.requests.isEmpty())
+    }
+
+    @Test
+    fun chatStreamDecodesTheSharedFixtureInOrder() = runBlocking {
+        relay.on(
+            "workspaces/ws_1/chat/stream",
+            FakeRelay.Answer.Body(200, FakeRelay.fixture("chat-stream.sse"), contentType = "text/event-stream"),
+        )
+        val events = RelayClient(transport, StaticTokens("dfa_SYNTHETIC_a"))
+            .chatStream("ws_1", ChatTurn(message = "Xin chào"))
+            .toList()
+        assertEquals(
+            listOf(
+                ChatStreamEvent.Started("run_synthetic_0001", "sess_synthetic_0001"),
+                ChatStreamEvent.Delta("Xin chào"),
+                ChatStreamEvent.Ignored("synthetic.future_event"),
+                ChatStreamEvent.Delta(", world"),
+                ChatStreamEvent.Completed("sess_synthetic_0001"),
+            ),
+            events,
+        )
+        val sent = relay.requests.single()
+        assertEquals("""{"message":"Xin chào"}""", sent.body)
+        assertEquals("Bearer dfa_SYNTHETIC_a", sent.request.header("Authorization"))
+    }
+
+    @Test
+    fun streamThatClosesWithoutTerminalFrameReportsIt() = runBlocking {
+        relay.on(
+            "workspaces/ws_1/chat/stream",
+            FakeRelay.Answer.Body(200, "event: message.delta\ndata: {\"delta\":\"x\"}\n\n", contentType = "text/event-stream"),
+        )
+        val events = RelayClient(transport, StaticTokens("dfa_SYNTHETIC_a")).chatStream("ws_1", ChatTurn("hi")).toList()
+        assertEquals(listOf(ChatStreamEvent.Delta("x"), ChatStreamEvent.closedWithoutEnd()), events)
+    }
+
+    @Test
+    fun streamRefusedBeforeItOpensThrowsTheTypedError() = runBlocking {
+        relay.on("workspaces/ws_1/chat/stream", FakeRelay.Answer.Body(404, """{"error":{"code":"client_unavailable","message":"off"}}"""))
+        val error = runCatching {
+            RelayClient(transport, StaticTokens("dfa_SYNTHETIC_a")).chatStream("ws_1", ChatTurn("hi")).toList()
+        }.exceptionOrNull()
+        assertTrue("got $error", error is RelayError.Server && error.code == "client_unavailable")
+    }
+
+    @Test
+    fun exchangeSendsTheAuthorizationCodeGrant() = runBlocking {
+        relay.on("auth/exchange", FakeRelay.Answer.Body(200, FakeRelay.fixture("token-response.json")))
+        RelayAuthApi(transport).exchange("dfc_SYNTHETIC", "verifier", "https://app.example.invalid/cb", "client")
+        val body = relay.requests.single().body.orEmpty()
+        assertTrue(body, body.contains("\"grant_type\":\"authorization_code\""))
+        assertTrue(body, body.contains("\"code_verifier\":\"verifier\""))
+    }
+
+    @Test
+    fun refreshReplayAnswerEndsTheSignIn() = runBlocking {
+        relay.on("auth/refresh", FakeRelay.Answer.Body(401, replayBody()))
+        val error = runCatching { RelayAuthApi(transport).refresh("dfr_SYNTHETIC_old", "client") }.exceptionOrNull()
+        assertTrue(error is RelayError.Server && error.code == "token_revoked" && error.endsSignIn)
+    }
+
+    @Test
+    fun plainHttpBaseUrlIsRefused() {
+        val result = runCatching {
+            RelayTransport(okhttp3.HttpUrl.Builder().scheme("http").host("relay.example.invalid").build(), okhttp3.OkHttpClient())
+        }
+        assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    private fun replayBody(): String {
+        val root = com.nextlevelbuilder.dewee.core.RelayJson.json.parseToJsonElement(FakeRelay.fixture("error-refresh-replay.json"))
+        return (root as kotlinx.serialization.json.JsonObject)["body"].toString()
+    }
+}

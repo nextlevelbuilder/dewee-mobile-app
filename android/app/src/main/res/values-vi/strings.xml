@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_chats">Trò chuyện</string>
+    <string name="tab_inbox">Hộp thư</string>
+    <string name="tab_tasks">Việc</string>
+    <string name="tab_more">Thêm</string>
+
+    <string name="signin_title">Đăng nhập Dewee</string>
+    <string name="signin_body">Dùng tài khoản Dewee Cloud của bạn. Trang đăng nhập mở trong trình duyệt, không mở trong ứng dụng này.</string>
+    <string name="signin_button">Tiếp tục trong trình duyệt</string>
+    <string name="signin_unavailable">Máy chủ này chưa bật đăng nhập trên di động. Tính năng sẽ hoạt động khi Dewee bổ sung ứng dụng đăng nhập cho di động.</string>
+    <string name="signin_refused">Đăng nhập đã bị huỷ hoặc bị từ chối. Bạn có thể thử lại.</string>
+    <string name="signin_rejected">Liên kết đăng nhập không khớp với yêu cầu từ ứng dụng này nên đã bị bỏ qua.</string>
+    <string name="signed_out_revoked">Bạn đã bị đăng xuất từ máy chủ. Hãy đăng nhập lại để tiếp tục.</string>
+    <string name="server_checking">Đang kiểm tra máy chủ…</string>
+    <string name="server_ok">Kết nối được máy chủ (hợp đồng %1$s).</string>
+    <string name="server_unreachable">Hiện không kết nối được máy chủ.</string>
+
+    <string name="state_loading">Đang tải…</string>
+    <string name="state_offline_title">Bạn đang ngoại tuyến</string>
+    <string name="state_offline_body">Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="state_error_title">Đã có lỗi xảy ra</string>
+    <string name="state_error_body">Máy chủ trả lời: %1$s</string>
+    <string name="state_request_id">Mã yêu cầu: %1$s</string>
+    <string name="action_retry">Thử lại</string>
+
+    <string name="empty_workspaces_title">Chưa có không gian làm việc</string>
+    <string name="empty_workspaces_body">Hãy nhờ chủ không gian làm việc mời bạn, rồi thử lại.</string>
+    <string name="chats_next_title">Trò chuyện sắp có</string>
+    <string name="chats_next_body">Các cuộc trò chuyện với tác tử trong %1$s sẽ hiện ở đây trong bản cập nhật tới.</string>
+    <string name="inbox_next_body">Yêu cầu phê duyệt và câu hỏi từ tác tử sẽ hiện ở đây trong một bản cập nhật sau.</string>
+    <string name="tasks_next_body">Các việc của bạn sẽ hiện ở đây trong một bản cập nhật sau.</string>
+    <string name="coming_title">Sắp ra mắt</string>
+
+    <string name="feature_unavailable_title">Không khả dụng trong không gian này</string>
+    <string name="feature_reason_off">Tính năng này đang tắt cho không gian làm việc này.</string>
+    <string name="feature_reason_scope">Hãy đăng nhập lại để cho phép tính năng này.</string>
+    <string name="feature_reason_forbidden">Vai trò của bạn trong không gian này không bao gồm tính năng này.</string>
+    <string name="feature_reason_unsupported">Máy chủ này chưa hỗ trợ tính năng này.</string>
+
+    <string name="more_workspace">Không gian làm việc: %1$s</string>
+    <string name="more_sign_out">Đăng xuất</string>
+</resources>
