@@ -1,0 +1,83 @@
+name: iOS
+
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - "tests/conformance/**"
+      - "shared/tokens/**"
+      - ".github/workflows/ios.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "tests/conformance/**"
+      - "shared/tokens/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+          sw_vers
+
+      - name: Package tests (macOS host)
+        run: |
+          for package in ios/Packages/*/; do
+            echo "::group::swift test ${package}"
+            swift test --package-path "$package"
+            echo "::endgroup::"
+          done
+
+      - name: Install XcodeGen
+        if: hashFiles('ios/project.yml') != ''
+        run: brew install xcodegen && xcodegen --version
+
+      - name: Generate Xcode project
+        if: hashFiles('ios/project.yml') != ''
+        working-directory: ios
+        run: xcodegen generate --spec project.yml
+
+      - name: Pick an iPhone simulator
+        if: hashFiles('ios/project.yml') != ''
+        id: sim
+        run: |
+          xcrun simctl list devices available
+          udid=$(xcrun simctl list devices available --json \
+            | python3 -c 'import json,sys
+          d=json.load(sys.stdin)["devices"]
+          rts=sorted((k for k in d if "iOS" in k), key=lambda k:[int(x) for x in k.rsplit("iOS-",1)[1].split("-")], reverse=True)
+          print(next(x["udid"] for k in rts for x in d[k] if x["name"].startswith("iPhone")))')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test app on simulator
+        if: hashFiles('ios/project.yml') != ''
+        working-directory: ios
+        run: |
+          mkdir -p build
+          status=0
+          xcodebuild test \
+            -project Dewee.xcodeproj \
+            -scheme Dewee \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            > build/xcodebuild-test.log 2>&1 || status=$?
+          grep -E "error:|Test Case .* failed|Test Suite .* (passed|failed)|Executed|\*\* (TEST|BUILD)" build/xcodebuild-test.log || true
+          if [ "$status" -ne 0 ]; then tail -n 80 build/xcodebuild-test.log; fi
+          exit "$status"

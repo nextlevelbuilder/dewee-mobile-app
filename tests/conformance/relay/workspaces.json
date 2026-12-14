@@ -1,0 +1,6 @@
+{
+  "workspaces": [
+    { "id": "ws_synthetic_alpha", "name": "Synthetic Alpha", "role": "owner", "unexpected": true },
+    { "id": "ws_synthetic_beta", "name": "Không gian Beta" }
+  ]
+}

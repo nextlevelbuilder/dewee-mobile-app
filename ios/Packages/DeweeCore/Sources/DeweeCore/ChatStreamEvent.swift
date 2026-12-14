@@ -1,0 +1,115 @@
+import Foundation
+
+/// One dispatched Server-Sent Events message (WHATWG HTML, "event stream interpretation").
+public struct SSEFrame: Equatable, Sendable {
+    /// `event:` field; `nil` means the default type `message`.
+    public let event: String?
+    /// All `data:` lines joined with `\n`.
+    public let data: String
+    /// Last `id:` seen, if any.
+    public let id: String?
+
+    public init(event: String?, data: String, id: String? = nil) {
+        self.event = event
+        self.data = data
+        self.id = id
+    }
+}
+
+/// A typed `chat/stream` event. The relay forwards the runtime's snake_case frames unchanged.
+///
+/// Unknown event names become `.unknown` so newer servers never break an older app, and a known
+/// event whose payload does not decode becomes `.malformed` instead of being guessed at.
+public enum ChatStreamEvent: Equatable, Sendable {
+    case started(runID: String?, sessionKey: String?)
+    case messageDelta(String)
+    case thinkingDelta(String)
+    case messageCompleted(content: String)
+    case error(ChatStreamFailure)
+    case stopped
+    case unknown(name: String)
+    case malformed(name: String)
+
+    /// Ends the stream: the relay always closes with one of these.
+    public var isTerminal: Bool {
+        switch self {
+        case .messageCompleted, .error, .stopped: return true
+        default: return false
+        }
+    }
+
+    public init(frame: SSEFrame) {
+        let name = frame.event ?? "message"
+        let payload = Data(frame.data.utf8)
+        let decoder = JSONDecoder()
+        func decode<T: Decodable>(_ type: T.Type) -> T? { try? decoder.decode(type, from: payload) }
+
+        switch name {
+        case "chat.started":
+            guard let body = decode(StartedPayload.self) else { self = .malformed(name: name); return }
+            self = .started(runID: body.runID, sessionKey: body.sessionKey)
+        case "message.delta", "thinking.delta":
+            guard let body = decode(DeltaPayload.self) else { self = .malformed(name: name); return }
+            self = name == "message.delta" ? .messageDelta(body.delta) : .thinkingDelta(body.delta)
+        case "message.completed":
+            guard let body = decode(CompletedPayload.self) else { self = .malformed(name: name); return }
+            self = .messageCompleted(content: body.assistantMessage.content)
+        case "chat.error":
+            guard let body = decode(ChatStreamFailure.self) else { self = .malformed(name: name); return }
+            self = .error(body)
+        case "chat.stopped":
+            self = .stopped
+        default:
+            self = .unknown(name: name)
+        }
+    }
+
+    private struct StartedPayload: Decodable {
+        let runID: String?
+        let sessionKey: String?
+        enum CodingKeys: String, CodingKey {
+            case runID = "run_id"
+            case sessionKey = "session_key"
+        }
+    }
+
+    private struct DeltaPayload: Decodable {
+        let delta: String
+    }
+
+    private struct CompletedPayload: Decodable {
+        struct Message: Decodable { let content: String }
+        let assistantMessage: Message
+        enum CodingKeys: String, CodingKey { case assistantMessage = "assistant_message" }
+    }
+}
+
+/// `chat.error` payload. `turnAccepted` means the outcome is unknown and the turn must be
+/// reconciled, never blindly resent.
+public struct ChatStreamFailure: Decodable, Equatable, Sendable {
+    public let code: String
+    public let message: String?
+    public let recoveryAction: String?
+    public let turnAccepted: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case code, message
+        case recoveryAction = "recovery_action"
+        case turnAccepted = "turn_accepted"
+    }
+
+    public init(code: String, message: String?, recoveryAction: String?, turnAccepted: Bool) {
+        self.code = code
+        self.message = message
+        self.recoveryAction = recoveryAction
+        self.turnAccepted = turnAccepted
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        code = try container.decode(String.self, forKey: .code)
+        message = try? container.decodeIfPresent(String.self, forKey: .message)
+        recoveryAction = try? container.decodeIfPresent(String.self, forKey: .recoveryAction)
+        turnAccepted = (try? container.decodeIfPresent(Bool.self, forKey: .turnAccepted)) == true
+    }
+}

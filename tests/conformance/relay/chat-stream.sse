@@ -1,0 +1,27 @@
+: synthetic fixture, keep-alive comment
+event: chat.started
+data: {"run_id":"run_synthetic_1","session_key":"sess_synthetic","status":"running"}
+
+event: message.delta
+data: {"delta":"Xin chào"}
+
+event: message.delta
+data: {"delta":", thế giới"}
+
+event: reasoning.galaxy
+data: {"anything":1}
+
+event: thinking.delta
+data: {"delta":"line one"}
+data: {"ignored":"second data line is joined with a newline and breaks JSON on purpose"}
+
+id: 7
+event: message.completed
+data: {"assistant_message":{"role":"assistant","content":"Xin chào, thế giới","created_at":"2026-12-15T00:00:00Z"},"status":"completed"}
+
+event: chat.error
+data: {"code":"runtime_unavailable","message":"Runtime is unavailable.","recovery_action":"retry","turn_accepted":true}
+
+event: chat.stopped
+data: {}
+
