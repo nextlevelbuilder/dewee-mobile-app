@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Dewee</string>
+
+    <string name="tab_chats">Chats</string>
+    <string name="tab_inbox">Inbox</string>
+    <string name="tab_tasks">Tasks</string>
+    <string name="tab_more">More</string>
+
+    <string name="signin_title">Sign in to Dewee</string>
+    <string name="signin_body">Use your Dewee Cloud account. Sign-in opens in your browser, not inside this app.</string>
+    <string name="signin_button">Continue in browser</string>
+    <string name="signin_unavailable">Mobile sign-in isn\'t switched on for this server yet. It will work once Dewee adds the mobile sign-in client.</string>
+    <string name="signin_refused">Sign-in was cancelled or refused. You can try again.</string>
+    <string name="signin_rejected">That sign-in link didn\'t match the request from this app, so it was ignored.</string>
+    <string name="signed_out_revoked">You were signed out on the server. Sign in again to continue.</string>
+    <string name="server_checking">Checking the server…</string>
+    <string name="server_ok">Server reachable (contract %1$s).</string>
+    <string name="server_unreachable">Can\'t reach the server right now.</string>
+
+    <string name="state_loading">Loading…</string>
+    <string name="state_offline_title">You\'re offline</string>
+    <string name="state_offline_body">Check your connection, then try again.</string>
+    <string name="state_error_title">Something went wrong</string>
+    <string name="state_error_body">The server answered: %1$s</string>
+    <string name="state_request_id">Request ID: %1$s</string>
+    <string name="action_retry">Try again</string>
+
+    <string name="empty_workspaces_title">No workspaces yet</string>
+    <string name="empty_workspaces_body">Ask a workspace owner to invite you, then try again.</string>
+    <string name="chats_next_title">Chats come next</string>
+    <string name="chats_next_body">Your chats with agents in %1$s will appear here in the next update.</string>
+    <string name="inbox_next_body">Approvals and questions from your agents will appear here in a later update.</string>
+    <string name="tasks_next_body">Your tasks will appear here in a later update.</string>
+    <string name="coming_title">Coming soon</string>
+
+    <string name="feature_unavailable_title">Not available in this workspace</string>
+    <string name="feature_reason_off">This feature is turned off for this workspace.</string>
+    <string name="feature_reason_scope">Sign in again to allow this feature.</string>
+    <string name="feature_reason_forbidden">Your role in this workspace doesn\'t include this.</string>
+    <string name="feature_reason_unsupported">This server doesn\'t offer this yet.</string>
+
+    <string name="more_workspace">Workspace: %1$s</string>
+    <string name="more_sign_out">Sign out</string>
+</resources>

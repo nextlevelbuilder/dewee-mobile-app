@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain "D" mark on the safe zone; the brand icon replaces it before any store build. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFCFBFF"
+        android:pathData="M40,34h14c11,0 20,9 20,20s-9,20 -20,20H40V34zM47,41v26h7c7.2,0 13,-5.8 13,-13s-5.8,-13 -13,-13H47z" />
+</vector>
