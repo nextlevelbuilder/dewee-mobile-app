@@ -13,7 +13,7 @@ Coordinate humans and agents from a phone or tablet, progressively becoming a st
 | MR04 | M2c (optional) | Camera/files/share sheet/voice messages, explicit OS permissions, destination review, background-resilient upload, and scan/quarantine media gate (`#3234`) |
 | MR05 | M3 | Agent delegation, task progress/results/cancel, Zero-Inbox actionable queue (with triage & Quick-Reason rework), trusted native approvals (anti-mis-tap + optional local step-up biometrics), and agent self-check result acceptance (`v1 → v2` diff) |
 | MR06 | M3 | APNs/FCM per-install registration, quiet preferences, mute/quiet hours, generic lock-screen hints (no lock-screen Approve/Deny), allowlisted deep links, PWA coexistence, and missed-push recovery |
-| MR07 | M4 (optional) | Native MCP Forms/MRTR, isolated WebView Apps, portable package permission-diff review; independently gated (lives in `More` until `capabilities.apps == live`) |
+| MR07 | M4 (optional) | Native MCP Forms/MRTR, isolated WebView Apps, portable package permission-diff review; independently gated (lives in `More` until `capabilities.apps == on`) |
 | MR08 | M5 | Signed V1 pilot on physical reference devices; performance, accessibility, security, store compliance (native value, read-only billing, privacy manifest), and rollback gates |
 | MR09 | M6 | Signup/create/join, Setup Concierge (`#3229`), agents, members, permissions, integrations, knowledge/memory/vault, read-only usage/budget, and **mandatory in-app account deletion** |
 | MR10 | M7 | Remote DevBox/Computer Use (high-priority Emergency Stop), scheduling/workflows/analytics/federation shared rooms as upstream gates land |
