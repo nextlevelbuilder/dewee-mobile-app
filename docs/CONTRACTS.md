@@ -18,7 +18,7 @@ Requirements and compatibility rules, not claims about shipped route names. Upst
 
 Mobile app updates lag server releases due to App Store and Google Play review queues and user update behavior. Therefore:
 
-- **Bootstrap handshake (`ClientBootstrap`):** Returns `server_version`, `api_version`, `min_supported_client_version`, `recommended_client_version`, `server_mode` (`hosted | self_hosted`), `policy_version`, authorized workspaces, and a typed `CapabilityMap` (`on | off | scope_required | forbidden | unsupported`) as returned by the client relay `GET /workspaces/{id}/capabilities`: `on` is usable; `off` means the workspace or Gateway flag is off; `scope_required` means the user must grant a missing scope; `forbidden` means the user's role cannot use it; `unsupported` means this server does not offer it. Unknown states fail closed (treated as unavailable), and unknown capability groups are ignored. Golden fixtures live in `tests/conformance/`.
+- **Bootstrap handshake (`ClientBootstrap`):** Returns `server_version`, `api_version`, `min_supported_client_version`, `recommended_client_version`, `server_mode` (`hosted | self_hosted`), `policy_version`, authorized workspaces, and a typed `CapabilityMap` (`on | off | scope_required | forbidden | unsupported`) as returned by the client relay `GET /api/client/v1/workspaces/{id}/capabilities`: `on` is usable; `off` means turned off or unavailable for this client on this server (see `reason`); `scope_required` means the user must grant a missing scope; `forbidden` means the user's role cannot use it; `unsupported` means this server does not offer it. Each non-`on` entry carries a closed `reason` (`unsupported | client_unavailable | scope_required | forbidden`), and per-feature `children` (for example `chat.attachments`) use the same states. Unknown `state` or `reason` values, including in children, fail closed and are never read as `on`; unknown capability groups are ignored. Golden fixtures live in `tests/conformance/` (added with PR #39).
 - **Version gates:**
   - Below `min_supported_client_version`: fail closed with a clear native update prompt (never silently call incompatible routes).
   - Below `recommended_client_version`: show a non-blocking update banner while keeping supported features working.
@@ -30,7 +30,7 @@ Dewee Gateway currently operates WebSocket RPC v3 and HTTP/SSE surfaces while na
 
 - **M1–M2a (Early real value):** Consume upstream mobile session (`#3228`) + existing authorized Gateway Super Agent / session chat contracts behind a typed `TransportAdapter`.
 - **M2b–M3 (Full collaboration & work center):** Adopt canonical native rooms/sync (`#3230`), Work Center tasks/approvals (`#3231`, `#3328`, `#1440`), and shared push delivery (`#3345`) via the same `SyncEngine` and `CapabilityMap` without rewriting Presentation UI.
-- **Deferred capabilities:** Features whose upstream contracts are not `on` render honestly with their state (`off`, `scope_required`, `forbidden`, `unsupported`), each with a one-sentence reason and next step, (or stay hidden per [SCREEN-MAP.md](SCREEN-MAP.md)).
+- **Deferred capabilities:** Features whose upstream contracts are not `on` render honestly with their state (`off`, `scope_required`, `forbidden`, `unsupported`), each with a one-sentence reason and next step (or stay hidden per [SCREEN-MAP.md](SCREEN-MAP.md)).
 
 ## Upstream domain ownership
 

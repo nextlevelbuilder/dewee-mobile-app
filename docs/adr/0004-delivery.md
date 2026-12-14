@@ -21,7 +21,7 @@ Shipping full desktop parity (onboarding, native rooms, media, MCP apps, DevBox,
 ## Alternatives considered
 
 - **Coupling M2 strictly to `#3230` Native Rooms:** Rejected; leaves Mobile unable to verify real end-to-end chat with Gateway after M1 until the full collaboration store lands.
-- **Shipping a 5-tab V1 UI with a disabled Mini-app tab:** Rejected; V1 uses 4 core tabs (`Chats`, `Inbox`, `Tasks`, `More`) and activates `Mini-app` only when `capabilities.apps == live`.
+- **Shipping a 5-tab V1 UI with a disabled Mini-app tab:** Rejected; V1 uses 4 core tabs (`Chats`, `Inbox`, `Tasks`, `More`) and activates `Mini-app` only when `capabilities.apps == on`.
 
 ## Consequences
 

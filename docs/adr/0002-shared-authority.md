@@ -22,7 +22,7 @@ Mobile clients operate on untrusted networks, lose connectivity abruptly, and li
 ## Consequences
 
 - Every privileged flow depends on upstream Gateway contract readiness (`#3228`–`#3236`, `#3345`).
-- Client features remain safely dark/gated when a server is older or a capability is disabled, enabling graceful compatibility despite App Store / Play Store update delays.
+- Client features remain unavailable (state not `on`) when a server is older or a capability is disabled, enabling graceful compatibility despite App Store / Play Store update delays.
 
 ## Revisit triggers
 

@@ -8,7 +8,7 @@ Optimize time to an **accepted result**, not message volume or feature count. A 
 
 ### V1 navigation architecture (4 core tabs & single Job-to-be-Done)
 
-V1 ships **4 bottom tabs** (TabView on iOS, NavigationBar on Android; NavigationSplitView / NavigationRail on tablets). Optional M4 **Mini-app** surfaces live inside **More** until `capabilities.apps == live` (at which point a 5th tab may be dynamically enabled only if verified at 200% font scale).
+V1 ships **4 bottom tabs** (TabView on iOS, NavigationBar on Android; NavigationSplitView / NavigationRail on tablets). Optional M4 **Mini-app** surfaces live inside **More** until `capabilities.apps == on` (at which point a 5th tab may be dynamically enabled only if verified at 200% font scale).
 
 Each tab owns **one unambiguous user job** (preventing split-brain overlap between Inbox and Tasks):
 
@@ -17,7 +17,7 @@ Each tab owns **one unambiguous user job** (preventing split-brain overlap betwe
 | **Chats** | *Converse & initiate work* | Super Agent pinned first + recent sessions (M2a), expanding to native rooms/DM (M2b); pull-down search, scrollable filter chips (never clipped segmented bars), swipe to Pin/Unread/Mute, honest delivery states. Uses calm/neutral counters for DM & mentions rather than red alert badges. |
 | **Inbox** | *Zero-Inbox decision queue waiting on YOU* | Exclusively actionable items awaiting the user's decision: Approvals, Agent questions, Blocked permissions, Completed results awaiting acceptance, and direct mentions. Completed items clear out to *"Handled today"*. **No cross-tab "Tasks" filter** that jumps to the Tasks tab. Strictly separates `unread/read` from `unresolved/resolved`. Only **Inbox** uses the red `--seal` attention badge for actionable items. Supports safe swipe-to-Snooze (`30 m / 2 h / Tomorrow`), **never** swipe-to-Approve/Deny. |
 | **Tasks** | *Global progress & history monitor* | Active / waiting / blocked / completed / failed / cancelled across user and team; assignee, step progress, trace reference (collapsed), result acceptance, and safe cancel/reconcile. |
-| **More** | *Workspace, agents & controls* | Current account/workspace switcher, server profile (Cloud / Self-hosted), agent directory, notifications, language/theme, privacy & app lock, redacted diagnostics preview, and capability-gated entries (Mini-app, Knowledge, DevBox, Devices, Admin only when `live`). |
+| **More** | *Workspace, agents & controls* | Current account/workspace switcher, server profile (Cloud / Self-hosted), agent directory, notifications, language/theme, privacy & app lock, redacted diagnostics preview, and capability-gated entries (Mini-app, Knowledge, DevBox, Devices, Admin only when `on`). |
 
 Phone uses single-pane navigation; tablets use two-pane split navigation with independent scroll positions and keyboard shortcuts (`Cmd/Ctrl+K`, `Cmd/Ctrl+Enter`, `Esc`). App startup never requests notification, camera, or microphone permissions; request at the relevant action, explain denial, and continue safely.
 
