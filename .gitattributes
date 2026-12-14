@@ -1,0 +1,3 @@
+# Golden fixtures are loaded byte for byte by iOS and Android tests; keep LF everywhere.
+tests/conformance/** text eol=lf
+contracts/** text eol=lf

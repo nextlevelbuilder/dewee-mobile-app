@@ -1,0 +1,8 @@
+{
+  "access_token": "synthetic-access-token-not-real-rotated",
+  "token_type": "Bearer",
+  "expires_in": 900,
+  "refresh_token": "synthetic-refresh-token-not-real-rotated",
+  "refresh_expires_in": 2591100,
+  "scope": "workspaces chat"
+}

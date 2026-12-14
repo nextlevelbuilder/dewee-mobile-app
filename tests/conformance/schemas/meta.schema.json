@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/meta.schema.json",
+  "title": "GET /api/client/v1/meta",
+  "description": "Pre-sign-in server check. Presentation object: unknown fields are tolerated. A missing or false supports flag means unsupported.",
+  "type": "object",
+  "required": ["contract_version", "sign_in", "console_origin"],
+  "properties": {
+    "contract_version": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "sign_in": {
+      "type": "object",
+      "required": ["authorize_path"],
+      "properties": {"authorize_path": {"type": "string", "pattern": "^/[^/]"}}
+    },
+    "supports": {
+      "type": "object",
+      "properties": {
+        "session_run_status": {"type": "boolean"},
+        "runs_continue_after_disconnect": {"type": "boolean"},
+        "chat_attachments": {"type": "boolean"}
+      },
+      "additionalProperties": {"type": "boolean"}
+    },
+    "console_origin": {
+      "description": "Release profile: an https origin only (host, optional port); null disables handoff links. Plain http, loopback included, is refused.",
+      "type": ["string", "null"],
+      "pattern": "^https://[^/?#@\\s]+$"
+    }
+  }
+}

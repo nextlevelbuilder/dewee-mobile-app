@@ -1,0 +1,7 @@
+{
+  "contract_version": "2026-12-03",
+  "sign_in": {
+    "authorize_path": "/oauth/client/authorize"
+  },
+  "console_origin": "https://console.synthetic.example/steal?next=1"
+}

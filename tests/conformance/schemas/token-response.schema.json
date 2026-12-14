@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/token-response.schema.json",
+  "title": "POST /api/client/v1/auth/exchange and /auth/refresh success",
+  "description": "Tokens are opaque: clients never parse them, log them or derive meaning from a prefix. token_type is closed to Bearer.",
+  "type": "object",
+  "required": ["access_token", "token_type", "expires_in", "refresh_token", "refresh_expires_in", "scope"],
+  "properties": {
+    "access_token": {"type": "string", "minLength": 1},
+    "token_type": {"const": "Bearer"},
+    "expires_in": {"type": "integer", "minimum": 1},
+    "refresh_token": {"type": "string", "minLength": 1},
+    "refresh_expires_in": {"type": "integer", "minimum": 0},
+    "scope": {"type": "string"}
+  }
+}
