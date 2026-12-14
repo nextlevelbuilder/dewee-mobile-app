@@ -1,0 +1,181 @@
+@testable import DeweeAuth
+import DeweeNetworking
+import DeweeTestSupport
+import XCTest
+
+final class AuthSessionTests: XCTestCase {
+    private func expiredCredentials(refresh: String = "dfr_initial", clock: TestClock) -> Credentials {
+        Credentials(accessToken: "dfa_old", refreshToken: refresh, accessTokenExpiresAt: clock.now.addingTimeInterval(-1), scope: "workspaces chat")
+    }
+
+    private func makeSession(store: MemoryTokenStore, relay: RotatingRelay, clock: TestClock) async throws -> AuthSession {
+        let session = AuthSession(store: store, endpoint: relay, now: { clock.now })
+        try await session.restore()
+        return session
+    }
+
+    func testTokenGrantFixtureDecodesAndNeverPrintsTokens() throws {
+        let grant = try JSONDecoder().decode(TokenGrant.self, from: ConformanceFixtures.data("relay/token-response.json"))
+        XCTAssertEqual(grant.expiresIn, 900)
+        XCTAssertEqual(grant.scope, "workspaces chat")
+        let credentials = Credentials(grant: grant, receivedAt: Date(timeIntervalSince1970: 0))
+        XCTAssertEqual(credentials.accessTokenExpiresAt, Date(timeIntervalSince1970: 900))
+        for text in [String(describing: grant), String(reflecting: grant), String(describing: credentials), "\(credentials)"] {
+            XCTAssertFalse(text.contains("dfa_"), text)
+            XCTAssertFalse(text.contains("dfr_"), text)
+        }
+    }
+
+    func testFreshTokenIsReturnedWithoutRefresh() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(Credentials(accessToken: "dfa_fresh", refreshToken: "dfr_initial", accessTokenExpiresAt: clock.now.addingTimeInterval(600), scope: ""))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+        let token = try await session.accessToken()
+        XCTAssertEqual(token, "dfa_fresh")
+        let calls = await relay.refreshCalls
+        XCTAssertEqual(calls, 0)
+    }
+
+    func testConcurrentCallersShareOneRefresh() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(expiredCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+
+        let tokens = try await withThrowingTaskGroup(of: String.self) { group in
+            for _ in 0..<50 { group.addTask { try await session.accessToken() } }
+            return try await group.reduce(into: [String]()) { $0.append($1) }
+        }
+
+        XCTAssertEqual(Set(tokens), ["dfa_access_1"])
+        let calls = await relay.refreshCalls
+        XCTAssertEqual(calls, 1, "a second refresh of the same token would be a replay")
+        XCTAssertEqual(store.current?.refreshToken, "dfr_rotated_1", "rotated token persisted")
+        let state = await session.state
+        XCTAssertEqual(state, .signedIn)
+    }
+
+    func testCancelledCallerDoesNotCancelTheRotation() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(expiredCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial", delayNanoseconds: 100_000_000)
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+
+        let first = Task { try await session.accessToken() }
+        try await Task.sleep(nanoseconds: 10_000_000)
+        first.cancel()
+        let token = try await session.accessToken()
+        XCTAssertEqual(token, "dfa_access_1")
+        XCTAssertEqual(store.current?.refreshToken, "dfr_rotated_1")
+        let calls = await relay.refreshCalls
+        XCTAssertEqual(calls, 1)
+    }
+
+    func testSequentialRefreshesRotate() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(expiredCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+        _ = try await session.accessToken()
+        clock.advance(900)
+        let second = try await session.accessToken()
+        XCTAssertEqual(second, "dfa_access_2")
+        XCTAssertEqual(store.current?.refreshToken, "dfr_rotated_2")
+    }
+
+    func testReplayedRefreshTokenSignsOutAndClearsStore() async throws {
+        let clock = TestClock()
+        // The stored token was already rotated elsewhere: presenting it is a replay.
+        let store = MemoryTokenStore(expiredCredentials(refresh: "dfr_stale", clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_live")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+
+        do {
+            _ = try await session.accessToken()
+            XCTFail("expected sessionEnded")
+        } catch {
+            XCTAssertEqual(error as? AuthError, .sessionEnded(requestID: "req-replay"))
+        }
+        XCTAssertNil(store.current)
+        let state = await session.state
+        XCTAssertEqual(state, .signedOut(.sessionEnded))
+        do {
+            _ = try await session.accessToken()
+            XCTFail("expected signedOut")
+        } catch {
+            XCTAssertEqual(error as? AuthError, .signedOut)
+        }
+    }
+
+    func testOfflineOrServerFailureKeepsCredentials() async throws {
+        let clock = TestClock()
+        let original = expiredCredentials(clock: clock)
+        let store = MemoryTokenStore(original)
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+
+        for mode in [RotatingRelay.Mode.offline, .serverError] {
+            await relay.setMode(mode)
+            do {
+                _ = try await session.accessToken()
+                XCTFail("expected refreshUnavailable")
+            } catch let AuthError.refreshUnavailable(underlying) {
+                XCTAssertNotNil(underlying.requestID)
+            }
+            XCTAssertEqual(store.current, original)
+            let state = await session.state
+            XCTAssertEqual(state, .signedIn)
+        }
+        await relay.setMode(.normal)
+        let token = try await session.accessToken()
+        XCTAssertEqual(token, "dfa_access_1")
+    }
+
+    func testSignOutClearsLocallyAndRevokes() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(expiredCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+        let generationBefore = await session.generation
+
+        let confirmed = await session.signOut()
+        XCTAssertTrue(confirmed)
+        XCTAssertNil(store.current)
+        let revoked = await relay.revokedTokens
+        XCTAssertEqual(revoked, ["dfr_initial"])
+        let state = await session.state
+        XCTAssertEqual(state, .signedOut(.userSignedOut))
+        let generationAfter = await session.generation
+        XCTAssertGreaterThan(generationAfter, generationBefore)
+    }
+
+    func testSignOutOfflineStillSignsOutLocally() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(expiredCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        await relay.setMode(.offline)
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+        let confirmed = await session.signOut()
+        XCTAssertFalse(confirmed)
+        XCTAssertNil(store.current)
+    }
+
+    func testRefreshFinishingAfterSignOutIsDiscarded() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(expiredCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial", delayNanoseconds: 100_000_000)
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+
+        let pending = Task { try await session.accessToken() }
+        try await Task.sleep(nanoseconds: 20_000_000)
+        await session.signOut()
+        do {
+            _ = try await pending.value
+            XCTFail("a refresh that lands after sign-out must not hand out a token")
+        } catch {
+            XCTAssertEqual(error as? AuthError, .signedOut)
+        }
+        XCTAssertNil(store.current, "late result must not be persisted")
+    }
+}

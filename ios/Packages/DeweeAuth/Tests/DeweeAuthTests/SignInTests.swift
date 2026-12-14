@@ -1,0 +1,143 @@
+import DeweeCore
+@testable import DeweeAuth
+import DeweeTestSupport
+import Security
+import XCTest
+
+final class PKCETests: XCTestCase {
+    func testRFC7636AppendixBVector() throws {
+        let pkce = try PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+        XCTAssertEqual(pkce.challenge, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+        XCTAssertEqual(pkce.method, "S256")
+    }
+
+    func testGeneratedVerifiersAreValidAndUnique() throws {
+        let a = try PKCE.generate()
+        let b = try PKCE.generate()
+        XCTAssertEqual(a.verifier.count, 43)
+        XCTAssertNotEqual(a.verifier, b.verifier)
+        XCTAssertNoThrow(try PKCE(verifier: a.verifier))
+        XCTAssertFalse(a.challenge.contains("="))
+    }
+
+    func testInvalidVerifiersAreRejected() {
+        XCTAssertThrowsError(try PKCE(verifier: String(repeating: "a", count: 42)))
+        XCTAssertThrowsError(try PKCE(verifier: String(repeating: "a", count: 129)))
+        XCTAssertThrowsError(try PKCE(verifier: String(repeating: "a", count: 42) + "+"))
+    }
+}
+
+final class SignInFlowTests: XCTestCase {
+    private let base = URL(string: "https://relay.staging.example.invalid/api/client/v1")!
+    private let redirect = "https://sso.staging.example.invalid/mobile/callback"
+
+    private func meta(_ fixture: String) throws -> RelayMeta {
+        try JSONDecoder().decode(RelayMeta.self, from: ConformanceFixtures.data(fixture))
+    }
+
+    private func flow(clientID: String = "dewee-ios", redirectURI: String? = nil, authenticator: ScriptedAuthenticator? = nil) -> SignInFlow {
+        SignInFlow(
+            relayBaseURL: base, clientID: clientID, redirectURI: redirectURI ?? redirect,
+            authenticator: authenticator ?? ScriptedAuthenticator { _ in URL(string: "https://unused.invalid")! },
+            endpoint: RotatingRelay(initialRefreshToken: "dfr_initial")
+        )
+    }
+
+    func testTodayServersReportMobileSignInNotEnabled() throws {
+        let current = try meta("relay/meta.json")
+        XCTAssertEqual(flow().availability(for: current), .mobileClientNotEnabled)
+        // A build without a registered client is never available, even against a proposed server.
+        let proposed = try meta("relay/meta-mobile-sign-in.proposed.json")
+        XCTAssertEqual(flow(clientID: "").availability(for: proposed), .mobileClientNotEnabled)
+        XCTAssertEqual(flow(redirectURI: "").availability(for: proposed), .mobileClientNotEnabled)
+        XCTAssertEqual(flow(redirectURI: "dewee://callback").availability(for: proposed), .mobileClientNotEnabled)
+    }
+
+    func testUnavailableFlowRefusesToRun() async throws {
+        do {
+            _ = try await flow().run(meta: try meta("relay/meta.json"))
+            XCTFail("expected unavailable")
+        } catch {
+            XCTAssertEqual(error as? SignInError, .unavailable)
+        }
+    }
+
+    func testAuthorizeURLCarriesPKCEAndState() throws {
+        let pkce = try PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+        let url = try flow().authorizeURL(meta: try meta("relay/meta.json"), redirectURI: URL(string: redirect)!, pkce: pkce, state: "st")
+        let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        XCTAssertEqual(components.host, "relay.staging.example.invalid")
+        XCTAssertEqual(components.path, "/oauth/client/authorize")
+        let query = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+        XCTAssertEqual(query["code_challenge"], "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+        XCTAssertEqual(query["code_challenge_method"], "S256")
+        XCTAssertEqual(query["response_type"], "code")
+        XCTAssertEqual(query["redirect_uri"], redirect)
+        XCTAssertEqual(query["state"], "st")
+        XCTAssertNil(query["code_verifier"], "the verifier never leaves the device before the exchange")
+    }
+
+    func testCallbackValidation() throws {
+        let redirectURL = URL(string: redirect)!
+        func code(_ callback: String) throws -> String {
+            try SignInFlow.authorizationCode(from: URL(string: callback)!, redirectURI: redirectURL, expectedState: "good")
+        }
+        XCTAssertEqual(try code("\(redirect)?code=dfc_SYNTHETIC&state=good"), "dfc_SYNTHETIC")
+        XCTAssertThrowsError(try code("\(redirect)?code=dfc_SYNTHETIC&state=evil")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        XCTAssertThrowsError(try code("\(redirect)?code=a&state=good&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        XCTAssertThrowsError(try code("https://evil.example.invalid/mobile/callback?code=a&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        XCTAssertThrowsError(try code("\(redirect)?error=access_denied&state=good")) { XCTAssertEqual($0 as? SignInError, .authorizationDenied("access_denied")) }
+        XCTAssertThrowsError(try code("\(redirect)?error=access_denied&state=bad")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+    }
+
+    func testProposedServerRunsFullFlowAgainstScriptedBrowser() async throws {
+        let authenticator = ScriptedAuthenticator { authorizeURL in
+            let state = URLComponents(url: authorizeURL, resolvingAgainstBaseURL: false)?
+                .queryItems?.first { $0.name == "state" }?.value ?? ""
+            return URL(string: "https://sso.staging.example.invalid/mobile/callback?code=dfc_SYNTHETIC&state=\(state)")!
+        }
+        let grant = try await flow(authenticator: authenticator).run(meta: try meta("relay/meta-mobile-sign-in.proposed.json"))
+        XCTAssertEqual(grant.accessToken, "dfa_exchanged")
+    }
+}
+
+final class SessionScopeTests: XCTestCase {
+    func testSwitchingInvalidatesEarlierScopes() async throws {
+        let controller = SessionScopeController()
+        let first = await controller.activate(accountID: "acct", workspaceID: "ws_a")
+        let isFirstCurrent = await controller.isCurrent(first)
+        XCTAssertTrue(isFirstCurrent)
+        let second = await controller.activate(accountID: "acct", workspaceID: "ws_b")
+        let stale = await controller.isCurrent(first)
+        XCTAssertFalse(stale)
+        let again = await controller.activate(accountID: "acct", workspaceID: "ws_b")
+        XCTAssertNotEqual(second, again, "re-entering the same workspace still starts a new generation")
+        await controller.end()
+        let ended = await controller.isCurrent(again)
+        XCTAssertFalse(ended)
+    }
+
+    func testResultLandingAfterSwitchIsDropped() async throws {
+        let controller = SessionScopeController()
+        let scope = await controller.activate(accountID: "acct_1", workspaceID: "ws")
+        let result = try await controller.run(in: scope) { () async throws -> String in
+            await controller.activate(accountID: "acct_2", workspaceID: "ws")
+            return "previous account data"
+        }
+        XCTAssertNil(result)
+        let current = await controller.current
+        let live = try await controller.run(in: try XCTUnwrap(current)) { "fresh" }
+        XCTAssertEqual(live, "fresh")
+    }
+}
+
+final class KeychainAttributeTests: XCTestCase {
+    func testStoreUsesDeviceOnlyAfterFirstUnlockAndNoSync() {
+        let attributes = KeychainTokenStore.protectionAttributes
+        XCTAssertEqual(attributes[kSecAttrAccessible as String] as? String, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+        XCTAssertEqual(attributes[kSecAttrSynchronizable as String] as? Bool, false)
+        let identity = KeychainTokenStore().identityQuery
+        XCTAssertEqual(identity[kSecClass as String] as? String, kSecClassGenericPassword as String)
+        XCTAssertEqual(identity[kSecUseDataProtectionKeychain as String] as? Bool, true)
+    }
+}

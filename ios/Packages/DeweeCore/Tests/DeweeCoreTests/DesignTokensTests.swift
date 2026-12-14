@@ -21,7 +21,7 @@ final class DesignTokensTests: XCTestCase {
     }
 
     func testInvalidColorIsReported() {
-        let json = #"{"color":{"light":{"a":{"$value":"blue"}},"dark":{"a":{"$value":"#000000"}}},"touchTarget":{"minIOS":{"$value":"44pt"}}}"#
+        let json = ##"{"color":{"light":{"a":{"$value":"blue"}},"dark":{"a":{"$value":"#000000"}}},"touchTarget":{"minIOS":{"$value":"44pt"}}}"##
         XCTAssertThrowsError(try DesignTokens(data: Data(json.utf8))) { error in
             XCTAssertEqual(error as? DesignTokens.LoadError, .invalidColor(theme: "light", name: "a", value: "blue"))
         }
