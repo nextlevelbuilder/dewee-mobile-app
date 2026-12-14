@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/capabilities.schema.json",
+  "title": "GET /api/client/v1/workspaces/{id}/capabilities",
+  "description": "Per-group availability. state and reason are security relevant and closed: an unknown value is rejected, never treated as on. Unknown groups are tolerated; clients ignore them.",
+  "type": "object",
+  "required": ["contract_version", "features"],
+  "properties": {
+    "contract_version": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "features": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/feature"}
+    }
+  },
+  "$defs": {
+    "state": {"enum": ["unsupported", "off", "scope_required", "forbidden", "on"]},
+    "reason": {"enum": ["unsupported", "client_unavailable", "scope_required", "forbidden"]},
+    "child": {
+      "type": "object",
+      "required": ["state"],
+      "properties": {
+        "state": {"$ref": "#/$defs/state"},
+        "reason": {"$ref": "#/$defs/reason"}
+      }
+    },
+    "feature": {
+      "type": "object",
+      "required": ["state"],
+      "properties": {
+        "state": {"$ref": "#/$defs/state"},
+        "reason": {"$ref": "#/$defs/reason"},
+        "children": {
+          "type": "object",
+          "additionalProperties": {"$ref": "#/$defs/child"}
+        }
+      }
+    }
+  }
+}

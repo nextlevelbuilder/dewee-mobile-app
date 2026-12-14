@@ -1,0 +1,29 @@
+{
+  "manifest_version": 1,
+  "sources": [
+    {
+      "name": "dewee-client-relay-v1",
+      "status": "unpublished",
+      "upstream_repo": "nextlevelbuilder/dewee",
+      "upstream_path": null,
+      "upstream_commit": null,
+      "schema_digest": null,
+      "tracking_issue": "nextlevelbuilder/dewee#4257",
+      "modeled_from": {
+        "commit": "da9126bd51154c37e95c55d7a9915e9be36bfbbe",
+        "paths": [
+          "docs/dewee-client-oauth-and-bff.md",
+          "apps/dewee-app/src/lib/client-oauth/client-oauth-service.ts",
+          "apps/dewee-app/src/lib/extension-api/member-chat-handlers.ts",
+          "apps/dewee-app/src/lib/chat-stream-event-mapper.ts",
+          "apps/dewee-app/src/lib/workspace-setup/ui-action-shapes.ts"
+        ]
+      },
+      "generator": null
+    }
+  ],
+  "golden_fixtures": {
+    "path": "tests/conformance",
+    "digest": "sha256:083bdc0b77f789fb527ab1c51c22ec94a99c9d376b033864dfa066df5cc9e1c4"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "synthetic": true,
+  "notice": "Every fixture here is synthetic test data, written by hand from the modelled relay contract. None is a recorded production or customer response, and every token string is a non-functional placeholder.",
+  "fixtures": [
+    {"file": "fixtures/http/meta-ok.json", "route": "GET /api/client/v1/meta", "schema": "schemas/meta.schema.json", "expect": "accept", "case": "Current server with every supports flag."},
+    {"file": "fixtures/http/meta-older-server.json", "route": "GET /api/client/v1/meta", "schema": "schemas/meta.schema.json", "expect": "accept", "case": "Older server: no supports object and null console_origin; read as unsupported and no handoff links."},
+    {"file": "fixtures/http/meta-unknown-optional-field.json", "route": "GET /api/client/v1/meta", "schema": "schemas/meta.schema.json", "expect": "accept", "case": "Unknown presentation fields and an unknown supports flag are ignored."},
+    {"file": "fixtures/http/meta-reject-console-origin-with-path.json", "route": "GET /api/client/v1/meta", "schema": "schemas/meta.schema.json", "expect": "reject", "case": "console_origin must be a bare origin; a path or query is refused."},
+    {"file": "fixtures/http/meta-reject-console-origin-plain-http.json", "route": "GET /api/client/v1/meta", "schema": "schemas/meta.schema.json", "expect": "reject", "case": "console_origin over plain http is refused except for loopback."},
+
+    {"file": "fixtures/http/workspaces-ok.json", "route": "GET /api/client/v1/workspaces", "schema": "schemas/workspaces.schema.json", "expect": "accept", "case": "Two memberships, one with a Vietnamese name."},
+    {"file": "fixtures/http/workspaces-empty.json", "route": "GET /api/client/v1/workspaces", "schema": "schemas/workspaces.schema.json", "expect": "accept", "case": "No memberships: the empty state, not an error."},
+    {"file": "fixtures/http/workspaces-unknown-optional-field.json", "route": "GET /api/client/v1/workspaces", "schema": "schemas/workspaces.schema.json", "expect": "accept", "case": "Unknown presentation fields on the list and on an item are ignored."},
+    {"file": "fixtures/http/workspaces-reject-missing-id.json", "route": "GET /api/client/v1/workspaces", "schema": "schemas/workspaces.schema.json", "expect": "reject", "case": "A membership without an id cannot be addressed and is refused."},
+
+    {"file": "fixtures/http/capabilities-ok.json", "route": "GET /api/client/v1/workspaces/{id}/capabilities", "schema": "schemas/capabilities.schema.json", "expect": "accept", "case": "Every state and reason, plus chat children."},
+    {"file": "fixtures/http/capabilities-unknown-group.json", "route": "GET /api/client/v1/workspaces/{id}/capabilities", "schema": "schemas/capabilities.schema.json", "expect": "accept", "case": "An unknown group and an unknown presentation field are ignored."},
+    {"file": "fixtures/http/capabilities-reject-unknown-state.json", "route": "GET /api/client/v1/workspaces/{id}/capabilities", "schema": "schemas/capabilities.schema.json", "expect": "reject", "case": "Fail closed: an unknown state is never read as on."},
+    {"file": "fixtures/http/capabilities-reject-unknown-child-state.json", "route": "GET /api/client/v1/workspaces/{id}/capabilities", "schema": "schemas/capabilities.schema.json", "expect": "reject", "case": "Fail closed: an unknown child state is never read as on."},
+
+    {"file": "fixtures/http/auth-exchange-ok.json", "route": "POST /api/client/v1/auth/exchange", "schema": "schemas/token-response.schema.json", "expect": "accept", "case": "Code exchange success: 15 minute access token, 30 day refresh token."},
+    {"file": "fixtures/http/auth-refresh-ok.json", "route": "POST /api/client/v1/auth/refresh", "schema": "schemas/token-response.schema.json", "expect": "accept", "case": "Refresh success: both tokens rotate; the old refresh token must be discarded at once."},
+    {"file": "fixtures/http/auth-reject-token-type.json", "route": "POST /api/client/v1/auth/exchange", "schema": "schemas/token-response.schema.json", "expect": "reject", "case": "Fail closed: a token_type other than Bearer is refused."},
+    {"file": "fixtures/http/auth-reject-missing-refresh-token.json", "route": "POST /api/client/v1/auth/refresh", "schema": "schemas/token-response.schema.json", "expect": "reject", "case": "A refresh answer without a new refresh token is refused; the client must not keep reusing the old one."},
+
+    {"file": "fixtures/http/error-refresh-replay-revoked.json", "route": "POST /api/client/v1/auth/refresh (HTTP 401)", "schema": "schemas/error-envelope.schema.json", "expect": "accept", "case": "Refresh replay: the whole sign-in is revoked; clear tokens and return to sign-in."},
+    {"file": "fixtures/http/error-rate-limited.json", "route": "any relay route (HTTP 429)", "schema": "schemas/error-envelope.schema.json", "expect": "accept", "case": "Typed error with retry_after_seconds."},
+    {"file": "fixtures/http/error-client-unavailable.json", "route": "workspace routes (HTTP 404)", "schema": "schemas/error-envelope.schema.json", "expect": "accept", "case": "Typed error with details."},
+    {"file": "fixtures/http/error-unknown-optional-field.json", "route": "any relay route", "schema": "schemas/error-envelope.schema.json", "expect": "accept", "case": "Unknown code and unknown field: shown as a generic failure, never as success."},
+    {"file": "fixtures/http/error-reject-missing-code.json", "route": "any relay route", "schema": "schemas/error-envelope.schema.json", "expect": "reject", "case": "An error without a code is malformed."},
+
+    {"file": "fixtures/sse/stream-text-ok.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "accept", "case": "Text deltas then message.completed."},
+    {"file": "fixtures/sse/stream-ui-action-ok.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "accept", "case": "Tool call carrying a valid ui_action handoff card."},
+    {"file": "fixtures/sse/stream-error-ok.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "accept", "case": "chat.error after an accepted turn: outcome unknown, do not resend blindly."},
+    {"file": "fixtures/sse/stream-stopped-ok.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "accept", "case": "chat.stopped: access changed mid-stream."},
+    {"file": "fixtures/sse/stream-unknown-optional-field.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "accept", "case": "Unknown event name is skipped; unknown presentation fields are ignored."},
+    {"file": "fixtures/sse/stream-reject-ui-action-unknown-kind.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "reject", "case": "Fail closed: an unknown ui_action kind is dropped."},
+    {"file": "fixtures/sse/stream-reject-ui-action-unknown-field.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "reject", "case": "Fail closed: a ui_action with an unknown field is dropped."},
+    {"file": "fixtures/sse/stream-reject-ui-action-wrong-schema.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "reject", "case": "Fail closed: a ui_action of another schema version is dropped."},
+    {"file": "fixtures/sse/stream-reject-unknown-recovery-action.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "reject", "case": "Fail closed: an unknown recovery_action is not acted on."},
+    {"file": "fixtures/sse/stream-reject-missing-terminal.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "reject", "case": "A stream that closes without a terminal frame is a failure."},
+    {"file": "fixtures/sse/stream-reject-malformed-data.sse", "route": "POST /api/client/v1/workspaces/{id}/chat/stream", "schema": "schemas/chat-stream-frame.schema.json", "expect": "reject", "case": "A known event whose data is not JSON is a failure."}
+  ]
+}

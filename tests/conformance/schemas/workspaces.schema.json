@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/workspaces.schema.json",
+  "title": "GET /api/client/v1/workspaces",
+  "description": "Memberships of the signed-in member. role and status are advisory display hints; the server enforces access on every request.",
+  "type": "object",
+  "required": ["workspaces"],
+  "properties": {
+    "workspaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "role", "status"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "name": {"type": "string"},
+          "role": {"type": "string", "minLength": 1},
+          "status": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

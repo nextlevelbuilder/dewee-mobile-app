@@ -6,3 +6,6 @@ docs/Dewee Mobile UI (iOS & Android)/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Python bytecode from the conformance validator
+__pycache__/

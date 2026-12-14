@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/error-envelope.schema.json",
+  "title": "Relay error envelope",
+  "description": "Every non-2xx relay answer. code is an open string: an unknown code maps to a generic failure, never to success.",
+  "type": "object",
+  "required": ["error"],
+  "properties": {
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "message": {"type": "string"},
+        "retry_after_seconds": {"type": "integer", "minimum": 0},
+        "details": {"type": "object"}
+      }
+    }
+  }
+}

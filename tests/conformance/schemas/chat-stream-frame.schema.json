@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/chat-stream-frame.schema.json",
+  "title": "POST /api/client/v1/workspaces/{id}/chat/stream SSE frame data",
+  "description": "Each SSE frame's `event:` name selects $defs/<event name>; its `data:` line is the JSON payload (snake_case). Frames with an event name not listed here are skipped by clients (forward compatibility). A stream must end with message.completed, chat.error or chat.stopped. ui_action is a closed envelope: an unknown kind, status, schema or field drops the card (fail closed).",
+  "$defs": {
+    "chat.started": {
+      "type": "object",
+      "required": ["run_id", "session_key", "agent_key"],
+      "properties": {
+        "run_id": {"type": "string", "minLength": 1},
+        "session_key": {"type": "string", "minLength": 1},
+        "agent_key": {"$ref": "#/$defs/agent_key"}
+      }
+    },
+    "message.delta": {
+      "type": "object",
+      "required": ["delta"],
+      "properties": {"delta": {"type": "string"}}
+    },
+    "thinking.delta": {
+      "type": "object",
+      "required": ["delta"],
+      "properties": {"delta": {"type": "string"}}
+    },
+    "tool.call.started": {
+      "type": "object",
+      "required": ["tool_call"],
+      "properties": {"tool_call": {"$ref": "#/$defs/tool_call"}}
+    },
+    "tool.call.completed": {
+      "type": "object",
+      "required": ["tool_call"],
+      "properties": {
+        "tool_call": {"$ref": "#/$defs/tool_call"},
+        "ui_action": {"$ref": "#/$defs/ui_action"}
+      }
+    },
+    "tool.call.error": {
+      "type": "object",
+      "required": ["tool_call"],
+      "properties": {
+        "tool_call": {"$ref": "#/$defs/tool_call"},
+        "ui_action": {"$ref": "#/$defs/ui_action"}
+      }
+    },
+    "message.completed": {
+      "type": "object",
+      "required": ["message"],
+      "properties": {
+        "message": {
+          "type": "object",
+          "required": ["role", "content", "created_at"],
+          "properties": {
+            "role": {"const": "assistant"},
+            "content": {"type": "string"},
+            "created_at": {"type": "string", "minLength": 1}
+          }
+        },
+        "usage": {
+          "type": "object",
+          "properties": {
+            "prompt_tokens": {"type": "integer", "minimum": 0},
+            "completion_tokens": {"type": "integer", "minimum": 0},
+            "total_tokens": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    },
+    "chat.error": {
+      "type": "object",
+      "required": ["code", "recovery_action"],
+      "properties": {
+        "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "recovery_action": {
+          "enum": ["retry", "wait_and_retry", "start_new_chat", "review_provider_settings", "contact_workspace_admin", "continue_in_chat"]
+        },
+        "retry_after_seconds": {"type": "integer", "minimum": 1, "maximum": 900},
+        "turn_accepted": {"type": "boolean"}
+      }
+    },
+    "chat.stopped": {"type": "object"},
+    "agent_key": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+    "tool_call": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "arguments": {"type": "object"},
+        "result_summary": {"type": "string"},
+        "error": {"type": "string"},
+        "via_agent": {"$ref": "#/$defs/agent_key"}
+      }
+    },
+    "ui_action": {
+      "type": "object",
+      "required": ["schema", "id", "kind", "status", "title", "payload", "created_at", "expires_at"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "dewee.ui-action.v1"},
+        "id": {"type": "string", "minLength": 1},
+        "kind": {
+          "enum": ["choice_request", "secret_request", "oauth_request", "permission_request", "install_request", "upload_request", "plan_review", "connection_test", "command_preview", "setup_progress", "handoff", "support_ticket_review"]
+        },
+        "status": {"enum": ["pending", "resolved", "cancelled", "expired", "failed"]},
+        "title": {"type": "string"},
+        "body": {"type": "string"},
+        "payload": {"type": "object"},
+        "created_at": {"type": "string", "minLength": 1},
+        "expires_at": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

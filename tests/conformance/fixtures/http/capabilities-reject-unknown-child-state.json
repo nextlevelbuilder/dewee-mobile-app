@@ -1,0 +1,13 @@
+{
+  "contract_version": "2026-12-03",
+  "features": {
+    "chat": {
+      "state": "on",
+      "children": {
+        "attachments": {
+          "state": "maybe"
+        }
+      }
+    }
+  }
+}

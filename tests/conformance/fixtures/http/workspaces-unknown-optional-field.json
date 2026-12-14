@@ -1,0 +1,12 @@
+{
+  "workspaces": [
+    {
+      "id": "ws_synthetic_0001",
+      "name": "Synthetic Studio",
+      "role": "admin",
+      "status": "active",
+      "avatar_color": "#C2410C"
+    }
+  ],
+  "next_cursor": null
+}

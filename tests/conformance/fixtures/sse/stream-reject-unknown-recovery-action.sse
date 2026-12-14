@@ -1,0 +1,6 @@
+event: chat.started
+data: {"run_id":"run_synthetic_0001","session_key":"sess_synthetic_0001","agent_key":"super-agent"}
+
+event: chat.error
+data: {"code":"runtime_unavailable","recovery_action":"open_url"}
+

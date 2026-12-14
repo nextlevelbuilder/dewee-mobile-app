@@ -1,0 +1,9 @@
+{
+  "workspaces": [
+    {
+      "name": "Synthetic Studio",
+      "role": "member",
+      "status": "active"
+    }
+  ]
+}
