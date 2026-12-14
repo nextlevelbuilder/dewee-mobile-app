@@ -114,6 +114,28 @@ class SuiteTests(unittest.TestCase):
         target.write_text(json.dumps({"contract_version": "2026-12-03", "features": {"chat": {"state": "on"}}}), encoding="utf-8")
         self.assertTrue(any("expected reject" in p for p in vc.check_suite(suite)))
 
+    def test_reject_fixture_failing_for_wrong_reason_fails(self) -> None:
+        suite = self._copy_suite()
+        target = suite / "fixtures" / "http" / "meta-reject-console-origin-with-path.json"
+        target.write_text(json.dumps({"contract_version": 20261203, "sign_in": {"authorize_path": "/oauth/client/authorize"},
+                                      "console_origin": "https://console.synthetic.example"}), encoding="utf-8")
+        self.assertTrue(any("wrong reason" in p for p in vc.check_suite(suite)))
+
+    def test_reject_entry_without_expect_error_fails(self) -> None:
+        suite = self._copy_suite()
+        index = json.loads((suite / "index.json").read_text(encoding="utf-8"))
+        for entry in index["fixtures"]:
+            entry.pop("expect_error", None)
+        (suite / "index.json").write_text(json.dumps(index), encoding="utf-8")
+        self.assertTrue(any("needs an expect_error" in p for p in vc.check_suite(suite)))
+
+    def test_loopback_http_console_origin_is_refused(self) -> None:
+        schema = json.loads((vc.SUITE_DIR / "schemas" / "meta.schema.json").read_text(encoding="utf-8"))
+        prop = schema["properties"]["console_origin"]
+        for origin in ("http://localhost", "http://127.0.0.1:8080"):
+            self.assertTrue(vc.validate(prop, origin, schema), origin)
+        self.assertEqual(vc.validate(prop, "https://console.synthetic.example", schema), [])
+
     def test_digest_ignores_line_endings_and_formatting(self) -> None:
         suite = self._copy_suite()
         before = vc.suite_digest(suite)

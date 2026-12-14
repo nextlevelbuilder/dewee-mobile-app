@@ -267,8 +267,14 @@ def check_suite(suite: Path = SUITE_DIR) -> list[str]:
                 errors = [f"not JSON ({exc.msg})"]
         if expect == "accept" and errors:
             problems.append(f"{rel}: expected accept, got: " + "; ".join(errors))
-        if expect == "reject" and not errors:
-            problems.append(f"{rel}: expected reject, but it validated")
+        if expect == "reject":
+            locator = entry.get("expect_error")
+            if not isinstance(locator, str) or not locator:
+                problems.append(f"{rel}: reject entry needs an expect_error prefix naming the guard it covers")
+            elif not errors:
+                problems.append(f"{rel}: expected reject, but it validated")
+            elif not any(error.startswith(locator) for error in errors):
+                problems.append(f"{rel}: rejected for the wrong reason; expected {locator!r}, got: " + "; ".join(errors))
     return problems
 
 

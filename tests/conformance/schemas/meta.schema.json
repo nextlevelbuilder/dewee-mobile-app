@@ -22,9 +22,9 @@
       "additionalProperties": {"type": "boolean"}
     },
     "console_origin": {
-      "description": "Origin only (scheme, host, optional port); null disables handoff links.",
+      "description": "Release profile: an https origin only (host, optional port); null disables handoff links. Plain http, loopback included, is refused.",
       "type": ["string", "null"],
-      "pattern": "^(https://[^/?#@\\s]+|http://(localhost|127\\.0\\.0\\.1)(:[0-9]+)?)$"
+      "pattern": "^https://[^/?#@\\s]+$"
     }
   }
 }
