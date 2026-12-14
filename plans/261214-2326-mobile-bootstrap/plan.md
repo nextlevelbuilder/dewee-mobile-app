@@ -61,12 +61,13 @@ openapi-generator Kotlin) pinned by digest in `contracts/manifest.json`.
 flags `first_party_clients*` enabled for a test workspace.
 
 **Done when:** both platforms build reproducibly in CI from a clean checkout; golden
-conformance passes; a physical iPhone and Android device sign in to staging, list workspaces
+conformance passes; the owner's physical iPhone (and the Android emulator until Android
+starts) signs in to staging, list workspaces
 and read capabilities; refresh replay and revoke fail closed; baselines recorded in
 [EVIDENCE.md](../EVIDENCE.md).
 
 **Risks:** dewee#4256 not prioritised blocks real sign-in (mitigation: fixture-driven auth until
-then, raise with owner); macOS CI minutes and cost; no published schema forces hand-written
+then, raise with owner); a single reference device limits performance evidence; no published schema forces hand-written
 models that drift (mitigation: block M1 on dewee#4257); physical device availability.
 
 ## Phase 1: MVP, Super Agent chat for existing Cloud users (M1 + M2a, #3, #4, #30–#32)
@@ -91,12 +92,11 @@ stream; rely on server-side jobs and re-attach, MD08).
 **Scope:** reviewer workspace, privacy manifest, billing policy (read-only, no external checkout
 CTA), account deletion entry point, TestFlight and release checklist ([release](../../docs/RELEASE.md)).
 
-**Dewee dependencies:** account deletion dewee#4259 is required by App Store 5.1.1(v) if the app
-allows sign-up; if 1.0 is sign-in only for existing Cloud accounts, confirm with the owner
-whether a web deletion link suffices.
+**Dewee dependencies:** in-app account deletion dewee#4259 is required before submission
+(owner decision); the app calls it through the client relay.
 
 **Done when:** internal TestFlight build passes independent review; submission and publication
-are separate owner decisions. Android continues on Phase 1 in parallel.
+are separate owner decisions. Android follows iOS 1.0 (owner decision).
 
 **Risks:** App Review rejection on deletion or billing; reviewer account provisioning.
 
@@ -139,14 +139,29 @@ privacy/data safety) and an independent security review. Kill switch and rollbac
 Every phase states API, CLI/MCP, CCP/RGD and trace parity. The app adds no business rule: each
 capability above must already exist (or be filed) on the Gateway with CLI and MCP equivalents.
 
-## Open questions for the owner
+## Owner decisions (2026-12-14)
 
-1. Feature flags: AGENTS.md says every flag is ON by default, while dewee#3463/#3455 say
-   capability flags ship dark and the client relay flags (`first_party_clients*`) are default
-   off. Which wins for mobile staging and for live/AI capabilities?
-2. iOS 1.0 account deletion: is a web deletion link acceptable for sign-in-only 1.0, or must
-   dewee#4259 ship first?
-3. Mobile redirect: Universal Links / App Links (proposed in dewee#4256) or a reserved custom
-   scheme?
-4. Who owns the macOS CI budget and the four reference physical devices (OG-0)?
-5. Should Android ship with iOS 1.0 or follow after the iOS pilot?
+1. **Feature flags are ON by default** for mobile staging and for live/AI capabilities, per
+   AGENTS.md. Planning asks Gateway to default `first_party_clients*` ON on staging; a flag
+   being ON does not replace per-user consent for new processors or media capture.
+2. **Review is not approval.** Knowledge/memory candidate review follows the rule that
+   approval stays only where harm leaves the workspace.
+3. **iOS 1.0 waits for dewee#4259** (in-app account deletion); a web link is not enough. The
+   issue had no owner, so a dedicated session is implementing it in `nextlevelbuilder/dewee`.
+4. **Redirect: Universal Links (iOS) and verified App Links (Android)** on the hosted SSO
+   domain, as filed in dewee#4256. Reason: the OS verifies domain ownership, so another app
+   cannot claim the callback, unlike a custom scheme; PKCE stays mandatory. A custom scheme is
+   rejected.
+5. **CI and devices.** The repo is public, so GitHub-hosted macOS and Linux runners are free
+   for it; CI builds and tests on simulators and emulators. Physical-device evidence uses the
+   owner's single device and M1 MacBook before any store submission. The four-device
+   reference set in OG-0 is reduced to that one device for iOS 1.0; the others are recorded as
+   `BLOCKED` limits in [EVIDENCE.md](../EVIDENCE.md), not faked.
+6. **iOS first.** Android follows after iOS 1.0; its lane stays independent and does not gate
+   iOS.
+
+## Remaining open questions
+
+- Which hosted domain serves `apple-app-site-association` and `assetlinks.json` (SSO domain or
+  `dewee.sh`)? Decided in dewee#4256.
+- Which physical device model is the reference device (records iPhone model and iOS version)?
