@@ -1,0 +1,130 @@
+import DeweeAuth
+import DeweeCore
+import DeweeNetworking
+import Foundation
+import Observation
+
+/// App-wide state: the server check (`GET /meta`), sign-in availability and the session.
+///
+/// Every state shown is what the server or device actually reported; nothing is assumed to succeed.
+@MainActor
+@Observable
+final class AppModel {
+    enum ServerStatus: Equatable {
+        case checking
+        /// The build configuration is unusable (developer error, shown plainly).
+        case misconfigured
+        /// No connection to the relay.
+        case offline(requestID: String)
+        /// The host answered but serves no client API (404 or a non-Dewee page).
+        case noClientAPI(requestID: String)
+        /// Any other failure, with the code and request id to copy for support.
+        case failed(code: String?, requestID: String?)
+        case ready(RelayMeta, SignInAvailability)
+    }
+
+    enum SignInPhase: Equatable {
+        case idle
+        case inProgress
+        case failed(message: String, requestID: String?)
+    }
+
+    private(set) var server: ServerStatus = .checking
+    private(set) var signInPhase: SignInPhase = .idle
+    private(set) var isSignedIn = false
+
+    private let client: RelayClient?
+    private let signInFlow: SignInFlow?
+    private let session: AuthSession?
+
+    init(client: RelayClient?, signInFlow: SignInFlow?, session: AuthSession?) {
+        self.client = client
+        self.signInFlow = signInFlow
+        self.session = session
+        if client == nil { server = .misconfigured }
+    }
+
+    /// Restores a stored sign-in, then checks the server.
+    func start() async {
+        if let session {
+            isSignedIn = (try? await session.restore()) ?? false
+        }
+        await refreshServer()
+    }
+
+    func refreshServer() async {
+        guard let client, let signInFlow else {
+            server = .misconfigured
+            return
+        }
+        server = .checking
+        do {
+            let meta = try await client.meta()
+            server = .ready(meta, signInFlow.availability(for: meta))
+        } catch let error as RelayError {
+            server = Self.status(for: error)
+        } catch {
+            server = .failed(code: nil, requestID: nil)
+        }
+    }
+
+    static func status(for error: RelayError) -> ServerStatus {
+        if error.isOffline, let id = error.requestID { return .offline(requestID: id) }
+        switch error {
+        case .unexpectedStatus(let status, let id) where status == 404:
+            return .noClientAPI(requestID: id)
+        case .server(let status, _, _, _, let id) where status == 404:
+            return .noClientAPI(requestID: id)
+        case .decoding(let id):
+            return .noClientAPI(requestID: id)
+        case .server(_, let code, _, _, let id):
+            return .failed(code: code, requestID: id)
+        default:
+            return .failed(code: nil, requestID: error.requestID)
+        }
+    }
+
+    func signIn() async {
+        guard case .ready(let meta, .available) = server, let signInFlow, let session else { return }
+        signInPhase = .inProgress
+        do {
+            let grant = try await signInFlow.run(meta: meta)
+            try await session.signIn(with: grant)
+            isSignedIn = true
+            signInPhase = .idle
+        } catch SignInError.cancelled {
+            signInPhase = .idle
+        } catch let error as RelayError {
+            signInPhase = .failed(message: String(localized: "Sign-in could not be completed."), requestID: error.requestID)
+        } catch {
+            signInPhase = .failed(message: String(localized: "Sign-in could not be completed."), requestID: nil)
+        }
+    }
+
+    func signOut() async {
+        guard let session else { return }
+        await session.signOut()
+        isSignedIn = false
+    }
+}
+
+extension AppModel {
+    /// Builds the live model from the app's Info.plist (values come from `ios/Config/*.xcconfig`).
+    static func live(infoDictionary: [String: Any]) -> AppModel {
+        guard let configuration = try? RelayConfiguration(infoDictionary: infoDictionary) else {
+            return AppModel(client: nil, signInFlow: nil, session: nil)
+        }
+        let client = RelayClient(configuration: configuration)
+        let endpoint = RelayTokenEndpoint(client: client, clientID: configuration.clientID)
+        let redirect = (infoDictionary["DeweeOAuthRedirectURI"] as? String) ?? ""
+        let flow = SignInFlow(
+            relayBaseURL: configuration.baseURL,
+            clientID: configuration.clientID,
+            redirectURI: redirect,
+            authenticator: SystemWebAuthenticator(),
+            endpoint: endpoint
+        )
+        let session = AuthSession(store: KeychainTokenStore(), endpoint: endpoint)
+        return AppModel(client: client, signInFlow: flow, session: session)
+    }
+}

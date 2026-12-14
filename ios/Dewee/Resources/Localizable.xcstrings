@@ -1,0 +1,476 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "App": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng"
+          }
+        }
+      }
+    },
+    "Approvals and questions from your agents will appear here.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yêu cầu phê duyệt và câu hỏi từ các agent của bạn sẽ hiện ở đây."
+          }
+        }
+      }
+    },
+    "Chats": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trò chuyện"
+          }
+        }
+      }
+    },
+    "Chats with your Super Agent arrive in the next release.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trò chuyện với Super Agent sẽ có trong bản phát hành tiếp theo."
+          }
+        }
+      }
+    },
+    "Check again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra lại"
+          }
+        }
+      }
+    },
+    "Checking the server…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang kiểm tra máy chủ…"
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang kiểm tra…"
+          }
+        }
+      }
+    },
+    "Contract version": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên bản hợp đồng"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép"
+          }
+        }
+      }
+    },
+    "Copy request ID": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép mã yêu cầu"
+          }
+        }
+      }
+    },
+    "Dewee can't reach the server. Check your connection and try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dewee không kết nối được máy chủ. Hãy kiểm tra kết nối rồi thử lại."
+          }
+        }
+      }
+    },
+    "Inbox": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hộp thư"
+          }
+        }
+      }
+    },
+    "Language and region": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngôn ngữ và vùng"
+          }
+        }
+      }
+    },
+    "Mobile sign-in not enabled yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa bật đăng nhập di động"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm"
+          }
+        }
+      }
+    },
+    "No chats on this device yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có cuộc trò chuyện nào trên thiết bị này"
+          }
+        }
+      }
+    },
+    "No tasks yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có công việc nào"
+          }
+        }
+      }
+    },
+    "Not a Dewee app server": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không phải máy chủ ứng dụng Dewee"
+          }
+        }
+      }
+    },
+    "Not configured": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa cấu hình"
+          }
+        }
+      }
+    },
+    "Nothing waiting on you": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có gì đang chờ bạn"
+          }
+        }
+      }
+    },
+    "Nothing was changed. You can try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có gì thay đổi. Bạn có thể thử lại."
+          }
+        }
+      }
+    },
+    "Offline": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngoại tuyến"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sẵn sàng"
+          }
+        }
+      }
+    },
+    "Request ID: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã yêu cầu: %@"
+          }
+        }
+      }
+    },
+    "Server": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập"
+          }
+        }
+      }
+    },
+    "Sign in to Dewee": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập Dewee"
+          }
+        }
+      }
+    },
+    "Sign in to see your inbox": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập để xem hộp thư"
+          }
+        }
+      }
+    },
+    "Sign in to see your tasks": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập để xem công việc"
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng xuất"
+          }
+        }
+      }
+    },
+    "Sign-in could not be completed.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể hoàn tất đăng nhập."
+          }
+        }
+      }
+    },
+    "Sign-in for mobile is not enabled on this server yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này chưa bật đăng nhập cho ứng dụng di động"
+          }
+        }
+      }
+    },
+    "Signing in…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang đăng nhập…"
+          }
+        }
+      }
+    },
+    "Something went wrong": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xảy ra lỗi"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái"
+          }
+        }
+      }
+    },
+    "Tasks": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công việc"
+          }
+        }
+      }
+    },
+    "The address answered, but it doesn't offer Dewee sign-in for apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Địa chỉ có phản hồi nhưng không cung cấp đăng nhập Dewee cho ứng dụng."
+          }
+        }
+      }
+    },
+    "The relay address in the build configuration is missing or not https.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Địa chỉ relay trong cấu hình bản dựng bị thiếu hoặc không phải https."
+          }
+        }
+      }
+    },
+    "The server couldn't answer right now. Try again in a moment.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ chưa phản hồi được lúc này. Hãy thử lại sau ít phút."
+          }
+        }
+      }
+    },
+    "This build has no server set": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản dựng này chưa đặt máy chủ"
+          }
+        }
+      }
+    },
+    "This server doesn't support the Dewee app": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này không hỗ trợ ứng dụng Dewee"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử lại"
+          }
+        }
+      }
+    },
+    "Unavailable": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không khả dụng"
+          }
+        }
+      }
+    },
+    "Use your existing Dewee account. Sign-in opens in a secure system browser sheet.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng tài khoản Dewee hiện có. Việc đăng nhập mở trong trình duyệt an toàn của hệ thống."
+          }
+        }
+      }
+    },
+    "Work your agents are doing, and what they finished, will appear here.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc các agent đang làm và đã hoàn thành sẽ hiện ở đây."
+          }
+        }
+      }
+    },
+    "You can keep using Dewee on the web and desktop. This app will let you sign in as soon as the server turns mobile sign-in on.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn vẫn dùng Dewee trên web và máy tính như bình thường. Ứng dụng này sẽ cho phép đăng nhập ngay khi máy chủ bật đăng nhập di động."
+          }
+        }
+      }
+    },
+    "You're offline": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đang ngoại tuyến"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

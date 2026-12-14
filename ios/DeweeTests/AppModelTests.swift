@@ -1,0 +1,127 @@
+@testable import Dewee
+import DeweeAuth
+import DeweeCore
+import DeweeNetworking
+import DeweeTestSupport
+import XCTest
+
+/// Answers every request with one canned reply. Test-only.
+private struct CannedTransport: HTTPTransport {
+    let status: Int
+    let body: Data
+    var failure: URLError?
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        if let failure { throw failure }
+        return (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+    }
+
+    func stream(_ request: URLRequest) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>) {
+        let (data, response) = try await send(request)
+        return (response, AsyncThrowingStream { $0.yield(data); $0.finish() })
+    }
+}
+
+private struct UnusedEndpoint: TokenEndpoint {
+    func exchange(code: String, verifier: String, redirectURI: String) async throws -> TokenGrant { throw URLError(.unsupportedURL) }
+    func refresh(refreshToken: String) async throws -> TokenGrant { throw URLError(.unsupportedURL) }
+    func revoke(token: String) async throws {}
+}
+
+private struct NeverAuthenticator: WebAuthenticator {
+    func authenticate(authorizeURL: URL, redirectURI: URL) async throws -> URL { throw SignInError.cancelled }
+}
+
+@MainActor
+final class AppModelTests: XCTestCase {
+    private let base = URL(string: "https://relay.staging.example.invalid/api/client/v1")!
+
+    private func model(_ transport: CannedTransport, clientID: String = "dewee-ios") throws -> AppModel {
+        let configuration = try RelayConfiguration(baseURL: base, clientID: clientID)
+        let client = RelayClient(configuration: configuration, transport: transport)
+        let flow = SignInFlow(
+            relayBaseURL: base, clientID: clientID, redirectURI: "https://sso.staging.example.invalid/mobile/callback",
+            authenticator: NeverAuthenticator(), endpoint: UnusedEndpoint()
+        )
+        return AppModel(client: client, signInFlow: flow, session: nil)
+    }
+
+    func testCurrentServerReportsMobileSignInNotEnabled() async throws {
+        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("relay/meta.json")))
+        await model.refreshServer()
+        guard case .ready(let meta, let availability) = model.server else { return XCTFail("got \(model.server)") }
+        XCTAssertEqual(meta.contractVersion, "2026-12-03")
+        XCTAssertEqual(availability, .mobileClientNotEnabled)
+        await model.signIn()
+        XCTAssertEqual(model.signInPhase, .idle, "sign-in never starts while the server does not allow it")
+        XCTAssertFalse(model.isSignedIn)
+    }
+
+    func testProposedServerMakesSignInAvailable() async throws {
+        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("relay/meta-mobile-sign-in.proposed.json")))
+        await model.refreshServer()
+        guard case .ready(_, .available) = model.server else { return XCTFail("got \(model.server)") }
+    }
+
+    func testOfflineAndMissingAPIAndServerErrorsAreDistinct() async throws {
+        let offline = try model(CannedTransport(status: 0, body: Data(), failure: URLError(.notConnectedToInternet)))
+        await offline.refreshServer()
+        guard case .offline(let id) = offline.server else { return XCTFail("got \(offline.server)") }
+        XCTAssertFalse(id.isEmpty)
+
+        let missing = try model(CannedTransport(status: 404, body: Data("not found".utf8)))
+        await missing.refreshServer()
+        guard case .noClientAPI = missing.server else { return XCTFail("got \(missing.server)") }
+
+        let failing = try model(CannedTransport(status: 503, body: Data(#"{"error":{"code":"runtime_unavailable","message":"x"}}"#.utf8)))
+        await failing.refreshServer()
+        guard case .failed(let code, let requestID) = failing.server else { return XCTFail("got \(failing.server)") }
+        XCTAssertEqual(code, "runtime_unavailable")
+        XCTAssertNotNil(requestID)
+    }
+
+    func testMissingConfigurationIsReportedNotFaked() {
+        let model = AppModel.live(infoDictionary: [:])
+        XCTAssertEqual(model.server, .misconfigured)
+    }
+
+    func testBundledConfigurationIsHTTPSPlaceholder() throws {
+        let configuration = try RelayConfiguration(infoDictionary: Bundle.main.infoDictionary ?? [:])
+        XCTAssertEqual(configuration.baseURL.scheme, "https")
+        XCTAssertFalse(configuration.baseURL.host?.isEmpty ?? true)
+        XCTAssertTrue(configuration.baseURL.path.hasSuffix("/api/client/v1"))
+    }
+}
+
+final class AppResourceTests: XCTestCase {
+    func testThemeLoadsSharedTokensFromAppBundle() {
+        XCTAssertTrue(Theme.bundled(.main).isFromTokens)
+    }
+
+    func testVietnameseLocalizationIsBundled() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "vi", ofType: "lproj"))
+        let vi = try XCTUnwrap(Bundle(path: path))
+        XCTAssertEqual(
+            vi.localizedString(forKey: "Sign-in for mobile is not enabled on this server yet", value: nil, table: nil),
+            "Máy chủ này chưa bật đăng nhập cho ứng dụng di động"
+        )
+        XCTAssertEqual(vi.localizedString(forKey: "Chats", value: nil, table: nil), "Trò chuyện")
+    }
+}
+
+final class KeychainTokenStoreTests: XCTestCase {
+    func testRoundTripUpdateAndClear() throws {
+        let store = KeychainTokenStore(service: "com.nextlevelbuilder.dewee.tests", account: UUID().uuidString)
+        defer { try? store.clear() }
+        XCTAssertNil(try store.load())
+        let first = Credentials(accessToken: "dfa_SYNTHETIC_1", refreshToken: "dfr_SYNTHETIC_1", accessTokenExpiresAt: Date(timeIntervalSince1970: 1_000), scope: "workspaces chat")
+        try store.save(first)
+        XCTAssertEqual(try store.load(), first)
+        let second = Credentials(accessToken: "dfa_SYNTHETIC_2", refreshToken: "dfr_SYNTHETIC_2", accessTokenExpiresAt: Date(timeIntervalSince1970: 2_000), scope: "workspaces chat")
+        try store.save(second)
+        XCTAssertEqual(try store.load(), second)
+        try store.clear()
+        XCTAssertNil(try store.load())
+        XCTAssertNoThrow(try store.clear(), "clearing an empty store is fine")
+    }
+}

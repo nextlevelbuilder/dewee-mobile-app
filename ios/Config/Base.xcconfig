@@ -1,0 +1,17 @@
+// Build configuration for the Dewee iOS app. No secrets belong here: the mobile OAuth client is
+// public (PKCE), and the relay URL is not confidential.
+//
+// DEWEE_RELAY_BASE_URL: the staging client relay, `https://<staging CCP host>/api/client/v1`.
+//   The committed value is a placeholder on the reserved `.invalid` domain, so a fresh checkout
+//   never talks to a real server; the app shows "can't reach the server". Put the staging host in
+//   an untracked `Config/Local.xcconfig`. Never point a build at production (owner decision).
+//   `$()` keeps `//` from starting an xcconfig comment.
+// DEWEE_OAUTH_CLIENT_ID / DEWEE_OAUTH_REDIRECT_URI: the mobile OAuth client and its https
+//   Universal Link callback. Both stay empty until the relay registers a mobile client
+//   (nextlevelbuilder/dewee#4256); while empty, sign-in reports that it is not enabled yet.
+
+DEWEE_RELAY_BASE_URL = https:/$()/relay.staging.example.invalid/api/client/v1
+DEWEE_OAUTH_CLIENT_ID =
+DEWEE_OAUTH_REDIRECT_URI =
+
+#include? "Local.xcconfig"

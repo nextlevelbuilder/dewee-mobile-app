@@ -95,8 +95,10 @@ public actor AuthSession: AccessTokenProviding {
         do {
             grant = try await endpoint.refresh(refreshToken: refreshToken)
         } catch let error as RelayError {
+            // Signed out (or signed in again) meanwhile: this refresh belongs to a finished session.
+            guard generation == startedGeneration else { throw AuthError.signedOut }
             if case .server(let status, _, _, _, let requestID) = error, status == 400 || status == 401 {
-                if generation == startedGeneration { endSession(reason: .sessionEnded) }
+                endSession(reason: .sessionEnded)
                 throw AuthError.sessionEnded(requestID: requestID)
             }
             throw AuthError.refreshUnavailable(error)
