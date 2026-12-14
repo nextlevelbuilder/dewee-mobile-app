@@ -43,6 +43,16 @@ All gates are currently **NOT TESTED**. Planning and UI design artifacts are not
 | **M7** | [#9](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/9) | NOT TESTED | V3 Remote DevBox / Computer Use / Federation |
 | **M8** | [#10](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/10) | NOT TESTED | V4 Native enhancements (evidence-led) |
 
+## CI-only records (not gate evidence)
+
+CI on hosted runners proves a reproducible build and unit behaviour against synthetic fixtures. It
+never moves a gate above `NOT TESTED`; physical devices and real staging sign-in do.
+
+| Date | Slice | Commit / run | Toolchain | Result | Limits |
+|---|---|---|---|---|---|
+| 2026-12-15 | iOS walking skeleton (#11, #30): `ios/` packages and shell | PR #38 at commit 7c5b0b5, `.github/workflows/ios.yml` run 49360476921 | `macos-latest` runner, macOS 26.7.3, Xcode 26.6 (17F113), Swift 6.3.3; packages in Swift 6 mode | `swift test` for DeweeCore/Networking/Auth (16 + 26 + 25 tests), unsigned generic-device build, ad-hoc signed simulator `xcodebuild test` (8 tests) all pass | Fixture-only: no mobile OAuth client (dewee#4256), no relay schema (dewee#4257); no physical device, Instruments, VoiceOver or IME evidence yet |
+| 2026-12-15 | iOS review fixes on PR #38: refresh-token persistence and session-ended handling | PR #38 at commit 7c0fedb, `.github/workflows/ios.yml` run 49375763956 | as above | Pending: the run was not picked up by a hosted macOS runner (capacity); no CI result yet | Scope isolation is partial: sign-out and server-ended sessions call `SessionScopeController.end()` and a test covers it, but nothing calls `activate()` yet because M0 fetches no account or workspace data. Isolation on workspace switch is not delivered until the workspace screen lands |
+
 ## Required evidence record per gate
 
 For every gate transition to `PASS`, record:
