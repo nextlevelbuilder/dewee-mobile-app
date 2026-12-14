@@ -33,7 +33,7 @@ android {
 
     buildTypes {
         debug {
-            // Unsigned-by-intent debug builds only; release signing is an owner gate (OG-2).
+            // Unsigned-by-intent debug builds only; release signing needs owner approval.
             isMinifyEnabled = false
         }
     }

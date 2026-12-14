@@ -37,13 +37,16 @@ class HttpConformanceTest {
                     decode(entry)
                     fail("${entry.file} was accepted but must be rejected: ${entry.case}")
                 } catch (e: SerializationException) {
-                    assertTrue("${entry.file}: '${e.message}' should blame $blamed", e.message.orEmpty().contains(blamed))
+                    assertTrue("${entry.file}: '${e.message}' should blame $blamed", blames(e, blamed))
                 } catch (e: IllegalArgumentException) {
-                    assertTrue("${entry.file}: '${e.message}' should blame $blamed", e.message.orEmpty().contains(blamed))
+                    assertTrue("${entry.file}: '${e.message}' should blame $blamed", blames(e, blamed))
                 }
             }
         }
     }
+
+    private fun blames(e: Exception, field: String): Boolean =
+        Regex("(^|[^A-Za-z0-9_])${Regex.escape(field)}([^A-Za-z0-9_]|$)").containsMatchIn(e.message.orEmpty())
 
     @Test
     fun everyIndexEntryIsHandledByAPlatformTest() {

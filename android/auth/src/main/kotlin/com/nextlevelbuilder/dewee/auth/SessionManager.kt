@@ -30,7 +30,7 @@ enum class SignOutReason {
  * Owns the stored sign-in. The relay rotates refresh tokens and treats a second use of one as a
  * replay that revokes the whole sign-in, so every refresh runs under one [Mutex] and the rotated
  * pair is persisted before the lock is released. A network failure never signs the person out;
- * only a definitive refusal from the server does.
+ * only a definitive refusal or an unreadable refresh answer (the pair is already spent) does.
  */
 class SessionManager(
     private val store: TokenStore,
@@ -74,12 +74,21 @@ class SessionManager(
             api.refresh(current.refreshToken, clientId)
         } catch (e: RelayError.Server) {
             if (!e.endsSignIn) throw e
-            store.clear()
-            mutableState.value = SessionState.SignedOut(SignOutReason.REVOKED)
+            endSignIn()
+            return@withLock null
+        } catch (e: RelayError.Malformed) {
+            // The server answered, so it has already rotated the pair; the old refresh token is
+            // spent and sending it again would be a replay. Start over instead.
+            endSignIn()
             return@withLock null
         }
         store.save(StoredTokens.from(response, now()))
         response.accessToken
+    }
+
+    private fun endSignIn() {
+        store.clear()
+        mutableState.value = SessionState.SignedOut(SignOutReason.REVOKED)
     }
 
     /** Forgets the sign-in here first, then asks the server to revoke it (best effort). */

@@ -75,6 +75,21 @@ class SessionManagerTest {
     }
 
     @Test
+    fun unreadableRefreshAnswerNeverResendsTheSpentToken() = runTest {
+        store.save(StoredTokens("dfa_0", server.validRefresh, accessExpiresAtMs = 0, scope = ""))
+        clock = 10_000
+        server.malformed = true
+        val session = session()
+
+        assertNull(session.accessToken())
+        assertNull(session.accessToken())
+
+        assertEquals(1, server.refreshCalls)
+        assertNull(store.load())
+        assertEquals(SessionState.SignedOut(SignOutReason.REVOKED), session.state.value)
+    }
+
+    @Test
     fun freshTokenIsServedWithoutRefreshing() = runTest {
         store.save(StoredTokens("dfa_0", server.validRefresh, accessExpiresAtMs = 1_000_000, scope = ""))
         assertEquals("dfa_0", session().accessToken())
@@ -112,6 +127,7 @@ class SessionManagerTest {
         var validRefresh = "dfr_SYNTHETIC_0"
         var refreshCalls = 0
         var offline = false
+        var malformed = false
         val revoked = mutableListOf<String>()
         private var generation = 0
 
@@ -122,6 +138,10 @@ class SessionManagerTest {
             refreshCalls++
             delay(50)
             if (offline) throw RelayError.Network("req", IOException("offline"))
+            if (malformed) {
+                rotate()
+                throw RelayError.Malformed("req", null)
+            }
             if (refreshToken != validRefresh) {
                 validRefresh = "revoked"
                 throw RelayError.Server(401, "token_revoked", "The refresh token was already used; sign in again.", null, "req")

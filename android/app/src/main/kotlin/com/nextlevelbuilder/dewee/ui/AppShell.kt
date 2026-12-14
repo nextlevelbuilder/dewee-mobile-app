@@ -37,7 +37,7 @@ import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
 import com.nextlevelbuilder.dewee.network.RelayError
 import kotlinx.coroutines.launch
 
-/** The first workspace and what its Gateway allows; workspace switching arrives with chat (M1). */
+/** The first workspace and what its Gateway allows; workspace switching arrives with chat. */
 data class WorkspaceHome(val workspace: Workspace, val capabilities: WorkspaceCapabilities)
 
 private suspend fun loadHome(graph: AppGraph): LoadState<WorkspaceHome> = try {
