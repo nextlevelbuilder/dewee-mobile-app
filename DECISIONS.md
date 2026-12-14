@@ -13,7 +13,7 @@ The [early iOS submission](plans/ROADMAP.md) is a scoped exception to the four-t
 | MD01 | Separate public Apache-2.0 repo with both iOS and Android |
 | MD02 | Native Swift/SwiftUI/UIKit, Kotlin/Compose/Views; no hybrid main UI; V1 uses 4 core tabs (`Chats`, `Inbox`, `Tasks`, `More`) |
 | MD03 | Parallel development; independent mobile release gates, no blocker for desktop/web G7 |
-| MD04 | Progressive parity: V1 command center (splitting M2a Super Agent chat from M2b Native Rooms and M2c optional Media), V2 standalone (+ mandatory in-app account deletion), V3 advanced operations, V4 native enhancements |
+| MD04 | Progressive parity: V1 command center (splitting M2a Super Agent chat from M2b Native Rooms and M2c optional Media), V2 standalone (in-app account deletion moves earlier to iOS 1.0, owner decision 2026-12-14), V3 advanced operations, V4 native enhancements |
 | MD05 | Gateway sole business authority; share versioned schemas, golden fixtures, and W3C design tokens (`shared/tokens/dewee-tokens.json`), not React UI |
 | MD06 | Independent native client logic using a symmetric layered architecture; Rust/KMP deferred until measured parity-defect and performance evidence |
 | MD07 | First-party native OIDC code + PKCE S256, separate mobile session audience, single-process serialized token refresh, OS device-bound secure storage, optional local step-up biometrics/passcode for high-impact approvals |
