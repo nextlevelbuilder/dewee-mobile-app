@@ -29,9 +29,21 @@ final class AppModel {
         case failed(message: String, requestID: String?)
     }
 
+    /// Why the person is looking at sign-in again, when it was not their own choice.
+    enum SessionNotice: Equatable {
+        /// The stored sign-in could not be read from the Keychain.
+        case storedSignInUnreadable
+        /// The server ended the sign-in (revoked, expired or replayed elsewhere).
+        case sessionEnded
+    }
+
     private(set) var server: ServerStatus = .checking
     private(set) var signInPhase: SignInPhase = .idle
     private(set) var isSignedIn = false
+    private(set) var sessionNotice: SessionNotice?
+    /// Scoped work (workspace data, streams) is stamped from here; every sign-out or server-ended
+    /// session ends the scope so late results from the old sign-in are dropped.
+    let scopes = SessionScopeController()
 
     private let client: RelayClient?
     private let signInFlow: SignInFlow?
@@ -42,12 +54,37 @@ final class AppModel {
         self.signInFlow = signInFlow
         self.session = session
         if client == nil { server = .misconfigured }
+        if let session {
+            Task { [weak self] in
+                for await state in session.stateUpdates {
+                    guard let self else { return }
+                    await self.apply(state)
+                }
+            }
+        }
+    }
+
+    /// Follows the session's own state, so a sign-in the server ended leaves the signed-in UI.
+    private func apply(_ state: AuthSession.State) async {
+        switch state {
+        case .signedIn:
+            isSignedIn = true
+        case .signedOut(let reason):
+            await scopes.end()
+            isSignedIn = false
+            if reason == .sessionEnded { sessionNotice = .sessionEnded }
+        }
     }
 
     /// Restores a stored sign-in, then checks the server.
     func start() async {
         if let session {
-            isSignedIn = (try? await session.restore()) ?? false
+            do {
+                isSignedIn = try await session.restore()
+            } catch {
+                isSignedIn = false
+                sessionNotice = .storedSignInUnreadable
+            }
         }
         await refreshServer()
     }
@@ -91,6 +128,7 @@ final class AppModel {
             let grant = try await signInFlow.run(meta: meta)
             try await session.signIn(with: grant)
             isSignedIn = true
+            sessionNotice = nil
             signInPhase = .idle
         } catch SignInError.cancelled {
             signInPhase = .idle
@@ -105,6 +143,7 @@ final class AppModel {
         guard let session else { return }
         await session.signOut()
         isSignedIn = false
+        await scopes.end()
     }
 }
 

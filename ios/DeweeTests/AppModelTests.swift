@@ -28,6 +28,36 @@ private struct UnusedEndpoint: TokenEndpoint {
     func revoke(token: String) async throws {}
 }
 
+/// In-memory `TokenStore` that can fail every read. Test-only.
+private final class StubTokenStore: TokenStore, @unchecked Sendable {
+    // @unchecked: state guarded by `lock`.
+    struct ReadFailed: Error {}
+    private let lock = NSLock()
+    private var stored: Credentials?
+    private let failLoad: Bool
+
+    init(_ initial: Credentials?, failLoad: Bool = false) {
+        stored = initial
+        self.failLoad = failLoad
+    }
+
+    func load() throws -> Credentials? {
+        if failLoad { throw ReadFailed() }
+        return lock.withLock { stored }
+    }
+    func save(_ credentials: Credentials) throws { lock.withLock { stored = credentials } }
+    func clear() throws { lock.withLock { stored = nil } }
+}
+
+/// Rejects every refresh the way the relay rejects a revoked sign-in. Test-only.
+private struct RevokingEndpoint: TokenEndpoint {
+    func exchange(code: String, verifier: String, redirectURI: String) async throws -> TokenGrant { throw URLError(.unsupportedURL) }
+    func refresh(refreshToken: String) async throws -> TokenGrant {
+        throw RelayError.server(status: 401, code: "token_revoked", message: "", retryAfterSeconds: nil, requestID: "req-revoked")
+    }
+    func revoke(token: String) async throws {}
+}
+
 private struct NeverAuthenticator: WebAuthenticator {
     func authenticate(authorizeURL: URL, redirectURI: URL) async throws -> URL { throw SignInError.cancelled }
 }
@@ -36,14 +66,49 @@ private struct NeverAuthenticator: WebAuthenticator {
 final class AppModelTests: XCTestCase {
     private let base = URL(string: "https://relay.staging.example.invalid/api/client/v1")!
 
-    private func model(_ transport: CannedTransport, clientID: String = "dewee-ios") throws -> AppModel {
+    private func model(_ transport: CannedTransport, clientID: String = "dewee-ios", session: AuthSession? = nil) throws -> AppModel {
         let configuration = try RelayConfiguration(baseURL: base, clientID: clientID)
         let client = RelayClient(configuration: configuration, transport: transport)
         let flow = SignInFlow(
             relayBaseURL: base, clientID: clientID, redirectURI: "https://sso.staging.example.invalid/mobile/callback",
             authenticator: NeverAuthenticator(), endpoint: UnusedEndpoint()
         )
-        return AppModel(client: client, signInFlow: flow, session: nil)
+        return AppModel(client: client, signInFlow: flow, session: session)
+    }
+
+    private var metaOK: CannedTransport {
+        get throws { CannedTransport(status: 200, body: try ConformanceFixtures.data("fixtures/http/meta-ok.json")) }
+    }
+
+    func testUnreadableStoredSignInShowsRecoveryNotice() async throws {
+        let session = AuthSession(store: StubTokenStore(nil, failLoad: true), endpoint: RevokingEndpoint())
+        let model = try model(try metaOK, session: session)
+        await model.start()
+        XCTAssertFalse(model.isSignedIn)
+        XCTAssertEqual(model.sessionNotice, .storedSignInUnreadable)
+    }
+
+    func testServerEndedSessionLeavesSignedInStateAndEndsScope() async throws {
+        let expired = Credentials(accessToken: "dfa_SYNTHETIC", refreshToken: "dfr_SYNTHETIC", accessTokenExpiresAt: Date(timeIntervalSince1970: 0), scope: "workspaces chat")
+        let session = AuthSession(store: StubTokenStore(expired), endpoint: RevokingEndpoint())
+        let model = try model(try metaOK, session: session)
+        await model.start()
+        XCTAssertTrue(model.isSignedIn)
+        let scope = await model.scopes.activate(accountID: "acct-synthetic", workspaceID: "ws-synthetic")
+
+        do {
+            _ = try await session.accessToken()
+            XCTFail("expected sessionEnded")
+        } catch {
+            XCTAssertEqual(error as? AuthError, .sessionEnded(requestID: "req-revoked"))
+        }
+        for _ in 0..<200 where model.isSignedIn || model.sessionNotice == nil {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertFalse(model.isSignedIn)
+        XCTAssertEqual(model.sessionNotice, .sessionEnded)
+        let stillCurrent = await model.scopes.isCurrent(scope)
+        XCTAssertFalse(stillCurrent, "work from the ended sign-in must be dropped")
     }
 
     func testCurrentServerReportsMobileSignInNotEnabled() async throws {

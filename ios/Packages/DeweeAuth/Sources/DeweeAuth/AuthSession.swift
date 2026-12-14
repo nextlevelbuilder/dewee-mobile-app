@@ -22,15 +22,28 @@ public enum SignOutReason: Equatable, Sendable {
 /// The relay rotates the refresh token on every refresh and treats a second use of a rotated token,
 /// even a concurrent legitimate one, as a replay that revokes the whole sign-in. So exactly one
 /// refresh is ever in flight: concurrent callers await the same unstructured task, which a
-/// cancelled caller cannot cancel mid-rotation. The new tokens are persisted before any caller sees
-/// them. A result that arrives after sign-out (generation changed) is discarded.
+/// cancelled caller cannot cancel mid-rotation. Once the relay has rotated the token, the new tokens
+/// replace the spent ones in memory before anything else can fail; persisting them is retried on the
+/// next access if the Keychain refuses (for example before first unlock), so the spent refresh token
+/// is never presented again. A result that arrives after sign-out (generation changed) is discarded.
+///
+/// State changes are published on `stateUpdates` so the UI drops out of the signed-in state when the
+/// relay ends the session.
 public actor AuthSession: AccessTokenProviding {
     public enum State: Equatable, Sendable {
         case signedOut(SignOutReason?)
         case signedIn
     }
 
-    public private(set) var state: State = .signedOut(nil)
+    public private(set) var state: State = .signedOut(nil) {
+        didSet { if state != oldValue { stateContinuation.yield(state) } }
+    }
+    /// Every change of `state`, for one observer (the app model). Keeps only the latest few.
+    public nonisolated let stateUpdates: AsyncStream<State>
+    private let stateContinuation: AsyncStream<State>.Continuation
+    /// True while the current tokens live only in memory because saving them failed. Non-fatal: the
+    /// save is retried on the next access; until then a relaunch would need a new sign-in.
+    public private(set) var persistencePending = false
     /// Bumped by every sign-in and sign-out; scoped work compares it to drop stale results.
     public private(set) var generation: UInt64 = 0
 
@@ -51,7 +64,12 @@ public actor AuthSession: AccessTokenProviding {
         self.endpoint = endpoint
         self.refreshLeeway = refreshLeeway
         self.now = now
+        let (updates, continuation) = AsyncStream.makeStream(of: State.self, bufferingPolicy: .bufferingNewest(4))
+        stateUpdates = updates
+        stateContinuation = continuation
     }
+
+    deinit { stateContinuation.finish() }
 
     /// Loads a stored sign-in at launch. Returns whether one exists.
     @discardableResult
@@ -67,12 +85,14 @@ public actor AuthSession: AccessTokenProviding {
         try store.save(fresh)
         refreshTask = nil
         credentials = fresh
+        persistencePending = false
         generation &+= 1
         state = .signedIn
     }
 
     public func accessToken() async throws -> String {
         guard let current = credentials else { throw AuthError.signedOut }
+        if persistencePending { persist(current) }
         if current.accessTokenExpiresAt.timeIntervalSince(now()) > refreshLeeway {
             return current.accessToken
         }
@@ -105,10 +125,20 @@ public actor AuthSession: AccessTokenProviding {
         }
         guard generation == startedGeneration else { throw AuthError.signedOut }
         let fresh = Credentials(grant: grant, receivedAt: now())
-        // Persist before anyone uses the new access token: the old refresh token is already spent.
-        try store.save(fresh)
+        // The old refresh token is spent: adopt the new tokens first so it is never presented again,
+        // then persist. A failed save is not fatal; it is retried on the next access.
         credentials = fresh
+        persist(fresh)
         return fresh
+    }
+
+    private func persist(_ fresh: Credentials) {
+        do {
+            try store.save(fresh)
+            persistencePending = false
+        } catch {
+            persistencePending = true
+        }
     }
 
     /// Signs out locally at once, then asks the relay to revoke the sign-in (best effort: a failed
@@ -129,6 +159,7 @@ public actor AuthSession: AccessTokenProviding {
     private func endSession(reason: SignOutReason) {
         credentials = nil
         refreshTask = nil
+        persistencePending = false
         generation &+= 1
         state = .signedOut(reason)
         // Memory is cleared regardless. If the Keychain delete fails, a later launch may restore the

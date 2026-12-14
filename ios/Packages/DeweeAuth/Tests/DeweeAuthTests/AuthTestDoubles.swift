@@ -18,6 +18,29 @@ final class MemoryTokenStore: TokenStore, @unchecked Sendable {
     func clear() throws { lock.withLock { stored = nil } }
 }
 
+/// `TokenStore` whose saves fail while `failSaves` is set, like a locked Keychain. Tests only.
+final class FlakyTokenStore: TokenStore, @unchecked Sendable {
+    // @unchecked: state guarded by `lock`.
+    struct SaveFailed: Error {}
+    private let lock = NSLock()
+    private var stored: Credentials?
+    private var failing = true
+
+    init(_ initial: Credentials?) { stored = initial }
+
+    var current: Credentials? { lock.withLock { stored } }
+    func setFailSaves(_ fail: Bool) { lock.withLock { failing = fail } }
+
+    func load() throws -> Credentials? { lock.withLock { stored } }
+    func save(_ credentials: Credentials) throws {
+        try lock.withLock {
+            if failing { throw SaveFailed() }
+            stored = credentials
+        }
+    }
+    func clear() throws { lock.withLock { stored = nil } }
+}
+
 /// Models the relay's refresh rule: each refresh token works once; presenting a spent one revokes
 /// the whole sign-in (401 `token_revoked`), after which every token fails.
 actor RotatingRelay: TokenEndpoint {

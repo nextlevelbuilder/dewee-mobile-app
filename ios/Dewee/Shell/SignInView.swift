@@ -7,6 +7,27 @@ struct SignInView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        serverState
+            .safeAreaInset(edge: .top) {
+                if let notice = model.sessionNotice {
+                    Label(noticeText(notice), systemImage: "info.circle")
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .accessibilityElement(children: .combine)
+                }
+            }
+    }
+
+    private func noticeText(_ notice: AppModel.SessionNotice) -> LocalizedStringKey {
+        switch notice {
+        case .storedSignInUnreadable: "Your saved sign-in couldn't be read on this device. Sign in again."
+        case .sessionEnded: "You were signed out by the server. Sign in again to continue."
+        }
+    }
+
+    @ViewBuilder
+    private var serverState: some View {
         switch model.server {
         case .checking:
             ProgressView("Checking the server…")

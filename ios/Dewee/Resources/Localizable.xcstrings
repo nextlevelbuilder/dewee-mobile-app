@@ -461,12 +461,32 @@
         }
       }
     },
+    "You were signed out by the server. Sign in again to continue.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ đã kết thúc phiên đăng nhập. Hãy đăng nhập lại để tiếp tục."
+          }
+        }
+      }
+    },
     "You're offline": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Bạn đang ngoại tuyến"
+          }
+        }
+      }
+    },
+    "Your saved sign-in couldn't be read on this device. Sign in again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được thông tin đăng nhập đã lưu trên thiết bị này. Hãy đăng nhập lại."
           }
         }
       }

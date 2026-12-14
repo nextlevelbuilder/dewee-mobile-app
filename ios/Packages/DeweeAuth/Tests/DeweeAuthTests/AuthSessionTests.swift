@@ -179,4 +179,43 @@ final class AuthSessionTests: XCTestCase {
         }
         XCTAssertNil(store.current, "late result must not be persisted")
     }
+
+    func testFailedSaveAfterRotationKeepsNewTokensAndNeverReplays() async throws {
+        let clock = TestClock()
+        let store = FlakyTokenStore(expiredCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        let session = AuthSession(store: store, endpoint: relay, now: { clock.now })
+        try await session.restore()
+
+        let first = try await session.accessToken()
+        XCTAssertEqual(first, "dfa_access_1", "a storage failure must not drop the new grant")
+        var pending = await session.persistencePending
+        XCTAssertTrue(pending)
+
+        clock.advance(900)
+        // The relay accepts only dfr_rotated_1 now; replaying dfr_initial would end the sign-in.
+        let second = try await session.accessToken()
+        XCTAssertEqual(second, "dfa_access_2")
+        let state = await session.state
+        XCTAssertEqual(state, .signedIn)
+
+        store.setFailSaves(false)
+        _ = try await session.accessToken()
+        pending = await session.persistencePending
+        XCTAssertFalse(pending)
+        XCTAssertEqual(store.current?.refreshToken, "dfr_rotated_2", "retried save persists the live token")
+    }
+
+    func testStateUpdatesReportSessionEnded() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(expiredCredentials(refresh: "dfr_stale", clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_live")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+        _ = try? await session.accessToken()
+        var iterator = session.stateUpdates.makeAsyncIterator()
+        let restored = await iterator.next()
+        let ended = await iterator.next()
+        XCTAssertEqual(restored, .signedIn)
+        XCTAssertEqual(ended, .signedOut(.sessionEnded))
+    }
 }
