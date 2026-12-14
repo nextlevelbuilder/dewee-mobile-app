@@ -17,7 +17,7 @@ the same relay Dewee Desktop and chat web use. The Gateway stays the authority b
 | Sessions list, agents | Partial: own app chats only; Super Agent bootstrap only in CCP | dewee#3228 |
 | Approvals, interactions, tasks (with `Idempotency-Key`) | Partial: `first_party_clients_work`, poll only, no unified inbox or live stream | dewee#1440, #3231, #3328, #4213 |
 | Push device registration (APNs/FCM) and hints | Missing | dewee#3345 |
-| Feature flags / capabilities | Partial: `/meta`, `/workspaces/{id}/capabilities` | dewee#3451 |
+| Feature flags / capabilities | Partial: read via `/meta`, `/workspaces/{id}/capabilities`; no toggle or task stop on relay | dewee#3451, **dewee#4261 (new)** |
 | Pause all / resume | Gateway and CCP only, no relay route | dewee#4197 |
 | Usage, quota, caps | Exists, dark (`first_party_clients_usage`) | dewee#4194 |
 | Media upload | Partial, dark (`DEWEE_CLIENT_ATTACHMENTS_ENABLED`) | dewee#3234 |
