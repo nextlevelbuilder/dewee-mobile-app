@@ -43,6 +43,15 @@ All gates are currently **NOT TESTED**. Planning and UI design artifacts are not
 | **M7** | [#9](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/9) | NOT TESTED | V3 Remote DevBox / Computer Use / Federation |
 | **M8** | [#10](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/10) | NOT TESTED | V4 Native enhancements (evidence-led) |
 
+## CI-only records (not gate evidence)
+
+CI on hosted runners proves a reproducible build and unit behaviour against synthetic fixtures. It
+never moves a gate above `NOT TESTED`; physical devices and real staging sign-in do.
+
+| Date | Slice | Commit / run | Toolchain | Result | Limits |
+|---|---|---|---|---|---|
+| 2026-12-15 | iOS walking skeleton (#11, #30): `ios/` packages and shell | PR #38, `.github/workflows/ios.yml` run 49356656803 | `macos-latest` runner, macOS 26.7.3, Xcode 26.6 (17F113), Swift 6.3.3; packages in Swift 6 mode | `swift test` for DeweeCore/Networking/Auth (54 tests), unsigned generic-device build, simulator `xcodebuild test` (8 tests) all pass | Fixture-only: no mobile OAuth client (dewee#4256), no relay schema (dewee#4257); no physical device, Instruments, VoiceOver or IME evidence yet |
+
 ## Required evidence record per gate
 
 For every gate transition to `PASS`, record:
