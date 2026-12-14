@@ -5,7 +5,10 @@ plugins {
 
 android {
     namespace = "com.nextlevelbuilder.dewee.auth"
-    compileSdk = 37
+    compileSdk {
+        // Same SDK as :app.
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 26

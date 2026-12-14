@@ -14,7 +14,10 @@ val oauthRedirectUri = providers.gradleProperty("dewee.oauthRedirectUri").orElse
 
 android {
     namespace = "com.nextlevelbuilder.dewee"
-    compileSdk = 37
+    compileSdk {
+        // Compose 1.13 needs the 37.1 minor SDK.
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.nextlevelbuilder.dewee"
