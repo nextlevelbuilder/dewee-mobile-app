@@ -22,6 +22,7 @@ object RelayJson {
 
 private val CONTRACT_VERSION = Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 private val ERROR_CODE = Regex("^[a-z][a-z0-9_]*$")
+private val CONSOLE_ORIGIN = Regex("^https://[^/?#@\\s]+$")
 
 /** `GET /meta`: the pre-sign-in server check. */
 @Serializable
@@ -35,10 +36,6 @@ data class RelayMeta(
     init {
         require(CONTRACT_VERSION.matches(contractVersion)) { "contract_version is not a date" }
         require(consoleOrigin == null || CONSOLE_ORIGIN.matches(consoleOrigin)) { "console_origin is not a bare https origin" }
-    }
-
-    private companion object {
-        val CONSOLE_ORIGIN = Regex("^https://[^/?#@\\s]+$")
     }
 }
 
