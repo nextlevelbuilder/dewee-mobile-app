@@ -15,8 +15,14 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: complete
+    # No signing identity, team or provisioning profile anywhere (signing is owner gate OG-2).
+    # Device builds are unsigned. Simulator builds are ad-hoc "sign to run locally" ("-"), which
+    # needs no certificate but gives the app the keychain access group the Keychain store needs.
     CODE_SIGNING_ALLOWED: "NO"
     CODE_SIGNING_REQUIRED: "NO"
+    "CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]": "YES"
+    "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
+    DEVELOPMENT_TEAM: ""
     ENABLE_USER_SCRIPT_SANDBOXING: "YES"
     DEAD_CODE_STRIPPING: "YES"
 

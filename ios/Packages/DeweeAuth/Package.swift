@@ -1,4 +1,4 @@
-// swift-tools-version: 5.10
+// swift-tools-version: 6.0
 import PackageDescription
 
 let package = Package(
@@ -18,14 +18,16 @@ let package = Package(
                 .product(name: "DeweeCore", package: "DeweeCore"),
                 .product(name: "DeweeNetworking", package: "DeweeNetworking"),
             ],
-            swiftSettings: [.enableExperimentalFeature("StrictConcurrency")]
+            swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
             name: "DeweeAuthTests",
             dependencies: [
                 "DeweeAuth",
                 .product(name: "DeweeTestSupport", package: "DeweeCore"),
-            ]
+            ],
+            // Test doubles and XCTest stay in Swift 5 mode; shipped code is Swift 6.
+            swiftSettings: [.swiftLanguageMode(.v5)]
         ),
     ]
 )

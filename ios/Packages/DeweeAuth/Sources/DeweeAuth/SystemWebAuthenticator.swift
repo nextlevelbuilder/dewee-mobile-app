@@ -31,7 +31,7 @@ public final class SystemWebAuthenticator: NSObject, WebAuthenticator, ASWebAuth
             let session = ASWebAuthenticationSession(
                 url: authorizeURL,
                 callback: .https(host: host, path: redirectURI.path)
-            ) { [weak self] callback, error in
+            ) { @Sendable [weak self] callback, error in
                 Task { @MainActor in self?.session = nil }
                 if let callback {
                     continuation.resume(returning: callback)

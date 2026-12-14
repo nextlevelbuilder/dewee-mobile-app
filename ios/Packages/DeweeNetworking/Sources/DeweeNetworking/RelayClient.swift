@@ -20,7 +20,7 @@ public struct RelayClient: Sendable {
     public init(
         configuration: RelayConfiguration,
         transport: HTTPTransport = URLSessionTransport(),
-        makeCorrelation: @escaping @Sendable () -> RequestCorrelation = RequestCorrelation.make
+        makeCorrelation: @escaping @Sendable () -> RequestCorrelation = { RequestCorrelation.make() }
     ) {
         self.configuration = configuration
         self.transport = transport

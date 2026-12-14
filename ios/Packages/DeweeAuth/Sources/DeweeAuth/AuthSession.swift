@@ -45,7 +45,7 @@ public actor AuthSession: AccessTokenProviding {
         store: TokenStore,
         endpoint: TokenEndpoint,
         refreshLeeway: TimeInterval = 60,
-        now: @escaping @Sendable () -> Date = Date.init
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.store = store
         self.endpoint = endpoint

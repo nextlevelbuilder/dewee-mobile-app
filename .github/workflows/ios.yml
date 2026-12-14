@@ -65,18 +65,35 @@ jobs:
           print(next(x["udid"] for k in rts for x in d[k] if x["name"].startswith("iPhone")))')
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
+      - name: Build app for a generic iOS device (unsigned)
+        if: hashFiles('ios/project.yml') != ''
+        working-directory: ios
+        run: |
+          mkdir -p build
+          status=0
+          xcodebuild build \
+            -project Dewee.xcodeproj \
+            -scheme Dewee \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            > build/xcodebuild-device.log 2>&1 || status=$?
+          grep -E "error:|\*\* BUILD" build/xcodebuild-device.log || true
+          if [ "$status" -ne 0 ]; then tail -n 80 build/xcodebuild-device.log; fi
+          exit "$status"
+
       - name: Build and test app on simulator
         if: hashFiles('ios/project.yml') != ''
         working-directory: ios
         run: |
           mkdir -p build
           status=0
+          # Simulator builds are ad-hoc signed by project.yml (no certificate) so the Keychain works.
           xcodebuild test \
             -project Dewee.xcodeproj \
             -scheme Dewee \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
             > build/xcodebuild-test.log 2>&1 || status=$?
           grep -E "error:|Test Case .* failed|Test Suite .* (passed|failed)|Executed|\*\* (TEST|BUILD)" build/xcodebuild-test.log || true
           if [ "$status" -ne 0 ]; then tail -n 80 build/xcodebuild-test.log; fi
