@@ -1,5 +1,7 @@
 # Product requirements
 
+**iOS 1.0 subset** · [#29](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/29) precedes the full V1 journey below. Existing Cloud login → ready workspace → two independent Super Agent text sessions → leave and recover results. Offer support, privacy, account switching and logout. For no ready workspace, offer retry, switch or support. Exclude signup, automatic provisioning, trials, purchase prompts, self-hosted endpoints, unimplemented tabs and actions requiring unsupported approval.
+
 Coordinate humans and agents from a phone or tablet, progressively becoming a standalone workspace. V1 serves existing entitled accounts with a ready workspace (Cloud or Self-hosted); no desktop needs to be running. V2 adds complete signup, workspace create/join, Setup Concierge, workspace administration, and mandatory in-app account deletion. Semantic parity, platform-idiomatic UX.
 
 | Requirement | Gate | Outcome |
@@ -15,12 +17,16 @@ Coordinate humans and agents from a phone or tablet, progressively becoming a st
 | MR08 | M5 | Signed V1 pilot on physical reference devices; performance, accessibility, security, store compliance (native value, read-only billing, privacy manifest), and rollback gates |
 | MR09 | M6 | Signup/create/join, Setup Concierge (`#3229`), agents, members, permissions, integrations, knowledge/memory/vault, read-only usage/budget, and **mandatory in-app account deletion** |
 | MR10 | M7 | Remote DevBox/Computer Use (high-priority Emergency Stop), scheduling/workflows/analytics/federation shared rooms as upstream gates land |
-| MR11 | M8 | Evidence-led realtime voice, Live Activities (with lock-screen redaction), Widgets, App Intents/Shortcuts, wearables |
+| MR11 | M8 | Evidence-led Live Activities (with lock-screen redaction), Widgets, App Intents/Shortcuts, wearables; realtime voice moves to the independent #15 live lanes (MD15) |
 | MR12 | All | Cross-client continuity, canonical generated contracts, Gateway Trace correlation (`X-Request-Id`/`traceparent`), and explicit unsupported capability gating |
 
 **V1 core journey:** sign in to Cloud or verified Self-hosted server with an existing ready workspace → chat/delegate to Super Agent → leave or force-kill app → receive generic push hint → authenticate and fetch live approval → decide via trusted native UI → review agent self-checks and accept result → resume on Desktop/Web. Unready users receive a verified setup/support path; no fake onboarding or V1 account creation.
 
 V1 ships 4 bottom tabs: **Chats**, **Inbox**, **Tasks**, **More**. Inbox prioritizes blockers. Tablet split navigation, native back, safe areas, keyboard, accessible font scale up to 200%, and `>= 44 pt / 48 dp` hit targets. Do not copy desktop/CCP layout. Gate optional media and MCP independently. Measure accepted task, approval resolution, recovery, and retention. See [UX/AX standards](UX-AX-STANDARDS.md) and [screen map](SCREEN-MAP.md).
+
+## Approved multimodal expansion (MD15–MD17)
+
+See [native live design](MULTIMODAL-LIVE-WORKSPACE.md), #14/#15/#16. MR03/MR04 gain typed @ / # $ references and multimodal assets under #4. MR07 retains MCP and gains independent native A2UI #16. MR11 realtime scope is owned by #15 L0–L6, not an M8 duplicate. Live voice/control/camera/screen/group/translation, adaptive roles and E3 knowledge review are target features, not claims; M5 independent.
 
 ## Post-MVP adaptive intelligence outcomes
 

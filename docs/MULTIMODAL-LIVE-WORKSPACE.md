@@ -1,0 +1,33 @@
+# Native interaction and Multimodal Live Workspace
+
+Owner-approved target C/D3/E3, 2026-12-03. Planning only; [mobile epic #14](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/14), [Gateway #3463](https://github.com/nextlevelbuilder/dewee/issues/3463). MD01–MD14 remain in force. Native SwiftUI/UIKit and Compose/Views, no hybrid main UI, no separate agent runtime, identity, task, memory, knowledge or authorization store. Desktop/web G7 and mobile M5 not blocked by optional capabilities.
+
+## Universal composer and media
+
+| Trigger | Native UX and semantics |
+|---|---|
+| @ | Person, agent or scoped resource; distinguish citation/notification/delegation |
+| / | System, skill, workflow and extension commands; typed arguments, insertion != execution |
+| # | Room/group/channel reference; separate navigation/share/send |
+| $ | Installed mini-app reference/open; declared actions separate |
+
+#4 consumes dewee#3464: stable IDs/revisions, verified tenant/room/actor, bounded deterministic suggestions (exact/prefix/recent, Vietnamese accent folding), native token chips, accessibility and IME, recheck at send/effect. Ordinary email/currency/code/URL remains literal. No prompt-based authority, guessing or unauthorized enumeration. Plain text fallback and typed errors. #4 consumes #3234: photos/videos/audio/documents/artifacts, camera/file picker/share sheet, upload progress/cancel/resume/dedup, scan/readiness, thumbnails/gallery/waveform/seek, native AVFoundation/Media3 playback candidates, transcript and read aloud. Private asset IDs, current ACL on every original/derivative read, no large base64 in message, no silent download or cache leak. Separate live media from durable message.
+
+## Generative UI (#6/#16)
+
+Host-owned consent/auth/approval (lane 1), reviewed catalog native components (lane 2), declarative A2UI composition (lane 3), isolated HTML MCP/publisher app (lane 4 only after explicit security gate). Consume dewee#3441/#3419 versioned catalog/schema and conformance fixtures; native SwiftUI/Compose bindings, no React UI. Keep lane-3 personal-DM beta; shared rooms need independent re-QA. Lane-4 desktop WebView2-first/image-first scope grants no mobile enablement. WKWebView/Android WebView only reviewed isolated content, no arbitrary IPC, credential or unrestricted network bridge. Inline/sheet/fullscreen, pins/live vs snapshot, fallback and revision conflict, accessibility; validated declared actions only, same Gateway executor for click/text/voice/agent. App output never auto-invokes agent. #6 retains MCP Forms/MRTR; #16 owns native catalog/A2UI.
+
+## Live session UX (#15)
+
+L0 comparative real device spike (dewee#3456/#3462); WebRTC/SFU preferred for group room, LiveKit and Gemini 4 Live/Translate candidates, no SDK lock before account/transport/price/privacy/device evidence. Provider keys server-side; audio session transport and ordinary durable chat distinct. Native AVAudioSession/AVAudioEngine and Android AudioRecord/AudioTrack/audio focus candidates; evaluate real SDK constraints and audio echo/route/Bluetooth. Explicit mic/camera/screen OS consent and publisher track permission, indicators and stop; no background mic by default or phone-wide Computer Use. Screen observation != control. Handle incoming call, audio route loss, background/lock/kill, Wi-Fi/4G, reconnect/revoke; no hidden auto-rejoin or microphone activation; capture stop promptly. Voice dictation editable draft, voice note, TTS, live dialogue and typed voice control distinct; partial and translated speech not commands. Barge-in stops playback, not task. Separate stop listening, leave, cancel task, revoke. Durable server tasks continue when app dies.
+
+D3: show human/agent roster, speaking/working status, listener/on-demand/proactive/moderator; current workspace/agent/room/session/participant/track policy, deny overrides; On-demand proposed default; no hidden ingestion, no self-escalation. Per-track visibility, listen/speak/observe/interact/execute/record/retain separate. Human-priority speaking queue, no agents talking over each other, actual Gateway #3459 director. Caption and translated tracks labelled with source/language and uncertainty; user chooses language independently. Voice opens sensitive approval UI, never bypasses trusted confirmation or step-up.
+
+E3: separate consent for receiving, AI/provider ingestion, recording, retention, export/promotion. Default no raw recording; off-record pause and clear state; mixed participant consent and late join. Show original transcript with source/time/uncertainty only when allowed, separate translated/summary data. Candidate review for knowledge/memory/tasks/decisions with provenance, Manual/Assisted/Automatic by policy; proposed default Assisted. No silent promotion or cross-room sharing; Gateway #3466 owns retention, deletion/derivative lineage, legal hold and effects. Existing knowledge/memory/tasks remain canonical. UI honest about exported/provider-held copies and pending deletion.
+
+## Independent delivery and acceptance
+
+I0 typed composer (#4); I1 media (#4) and native catalog (#16); L0 real SDK/physical device spike; L1 personal voice; L2 voice controls; L3 camera/screen; L4 multi-human/agent room; L5 interpretation; L6 enterprise readiness. All live slices #15, upstream #3455/#3465/#3459/#3461; consent and non-retention minimum before media ingress, review/promotion after #3466. M5 core gate unchanged. Independent iOS and Android evidence; no release claims from simulator. Use [performance](PERFORMANCE.md) and [evidence](../plans/EVIDENCE.md): p95 cached suggestions <100ms, first useful voice p95 <1.5s, local playback stop p95 <150ms proposed; calibrate against upstream <200ms baseline. Measure VI/EN code-switching, permission/revoke, no stale track or rejoin, wrong tenant, interruption and distinct cancellation, dropped ACK/unknown effect, off-record, translation accuracy/lag, candidate source correction, device energy/thermal/RAM/frame jank. No unsupported host claims. Stop on unauthorized disclosure/effect, unsafe bridge, recording without consent, incompatible schema or unbounded costs. No implementation/deployment/store submission.
+
+## UX / AX / DX / CX
+UX native responsive keyboard/touch, screen reader, captions, permission explanation and recovery. AX typed references, actions, capability/denial, progress and verified result. DX shared schema/fixture pins, generated Swift/Kotlin bindings, catalog conformance and safe SDK contributions (no new format). CX one identity/workspace, continuity, clear data/provider usage and admin policy, no separate account or per-client integrations. Trace and API/CLI/MCP/CCP/RGD/ACP parity where applicable; transport N/A with rationale.

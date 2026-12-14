@@ -1,5 +1,7 @@
 # Implementation handoff
 
+**First iOS submission** · Follow [the early path](ROADMAP.md) for [#29](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/29). Start #30 and #33 in parallel. Follow #30 with #31 and #32, then join both tracks at #34. Reuse the implementations below. Keep Android independent and preserve full M5 evidence requirements.
+
 2026-12-01 (hardened 2026-12-05) | Proposed execution plan; no automatic implementation dispatch or release approval. [Epic #1](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/1), [roadmap](ROADMAP.md), [screen map](../docs/SCREEN-MAP.md), [evidence ledger](EVIDENCE.md). Start from [decisions](../DECISIONS.md), [PRD](../docs/PRD.md), [architecture](../docs/ARCHITECTURE.md), [auth & sync](../docs/AUTH-SYNC.md), [security](../docs/SECURITY.md), and [UX/AX standards](../docs/UX-AX-STANDARDS.md).
 
 ## Ownership and parallel execution
@@ -52,11 +54,15 @@ Core M5 requires **M0 + M1 + M2a + M3**; **M2b, M2c, and M4** are independently 
 
 - **M6 (`#8`, V2 Standalone):** Full account signup, workspace creation/join, Setup Concierge (`#3229`), Knowledge/AgentWiki, member & agent administration, read-only usage/budget, and **mandatory in-app account deletion** (App Store 5.1.1(v) / Google Play).
 - **M7 (`#9`, V3 Remote Ops & Federation):** Remote DevBox sessions, Computer Use monitoring with high-priority Emergency Stop (never bypassing target broker consent; zero phone automation), workflows, and partner shared rooms (`#3235/#3236/#3258/#3259`).
-- **M8 (`#10`, V4 Native Extras):** Live Activities / Ongoing Notifications (lock-screen redacted), WidgetKit / Glance widgets, App Intents / Shortcuts, realtime voice — only after measured demand and privacy review.
+- **M8 (`#10`, V4 Native Extras):** Live Activities / Ongoing Notifications (lock-screen redacted), WidgetKit / Glance widgets, App Intents / Shortcuts (realtime voice moved to the #15 live lanes) — only after measured demand and privacy review.
 
 ## Contract & security stop conditions
 
 Use pinned generated schemas/fixtures (`contracts/manifest.json`), verify compatibility for installed versions, run negative security and cross-client continuity tests, and record Gateway Trace correlation. **Immediate stop/disable triggers:** any cross-tenant disclosure, stale approval execution, multi-process refresh replay bug, unsafe WebView bridge, incompatible unreviewed schema, or unvetted dependency/signing path. Disable the affected feature via capability gate; never silently downgrade security. See [evidence template](EVIDENCE.md) and [release gates](../docs/RELEASE.md).
+
+## Live workspace execution handoff
+
+[Design](../docs/MULTIMODAL-LIVE-WORKSPACE.md) and #14 own this independent lane. #4 typed composer/media, #6 Forms/MCP, #16 native catalog, #15 per-platform live implementation. Use L0 shared provider/transport and consent baseline before L1; L2 commands, L3 vision, L4 group, L5 translation, L6 release. Gateway #3466 owns lifecycle. Split slices after contract review; no duplicate M8 voice work or M5 dependency.
 
 ## Adaptive Intelligence handoff
 

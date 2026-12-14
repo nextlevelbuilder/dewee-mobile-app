@@ -1,5 +1,11 @@
 # Decisions
 
+## Existing Cloud users first · 2026-12-12
+
+The [early iOS submission](plans/ROADMAP.md) is a scoped exception to the four-tab and joint pilot sequence below. It uses Chats and Settings for existing accounts in ready Cloud workspaces. Apply iOS portions of OG-0 through OG-2. Android, self-hosted and push evidence remains due at the full pilot. This decision does not authorize signing, submission or publication.
+
+## Full mobile program
+
 2026-12-01 (refined 2026-12-05) | Approved product direction and M0 baseline choices; signing, store submission, and release approval remain separate Owner Gates (OG-0 / OG-1 / OG-2).
 
 | ID | Decision |
@@ -21,6 +27,20 @@
 
 Measure accepted work, time to useful result, approval resolution, and recovery — not message volume. Revisit with evidence. [ADR register](docs/adr/README.md), [screen map](docs/SCREEN-MAP.md), [roadmap](plans/ROADMAP.md).
 
-## Adaptive Intelligence (owner decision B+B, 2026-12-08)
+## MD15–MD17: owner-approved live workspace (2026-12-03)
+
+| ID | Decision |
+|---|---|
+| MD15 | C: native multimodal live workspace, typed @ / # $, multimedia, voice control, camera/screen, group rooms and translation; shared schemas, independent gates |
+| MD16 | D3: adaptive listener/on-demand/proactive/moderator, scoped track consent and human priority |
+| MD17 | E3: configurable data-kind/participant lifecycle, review and promote via canonical stores; default no raw recording |
+
+[ADR 0006](docs/adr/0006-multimodal-live-workspace.md), [design](docs/MULTIMODAL-LIVE-WORKSPACE.md). L0 validates candidates, no dependency approval. M5 unaffected.
+
+## MD18: Adaptive intelligence (owner decision B+B, 2026-12-08)
+
+| ID | Decision |
+|---|---|
+| MD18 | Cross-cutting post-MVP adaptive intelligence in outcome-driven slices; per-consumer opt-in and qualified activation |
 
 [ADR 0007](docs/adr/0007-adaptive-intelligence.md) and [design](docs/ADAPTIVE-INTELLIGENCE.md): cross-cutting post-MVP, outcome-driven slices. Existing core decisions and trust lanes remain in force; per-consumer opt-in and qualified activation, no new dependency or release approval.

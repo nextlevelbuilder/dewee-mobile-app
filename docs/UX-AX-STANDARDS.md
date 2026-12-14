@@ -83,6 +83,10 @@ Track privacy-safe aggregate pilot metrics (zero raw user content) at M5:
 - **Inbox Zero & 14-day Notification Opt-in Retention:** Share of users keeping notifications enabled after 2 weeks (direct signal against notification fatigue).
 - **Mis-tap / Immediate-Undo Rate:** Accidental actions or immediate cancellations on decision screens.
 
+## Multimodal UX / AX / DX / CX
+
+Use [live interaction standards](MULTIMODAL-LIVE-WORKSPACE.md): discoverable typed @ / # $, touch/IME, accessible media playback and captions, explicit capture/stop/denial, same typed action for speech/text/click, provenance review and cross-device task continuity. No new SDK format or duplicate integration. Capability-gated, real-device evidence.
+
 ## Cognitive continuity and optional intelligence
 
 [Adaptive UX/AX/DX/CX standards](ADAPTIVE-INTELLIGENCE.md): stable semantic anchors, complete protected draft envelope, atomic outbox, IME/selection and accessibility, no late overwrite or focus/layout jump. Local/empty fallback, no optional inference critical path or default cloud draft egress. Shared typed actions and receipts; measure actual accepted outcomes, latency/cost and recovery on supported hosts.

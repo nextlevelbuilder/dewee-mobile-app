@@ -27,7 +27,7 @@ flowchart TD
 
 ## V2/V4/V6: shared intelligence, native presentation
 
-Consume Gateway profile/decision receipts and safe overrides via versioned schema. No independent router or client authority. #6/#16/#18 own native catalog/renderer and ADR 0014 conformance; #3909 selects approved widget intent/ID, deterministic schema/host/accessibility check, native SwiftUI/Compose rendering or text fallback. Stable IDs, preserve anchor. No arbitrary executable UI, new package format, policy shortcut or widened lane-3 personal DM/lane-4 platform security gates. Trusted native consent/auth/approval/stop separate. Local inference only for permitted bounded suggestions; no local agent runtime. Native apps follow host-specific capabilities and unsupported states.
+Consume Gateway profile/decision receipts and safe overrides via versioned schema. No independent router or client authority. #6/#16/#18 own native catalog/renderer and conformance with Desktop ADR 0014 (dewee#3909); #3909 selects approved widget intent/ID, deterministic schema/host/accessibility check, native SwiftUI/Compose rendering or text fallback. Stable IDs, preserve anchor. No arbitrary executable UI, new package format, policy shortcut or widened lane-3 personal DM/lane-4 platform security gates. Trusted native consent/auth/approval/stop separate. Local inference only for permitted bounded suggestions; no local agent runtime. Native apps follow host-specific capabilities and unsupported states.
 
 ## V3/V5: remote execution from any client
 

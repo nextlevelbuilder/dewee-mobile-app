@@ -8,4 +8,6 @@ Swift/SwiftUI/UIKit (`iOS 17+`) and Kotlin/Compose/Views (`Android API 26+`), in
 
 Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [security policy](SECURITY.md). Original material under [Apache 2.0](LICENSE); third-party materials retain their licenses.
 
+Multimodal direction: [native live workspace](docs/MULTIMODAL-LIVE-WORKSPACE.md) · [Epic #14](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/14). Planned, independent capability gates.
+
 Post-MVP direction: [Adaptive Intelligence & Effortless UX](docs/ADAPTIVE-INTELLIGENCE.md). Planning, independent capability gates.
