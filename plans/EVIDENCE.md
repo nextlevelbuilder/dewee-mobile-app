@@ -54,3 +54,14 @@ For every gate transition to `PASS`, record:
 6. Known limitations, disabled capabilities (`CapabilityMap`), independent reviewer sign-off, and owner decision.
 
 Status definitions: `PASS` = real physical-device evidence verified; `FAIL` = tested and unmet; `BLOCKED` = exact missing prerequisite recorded; `NOT TESTED` = otherwise. Track accepted slices, review cycles, and rework per gate.
+
+## Independent live-workspace capabilities
+
+| Independent capability | Issue | Status |
+|---|---|---|
+| I0/I1 composer/media | #4 | NOT TESTED |
+| Native A2UI | #16 | NOT TESTED |
+| L0–L6 live | #15 | NOT TESTED |
+| D3/E3 client policy/review | #15 | NOT TESTED |
+
+See [native live design](../docs/MULTIMODAL-LIVE-WORKSPACE.md). No core gate status change.

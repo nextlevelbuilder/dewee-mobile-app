@@ -13,7 +13,7 @@ Shipping full desktop parity (onboarding, native rooms, media, MCP apps, DevBox,
    - **V1 (M0–M5):** Agent command center for existing entitled accounts and ready workspaces.
    - **V2 (M6):** Standalone workspace (signup, workspace creation/join, Setup Concierge, management, and mandatory in-app account deletion).
    - **V3 (M7):** Remote DevBox, remote Computer Use monitoring/stop, workflows, and federation as upstream gates mature.
-   - **V4 (M8):** Evidence-led OS-native enhancements (Live Activities, Widgets, Shortcuts/App Intents, realtime voice, wearables).
+   - **V4 (M8):** Evidence-led OS-native enhancements (Live Activities, Widgets, Shortcuts/App Intents, wearables); realtime voice moves to the independent #15 live lanes (MD15, ADR 0006).
 2. **Decouple early real chat from Native Rooms:** Split M2 into **M2a** (real Super Agent & existing sessions chat immediately after M1/#3228), **M2b** (Native Rooms/DM when `#3230` lands), and **M2c** (optional Scoped Media when `#3234` lands).
 3. **Independent release gates & store-safe V1 scope:** Mobile does not block Desktop/Web G7, and G7 does not block Mobile M5. Optional M2c (media) and M4 (MCP) are independently gated and may be disabled in V1 pilot. V1 keeps billing/usage read-only (no external checkout CTAs) and defers account creation to V2 to avoid premature store billing/deletion blockers.
 4. **Explicit Owner Gates (OG-0, OG-1, OG-2):** Bind MD14 owner decisions (OS minimums, reference hardware, licenses, Bundle/App IDs, OAuth/APNs/FCM credentials, signing, store policy) to concrete milestone entry points.

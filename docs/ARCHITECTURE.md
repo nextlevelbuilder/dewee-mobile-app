@@ -80,3 +80,7 @@ plans/              Roadmap, implementation handoff, evidence ledger
 ```
 
 See [contracts](CONTRACTS.md), [auth & sync](AUTH-SYNC.md), [notifications](NOTIFICATIONS.md), [security](SECURITY.md), [screen map](SCREEN-MAP.md), and [ADRs](adr/README.md).
+
+## Multimodal live interaction
+
+[Design](MULTIMODAL-LIVE-WORKSPACE.md) adds separately gated native composer, media, catalog renderers and OS audio/video/screen adapters to existing Gateway contract; no additional business authority or React sharing. WebRTC/SFU and Gemini 4 Live are candidates pending L0. Track consent, participation and E3 retention are Gateway-owned.

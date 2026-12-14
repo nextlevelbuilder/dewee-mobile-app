@@ -54,8 +54,12 @@ Core M5 requires **M0 + M1 + M2a + M3**; **M2b, M2c, and M4** are independently 
 
 - **M6 (`#8`, V2 Standalone):** Full account signup, workspace creation/join, Setup Concierge (`#3229`), Knowledge/AgentWiki, member & agent administration, read-only usage/budget, and **mandatory in-app account deletion** (App Store 5.1.1(v) / Google Play).
 - **M7 (`#9`, V3 Remote Ops & Federation):** Remote DevBox sessions, Computer Use monitoring with high-priority Emergency Stop (never bypassing target broker consent; zero phone automation), workflows, and partner shared rooms (`#3235/#3236/#3258/#3259`).
-- **M8 (`#10`, V4 Native Extras):** Live Activities / Ongoing Notifications (lock-screen redacted), WidgetKit / Glance widgets, App Intents / Shortcuts, realtime voice — only after measured demand and privacy review.
+- **M8 (`#10`, V4 Native Extras):** Live Activities / Ongoing Notifications (lock-screen redacted), WidgetKit / Glance widgets, App Intents / Shortcuts (realtime voice moved to the #15 live lanes) — only after measured demand and privacy review.
 
 ## Contract & security stop conditions
 
 Use pinned generated schemas/fixtures (`contracts/manifest.json`), verify compatibility for installed versions, run negative security and cross-client continuity tests, and record Gateway Trace correlation. **Immediate stop/disable triggers:** any cross-tenant disclosure, stale approval execution, multi-process refresh replay bug, unsafe WebView bridge, incompatible unreviewed schema, or unvetted dependency/signing path. Disable the affected feature via capability gate; never silently downgrade security. See [evidence template](EVIDENCE.md) and [release gates](../docs/RELEASE.md).
+
+## Live workspace execution handoff
+
+[Design](../docs/MULTIMODAL-LIVE-WORKSPACE.md) and #14 own this independent lane. #4 typed composer/media, #6 Forms/MCP, #16 native catalog, #15 per-platform live implementation. Use L0 shared provider/transport and consent baseline before L1; L2 commands, L3 vision, L4 group, L5 translation, L6 release. Gateway #3466 owns lifecycle. Split slices after contract review; no duplicate M8 voice work or M5 dependency.

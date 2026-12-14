@@ -26,3 +26,13 @@ The [early iOS submission](plans/ROADMAP.md) is a scoped exception to the four-t
 | MD14 | Owner Gates: **OG-0** (OS minimums, 4 reference devices, dependencies/licenses, Bundle/App IDs, CI), **OG-1** (OAuth clients, AASA/`assetlinks.json`, APNs/FCM staging), **OG-2** (signing, store accounts, privacy manifest/data safety, read-only V1 billing, pilot go/no-go) |
 
 Measure accepted work, time to useful result, approval resolution, and recovery — not message volume. Revisit with evidence. [ADR register](docs/adr/README.md), [screen map](docs/SCREEN-MAP.md), [roadmap](plans/ROADMAP.md).
+
+## MD15–MD17: owner-approved live workspace (2026-12-03)
+
+| ID | Decision |
+|---|---|
+| MD15 | C: native multimodal live workspace, typed @ / # $, multimedia, voice control, camera/screen, group rooms and translation; shared schemas, independent gates |
+| MD16 | D3: adaptive listener/on-demand/proactive/moderator, scoped track consent and human priority |
+| MD17 | E3: configurable data-kind/participant lifecycle, review and promote via canonical stores; default no raw recording |
+
+[ADR 0006](docs/adr/0006-multimodal-live-workspace.md), [design](docs/MULTIMODAL-LIVE-WORKSPACE.md). L0 validates candidates, no dependency approval. M5 unaffected.

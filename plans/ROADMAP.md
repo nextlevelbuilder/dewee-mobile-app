@@ -68,6 +68,10 @@ flowchart LR
 | **M5** | [#7](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/7) | M0–M3 (M2a required; M2b/M2c/M4 optional/gated) + OG-2 + independent security review; signed V1 pilot on reference devices, store compliance, kill-switch & rollback verified |
 | **M6** | [#8](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/8) | M5 + `#3229`; V2 standalone signup/create/join, Setup Concierge, knowledge/admin, and **mandatory in-app account deletion** |
 | **M7** | [#9](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/9) | M5 + owning upstream gates (`#3235/#3236/#3258/#3259`); V3 remote DevBox, Computer Use Emergency Stop, partner shared rooms |
-| **M8** | [#10](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/10) | Post-pilot demand & privacy review; V4 Live Activities (lock-screen redacted), Widgets, App Intents/Shortcuts, realtime voice |
+| **M8** | [#10](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/10) | Post-pilot demand & privacy review; V4 Live Activities (lock-screen redacted), Widgets, App Intents/Shortcuts (realtime voice moved to #15 live lanes) |
 
 Stop or disable capability for any tenant/auth isolation, privacy, refresh-family race, lifecycle, license, or signing failure. No second backend. Independent review and owner release approval. See [implementation handoff](IMPLEMENTATION.md), [screen map](../docs/SCREEN-MAP.md), and [evidence ledger](EVIDENCE.md).
+
+## Independent interaction/live lanes
+
+[Mobile #14](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/14) coordinates #4 typed composer/media, #6 MCP and #16 native A2UI; #15 L0–L6 live with upstream dewee#3463/#3455/#3465/#3466. See [design](../docs/MULTIMODAL-LIVE-WORKSPACE.md). No change to M0–M5 gates; optional live does not block core pilot.
