@@ -50,7 +50,7 @@ never moves a gate above `NOT TESTED`; physical devices and real staging sign-in
 
 | Date | Slice | Commit / run | Toolchain | Result | Limits |
 |---|---|---|---|---|---|
-| 2026-12-15 | iOS walking skeleton (#11, #30): `ios/` packages and shell | PR #38, `.github/workflows/ios.yml` run 49356656803 | `macos-latest` runner, macOS 26.7.3, Xcode 26.6 (17F113), Swift 6.3.3; packages in Swift 6 mode | `swift test` for DeweeCore/Networking/Auth (54 tests), unsigned generic-device build, simulator `xcodebuild test` (8 tests) all pass | Fixture-only: no mobile OAuth client (dewee#4256), no relay schema (dewee#4257); no physical device, Instruments, VoiceOver or IME evidence yet |
+| 2026-12-15 | iOS walking skeleton (#11, #30): `ios/` packages and shell | PR #38 at commit 7c5b0b5, `.github/workflows/ios.yml` run 49360476921 | `macos-latest` runner, macOS 26.7.3, Xcode 26.6 (17F113), Swift 6.3.3; packages in Swift 6 mode | `swift test` for DeweeCore/Networking/Auth (16 + 26 + 25 tests), unsigned generic-device build, ad-hoc signed simulator `xcodebuild test` (8 tests) all pass | Fixture-only: no mobile OAuth client (dewee#4256), no relay schema (dewee#4257); no physical device, Instruments, VoiceOver or IME evidence yet |
 
 ## Required evidence record per gate
 
