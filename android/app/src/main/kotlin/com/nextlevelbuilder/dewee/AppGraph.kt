@@ -46,7 +46,7 @@ class AppGraph(context: Context) {
 
     fun startSignIn(launcher: BrowserLauncher) {
         notice.value = null
-        pending = signInFlow.start(launcher)
+        pending = signInFlow.start(launcher = launcher)
     }
 
     /** Handles the App Link redirect; anything that is not the pending sign-in's answer is ignored. */

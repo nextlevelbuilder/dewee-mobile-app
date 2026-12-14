@@ -47,7 +47,7 @@ class SignInFlow(
     private val config: OAuthClientConfig,
     private val random: SecureRandom = SecureRandom(),
 ) {
-    fun start(launcher: BrowserLauncher, scopes: List<String> = DEFAULT_SCOPES): PendingSignIn {
+    fun start(scopes: List<String> = DEFAULT_SCOPES, launcher: BrowserLauncher): PendingSignIn {
         check(config.isConfigured) { "No mobile OAuth client is configured for this build." }
         val verifier = Pkce.newVerifier(random)
         val state = Pkce.randomToken(random)
