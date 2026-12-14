@@ -54,7 +54,7 @@ Core M5 requires **M0 + M1 + M2a + M3**; **M2b, M2c, and M4** are independently 
 
 - **M6 (`#8`, V2 Standalone):** Full account signup, workspace creation/join, Setup Concierge (`#3229`), Knowledge/AgentWiki, member & agent administration, read-only usage/budget, and **mandatory in-app account deletion** (App Store 5.1.1(v) / Google Play).
 - **M7 (`#9`, V3 Remote Ops & Federation):** Remote DevBox sessions, Computer Use monitoring with high-priority Emergency Stop (never bypassing target broker consent; zero phone automation), workflows, and partner shared rooms (`#3235/#3236/#3258/#3259`).
-- **M8 (`#10`, V4 Native Extras):** Live Activities / Ongoing Notifications (lock-screen redacted), WidgetKit / Glance widgets, App Intents / Shortcuts, realtime voice — only after measured demand and privacy review.
+- **M8 (`#10`, V4 Native Extras):** Live Activities / Ongoing Notifications (lock-screen redacted), WidgetKit / Glance widgets, App Intents / Shortcuts (realtime voice moved to the #15 live lanes) — only after measured demand and privacy review.
 
 ## Contract & security stop conditions
 

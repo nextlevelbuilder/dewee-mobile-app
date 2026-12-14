@@ -17,7 +17,7 @@ Coordinate humans and agents from a phone or tablet, progressively becoming a st
 | MR08 | M5 | Signed V1 pilot on physical reference devices; performance, accessibility, security, store compliance (native value, read-only billing, privacy manifest), and rollback gates |
 | MR09 | M6 | Signup/create/join, Setup Concierge (`#3229`), agents, members, permissions, integrations, knowledge/memory/vault, read-only usage/budget, and **mandatory in-app account deletion** |
 | MR10 | M7 | Remote DevBox/Computer Use (high-priority Emergency Stop), scheduling/workflows/analytics/federation shared rooms as upstream gates land |
-| MR11 | M8 | Evidence-led realtime voice, Live Activities (with lock-screen redaction), Widgets, App Intents/Shortcuts, wearables |
+| MR11 | M8 | Evidence-led Live Activities (with lock-screen redaction), Widgets, App Intents/Shortcuts, wearables; realtime voice moves to the independent #15 live lanes (MD15) |
 | MR12 | All | Cross-client continuity, canonical generated contracts, Gateway Trace correlation (`X-Request-Id`/`traceparent`), and explicit unsupported capability gating |
 
 **V1 core journey:** sign in to Cloud or verified Self-hosted server with an existing ready workspace → chat/delegate to Super Agent → leave or force-kill app → receive generic push hint → authenticate and fetch live approval → decide via trusted native UI → review agent self-checks and accept result → resume on Desktop/Web. Unready users receive a verified setup/support path; no fake onboarding or V1 account creation.
