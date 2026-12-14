@@ -1,0 +1,8 @@
+# Local Design Canvas browser export (contains third-party/proprietary _runtime/ preview bundle;
+# canonical engineering specs live in docs/UX-AX-STANDARDS.md, docs/SCREEN-MAP.md, and shared/tokens/dewee-tokens.json)
+docs/Dewee Mobile UI (iOS & Android)/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.swp
