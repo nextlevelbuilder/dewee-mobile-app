@@ -39,8 +39,9 @@ final class ChatConversation: Identifiable {
         }
     }
 
+    /// Sending waits for the chat's history, so the outcome of a dropped turn can be decided.
     var canSend: Bool {
-        phase == .idle && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        phase == .idle && historyLoaded && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var isRunning: Bool { phase == .streaming || phase == .stopping }
@@ -59,9 +60,9 @@ final class ChatConversation: Identifiable {
     /// Counts turns. A run, and the history read after it, act only while their turn is still
     /// the latest, so a superseded run can never end, mark or trim a newer turn.
     @ObservationIgnored private var turn = 0
-    /// Whether history up to the start of the current turn was known, so a later read can tell
-    /// whether this turn's message landed. Unknown for a chat whose history never loaded.
-    @ObservationIgnored private var turnBaselineKnown = false
+    /// The person's messages in this chat before the current turn (stored, or sent from here
+    /// and accepted), so a later full read can tell whether this turn's message landed.
+    @ObservationIgnored private var userMessagesBeforeTurn = 0
 
     /// History pages read in one go when a chat opens, at the relay's maximum page size.
     static let historyPageLimit = 200
@@ -163,10 +164,7 @@ final class ChatConversation: Identifiable {
     private func start(_ text: String) {
         // A new chat waiting for its session key keeps its draft in the workspace's "new" slot,
         // the one slot a relaunch looks in, until `adopt` moves it under the Gateway's key.
-        // The baseline is known only when everything shown is stored history: an earlier turn
-        // whose read-back was dropped or failed would otherwise look like this turn landing.
-        turnBaselineKnown = transcript.messages.allSatisfy { $0.delivery == .stored }
-            && (sessionKey == nil || transcript.nextCursor != nil)
+        userMessagesBeforeTurn = transcript.messages.filter { $0.role == .user && $0.delivery != .notConfirmed }.count
         transcript.beginTurn(text)
         phase = .streaming
         runID = nil
@@ -312,44 +310,27 @@ final class ChatConversation: Identifiable {
         }
     }
 
-    /// A turn of unknown outcome: history decides. If it landed, history now shows it; if not,
-    /// the text goes back into the composer for the person to send again.
+    /// A turn of unknown outcome: history decides. The whole chat is read again and the turn
+    /// counts as landed only if history now holds more of the person's messages than were
+    /// known before it was sent; then history shows it. Otherwise the text goes back into the
+    /// composer. Until a read succeeds the decision stays pending (retry reads again), so the
+    /// text is never lost and never offered for a second send by guesswork.
     ///
-    /// History can decide only from a known starting point. A new chat that never learned its
-    /// session key cannot be read back: it may already be in the chat list, so the person is
-    /// sent there instead of being invited to send (and run) it twice. An existing chat whose
-    /// history never loaded is read whole first: the text goes back to the composer only if the
-    /// chat's latest stored message from the person is not this turn, so a turn that landed is
-    /// never offered for a second send.
+    /// A new chat that never learned its session key cannot be read back: it may already be in
+    /// the chat list, so the person is sent there instead of being invited to send it twice.
     private func reconcile(_ text: String, requestID: String?) async {
         guard sessionKey != nil else {
             failure = ChatFailure(kind: .checkChats, recovery: .none, requestID: requestID)
             onTurnEnded?(self)
             return
         }
-        guard turnBaselineKnown else {
-            await loadHistory()
-            // The read failed: the unconfirmed turn stays shown with "history unavailable".
-            guard failure == nil else { return }
-            let lastOwn = transcript.messages.last { $0.role == .user && $0.delivery == .stored }
-            let landed = lastOwn?.content.trimmingCharacters(in: .whitespacesAndNewlines) == text
-            transcript.dropUnconfirmedTurn()
-            if !landed, draftText.isEmpty { draft = text }
+        await loadHistory()
+        if failure?.kind == .historyUnavailable {
+            failure = ChatFailure(kind: .unknownOutcome, recovery: .reconcile(text), requestID: failure?.requestID ?? requestID)
             return
         }
-        phase = .loadingHistory
-        defer { if phase == .loadingHistory { phase = .idle } }
-        do {
-            let landed = try await followHistory(for: turn)
-            if !landed {
-                transcript.dropUnconfirmedTurn()
-                if draftText.isEmpty { draft = text }
-            }
-        } catch is CancellationError {
-            return
-        } catch {
-            failure = ChatFailure.from(error, turnText: text, mayHaveLanded: true)
-        }
+        let stored = transcript.messages.filter { $0.role == .user && $0.delivery == .stored }.count
+        if stored <= userMessagesBeforeTurn, draftText.isEmpty { draft = text }
     }
 
     func dismissFailure() {

@@ -223,6 +223,10 @@ final class ChatStoreTests: XCTestCase {
         let store = try await readyStore(transport, drafts: drafts)
         let a = try XCTUnwrap(store.conversation(for: store.sessions[0]))
         let b = try XCTUnwrap(store.conversation(for: store.sessions[1]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        await a.loadHistory()
+        await b.loadHistory()
         XCTAssertTrue(a !== b)
 
         a.draft = "Question for A"
@@ -344,6 +348,8 @@ final class ChatStoreTests: XCTestCase {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
         let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        await chat.loadHistory()
         transport.failNextStream(RelayError.server(status: 429, code: "rate_limited", message: "", retryAfterSeconds: 30, requestID: "req-429"))
         chat.draft = "Again"
         chat.send()
@@ -361,6 +367,8 @@ final class ChatStoreTests: XCTestCase {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
         let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        await chat.loadHistory()
         chat.draft = "Hi"
         chat.send()
         try await eventually("stream") { transport.openedStreams == 1 }
@@ -444,42 +452,83 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertEqual(chat.transcript.messages.map(\.content), ["First", "One."])
     }
 
-    func testReconcileWithoutKnownHistoryHandsTheTextBack() async throws {
+    func testSendingWaitsForHistory() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
         let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
-        // History never loaded for this chat before the turn.
-        chat.draft = "Maybe sent"
+        transport.reply("chat/history", status: 503, json: #"{"error":{"code":"runtime_unavailable","message":"Synthetic."}}"#)
+        await chat.loadHistory()
+        chat.draft = "Not yet"
+        XCTAssertFalse(chat.canSend, "without history a dropped turn could not be decided")
         chat.send()
-        try await eventually("stream") { transport.openedStreams == 1 }
-        transport.finish(0)
-        try await eventually("failure") { chat.failure?.kind == .unknownOutcome }
-
-        // Older messages exist; they are not proof that this turn landed.
-        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"1","reset":false,"messages":[{"id":"m0","role":"user","content":"Older question","created_at":""}]}"#)
-        chat.retry()
-        try await eventually("reconciled") { chat.phase == .idle && chat.historyLoaded && chat.draft == "Maybe sent" }
-        XCTAssertNil(chat.failure)
-        XCTAssertEqual(chat.transcript.messages.map(\.content), ["Older question"])
+        XCTAssertEqual(transport.openedStreams, 0)
+        XCTAssertEqual(chat.draft, "Not yet")
     }
 
-    func testReconcileWithoutKnownHistoryKeepsALandedTurnOutOfTheComposer() async throws {
+    func testIdenticalEarlierMessageIsNotTakenForTheDroppedTurn() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
         let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
-        chat.draft = "Maybe sent"
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"1","reset":false,"messages":[{"id":"m0","role":"user","content":"ok","created_at":""}]}"#)
+        await chat.loadHistory()
+        chat.draft = "ok"
         chat.send()
         try await eventually("stream") { transport.openedStreams == 1 }
         transport.finish(0)
         try await eventually("failure") { chat.failure?.kind == .unknownOutcome }
 
-        // The reloaded chat shows this turn stored: it landed, so it is not handed back.
-        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"2","reset":false,"messages":[{"id":"m0","role":"user","content":"Maybe sent","created_at":""},{"id":"m1","role":"assistant","content":"Done.","created_at":""}]}"#)
+        // History still holds only the earlier "ok": this turn did not land.
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"1","reset":false,"messages":[{"id":"m0","role":"user","content":"ok","created_at":""}]}"#)
         chat.retry()
-        try await eventually("reconciled") { chat.phase == .idle && chat.historyLoaded }
+        try await eventually("handed back") { chat.phase == .idle && chat.draft == "ok" }
+        XCTAssertNil(chat.failure)
+        XCTAssertEqual(chat.transcript.messages.map(\.content), ["ok"])
+    }
+
+    func testLandedTurnStaysOutOfTheComposer() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"1","reset":false,"messages":[{"id":"m0","role":"user","content":"ok","created_at":""}]}"#)
+        await chat.loadHistory()
+        chat.draft = "ok"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        transport.finish(0)
+        try await eventually("failure") { chat.failure?.kind == .unknownOutcome }
+
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"3","reset":false,"messages":[{"id":"m0","role":"user","content":"ok","created_at":""},{"id":"m1","role":"user","content":"ok","created_at":""},{"id":"m2","role":"assistant","content":"Noted.","created_at":""}]}"#)
+        chat.retry()
+        try await eventually("reconciled") { chat.phase == .idle && chat.transcript.messages.count == 3 }
         XCTAssertNil(chat.failure)
         XCTAssertEqual(chat.draft, "", "one tap must not send the landed turn again")
-        XCTAssertEqual(chat.transcript.messages.map(\.content), ["Maybe sent", "Done."])
+    }
+
+    func testFailedReloadKeepsTheDecisionPendingUntilAReadSucceeds() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        await chat.loadHistory()
+        chat.draft = "Lost unless kept"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        transport.finish(0)
+        try await eventually("failure") { chat.failure?.kind == .unknownOutcome }
+
+        transport.reply("chat/history", status: 503, json: #"{"error":{"code":"runtime_unavailable","message":"Synthetic."}}"#)
+        chat.retry()
+        try await eventually("still pending") { chat.phase == .idle && chat.failure != nil }
+        XCTAssertEqual(chat.failure?.kind, .unknownOutcome)
+        XCTAssertEqual(chat.failure?.recovery, .reconcile("Lost unless kept"))
+        XCTAssertEqual(chat.draft, "")
+
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        chat.retry()
+        try await eventually("decided") { chat.phase == .idle && chat.draft == "Lost unless kept" }
+        XCTAssertNil(chat.failure)
+        XCTAssertTrue(chat.transcript.messages.isEmpty)
+        XCTAssertEqual(transport.openedStreams, 1, "nothing was resent")
     }
 
     func testNewChatWithoutSessionKeyIsNeverResentBlindly() async throws {
