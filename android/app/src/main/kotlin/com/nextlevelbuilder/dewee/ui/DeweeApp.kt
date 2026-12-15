@@ -91,7 +91,7 @@ private fun SignInScreen(graph: AppGraph, reason: SignOutReason) {
                 Text(stringResource(R.string.signin_button))
             }
         } else {
-            // Honest about the missing server piece (dewee#4256) instead of a button that cannot work.
+            // A build without a client id or https redirect says so instead of a button that cannot work.
             Text(
                 text = stringResource(R.string.signin_unavailable),
                 style = MaterialTheme.typography.bodyMedium,

@@ -6,9 +6,9 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * The OAuth client this build signs in as. The relay has no mobile client yet (dewee#4256), so a
- * build without a client id reports [isConfigured] false and the app explains that instead of
- * starting a sign-in that the server would refuse.
+ * The OAuth client this build signs in as (`dewee-android` on staging). A build without a client id
+ * or https redirect reports [isConfigured] false and the app explains that instead of starting a
+ * sign-in that the server would refuse.
  */
 data class OAuthClientConfig(
     val authorizeUrl: HttpUrl,
