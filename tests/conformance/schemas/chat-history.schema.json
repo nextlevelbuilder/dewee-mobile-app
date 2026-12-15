@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/chat-history.schema.json",
+  "title": "POST /api/client/v1/workspaces/{id}/chat/history",
+  "description": "One page of one of the member's own app chats (body {session_key, cursor?, limit?}), read forward from cursor. cursor and next_cursor are opaque decimal strings: the client sends next_cursor back to follow. reset true means the stored session was replaced, so the client drops what it holds. Message ids are stable across follows. role is closed: a message of an unknown role is never shown.",
+  "type": "object",
+  "required": ["session_key", "cursor", "next_cursor", "reset", "messages"],
+  "properties": {
+    "session_key": {"type": "string", "minLength": 1},
+    "cursor": {"type": "string", "pattern": "^[0-9]{1,9}$"},
+    "next_cursor": {"type": "string", "pattern": "^[0-9]{1,9}$"},
+    "reset": {"type": "boolean"},
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "content", "created_at"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "role": {"enum": ["user", "assistant", "tool"]},
+          "content": {"type": "string"},
+          "created_at": {"type": "string"}
+        }
+      }
+    }
+  }
+}

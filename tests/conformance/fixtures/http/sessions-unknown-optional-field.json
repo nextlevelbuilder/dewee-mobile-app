@@ -1,0 +1,9 @@
+{
+  "sessions": [
+    {"key": "agent:super-agent:app:direct:usr_synthetic_0001-a1", "agent_key": "super-agent", "title": "Weekly plan", "updated_at": "2026-12-15T08:30:00Z", "message_count": 4, "pinned": true}
+  ],
+  "total": 1,
+  "limit": 20,
+  "offset": 0,
+  "next_offset": null
+}

@@ -1,0 +1,9 @@
+{
+  "session_key": "agent:super-agent:app:direct:usr_synthetic_0001-a1",
+  "cursor": "0",
+  "next_cursor": "1",
+  "reset": false,
+  "messages": [
+    {"id": "m0", "role": "system", "content": "Synthetic hidden instruction.", "created_at": "2026-12-15T08:29:00Z"}
+  ]
+}

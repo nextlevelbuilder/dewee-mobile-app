@@ -1,0 +1,9 @@
+{
+  "sessions": [
+    {"key": "agent:super-agent:app:direct:usr_synthetic_0001-a1", "agent_key": "super-agent", "title": "Báo cáo doanh thu tuần", "updated_at": "2026-12-15T08:30:00Z", "message_count": 6},
+    {"key": "agent:super-agent:app:direct:usr_synthetic_0001-b2", "agent_key": "super-agent", "title": "", "updated_at": "2026-12-14T17:05:00Z", "message_count": 2}
+  ],
+  "total": 2,
+  "limit": 20,
+  "offset": 0
+}
