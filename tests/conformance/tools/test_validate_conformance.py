@@ -115,7 +115,11 @@ class ManifestStatusTests(unittest.TestCase):
         empty = {k: None for k in self.PIN}
         self.assertEqual(vc.source_problems({"status": "unpublished", **empty, "generator": None}), [])
         self.assertTrue(vc.source_problems({"status": "unpublished", **empty, "schema_digest": self.PIN["schema_digest"]}))
-        self.assertTrue(vc.source_problems({"status": "unpublished", **empty, "contract_version": "2026-12-15"}))
+        for field, value in self.PIN.items():
+            with self.subTest(field=field):
+                problems = vc.source_problems({"status": "unpublished", **empty, field: value, "generator": None})
+                self.assertIn(field, " ".join(problems))
+        self.assertTrue(vc.source_problems({"status": "unpublished", **empty, "generator": self.GENERATOR}))
 
 
 class SuiteTests(unittest.TestCase):

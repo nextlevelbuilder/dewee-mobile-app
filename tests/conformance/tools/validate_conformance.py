@@ -298,8 +298,10 @@ def source_problems(source: dict) -> list[str]:
             problems.append("pinned source needs " + ", ".join(missing))
         if source.get("generator") is not None:
             problems.append("pinned source with a generator is published")
-    if status == "unpublished" and any(source.get(k) is not None for k in ("schema_digest", "contract_version", "schema_url")):
-        problems.append("unpublished source cannot claim a schema digest, contract version or URL")
+    if status == "unpublished":
+        claimed = [k for k in PIN_FIELDS if source.get(k) is not None]
+        if claimed or source.get("generator") is not None:
+            problems.append("unpublished source cannot pin " + ", ".join(claimed or ["a generator"]))
     return problems
 
 
