@@ -1,14 +1,30 @@
-# Dewee Android (M0 walking skeleton)
+# Dewee Android
 
 This is the native Kotlin and Jetpack Compose client. It is an unsigned debug build that talks to
-staging only. iOS ships first, so this module stays at the M0 skeleton scope (issue #12).
+staging only. It holds the M0 skeleton (issue #12) and the M2a Super Agent chat slice (issue #48),
+which follows the iOS slice (#44) on the same relay contract and shared fixtures.
 
 | Module | Contents |
 |---|---|
-| `:core` | Relay wire models (kotlinx.serialization, unknown keys ignored). Capability states fail closed. |
-| `:network` | OkHttp relay client: `X-Request-Id` (UUIDv4) and W3C `traceparent` on every call, typed `RelayError`, chat SSE through okhttp-sse |
+| `:core` | Relay wire models (kotlinx.serialization, unknown keys ignored). Capability states fail closed. The chat transcript (history is the source of truth) and the per-chat draft store |
+| `:network` | OkHttp relay client: `X-Request-Id` (UUIDv4) and W3C `traceparent` on every call, typed `RelayError`, chat sessions, history, abort and SSE through okhttp-sse |
 | `:auth` | PKCE S256, sign-in through Custom Tabs, a Keystore-backed AES-GCM token store, single-flight refresh, revoke |
-| `:app` | Four tabs (Chats, Inbox, Tasks, More), a bottom bar on compact widths and a rail on wider ones, EN/VI strings, colours from `shared/tokens` |
+| `:app` | Four tabs (Chats, Inbox, Tasks, More), a bottom bar on compact widths and a rail on wider ones, EN/VI strings, colours from `shared/tokens`. The Chats tab (`chat/`, `ui/ChatsScreen.kt`) |
+
+## Chat
+
+The Chats tab opens only when the workspace's `chat` capability is exactly `on`. `ChatStore` owns
+the list and every open `ChatConversation` on a process-wide scope, so a reply keeps streaming when
+its screen is left and two chats can reply at once; stopping one aborts only its own `session_key`
+and `run_id`. Drafts are written through on every change to `noBackupFilesDir/chat-drafts.json`, so
+they survive process death, and are removed whenever the sign-in ends.
+
+A turn whose outcome is unknown (the stream dropped, `chat.error` with `turn_accepted`, or a request
+that may have left the device) is never resent. Retry reads the chat's history again: if it holds
+more of the person's messages than before the turn, the turn landed; otherwise the text goes back
+into the composer. A new chat that never received its session key cannot be read back, so it points
+to the chat list instead. Each turn carries a token, so a superseded run or a late history read
+cannot end or trim the next turn. Unit tests for this logic are in `app/src/test/.../chat/`.
 
 ## Build
 

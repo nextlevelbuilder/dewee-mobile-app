@@ -1,0 +1,125 @@
+package com.nextlevelbuilder.dewee.core
+
+/** A message as the chat screen shows it. */
+data class ChatMessage(
+    val id: String,
+    val role: Role,
+    val content: String,
+    val delivery: Delivery,
+) {
+    enum class Role { USER, ASSISTANT }
+
+    enum class Delivery {
+        /** Stored on the Gateway (read back from history). */
+        STORED,
+
+        /** Sent from this device; not yet read back from history. */
+        SENT,
+
+        /** The reply is still arriving. */
+        STREAMING,
+
+        /** The reply was stopped before it finished. */
+        STOPPED,
+
+        /** Not delivered, or its outcome is unknown until history is read again. */
+        NOT_CONFIRMED,
+    }
+}
+
+/**
+ * The messages of one chat: what history confirmed, followed by what this device sent or is
+ * receiving. Pure logic so it is tested without a network.
+ *
+ * History is the source of truth. Reading it again ([applyHistory]) replaces every local message
+ * that has settled, so a reply is never shown twice and nothing unconfirmed is presented as stored.
+ */
+class ChatTranscript {
+    private val stored = mutableListOf<ChatMessage>()
+    private val local = mutableListOf<ChatMessage>()
+    private var localCounter = 0
+
+    /** Where the next history read starts; null until the first page arrives. */
+    var nextCursor: String? = null
+        private set
+
+    val messages: List<ChatMessage> get() = stored + local
+
+    val isStreaming: Boolean get() = local.any { it.delivery == ChatMessage.Delivery.STREAMING }
+
+    /**
+     * Applies one history page. `reset` (or the first page) replaces what is stored; later pages
+     * append, skipping ids already held. Settled local messages are dropped because history now
+     * holds them; a message still streaming is kept, and a stopped partial reply stays until
+     * history holds a stored reply in its place. Tool output is internal and never shown.
+     *
+     * @return whether the page held a user message, so a turn of unknown outcome can be told apart.
+     */
+    fun applyHistory(page: ChatHistoryPage): Boolean {
+        val incoming = page.messages.mapNotNull { message ->
+            when (message.role) {
+                "user" -> ChatMessage(message.id, ChatMessage.Role.USER, message.content, ChatMessage.Delivery.STORED)
+                "assistant" -> ChatMessage(message.id, ChatMessage.Role.ASSISTANT, message.content, ChatMessage.Delivery.STORED)
+                else -> null
+            }
+        }
+        if (page.reset || nextCursor == null) {
+            stored.clear()
+            stored += incoming
+        } else {
+            val known = stored.mapTo(HashSet()) { it.id }
+            stored += incoming.filter { it.id !in known }
+        }
+        nextCursor = page.nextCursor
+        val storedReply = incoming.any { it.role == ChatMessage.Role.ASSISTANT }
+        local.removeAll {
+            it.delivery != ChatMessage.Delivery.STREAMING && (it.delivery != ChatMessage.Delivery.STOPPED || storedReply)
+        }
+        return incoming.any { it.role == ChatMessage.Role.USER }
+    }
+
+    /** Adds the person's own message as sent and opens an empty streaming reply after it. */
+    fun beginTurn(text: String) {
+        local += ChatMessage(nextLocalId(), ChatMessage.Role.USER, text, ChatMessage.Delivery.SENT)
+        local += ChatMessage(nextLocalId(), ChatMessage.Role.ASSISTANT, "", ChatMessage.Delivery.STREAMING)
+    }
+
+    /** Applies one stream event to the open reply. */
+    fun apply(event: ChatStreamEvent) {
+        val index = local.indexOfLast { it.delivery == ChatMessage.Delivery.STREAMING }
+        if (index < 0) return
+        val open = local[index]
+        when (event) {
+            is ChatStreamEvent.Delta -> local[index] = open.copy(content = open.content + event.text)
+            is ChatStreamEvent.Completed -> local[index] = open.copy(content = event.content, delivery = ChatMessage.Delivery.SENT)
+            else -> Unit
+        }
+    }
+
+    /**
+     * Ends the open reply without an answer. A stopped reply keeps the text that arrived; a failed
+     * one marks the whole turn as not confirmed.
+     */
+    fun endTurn(stopped: Boolean) {
+        val index = local.indexOfLast { it.delivery == ChatMessage.Delivery.STREAMING }
+        if (index < 0) return
+        val partial = local.removeAt(index)
+        if (stopped) {
+            if (partial.content.isNotEmpty()) local.add(index, partial.copy(delivery = ChatMessage.Delivery.STOPPED))
+            return
+        }
+        if (partial.content.isNotEmpty()) local += partial.copy(delivery = ChatMessage.Delivery.NOT_CONFIRMED)
+        val user = local.indexOfLast { it.role == ChatMessage.Role.USER }
+        if (user >= 0) local[user] = local[user].copy(delivery = ChatMessage.Delivery.NOT_CONFIRMED)
+    }
+
+    /** Removes the last unconfirmed turn (before resending it, or after history shows it never landed). */
+    fun dropUnconfirmedTurn() {
+        local.removeAll { it.delivery == ChatMessage.Delivery.NOT_CONFIRMED }
+    }
+
+    private fun nextLocalId(): String {
+        localCounter += 1
+        return "local-$localCounter"
+    }
+}

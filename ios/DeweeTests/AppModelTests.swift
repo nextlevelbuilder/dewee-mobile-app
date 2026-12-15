@@ -172,7 +172,7 @@ final class AppModelTests: XCTestCase {
 
     func testServerEndedSessionClearsEveryChatDraft() async throws {
         let drafts = ChatDraftStore(fileURL: nil)
-        let unsent = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: ChatConversation.newChatDraftName)
+        let unsent = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "\(ChatConversation.newChatPrefix)pending")
         let named = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
         let expired = Credentials(accessToken: "dfa_SYNTHETIC", refreshToken: "dfr_SYNTHETIC", accessTokenExpiresAt: Date(timeIntervalSince1970: 0), scope: "workspaces chat")
         let session = AuthSession(store: StubTokenStore(expired), endpoint: RevokingEndpoint())

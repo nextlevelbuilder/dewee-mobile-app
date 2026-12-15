@@ -65,6 +65,9 @@ final class ChatConversation: Identifiable {
     @ObservationIgnored private var draftKey: String
     @ObservationIgnored private var runID: String?
     @ObservationIgnored private var streamTask: Task<Void, Never>?
+    /// The full history read under way, if any. Every caller joins it instead of starting a
+    /// second read, and reconcile waits for it before reading again.
+    @ObservationIgnored private var historyRead: Task<Bool, Never>?
     /// Counts turns. A run, and the history read after it, act only while their turn is still
     /// the latest, so a superseded run can never end, mark or trim a newer turn.
     @ObservationIgnored private var turn = 0
@@ -76,34 +79,58 @@ final class ChatConversation: Identifiable {
     static let historyPageLimit = 200
     static let maximumHistoryPages = 20
 
+    /// - Parameter localID: the local id of a new chat whose draft was kept from an earlier run;
+    ///   nil starts a fresh one.
     init(
         workspaceID: String, sessionKey: String?, title: String,
-        client: RelayClient, tokens: AccessTokenProviding, drafts: ChatDraftStore
+        client: RelayClient, tokens: AccessTokenProviding, drafts: ChatDraftStore,
+        localID: String? = nil
     ) {
-        id = sessionKey ?? "new-\(UUID().uuidString)"
+        id = sessionKey ?? localID ?? "\(Self.newChatPrefix)\(UUID().uuidString)"
         self.workspaceID = workspaceID
         self.sessionKey = sessionKey
         self.title = title
         self.client = client
         self.tokens = tokens
         self.drafts = drafts
-        let key = ChatDraftStore.key(workspaceID: workspaceID, chat: sessionKey ?? Self.newChatDraftName)
+        // A new chat keeps its draft under its own local id, so two new chats waiting for their
+        // session keys never write over each other, and a relaunch finds each one.
+        let key = ChatDraftStore.key(workspaceID: workspaceID, chat: sessionKey ?? id)
         draftKey = key
         draftText = drafts.draft(for: key)
         historyLoaded = sessionKey == nil
     }
 
-    /// The draft slot of the one unsent new chat per workspace, so it survives relaunch too.
-    static let newChatDraftName = "new"
+    /// Local ids of new chats start with this, so their kept drafts can be found after relaunch.
+    static let newChatPrefix = "new-"
+    /// The single shared new-chat slot of earlier builds, still read so its draft is not lost.
+    static let legacyNewChatDraftName = "new"
+
+    /// Whether a draft's chat name belongs to a new chat that has no session key yet.
+    static func isNewChatDraftName(_ name: String) -> Bool {
+        name == legacyNewChatDraftName || name.hasPrefix(newChatPrefix)
+    }
 
     /// True for a new chat nothing was sent from yet.
     var isUnstartedNewChat: Bool { sessionKey == nil && transcript.messages.isEmpty && !isRunning }
 
     // MARK: History
 
-    /// Reads the whole chat from the start, page by page.
-    func loadHistory() async {
-        guard let sessionKey, phase == .idle else { return }
+    /// Reads the whole chat from the start, page by page. A read already under way is joined, not
+    /// repeated. Returns whether a read succeeded; false when it failed or could not start
+    /// (no session key yet, or a reply is running).
+    @discardableResult
+    func loadHistory() async -> Bool {
+        if let historyRead { return await historyRead.value }
+        guard sessionKey != nil, phase == .idle else { return false }
+        let read = Task { await self.readWholeHistory() }
+        historyRead = read
+        return await read.value
+    }
+
+    private func readWholeHistory() async -> Bool {
+        defer { historyRead = nil }
+        guard let sessionKey else { return false }
         phase = .loadingHistory
         defer { if phase == .loadingHistory { phase = .idle } }
         do {
@@ -122,10 +149,12 @@ final class ChatConversation: Identifiable {
             if !isRunning { transcript = fresh }
             historyLoaded = true
             if failure?.recovery == .reloadHistory { failure = nil }
+            return true
         } catch is CancellationError {
-            return
+            return false
         } catch {
             failure = ChatFailure(kind: .historyUnavailable, recovery: .reloadHistory, requestID: (error as? RelayError)?.requestID)
+            return false
         }
     }
 
@@ -176,8 +205,8 @@ final class ChatConversation: Identifiable {
     }
 
     private func start(_ text: String) {
-        // A new chat waiting for its session key keeps its draft in the workspace's "new" slot,
-        // the one slot a relaunch looks in, until `adopt` moves it under the Gateway's key.
+        // A new chat waiting for its session key keeps its draft in its own slot (its local id)
+        // until `adopt` moves it under the Gateway's key.
         userMessagesBeforeTurn = transcript.messages.filter { $0.role == .user && $0.delivery != .notConfirmed }.count
         transcript.beginTurn(text)
         phase = .streaming
@@ -237,12 +266,9 @@ final class ChatConversation: Identifiable {
     private func adopt(sessionKey key: String) {
         sessionKey = key
         let keyed = ChatDraftStore.key(workspaceID: workspaceID, chat: key)
-        // Move only this chat's own text: the "new" slot may since hold another new chat's draft.
-        if !draftText.isEmpty, drafts.draft(for: draftKey) == draftText {
-            drafts.setDraft("", for: draftKey)
-        }
+        // The slot is this chat's own, so the whole draft moves with it.
+        drafts.moveDraft(from: draftKey, to: keyed)
         draftKey = keyed
-        drafts.setDraft(draftText, for: keyed)
         onSessionStarted?(self)
     }
 
@@ -301,7 +327,14 @@ final class ChatConversation: Identifiable {
     // MARK: Retry
 
     func retry() {
-        guard let failure, phase == .idle else { return }
+        guard let failure else { return }
+        // Reconcile may start while a history read is under way (it waits for that read);
+        // every other recovery needs the chat to be idle.
+        if case .reconcile = failure.recovery {
+            guard phase == .idle || phase == .loadingHistory else { return }
+        } else {
+            guard phase == .idle else { return }
+        }
         switch failure.recovery {
         case .resend(let text):
             self.failure = nil
@@ -324,17 +357,25 @@ final class ChatConversation: Identifiable {
             let token = turn
             Task { [weak self] in await self?.confirmStop(sessionKey: key, runID: nil, token: token) }
         case .reloadHistory:
-            Task { [weak self] in await self?.loadHistory() }
+            Task { [weak self] in _ = await self?.loadHistory() }
         case .none:
             break
         }
     }
 
-    /// A turn of unknown outcome: history decides. The whole chat is read again and the turn
-    /// counts as landed only if history now holds more of the person's messages than were
-    /// known before it was sent; then history shows it. Otherwise the text goes back into the
-    /// composer. Until a read succeeds the decision stays pending (retry reads again), so the
-    /// text is never lost and never offered for a second send by guesswork.
+    /// A turn of unknown outcome: history decides. The whole chat is read again, by a read that
+    /// starts after this decision was asked for (a read already under way may predate the turn,
+    /// so it is waited for, then history is read once more). The turn counts as landed only if
+    /// one of the person's stored messages after those known before the send has the same text;
+    /// then history shows it. Otherwise the text goes back into the composer, and it is never
+    /// sent again automatically. Until a read succeeds the decision stays pending (retry reads
+    /// again), so the text is never lost and never offered for a second send by guesswork.
+    ///
+    /// Known limits, all resolved toward handing the text back: a message sent from another
+    /// device in between counts only when its text matches; history past the read cap
+    /// (`maximumHistoryPages` pages) or reset by compaction can hide a turn that did land, and
+    /// then the person sees the text in the composer and decides. A server turn id or
+    /// idempotency key would replace this heuristic.
     ///
     /// A new chat that never learned its session key cannot be read back: it may already be in
     /// the chat list, so the person is sent there instead of being invited to send it twice.
@@ -344,13 +385,22 @@ final class ChatConversation: Identifiable {
             onTurnEnded?(self)
             return
         }
-        await loadHistory()
-        if failure?.kind == .historyUnavailable {
-            failure = ChatFailure(kind: .unknownOutcome, recovery: .reconcile(text), requestID: failure?.requestID ?? requestID)
+        if let pending = historyRead { _ = await pending.value }
+        guard await loadHistory() else {
+            let readID = failure?.kind == .historyUnavailable ? failure?.requestID : nil
+            failure = ChatFailure(kind: .unknownOutcome, recovery: .reconcile(text), requestID: readID ?? requestID)
             return
         }
-        let stored = transcript.messages.filter { $0.role == .user && $0.delivery == .stored }.count
-        if stored <= userMessagesBeforeTurn, draftText.isEmpty { draft = text }
+        if !Self.historyHolds(text, in: transcript, after: userMessagesBeforeTurn), draftText.isEmpty { draft = text }
+    }
+
+    /// Whether a stored user message after the first `known` ones carries `text`.
+    static func historyHolds(_ text: String, in transcript: ChatTranscript, after known: Int) -> Bool {
+        let wanted = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return transcript.messages
+            .filter { $0.role == .user && $0.delivery == .stored }
+            .dropFirst(known)
+            .contains { $0.content.trimmingCharacters(in: .whitespacesAndNewlines) == wanted }
     }
 
     func dismissFailure() {
