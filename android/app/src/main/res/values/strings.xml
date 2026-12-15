@@ -11,6 +11,7 @@
     <string name="signin_body">Use your Dewee Cloud account. Sign-in opens in your browser, not inside this app.</string>
     <string name="signin_button">Continue in browser</string>
     <string name="signin_unavailable">This build isn\'t set up for sign-in. You can keep using Dewee on the web and desktop.</string>
+    <string name="signin_client_unknown">This server doesn\'t accept sign-in from this app yet.</string>
     <string name="signin_paused">Sign-in for the Dewee app is paused on this server. Try again later.</string>
     <string name="signin_refused">Sign-in was cancelled or refused. You can try again.</string>
     <string name="signin_rejected">That sign-in link didn\'t match the request from this app, so it was ignored.</string>

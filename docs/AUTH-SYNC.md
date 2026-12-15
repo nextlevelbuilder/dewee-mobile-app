@@ -109,5 +109,5 @@ stateDiagram-v2
 
 ## Mandatory verification
 
-Test on physical devices: wrong state, wrong redirect, `temporarily_unavailable` while
-`first_party_clients_mobile` is off, and a token of another client refused by the relay; 5 concurrent `401` calls producing exactly 1 refresh call (zero false replay revocations); refresh reuse/revocation recovery; mid-flight workspace switch and offline logout; network drop before ACK (`Unknown → Reconciling → Confirmed` with zero duplicates); OS process kill during streaming; self-hosted TLS rejection of invalid/untrusted certs.
+Test on physical devices: wrong issuer/audience/state/nonce; wrong redirect; `temporarily_unavailable`
+while `first_party_clients_mobile` is off; a token of another client refused by the relay; 5 concurrent `401` calls producing exactly 1 refresh call (zero false replay revocations); refresh reuse/revocation recovery; mid-flight workspace switch and offline logout; network drop before ACK (`Unknown → Reconciling → Confirmed` with zero duplicates); OS process kill during streaming; self-hosted TLS rejection of invalid/untrusted certs.

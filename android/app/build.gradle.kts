@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -17,7 +19,7 @@ val oauthClientId = providers.gradleProperty("dewee.oauthClientId").orElse("dewe
 val oauthRedirectUri = providers.gradleProperty("dewee.oauthRedirectUri")
     .orElse("https://staging.app.dewee.sh/oauth/client/android/callback")
 // The App Link intent filter in AndroidManifest.xml claims exactly the redirect's host and path.
-val oauthRedirect = oauthRedirectUri.map { uri -> if (uri.isBlank()) null else java.net.URI(uri) }
+val oauthRedirect: URI? = oauthRedirectUri.get().takeIf { it.isNotBlank() }?.let(::URI)
 
 android {
     namespace = "com.nextlevelbuilder.dewee"
@@ -37,8 +39,8 @@ android {
         buildConfigField("String", "OAUTH_CLIENT_ID", "\"${oauthClientId.get()}\"")
         buildConfigField("String", "OAUTH_REDIRECT_URI", "\"${oauthRedirectUri.get()}\"")
         // Without a redirect the filter points at a reserved host that never verifies.
-        manifestPlaceholders["oauthRedirectHost"] = oauthRedirect.orNull?.host ?: "app-link.invalid"
-        manifestPlaceholders["oauthRedirectPath"] = oauthRedirect.orNull?.path?.ifEmpty { null } ?: "/unused"
+        manifestPlaceholders["oauthRedirectHost"] = oauthRedirect?.host ?: "app-link.invalid"
+        manifestPlaceholders["oauthRedirectPath"] = oauthRedirect?.path?.takeIf { it.isNotEmpty() } ?: "/unused"
     }
 
     buildTypes {

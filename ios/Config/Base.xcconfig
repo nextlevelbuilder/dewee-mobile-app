@@ -13,8 +13,8 @@
 //   redirect must be on the host serving the sign-in, so the relay above must be on this host too.
 //   The Associated Domains entitlement (`applinks:$(DEWEE_OAUTH_REDIRECT_HOST)`, project.yml) uses it.
 // DEWEE_OAUTH_REDIRECT_URI: the claimed https Universal Link callback, an exact match on the server.
-// Audience: the server binds every token to `dewee-client:dewee-ios`. Tokens are opaque to the app,
-//   which never sends or checks the audience, so it is not a build setting.
+// DEWEE_OAUTH_AUDIENCE: recorded for reference only. The server binds every token to
+//   `dewee-client:dewee-ios`; tokens are opaque to the app, which never sends or checks it.
 // The Apple Team ID is not set here: it belongs to signing (an owner gate) and to the server's
 // apple-app-site-association file, which answers 404 until the owner configures it.
 
@@ -22,5 +22,6 @@ DEWEE_RELAY_BASE_URL = https:/$()/relay.staging.example.invalid/api/client/v1
 DEWEE_OAUTH_CLIENT_ID = dewee-ios
 DEWEE_OAUTH_REDIRECT_HOST = staging.app.dewee.sh
 DEWEE_OAUTH_REDIRECT_URI = https:/$()/$(DEWEE_OAUTH_REDIRECT_HOST)/oauth/client/ios/callback
+DEWEE_OAUTH_AUDIENCE = dewee-client:$(DEWEE_OAUTH_CLIENT_ID)
 
 #include? "Local.xcconfig"
