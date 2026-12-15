@@ -70,6 +70,18 @@ final class ChatTranscriptTests: XCTestCase {
         XCTAssertEqual(transcript.messages.last?.content, "partial")
     }
 
+    func testStoppedReplySurvivesHistoryWithoutAStoredReply() {
+        var transcript = ChatTranscript()
+        transcript.applyHistory(page(cursor: "0", next: "0", []))
+        transcript.beginTurn("Q")
+        transcript.apply(.messageDelta("partial"))
+        transcript.endTurn(stopped: true)
+        transcript.applyHistory(page(cursor: "0", next: "1", [ChatHistoryMessage(id: "m0", role: .user, content: "Q", createdAt: "")]))
+        XCTAssertEqual(transcript.messages.map(\.content), ["Q", "partial"])
+        transcript.applyHistory(page(cursor: "1", next: "2", [ChatHistoryMessage(id: "m1", role: .assistant, content: "partial", createdAt: "")]))
+        XCTAssertEqual(transcript.messages.map(\.id), ["m0", "m1"], "the stored reply replaces the local copy")
+    }
+
     func testStoppedTurnWithoutReplyDropsEmptyBubble() {
         var transcript = ChatTranscript()
         transcript.beginTurn("Q")

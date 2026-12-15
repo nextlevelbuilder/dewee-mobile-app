@@ -68,7 +68,9 @@ public struct ChatTranscript: Equatable, Sendable {
             stored += incoming.filter { !known.contains($0.id) }
         }
         nextCursor = page.nextCursor
-        local.removeAll { $0.delivery != .streaming }
+        // A stopped partial reply stays until history holds a stored reply in its place.
+        let storedReply = incoming.contains { $0.role == .assistant }
+        local.removeAll { $0.delivery != .streaming && ($0.delivery != .stopped || storedReply) }
         return incoming.contains { $0.role == .user }
     }
 
