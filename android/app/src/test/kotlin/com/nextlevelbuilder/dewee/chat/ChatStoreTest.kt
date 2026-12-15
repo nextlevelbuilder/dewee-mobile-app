@@ -29,6 +29,9 @@ import java.net.UnknownHostException
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -50,6 +53,12 @@ class ChatStoreTest {
     private val relay = FakeChatRelay()
     private val preference = MemoryPreference()
 
+    /**
+     * The store's long-lived scope on the test scheduler. Not `backgroundScope`: `advanceUntilIdle`
+     * does not wait for background work, and the store's streams and retries run there.
+     */
+    private fun TestScope.chatScope(): CoroutineScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+
     private val ChatConversation.now: ChatConversation.State get() = state.value
 
     private fun replySessions() = relay.reply(SESSIONS, fixture("fixtures/http/sessions-ok.json", ChatSessionList.serializer()))
@@ -58,7 +67,7 @@ class ChatStoreTest {
         relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
         relay.reply(CAPABILITIES, fixture("fixtures/http/capabilities-ok.json", WorkspaceCapabilities.serializer()))
         replySessions()
-        val store = ChatStore(relay, drafts, preference, backgroundScope)
+        val store = ChatStore(relay, drafts, preference, chatScope())
         store.load()
         assertEquals(Access.Ready, store.state.value.access)
         return store
@@ -95,21 +104,21 @@ class ChatStoreTest {
         for (state in listOf("off", "scope_required", "forbidden", "unsupported")) {
             relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
             relay.reply(CAPABILITIES, WorkspaceCapabilities("2026-12-03", mapOf("chat" to FeatureStatus(wireState = state))))
-            val store = ChatStore(relay, ChatDraftStore(null), preference, backgroundScope)
+            val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
             store.load()
             assertEquals(Access.Unavailable(FeatureState.fromWire(state)!!), store.state.value.access)
             assertNull(store.newConversation())
         }
         relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
         relay.reply(CAPABILITIES, WorkspaceCapabilities("2026-12-03", emptyMap()))
-        val store = ChatStore(relay, ChatDraftStore(null), preference, backgroundScope)
+        val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
         store.load()
         assertEquals(Access.Unavailable(FeatureState.UNSUPPORTED), store.state.value.access)
     }
 
     @Test
     fun emptyWorkspacesOfflineAndRevokedAreDistinct() = runTest {
-        val store = ChatStore(relay, ChatDraftStore(null), preference, backgroundScope)
+        val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
         relay.reply(WORKSPACES, WorkspaceList(emptyList()))
         store.load()
         assertEquals(Access.NoWorkspace, store.state.value.access)
@@ -137,7 +146,7 @@ class ChatStoreTest {
         relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
         relay.reply(CAPABILITIES, fixture("fixtures/http/capabilities-ok.json", WorkspaceCapabilities.serializer()))
         replySessions()
-        val store = ChatStore(relay, ChatDraftStore(null), preference, backgroundScope)
+        val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
         store.load()
         assertEquals("ws_synthetic_0002", store.state.value.workspace?.id)
     }
