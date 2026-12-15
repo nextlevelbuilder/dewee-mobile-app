@@ -70,7 +70,7 @@ class SignInFlow(
         val url = redirect.toHttpUrlOrNull() ?: return SignInCallback.Rejected
         val expected = config.redirectUri.toHttpUrlOrNull() ?: return SignInCallback.Rejected
         val sameTarget = url.scheme == expected.scheme && url.host == expected.host &&
-            url.port == expected.port && url.encodedPath == expected.encodedPath
+            url.port == expected.port && url.encodedPath == expected.encodedPath && url.encodedFragment == null
         if (!sameTarget) return SignInCallback.Rejected
         // A repeated state, code or error is ambiguous (possible injection): refuse it, as iOS does.
         if (listOf("state", "code", "error").any { url.queryParameterValues(it).size > 1 }) return SignInCallback.Rejected

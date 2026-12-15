@@ -94,6 +94,8 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertThrowsError(try code("https://evil.example.invalid/mobile/callback?code=a&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
         XCTAssertThrowsError(try code("\(redirect)?error=access_denied&state=good")) { XCTAssertEqual($0 as? SignInError, .authorizationDenied("access_denied")) }
         XCTAssertThrowsError(try code("\(redirect)?error=access_denied&state=bad")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        XCTAssertThrowsError(try code("\(redirect)?error=a&error=b&code=X&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        XCTAssertThrowsError(try code("\(redirect)?code=X&code=Y&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
         XCTAssertThrowsError(try code("\(redirect)?error=temporarily_unavailable&state=good")) {
             XCTAssertEqual($0 as? SignInError, .authorizationDenied("temporarily_unavailable"))
         }

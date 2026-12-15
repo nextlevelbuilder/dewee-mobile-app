@@ -100,6 +100,10 @@ public struct SignInFlow: Sendable {
             throw SignInError.callbackMismatch
         }
         let items = components.queryItems ?? []
+        // A repeated state, code or error is ambiguous (possible injection): refuse it, as Android does.
+        for name in ["state", "code", "error"] where items.filter({ $0.name == name }).count > 1 {
+            throw SignInError.callbackMismatch
+        }
         func value(_ name: String) -> String? {
             let matches = items.filter { $0.name == name }
             return matches.count == 1 ? matches[0].value : nil

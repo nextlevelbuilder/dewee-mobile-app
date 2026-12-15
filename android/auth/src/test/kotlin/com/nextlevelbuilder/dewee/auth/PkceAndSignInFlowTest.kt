@@ -59,6 +59,7 @@ class PkceAndSignInFlowTest {
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&state=$state&state=$state", pending))
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&code=dfc_SYNTHETIC_2&state=$state", pending))
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?error=access_denied&error=x&state=$state", pending))
+        assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&state=$state#frag", pending))
         assertEquals(
             SignInCallback.Rejected,
             flow.handleRedirect("https://evil.example.invalid/auth/callback?code=x&state=${pending.state}", pending),
