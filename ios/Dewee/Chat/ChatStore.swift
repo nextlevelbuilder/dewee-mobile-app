@@ -173,15 +173,23 @@ final class ChatStore {
         return conversation
     }
 
-    /// A new chat. The one unsent new chat is reused, so its draft is not split across copies.
+    /// A new chat. A new chat whose draft was kept from an earlier run (relaunch, workspace switch)
+    /// and that no open chat owns comes back first, with that draft, in a stable order, so no kept
+    /// text is unreachable. Otherwise the one unsent new chat is reused, so its draft is not split
+    /// across copies; only then is a fresh one started.
     func newConversation() -> ChatConversation? {
         guard access == .ready, let workspaceID = workspace?.id else { return nil }
-        if let unstarted = conversations.values.first(where: { $0.workspaceID == workspaceID && $0.isUnstartedNewChat }) {
+        let prefix = ChatDraftStore.key(workspaceID: workspaceID, chat: "")
+        let keptID = drafts.keys(withPrefix: prefix)
+            .map { String($0.dropFirst(prefix.count)) }
+            .first { ChatConversation.isNewChatDraftName($0) && conversations[$0] == nil }
+        if keptID == nil,
+           let unstarted = conversations.values.first(where: { $0.workspaceID == workspaceID && $0.isUnstartedNewChat }) {
             return unstarted
         }
         let conversation = ChatConversation(
             workspaceID: workspaceID, sessionKey: nil, title: "",
-            client: client, tokens: tokens, drafts: drafts
+            client: client, tokens: tokens, drafts: drafts, localID: keptID
         )
         register(conversation)
         return conversation

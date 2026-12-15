@@ -58,4 +58,17 @@ final class ChatDraftStoreTests: XCTestCase {
         XCTAssertEqual(store.draft(for: "k"), "x")
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
     }
+
+    func testKeysWithPrefixListOneWorkspaceSortedAndSurviveRelaunch() {
+        let store = ChatDraftStore(fileURL: file)
+        store.setDraft("second", for: ChatDraftStore.key(workspaceID: "ws1", chat: "new-b"))
+        store.setDraft("first", for: ChatDraftStore.key(workspaceID: "ws1", chat: "new-a"))
+        store.setDraft("other workspace", for: ChatDraftStore.key(workspaceID: "ws2", chat: "new-c"))
+        store.setDraft("  ", for: ChatDraftStore.key(workspaceID: "ws1", chat: "new-blank"))
+
+        let prefix = ChatDraftStore.key(workspaceID: "ws1", chat: "")
+        let expected = [ChatDraftStore.key(workspaceID: "ws1", chat: "new-a"), ChatDraftStore.key(workspaceID: "ws1", chat: "new-b")]
+        XCTAssertEqual(store.keys(withPrefix: prefix), expected, "only this workspace's non-blank drafts, in a stable order")
+        XCTAssertEqual(ChatDraftStore(fileURL: file).keys(withPrefix: prefix), expected)
+    }
 }
