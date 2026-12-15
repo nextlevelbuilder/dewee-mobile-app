@@ -28,6 +28,9 @@ struct ChatFailure: Equatable {
         case stopUnconfirmed
         /// Earlier messages could not be read.
         case historyUnavailable
+        /// A new chat's turn was accepted but its chat was never named, so this device cannot
+        /// read it back; the chat list may already show it.
+        case checkChats
     }
 
     enum Recovery: Equatable {

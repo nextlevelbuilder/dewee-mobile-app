@@ -731,6 +731,16 @@
         }
       }
     },
+    "This chat may have started. Check your chats before sending it again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc trò chuyện này có thể đã bắt đầu. Hãy xem danh sách trò chuyện trước khi gửi lại."
+          }
+        }
+      }
+    },
     "This chat can't continue. Start a new chat to keep going.": {
       "localizations": {
         "vi": {

@@ -285,6 +285,7 @@ struct FailureBanner: View {
         case .providerSettings: "The workspace's AI provider needs attention in workspace settings."
         case .stopUnconfirmed: "The stop couldn't be confirmed. Try stopping again."
         case .historyUnavailable: "Earlier messages couldn't load."
+        case .checkChats: "This chat may have started. Check your chats before sending it again."
         }
     }
 }

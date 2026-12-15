@@ -117,6 +117,7 @@ private struct MessageRow: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text("You: \(message.content)"))
+            .accessibilityValue(deliveryAccessibilityValue)
         case .assistant:
             VStack(alignment: .leading, spacing: 4) {
                 if message.content.isEmpty && message.delivery == .streaming {
@@ -132,6 +133,16 @@ private struct MessageRow: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Super Agent"))
+        }
+    }
+
+    /// The delivery note for VoiceOver: the explicit label above replaces the combined children,
+    /// so the note is read as the value instead.
+    private var deliveryAccessibilityValue: Text {
+        switch message.delivery {
+        case .stopped: Text("Stopped")
+        case .notConfirmed: Text("Not confirmed")
+        case .stored, .sent, .streaming: Text(verbatim: "")
         }
     }
 

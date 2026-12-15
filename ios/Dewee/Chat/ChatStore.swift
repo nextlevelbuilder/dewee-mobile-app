@@ -123,7 +123,9 @@ final class ChatStore {
             sessions = list.sessions
             listFailure = nil
             for session in list.sessions {
-                conversations[session.key]?.updateTitle(session.title)
+                // A chat started here is registered under its local id; match it by session key.
+                let open = conversations[session.key] ?? conversations.values.first { $0.sessionKey == session.key }
+                open?.updateTitle(session.title)
             }
         } catch {
             guard generation == loadGeneration else { return }
@@ -215,14 +217,10 @@ final class ChatStore {
         shutdownConversations()
     }
 
-    /// Drafts not bound to an existing chat (the unsent new chat, and new chats sent before the
-    /// Gateway named them) are removed when the person signs out, so the next account on this
-    /// device never sees them. Drafts of named chats stay: their keys embed the owner's chat.
-    static func removeUnboundDrafts(_ drafts: ChatDraftStore) {
-        let separator = "\u{1F}"
-        drafts.removeAll { key in
-            guard let chat = key.components(separatedBy: separator).last else { return false }
-            return chat == ChatConversation.newChatDraftName || chat.hasPrefix("new-")
-        }
+    /// Every draft is removed whenever the session ends, by the person or by the server
+    /// (revoked, expired), so nothing typed under one sign-in is shown to the next one on this
+    /// device and no unsent text stays on disk after sign-out.
+    static func removeAllDrafts(_ drafts: ChatDraftStore) {
+        drafts.removeAll { _ in true }
     }
 }

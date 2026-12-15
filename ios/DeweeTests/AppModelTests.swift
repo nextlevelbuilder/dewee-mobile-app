@@ -66,14 +66,17 @@ private struct NeverAuthenticator: WebAuthenticator {
 final class AppModelTests: XCTestCase {
     private let base = URL(string: "https://relay.staging.example.invalid/api/client/v1")!
 
-    private func model(_ transport: CannedTransport, clientID: String = "dewee-ios", session: AuthSession? = nil) throws -> AppModel {
+    private func model(
+        _ transport: CannedTransport, clientID: String = "dewee-ios", session: AuthSession? = nil,
+        drafts: ChatDraftStore = ChatDraftStore(fileURL: nil)
+    ) throws -> AppModel {
         let configuration = try RelayConfiguration(baseURL: base, clientID: clientID)
         let client = RelayClient(configuration: configuration, transport: transport)
         let flow = SignInFlow(
             relayBaseURL: base, clientID: clientID, redirectURI: "https://sso.staging.example.invalid/mobile/callback",
             authenticator: NeverAuthenticator(), endpoint: UnusedEndpoint()
         )
-        return AppModel(client: client, signInFlow: flow, session: session)
+        return AppModel(client: client, signInFlow: flow, session: session, drafts: drafts)
     }
 
     private var metaOK: CannedTransport {
@@ -109,6 +112,27 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.sessionNotice, .sessionEnded)
         let stillCurrent = await model.scopes.isCurrent(scope)
         XCTAssertFalse(stillCurrent, "work from the ended sign-in must be dropped")
+    }
+
+    func testServerEndedSessionClearsEveryChatDraft() async throws {
+        let drafts = ChatDraftStore(fileURL: nil)
+        let unsent = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: ChatConversation.newChatDraftName)
+        let named = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
+        let expired = Credentials(accessToken: "dfa_SYNTHETIC", refreshToken: "dfr_SYNTHETIC", accessTokenExpiresAt: Date(timeIntervalSince1970: 0), scope: "workspaces chat")
+        let session = AuthSession(store: StubTokenStore(expired), endpoint: RevokingEndpoint())
+        let model = try model(try metaOK, session: session, drafts: drafts)
+        await model.start()
+        XCTAssertTrue(model.isSignedIn)
+        drafts.setDraft("private text of the first account", for: unsent)
+        drafts.setDraft("unsent reply in a named chat", for: named)
+
+        _ = try? await session.accessToken() // the server revokes the sign-in
+        for _ in 0..<200 where model.isSignedIn {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertFalse(model.isSignedIn)
+        XCTAssertEqual(drafts.draft(for: unsent), "", "the next account never sees the new-chat draft")
+        XCTAssertEqual(drafts.draft(for: named), "", "no draft survives sign-out")
     }
 
     func testCurrentServerReportsMobileSignInNotEnabled() async throws {

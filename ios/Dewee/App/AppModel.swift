@@ -153,11 +153,11 @@ final class AppModel {
         guard let session else { return }
         await session.signOut()
         setSignedIn(false)
-        ChatStore.removeUnboundDrafts(drafts)
         await scopes.end()
     }
 
-    /// Creates the Chats store on sign-in and ends it, with every open stream, on sign-out.
+    /// Creates the Chats store on sign-in and ends it, with every open stream and every draft,
+    /// on any sign-out: the person's own or one the server ended.
     private func setSignedIn(_ signedIn: Bool) {
         isSignedIn = signedIn
         if signedIn {
@@ -167,6 +167,7 @@ final class AppModel {
         } else {
             chat?.shutdown()
             chat = nil
+            ChatStore.removeAllDrafts(drafts)
         }
     }
 }
