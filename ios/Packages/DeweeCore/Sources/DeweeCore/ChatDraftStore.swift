@@ -42,6 +42,12 @@ public final class ChatDraftStore: @unchecked Sendable {
         lock.withLock { drafts[key] ?? "" }
     }
 
+    /// The keys that hold a draft and start with `prefix` (for example every draft of one
+    /// workspace), sorted so callers pick the same one every time.
+    public func keys(withPrefix prefix: String) -> [String] {
+        lock.withLock { drafts.keys.filter { $0.hasPrefix(prefix) }.sorted() }
+    }
+
     /// Saves (or, for blank text, removes) a draft and writes it through at once.
     public func setDraft(_ text: String, for key: String) {
         lock.withLock {
