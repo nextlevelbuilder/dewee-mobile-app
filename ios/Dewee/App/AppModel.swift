@@ -156,9 +156,12 @@ final class AppModel {
         await scopes.end()
     }
 
-    /// Creates the Chats store on sign-in and ends it, with every open stream and every draft,
-    /// on any sign-out: the person's own or one the server ended.
+    /// Creates the Chats store on sign-in and ends it, with every open stream, on sign-out.
+    /// Drafts are wiped only when a signed-in session actually ends (the person's own sign-out
+    /// or one the server ended), never when a stored sign-in merely could not be read yet
+    /// (for example the Keychain before first unlock): the same person is still signed in.
     private func setSignedIn(_ signedIn: Bool) {
+        let sessionEnded = isSignedIn && !signedIn
         isSignedIn = signedIn
         if signedIn {
             if chat == nil, let client, let session {
@@ -167,7 +170,7 @@ final class AppModel {
         } else {
             chat?.shutdown()
             chat = nil
-            ChatStore.removeAllDrafts(drafts)
+            if sessionEnded { ChatStore.removeAllDrafts(drafts) }
         }
     }
 }

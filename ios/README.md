@@ -41,8 +41,8 @@ A turn the Gateway may already have accepted (`chat.error` with `turn_accepted`,
 ends without a terminal frame) is never resent: retry reads history and gives the text back to the
 composer only if the turn did not land. A run and its history read-back act only while their turn
 is the latest, so a finished turn never ends or trims the next one. Drafts are kept per chat in
-Application Support with complete file protection, and every draft is removed on any sign-out,
-including one the server ended.
+Application Support with complete file protection, and every draft is removed when a signed-in session ends,
+including one the server ended (not when a stored sign-in cannot be read yet).
 
 ## Sign-in today
 

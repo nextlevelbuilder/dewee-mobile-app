@@ -114,6 +114,17 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(stillCurrent, "work from the ended sign-in must be dropped")
     }
 
+    func testUnreadableStoredSignInKeepsDrafts() async throws {
+        let drafts = ChatDraftStore(fileURL: nil)
+        let named = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
+        drafts.setDraft("typed before the device locked", for: named)
+        let session = AuthSession(store: StubTokenStore(nil, failLoad: true), endpoint: RevokingEndpoint())
+        let model = try model(try metaOK, session: session, drafts: drafts)
+        await model.start()
+        XCTAssertEqual(model.sessionNotice, .storedSignInUnreadable)
+        XCTAssertEqual(drafts.draft(for: named), "typed before the device locked", "an unreadable restore is not a sign-out")
+    }
+
     func testRelaunchWithAStoredSignInKeepsDrafts() async throws {
         let drafts = ChatDraftStore(fileURL: nil)
         let named = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
