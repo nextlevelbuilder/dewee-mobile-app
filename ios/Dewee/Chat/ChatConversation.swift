@@ -56,6 +56,12 @@ final class ChatConversation: Identifiable {
     @ObservationIgnored private var draftKey: String
     @ObservationIgnored private var runID: String?
     @ObservationIgnored private var streamTask: Task<Void, Never>?
+    /// Counts turns. A run, and the history read after it, act only while their turn is still
+    /// the latest, so a superseded run can never end, mark or trim a newer turn.
+    @ObservationIgnored private var turn = 0
+    /// Whether history up to the start of the current turn was known, so a later read can tell
+    /// whether this turn's message landed. Unknown for a chat whose history never loaded.
+    @ObservationIgnored private var turnBaselineKnown = false
 
     /// History pages read in one go when a chat opens, at the relay's maximum page size.
     static let historyPageLimit = 200
@@ -114,9 +120,10 @@ final class ChatConversation: Identifiable {
         }
     }
 
-    /// Reads what arrived after the last page. Returns whether it held a new user message.
+    /// Reads what arrived after the last page, for turn `token`. Pages that arrive after a newer
+    /// turn started are not applied. Returns whether they held a new user message.
     @discardableResult
-    private func followHistory() async throws -> Bool {
+    private func followHistory(for token: Int) async throws -> Bool {
         guard let sessionKey else { return false }
         var landed = false
         var cursor = transcript.nextCursor
@@ -126,6 +133,7 @@ final class ChatConversation: Identifiable {
                 request: ChatHistoryRequest(sessionKey: sessionKey, cursor: cursor, limit: Self.historyPageLimit),
                 tokens: tokens
             )
+            guard token == turn else { return false }
             if transcript.applyHistory(page) { landed = true }
             if Self.isLastPage(page, requested: cursor) { break }
             cursor = page.nextCursor
@@ -153,21 +161,23 @@ final class ChatConversation: Identifiable {
     }
 
     private func start(_ text: String) {
-        if sessionKey == nil {
-            // The draft slot "new" is free again for the next new chat; this one is now pending.
-            let pending = ChatDraftStore.key(workspaceID: workspaceID, chat: id)
-            drafts.moveDraft(from: draftKey, to: pending)
-            draftKey = pending
-        }
+        // A new chat waiting for its session key keeps its draft in the workspace's "new" slot,
+        // the one slot a relaunch looks in, until `adopt` moves it under the Gateway's key.
+        turnBaselineKnown = sessionKey == nil || transcript.nextCursor != nil
         transcript.beginTurn(text)
         phase = .streaming
         runID = nil
+        turn += 1
+        let token = turn
         streamTask = Task { [weak self] in
-            await self?.run(text)
+            await self?.run(text, token: token)
         }
     }
 
-    private func run(_ text: String) async {
+    /// Whether turn `token` still owns this chat's state.
+    private func owns(_ token: Int) -> Bool { token == turn && !Task.isCancelled }
+
+    private func run(_ text: String, token: Int) async {
         var requestID: String?
         do {
             let handle = try await client.openChatStream(
@@ -177,14 +187,14 @@ final class ChatConversation: Identifiable {
             )
             requestID = handle.requestID
             for try await event in handle.events {
-                if Task.isCancelled { return }
+                guard owns(token) else { return }
                 switch event {
                 case .started(let runID, let key):
                     self.runID = runID
                     if sessionKey == nil, let key, !key.isEmpty { adopt(sessionKey: key) }
                 case .messageDelta, .messageCompleted:
                     transcript.apply(event)
-                    if case .messageCompleted = event { await finishTurn() }
+                    if case .messageCompleted = event { await finishTurn(token) }
                 case .error(let frame):
                     transcript.endTurn(stopped: false)
                     end(with: ChatFailure.from(frame: frame, turnText: text, requestID: handle.requestID))
@@ -195,14 +205,14 @@ final class ChatConversation: Identifiable {
                     break
                 }
             }
-            if Task.isCancelled { return }
+            guard owns(token) else { return }
             if phase == .streaming {
                 // The events ended without a terminal frame the client could read.
                 transcript.endTurn(stopped: false)
                 end(with: ChatFailure(kind: .unknownOutcome, recovery: .reconcile(text), requestID: requestID))
             }
         } catch {
-            if Task.isCancelled || error is CancellationError { return }
+            guard owns(token), !(error is CancellationError) else { return }
             transcript.endTurn(stopped: false)
             // Once the stream opened, the Gateway accepted the turn: its outcome must be reconciled.
             end(with: ChatFailure.from(error, turnText: text, mayHaveLanded: requestID != nil))
@@ -212,18 +222,23 @@ final class ChatConversation: Identifiable {
     private func adopt(sessionKey key: String) {
         sessionKey = key
         let keyed = ChatDraftStore.key(workspaceID: workspaceID, chat: key)
-        drafts.moveDraft(from: draftKey, to: keyed)
+        // Move only this chat's own text: the "new" slot may since hold another new chat's draft.
+        if !draftText.isEmpty, drafts.draft(for: draftKey) == draftText {
+            drafts.setDraft("", for: draftKey)
+        }
         draftKey = keyed
+        drafts.setDraft(draftText, for: keyed)
         onSessionStarted?(self)
     }
 
-    private func finishTurn() async {
+    private func finishTurn(_ token: Int) async {
         phase = .idle
         streamTask = nil
         onTurnEnded?(self)
         // Read the stored turn back so ids are the Gateway's and nothing shows twice. If the read
-        // fails, the reply stays as sent from this device.
-        _ = try? await followHistory()
+        // fails, the reply stays as sent from this device; if a new turn starts meanwhile, the
+        // read is dropped rather than trimming that turn.
+        _ = try? await followHistory(for: token)
     }
 
     private func end(with failure: ChatFailure) {
@@ -241,15 +256,16 @@ final class ChatConversation: Identifiable {
         phase = .stopping
         let key = sessionKey
         let run = runID
+        let token = turn
         streamTask?.cancel()
         streamTask = nil
         transcript.endTurn(stopped: true)
         Task { [weak self] in
-            await self?.confirmStop(sessionKey: key, runID: run)
+            await self?.confirmStop(sessionKey: key, runID: run, token: token)
         }
     }
 
-    private func confirmStop(sessionKey key: String?, runID run: String?) async {
+    private func confirmStop(sessionKey key: String?, runID run: String?, token: Int) async {
         defer {
             phase = .idle
             onTurnEnded?(self)
@@ -261,7 +277,7 @@ final class ChatConversation: Identifiable {
             _ = try await client.abortChat(
                 workspaceID: workspaceID, request: ChatAbortRequest(sessionKey: key, runID: run), tokens: tokens
             )
-            _ = try? await followHistory()
+            _ = try? await followHistory(for: token)
         } catch {
             failure = ChatFailure(kind: .stopUnconfirmed, recovery: .stopAgain, requestID: (error as? RelayError)?.requestID)
         }
@@ -283,7 +299,8 @@ final class ChatConversation: Identifiable {
             self.failure = nil
             phase = .stopping
             let key = sessionKey
-            Task { [weak self] in await self?.confirmStop(sessionKey: key, runID: nil) }
+            let token = turn
+            Task { [weak self] in await self?.confirmStop(sessionKey: key, runID: nil, token: token) }
         case .reloadHistory:
             Task { [weak self] in await self?.loadHistory() }
         case .none:
@@ -293,11 +310,28 @@ final class ChatConversation: Identifiable {
 
     /// A turn of unknown outcome: history decides. If it landed, history now shows it; if not,
     /// the text goes back into the composer for the person to send again.
+    ///
+    /// History can decide only from a known starting point. A new chat that never learned its
+    /// session key cannot be read back: it may already be in the chat list, so the person is
+    /// sent there instead of being invited to send (and run) it twice. An existing chat whose
+    /// history never loaded hands the text back and then loads the whole chat, which shows the
+    /// turn if it landed after all.
     private func reconcile(_ text: String) async {
+        guard sessionKey != nil else {
+            failure = ChatFailure(kind: .checkChats, recovery: .none, requestID: nil)
+            onTurnEnded?(self)
+            return
+        }
+        guard turnBaselineKnown else {
+            transcript.dropUnconfirmedTurn()
+            if draftText.isEmpty { draft = text }
+            await loadHistory()
+            return
+        }
         phase = .loadingHistory
         defer { if phase == .loadingHistory { phase = .idle } }
         do {
-            let landed = try await followHistory()
+            let landed = try await followHistory(for: turn)
             if !landed {
                 transcript.dropUnconfirmedTurn()
                 if draftText.isEmpty { draft = text }
@@ -316,6 +350,7 @@ final class ChatConversation: Identifiable {
     /// Ends this conversation's work (workspace switch, sign-out). The relay aborts a run whose
     /// client went away.
     func shutdown() {
+        turn += 1
         streamTask?.cancel()
         streamTask = nil
         if phase == .streaming { transcript.endTurn(stopped: true) }

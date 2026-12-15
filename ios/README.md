@@ -39,8 +39,10 @@ and stopping B sends `chat/abort` with B's own `session_key` and `run_id` only. 
 the app's chat store, not in a view, because the relay aborts a run whose client disconnects.
 A turn the Gateway may already have accepted (`chat.error` with `turn_accepted`, or a stream that
 ends without a terminal frame) is never resent: retry reads history and gives the text back to the
-composer only if the turn did not land. Drafts are kept per chat in Application Support with
-complete file protection; drafts not bound to a named chat are removed on sign-out.
+composer only if the turn did not land. A run and its history read-back act only while their turn
+is the latest, so a finished turn never ends or trims the next one. Drafts are kept per chat in
+Application Support with complete file protection, and every draft is removed on any sign-out,
+including one the server ended.
 
 ## Sign-in today
 

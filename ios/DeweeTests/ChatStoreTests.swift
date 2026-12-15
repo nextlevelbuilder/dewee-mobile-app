@@ -15,6 +15,8 @@ final class ControlledTransport: HTTPTransport, @unchecked Sendable {
     private var continuations: [AsyncThrowingStream<Data, Error>.Continuation] = []
     private var cancelledStreams: Set<Int> = []
     private var streamFailures: [Error] = []
+    private var heldRoutes: Set<String> = []
+    private var heldRequests: [CheckedContinuation<Void, Never>] = []
 
     /// Queues an answer for the next request whose path ends with `route` (for example `chat/history`).
     func reply(_ route: String, status: Int = 200, fixture: String) throws {
@@ -29,6 +31,22 @@ final class ControlledTransport: HTTPTransport, @unchecked Sendable {
     /// Makes the next stream request fail before any response (for example offline).
     func failNextStream(_ error: Error) {
         lock.withLock { streamFailures.append(error) }
+    }
+
+    /// Holds every request to `route` until `release()`, to order a late answer after other work.
+    func hold(_ route: String) {
+        lock.withLock { _ = heldRoutes.insert(route) }
+    }
+
+    var heldCount: Int { lock.withLock { heldRequests.count } }
+
+    func release() {
+        let waiting: [CheckedContinuation<Void, Never>] = lock.withLock {
+            heldRoutes.removeAll()
+            defer { heldRequests.removeAll() }
+            return heldRequests
+        }
+        waiting.forEach { $0.resume() }
     }
 
     var requests: [URLRequest] { lock.withLock { recorded } }
@@ -51,6 +69,13 @@ final class ControlledTransport: HTTPTransport, @unchecked Sendable {
     }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let path = request.url?.path ?? ""
+        let held = lock.withLock { heldRoutes.contains { path.hasSuffix($0) } }
+        if held {
+            await withCheckedContinuation { continuation in
+                lock.withLock { heldRequests.append(continuation) }
+            }
+        }
         let reply: (Int, Data)? = lock.withLock {
             recorded.append(request)
             let path = request.url?.path ?? ""
@@ -273,6 +298,8 @@ final class ChatStoreTests: XCTestCase {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
         let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        await chat.loadHistory() // the history before this turn is known
         chat.draft = "Tóm tắt doanh thu tuần này"
         chat.send()
         try await eventually("stream") { transport.openedStreams == 1 }
@@ -298,6 +325,8 @@ final class ChatStoreTests: XCTestCase {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
         let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        await chat.loadHistory()
         chat.draft = "Lost question"
         chat.send()
         try await eventually("stream") { transport.openedStreams == 1 }
@@ -370,16 +399,125 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertNotNil(chat.failure?.requestID)
     }
 
-    func testSignOutRemovesOnlyUnboundDrafts() {
+    // MARK: Turn ownership
+
+    func testFinishedTurnNeverEndsOrTrimsTheNextTurn() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        await chat.loadHistory()
+
+        chat.draft = "First"
+        chat.send()
+        try await eventually("first stream") { transport.openedStreams == 1 }
+        // The read-back after the first reply is held until the second turn has started.
+        transport.hold("chat/history")
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"2","reset":false,"messages":[{"id":"m0","role":"user","content":"First","created_at":""},{"id":"m1","role":"assistant","content":"One.","created_at":""}]}"#)
+        transport.feed(0, Self.frame("message.completed", #"{"message":{"role":"assistant","content":"One.","created_at":"2026-12-15T00:00:00Z"}}"#))
+        try await eventually("first reply done") { chat.phase == .idle && transport.heldCount == 1 }
+
+        chat.draft = "Second"
+        chat.send()
+        try await eventually("second stream") { transport.openedStreams == 2 }
+        // The first stream now ends and its late read-back arrives: neither may touch turn two.
+        transport.finish(0)
+        transport.release()
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertEqual(chat.phase, .streaming, "the second turn is still running")
+        XCTAssertNil(chat.failure, "the first turn's end is not reported against the second")
+        XCTAssertFalse(transport.isCancelled(1))
+        let second = try XCTUnwrap(chat.transcript.messages.last { $0.role == .user })
+        XCTAssertEqual(second.content, "Second")
+        XCTAssertEqual(second.delivery, .sent, "the new message stays on screen, not trimmed or marked unconfirmed")
+        XCTAssertEqual(chat.transcript.messages.last?.delivery, .streaming)
+
+        chat.stop()
+        try await eventually("stop still reaches the running turn") { transport.isCancelled(1) }
+        chat.shutdown()
+    }
+
+    func testReconcileWithoutKnownHistoryHandsTheTextBack() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        // History never loaded for this chat before the turn.
+        chat.draft = "Maybe sent"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        transport.finish(0)
+        try await eventually("failure") { chat.failure?.kind == .unknownOutcome }
+
+        // Older messages exist; they are not proof that this turn landed.
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"1","reset":false,"messages":[{"id":"m0","role":"user","content":"Older question","created_at":""}]}"#)
+        chat.retry()
+        try await eventually("reconciled") { chat.phase == .idle && chat.historyLoaded && chat.draft == "Maybe sent" }
+        XCTAssertNil(chat.failure)
+        XCTAssertEqual(chat.transcript.messages.map(\.content), ["Older question"])
+    }
+
+    func testNewChatWithoutSessionKeyIsNeverResentBlindly() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.newConversation())
+        chat.draft = "Start the weekly report"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        transport.finish(0) // accepted, but closed before `chat.started`
+        try await eventually("failure") { chat.failure?.kind == .unknownOutcome }
+
+        try transport.reply("/sessions", fixture: "fixtures/http/sessions-ok.json")
+        chat.retry()
+        try await eventually("check chats") { chat.failure?.kind == .checkChats }
+        XCTAssertFalse(chat.failure?.canRetry ?? true)
+        XCTAssertEqual(chat.draft, "", "the text is not offered for a second send")
+        XCTAssertEqual(chat.transcript.messages.first?.delivery, .notConfirmed)
+        XCTAssertEqual(transport.openedStreams, 1)
+    }
+
+    func testPendingNewChatDraftSurvivesRelaunchInTheNewChatSlot() async throws {
+        let transport = ControlledTransport()
+        let drafts = ChatDraftStore(fileURL: nil)
+        let store = try await readyStore(transport, drafts: drafts)
+        let chat = try XCTUnwrap(store.newConversation())
+        let newSlot = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: ChatConversation.newChatDraftName)
+        chat.draft = "Hello"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        chat.draft = "Typed before the chat was named"
+        XCTAssertEqual(drafts.draft(for: newSlot), "Typed before the chat was named", "a relaunch finds it")
+
+        try transport.reply("/sessions", fixture: "fixtures/http/sessions-ok.json")
+        transport.feed(0, Self.frame("chat.started", #"{"run_id":"run_n","session_key":"agent:super-agent:app:direct:usr_synthetic_0001-n1","agent_key":"super-agent"}"#))
+        try await eventually("session key") { chat.sessionKey != nil }
+        XCTAssertEqual(drafts.draft(for: ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: chat.sessionKey!)), "Typed before the chat was named")
+        XCTAssertEqual(drafts.draft(for: newSlot), "", "the next new chat starts empty")
+        chat.shutdown()
+    }
+
+    func testListRefreshUpdatesTheTitleOfAChatStartedHere() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.newConversation())
+        chat.draft = "Báo cáo"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        try transport.reply("/sessions", fixture: "fixtures/http/sessions-ok.json")
+        transport.feed(0, Self.frame("chat.started", #"{"run_id":"run_n","session_key":"agent:super-agent:app:direct:usr_synthetic_0001-a1","agent_key":"super-agent"}"#))
+        try await eventually("title from the list") { chat.title == "Báo cáo doanh thu tuần" }
+        XCTAssertTrue(chat.id.hasPrefix("new-"), "the chat keeps its local id")
+        chat.shutdown()
+    }
+
+    func testSignOutRemovesEveryDraft() {
         let drafts = ChatDraftStore(fileURL: nil)
         let named = ChatDraftStore.key(workspaceID: "ws", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
-        drafts.setDraft("kept", for: named)
+        drafts.setDraft("named", for: named)
         drafts.setDraft("unsent", for: ChatDraftStore.key(workspaceID: "ws", chat: ChatConversation.newChatDraftName))
-        drafts.setDraft("pending", for: ChatDraftStore.key(workspaceID: "ws", chat: "new-123"))
-        ChatStore.removeUnboundDrafts(drafts)
-        XCTAssertEqual(drafts.draft(for: named), "kept")
+        ChatStore.removeAllDrafts(drafts)
+        XCTAssertEqual(drafts.draft(for: named), "")
         XCTAssertEqual(drafts.draft(for: ChatDraftStore.key(workspaceID: "ws", chat: "new")), "")
-        XCTAssertEqual(drafts.draft(for: ChatDraftStore.key(workspaceID: "ws", chat: "new-123")), "")
     }
 }
 
