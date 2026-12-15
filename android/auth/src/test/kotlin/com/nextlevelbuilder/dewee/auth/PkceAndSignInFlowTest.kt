@@ -60,6 +60,19 @@ class PkceAndSignInFlowTest {
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&code=dfc_SYNTHETIC_2&state=$state", pending))
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?error=access_denied&error=x&state=$state", pending))
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&state=$state#frag", pending))
+        assertEquals(SignInCallback.Code("X"), flow.handleRedirect("$base?code=X&state=$state", pending))
+        val scheme = base.substringBefore("://")
+        val host = base.substringAfter("://").substringBefore('/')
+        val path = "/" + base.substringAfter("://").substringAfter('/')
+        val slashed = path.substringBeforeLast('/') + "%2F" + path.substringAfterLast('/')
+        for (strict in listOf(
+            "$scheme://${host.uppercase()}$path?code=X&state=$state",
+            "$scheme://$host:443$path?code=X&state=$state",
+            "$scheme://$host$slashed?code=X&state=$state",
+        )) {
+            assertEquals(strict, SignInCallback.Rejected, flow.handleRedirect(strict, pending))
+        }
+        assertEquals(SignInCallback.Refused("access_denied"), flow.handleRedirect("$base?error=access_denied&code=X&state=$state", pending))
         assertEquals(
             SignInCallback.Rejected,
             flow.handleRedirect("https://evil.example.invalid/auth/callback?code=x&state=${pending.state}", pending),

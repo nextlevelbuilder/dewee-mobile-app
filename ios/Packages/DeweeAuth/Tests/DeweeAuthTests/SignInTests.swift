@@ -94,6 +94,18 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertThrowsError(try code("https://evil.example.invalid/mobile/callback?code=a&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
         XCTAssertThrowsError(try code("\(redirect)?error=access_denied&state=good")) { XCTAssertEqual($0 as? SignInError, .authorizationDenied("access_denied")) }
         XCTAssertThrowsError(try code("\(redirect)?error=access_denied&state=bad")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        XCTAssertEqual(try code("\(redirect)?code=X&state=good"), "X")
+        for strict in [
+            "https://SSO.staging.example.invalid/mobile/callback?code=X&state=good",
+            "https://sso.staging.example.invalid:443/mobile/callback?code=X&state=good",
+            "https://sso.staging.example.invalid/mobile%2Fcallback?code=X&state=good",
+            "\(redirect)?code=X&state=good#frag",
+        ] {
+            XCTAssertThrowsError(try code(strict), strict) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        }
+        XCTAssertThrowsError(try code("\(redirect)?error=access_denied&code=X&state=good")) {
+            XCTAssertEqual($0 as? SignInError, .authorizationDenied("access_denied"))
+        }
         XCTAssertThrowsError(try code("\(redirect)?error=a&error=b&code=X&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
         XCTAssertThrowsError(try code("\(redirect)?code=X&code=Y&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
         XCTAssertThrowsError(try code("\(redirect)?error=temporarily_unavailable&state=good")) {

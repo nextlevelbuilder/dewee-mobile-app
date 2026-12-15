@@ -93,10 +93,13 @@ public struct SignInFlow: Sendable {
 
     /// Extracts the code from `callback`, checking it is our redirect and our `state`.
     public static func authorizationCode(from callback: URL, redirectURI: URL, expectedState: String) throws -> String {
-        guard let components = URLComponents(url: callback, resolvingAgainstBaseURL: false),
-              components.scheme == redirectURI.scheme, components.host == redirectURI.host,
-              components.port == redirectURI.port, components.path == redirectURI.path,
-              components.fragment == nil else {
+        // Strict and identical on both platforms: the raw callback text before `?` must equal the
+        // registered redirect exactly (no host case folding, no default port, no path decoding),
+        // and a fragment is refused.
+        let raw = callback.absoluteString
+        let target = raw.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+        guard target == redirectURI.absoluteString, !raw.contains("#"),
+              let components = URLComponents(url: callback, resolvingAgainstBaseURL: false) else {
             throw SignInError.callbackMismatch
         }
         let items = components.queryItems ?? []
