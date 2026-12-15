@@ -301,16 +301,6 @@
         }
       }
     },
-    "Mobile sign-in not enabled yet": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa bật đăng nhập di động"
-          }
-        }
-      }
-    },
     "More": {
       "localizations": {
         "vi": {
@@ -537,16 +527,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không thể hoàn tất đăng nhập."
-          }
-        }
-      }
-    },
-    "Sign-in for mobile is not enabled on this server yet": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Máy chủ này chưa bật đăng nhập cho ứng dụng di động"
           }
         }
       }
@@ -861,16 +841,6 @@
         }
       }
     },
-    "You can keep using Dewee on the web and desktop. This app will let you sign in as soon as the server turns mobile sign-in on.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bạn vẫn dùng Dewee trên web và máy tính như bình thường. Ứng dụng này sẽ cho phép đăng nhập ngay khi máy chủ bật đăng nhập di động."
-          }
-        }
-      }
-    },
     "You were signed out by the server. Sign in again to continue.": {
       "localizations": {
         "vi": {
@@ -967,6 +937,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Phiên đăng nhập hoặc vai trò của bạn trong không gian làm việc này đã thay đổi. Hãy kiểm tra lại, hoặc đăng xuất rồi đăng nhập lại."
+          }
+        }
+      }
+    },
+    "Sign-in for the Dewee app is paused on this server. Try again later.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này đang tạm dừng đăng nhập cho ứng dụng Dewee. Hãy thử lại sau."
+          }
+        }
+      }
+    },
+    "This server doesn't accept sign-in from this app yet.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này chưa cho phép đăng nhập từ ứng dụng này."
+          }
+        }
+      }
+    },
+    "This build isn't set up for sign-in": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản dựng này chưa được thiết lập để đăng nhập"
+          }
+        }
+      }
+    },
+    "The app's sign-in settings are missing from this build. You can keep using Dewee on the web and desktop.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản dựng này thiếu thiết lập đăng nhập. Bạn vẫn có thể dùng Dewee trên web và máy tính."
+          }
+        }
+      }
+    },
+    "Update iOS to sign in": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cập nhật iOS để đăng nhập"
+          }
+        }
+      }
+    },
+    "Signing in to Dewee needs iOS 17.4 or later. Update in Settings › General › Software Update, then come back.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập Dewee cần iOS 17.4 trở lên. Hãy cập nhật trong Cài đặt › Cài đặt chung › Cập nhật phần mềm, rồi quay lại."
+          }
+        }
+      }
+    },
+    "Sign-in not set up in this build": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản dựng chưa thiết lập đăng nhập"
+          }
+        }
+      }
+    },
+    "Needs iOS 17.4 or later": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần iOS 17.4 trở lên"
           }
         }
       }

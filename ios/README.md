@@ -8,7 +8,7 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 | Path | Role |
 |---|---|
 | `project.yml` | XcodeGen spec. The `.xcodeproj` and `Dewee/Info.plist` are generated, not committed. |
-| `Config/Base.xcconfig` | Relay base URL (placeholder `.invalid` host), OAuth client id and redirect (empty until dewee#4256). Override locally in an untracked `Config/Local.xcconfig`; never point at production. |
+| `Config/Base.xcconfig` | Relay base URL (placeholder `.invalid` host), the staging OAuth client `dewee-ios`, its redirect host and Universal Link redirect. Override locally in an untracked `Config/Local.xcconfig`; never point at production. |
 | `Packages/DeweeCore` | Wire models (meta, workspaces, capabilities, error envelope, chat stream events, sessions, chat history, abort), design tokens, the chat transcript reducer, the Markdown/code-fence splitter and the per-chat draft store. Tolerant of unknown fields; unknown capability states fail closed. `DeweeTestSupport` loads `tests/conformance/`. |
 | `Packages/DeweeNetworking` | `RelayClient` over `URLSession` (ephemeral, no cache), `X-Request-Id` + W3C `traceparent` on every call, typed `RelayError` with request id, byte-level SSE parser. |
 | `Packages/DeweeAuth` | PKCE S256, `ASWebAuthenticationSession` (https callback, iOS 17.4+), Keychain store (`AfterFirstUnlockThisDeviceOnly`, no sync), single-flight refresh `AuthSession`, revoke on sign-out, `SessionScope`. |
@@ -17,8 +17,8 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 
 Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` (copied with identical
 names and content from the joint contracts lane, PR #39, which supersedes them when merged).
-Wire models are hand-written from the relay docs until the relay publishes a schema
-(dewee#4257); `RelayClient` is the seam generated code will replace.
+Wire models are hand-written against the published relay schema (contract `2026-12-15`, pinned in
+`contracts/manifest.json`) until generated code replaces them; `RelayClient` is that seam.
 
 ## Build and test (macOS with Xcode 16+)
 
@@ -46,8 +46,19 @@ including one the server ended (not when a stored sign-in cannot be read yet).
 
 ## Sign-in today
 
-No Dewee server registers a mobile OAuth client yet (dewee#4256), so the app shows
-"Sign-in for mobile is not enabled on this server yet". It enables sign-in only when the build
-has a client id and an https redirect **and** `GET /meta` lists that client under
-`sign_in.mobile_clients`. That field is a proposal (see
-`tests/conformance/proposed/meta-mobile-sign-in.json`) to settle in dewee#4256.
+The Gateway publishes the public client `dewee-ios` with the claimed redirect
+`https://staging.app.dewee.sh/oauth/client/ios/callback` (staging only), PKCE S256 and token
+audience `dewee-client:dewee-ios`. `Base.xcconfig` carries the client id and redirect, and the
+`Dewee` target has the Associated Domains entitlement `applinks:staging.app.dewee.sh` (generated
+by XcodeGen from `DEWEE_OAUTH_REDIRECT_HOST`). The app offers sign-in when the build has a client id
+and an https redirect; `GET /meta` does not advertise mobile sign-in. The server refuses at the
+authorize step with `temporarily_unavailable` while `first_party_clients_mobile` is off, and the
+exchange answers `invalid_client` on a release that does not know the client; both read as one
+plain sentence.
+
+- iOS 17.0 to 17.3: `ASWebAuthenticationSession` cannot return to an https callback before 17.4, so
+  the app asks for an iOS update instead of falling back to a custom scheme the relay refuses. The
+  deployment target stays 17.0.
+- End-to-end sign-in needs a signed build: the Universal Link only opens the app when the server's
+  `apple-app-site-association` names the app's Team ID, which the owner records (signing is out of
+  scope here). The relay must also be on `staging.app.dewee.sh`, set in `Config/Local.xcconfig`.

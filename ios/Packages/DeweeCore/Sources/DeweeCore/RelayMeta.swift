@@ -2,29 +2,20 @@ import Foundation
 
 /// `GET /api/client/v1/meta`: the public server check shown before anyone signs in.
 ///
-/// Hand-written until the relay publishes its schema (dewee#4257). Unknown fields are ignored; a
-/// missing or non-boolean `supports` entry reads as unsupported, never as on.
+/// Hand-written against the published `Meta` schema (contract 2026-12-15, pinned in
+/// `contracts/manifest.json`). Unknown fields are ignored; a missing or non-boolean `supports` entry
+/// reads as unsupported, never as on. Mobile sign-in is not advertised here: the server decides it
+/// at the authorize step.
 public struct RelayMeta: Decodable, Equatable, Sendable {
     public struct SignIn: Decodable, Equatable, Sendable {
         public let authorizePath: String
-        /// Proposed, not shipped: OAuth client ids of the native mobile apps this server accepts.
-        /// Absent on every server today (dewee#4256), which means mobile sign-in is unavailable.
-        public let mobileClients: [String]
 
         enum CodingKeys: String, CodingKey {
             case authorizePath = "authorize_path"
-            case mobileClients = "mobile_clients"
         }
 
-        public init(authorizePath: String, mobileClients: [String] = []) {
+        public init(authorizePath: String) {
             self.authorizePath = authorizePath
-            self.mobileClients = mobileClients
-        }
-
-        public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            authorizePath = try container.decode(String.self, forKey: .authorizePath)
-            mobileClients = (try? container.decodeIfPresent([String].self, forKey: .mobileClients)) ?? []
         }
     }
 
@@ -86,11 +77,5 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
         consoleOrigin = origin.flatMap(URL.init(string:)).flatMap { url in
             url.scheme == "https" && url.host?.isEmpty == false ? url : nil
         }
-    }
-
-    /// True only when the server positively lists `clientID` as an accepted mobile client.
-    /// An empty `clientID` (no client registered in the build) is never available.
-    public func advertisesMobileSignIn(clientID: String) -> Bool {
-        !clientID.isEmpty && signIn.mobileClients.contains(clientID)
     }
 }
