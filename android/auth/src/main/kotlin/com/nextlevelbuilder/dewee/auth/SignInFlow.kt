@@ -72,6 +72,8 @@ class SignInFlow(
         val sameTarget = url.scheme == expected.scheme && url.host == expected.host &&
             url.port == expected.port && url.encodedPath == expected.encodedPath
         if (!sameTarget) return SignInCallback.Rejected
+        // A repeated state, code or error is ambiguous (possible injection): refuse it, as iOS does.
+        if (listOf("state", "code", "error").any { url.queryParameterValues(it).size > 1 }) return SignInCallback.Rejected
         if (!constantTimeEquals(url.queryParameter("state"), pending.state)) return SignInCallback.Rejected
         url.queryParameter("error")?.let { return SignInCallback.Refused(it) }
         val code = url.queryParameter("code")?.takeIf { it.isNotBlank() } ?: return SignInCallback.Rejected
