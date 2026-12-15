@@ -9,8 +9,46 @@
 2. **First-party native OIDC + PKCE:**
    - Authorization Code + PKCE S256, cryptographic `state` and `nonce`, separate registered iOS and Android public clients, opened strictly via trusted OS auth surfaces (`ASWebAuthenticationSession` / Android Custom Tabs).
    - No embedded client secrets and no OAuth login WebView.
-   - Verify exact `issuer`, `audience`, signature, expiry, and callback URI. Self-hosted servers without domain-verified Universal/App Links may use an approved RFC 8252 fallback (app-private custom scheme) **only** with mandatory PKCE S256, `state`/`nonce`, and explicit host confirmation.
+   - Verify the exact callback URI and `state`. Relay tokens are opaque (`dfa_…`, `dfr_…`): the
+     Gateway binds them to the client's audience and checks issuer, audience and expiry itself, so
+     the app never parses, sends or verifies the audience. Self-hosted servers without domain-verified Universal/App Links may use an approved RFC 8252 fallback (app-private custom scheme) **only** with mandatory PKCE S256, `state`/`nonce`, and explicit host confirmation.
    - SSO userinfo tokens are never Gateway bearers; extend upstream [#3228](https://github.com/nextlevelbuilder/dewee/issues/3228) for a dedicated mobile session audience with short-lived access tokens, rotating refresh token families, replay detection, and server-side revocation. No reuse of desktop credentials or browser cookies.
+
+## Mobile OAuth clients (staging)
+
+The Gateway registers the native apps as public first-party clients of the client relay
+(`nextlevelbuilder/dewee` `dev`, commit `3629c47`; narrative contract
+`docs/dewee-client-oauth-and-bff.md`). It is merged but not yet deployed to staging.
+
+| | iOS / iPadOS | Android |
+|---|---|---|
+| Client id | `dewee-ios` | `dewee-android` |
+| Redirect (exact match) | `https://staging.app.dewee.sh/oauth/client/ios/callback` | `https://staging.app.dewee.sh/oauth/client/android/callback` |
+| Claimed by | Universal Link: entitlement `applinks:staging.app.dewee.sh` | Verified App Link: `android:autoVerify="true"` intent filter for that host and path |
+| Server association file | `/.well-known/apple-app-site-association` (Team ID + bundle id) | `/.well-known/assetlinks.json` (package + signing certificate SHA-256) |
+| Token audience | `dewee-client:dewee-ios` | `dewee-client:dewee-android` |
+| Consent page | None for a signed-in person | On every sign-in (Android 11 and earlier may offer an unverified app in a chooser) |
+| Build configuration | `ios/Config/Base.xcconfig` | `android/app/build.gradle.kts` properties |
+
+- Authorization Code with PKCE S256 is required; there is no client secret, custom scheme or
+  loopback redirect. The redirect must be on the host that serves the sign-in, so a staging build
+  points its relay at `https://staging.app.dewee.sh/api/client/v1`. The committed relay stays a
+  reserved `.invalid` placeholder until someone sets it locally.
+- The scopes requested are `workspaces chat`. Neither mobile client may hold `computer`.
+- `GET /meta` does not advertise mobile sign-in. The apps offer it when the build has a client id
+  and an https redirect. The Gateway's system switch `first_party_clients_mobile` (default on,
+  follows `first_party_clients`) gates it: while off, a new sign-in returns to the app with
+  `error=temporarily_unavailable` and every workspace route answers `client_unavailable`, while an
+  existing sign-in keeps refreshing. A Gateway release that does not know the client answers the
+  exchange with `invalid_client`. Both apps say each case in one plain sentence.
+- iOS: `ASWebAuthenticationSession` returns to an https callback only on iOS 17.4 and later. The
+  deployment target stays 17.0; on 17.0 to 17.3 the app asks for an iOS update instead of falling
+  back to a custom scheme the relay refuses.
+- The association files answer 404 until the owner records the Apple Team ID and the Android
+  signing certificate fingerprint in the staging Worker. The apps never carry either value; the
+  Team ID arrives with signing, an owner gate. Until then the OS does not open the callback in the
+  app, and the server's callback page shows a neutral "return to the Dewee app" message without
+  reading the code. End-to-end sign-in on a device is therefore unverified.
 
 ## Token lifecycle, single-process refresh & step-up confirmation
 
@@ -71,4 +109,5 @@ stateDiagram-v2
 
 ## Mandatory verification
 
-Test on physical devices: wrong issuer/audience/state/nonce; 5 concurrent `401` calls producing exactly 1 refresh call (zero false replay revocations); refresh reuse/revocation recovery; mid-flight workspace switch and offline logout; network drop before ACK (`Unknown → Reconciling → Confirmed` with zero duplicates); OS process kill during streaming; self-hosted TLS rejection of invalid/untrusted certs.
+Test on physical devices: wrong state, wrong redirect, `temporarily_unavailable` while
+`first_party_clients_mobile` is off, and a token of another client refused by the relay; 5 concurrent `401` calls producing exactly 1 refresh call (zero false replay revocations); refresh reuse/revocation recovery; mid-flight workspace switch and offline logout; network drop before ACK (`Unknown → Reconciling → Confirmed` with zero duplicates); OS process kill during streaming; self-hosted TLS rejection of invalid/untrusted certs.
