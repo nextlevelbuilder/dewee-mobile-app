@@ -37,7 +37,7 @@ import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
 import com.nextlevelbuilder.dewee.network.RelayError
 import kotlinx.coroutines.launch
 
-/** The first workspace and what its Gateway allows; workspace switching arrives with chat. */
+/** The first workspace and what its Gateway allows (Inbox, Tasks and More). */
 data class WorkspaceHome(val workspace: Workspace, val capabilities: WorkspaceCapabilities)
 
 private suspend fun loadHome(graph: AppGraph): LoadState<WorkspaceHome> = try {
@@ -104,6 +104,11 @@ private fun TabContent(graph: AppGraph, tab: ShellTab, home: LoadState<Workspace
         MoreScreen(graph, (home as? LoadState.Content)?.value)
         return
     }
+    if (tab == ShellTab.CHATS) {
+        // Chats load their own workspace and capability, so switching workspace there is honoured.
+        ChatsScreen(graph.chats)
+        return
+    }
     LoadStateView(
         state = home,
         emptyTitle = stringResource(R.string.empty_workspaces_title),
@@ -115,13 +120,9 @@ private fun TabContent(graph: AppGraph, tab: ShellTab, home: LoadState<Workspace
             StatusMessage(stringResource(R.string.feature_unavailable_title), stringResource(unavailableReason(gate)))
         } else {
             when (tab) {
-                ShellTab.CHATS -> StatusMessage(
-                    stringResource(R.string.chats_next_title),
-                    stringResource(R.string.chats_next_body, value.workspace.name),
-                )
                 ShellTab.INBOX -> StatusMessage(stringResource(R.string.coming_title), stringResource(R.string.inbox_next_body))
                 ShellTab.TASKS -> StatusMessage(stringResource(R.string.coming_title), stringResource(R.string.tasks_next_body))
-                ShellTab.MORE -> Unit
+                ShellTab.CHATS, ShellTab.MORE -> Unit
             }
         }
     }
