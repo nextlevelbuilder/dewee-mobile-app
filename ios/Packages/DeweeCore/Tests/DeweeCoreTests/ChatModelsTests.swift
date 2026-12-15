@@ -44,9 +44,22 @@ final class ChatModelsTests: XCTestCase {
         XCTAssertEqual(page.messages.first?.createdAt, "")
     }
 
-    func testHistoryDropsUnknownRoleNeverShowingIt() throws {
-        let page = try decode(ChatHistoryPage.self, "fixtures/http/chat-history-reject-unknown-role.json")
-        XCTAssertTrue(page.messages.isEmpty, "a system message is never shown")
+    func testHistoryRefusesUnknownRoleLikeAndroid() {
+        // The schema closes `role`; both platforms refuse the page rather than guess.
+        XCTAssertThrowsError(try decode(ChatHistoryPage.self, "fixtures/http/chat-history-reject-unknown-role.json"))
+    }
+
+    func testHistoryRefusesNonDecimalCursor() {
+        XCTAssertThrowsError(try decode(ChatHistoryPage.self, "fixtures/http/chat-history-reject-non-decimal-cursor.json"))
+        XCTAssertTrue(ChatHistoryPage.isCursor("0"))
+        XCTAssertTrue(ChatHistoryPage.isCursor("123456789"))
+        XCTAssertFalse(ChatHistoryPage.isCursor(""))
+        XCTAssertFalse(ChatHistoryPage.isCursor("abc"))
+        XCTAssertFalse(ChatHistoryPage.isCursor("1234567890"))
+    }
+
+    func testSessionWithoutMessageCountIsRefusedLikeAndroid() {
+        XCTAssertThrowsError(try decode(ChatSessionList.self, "fixtures/http/sessions-reject-missing-message-count.json"))
     }
 
     func testHistoryRefusesNumericCursor() {

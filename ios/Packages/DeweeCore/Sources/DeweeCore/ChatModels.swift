@@ -34,10 +34,10 @@ public struct ChatSessionSummary: Decodable, Equatable, Identifiable, Sendable {
         guard !key.isEmpty else {
             throw DecodingError.dataCorruptedError(forKey: .key, in: container, debugDescription: "empty session key")
         }
-        agentKey = (try? container.decodeIfPresent(String.self, forKey: .agentKey)) ?? ""
-        title = (try? container.decodeIfPresent(String.self, forKey: .title)) ?? ""
-        updatedAt = (try? container.decodeIfPresent(String.self, forKey: .updatedAt)) ?? ""
-        messageCount = (try? container.decodeIfPresent(Int.self, forKey: .messageCount)) ?? 0
+        agentKey = try container.decode(String.self, forKey: .agentKey)
+        title = try container.decode(String.self, forKey: .title)
+        updatedAt = try container.decode(String.self, forKey: .updatedAt)
+        messageCount = try container.decode(Int.self, forKey: .messageCount)
     }
 
     /// `updated_at` as a date, when the server sent a readable ISO 8601 time.
@@ -79,8 +79,8 @@ public struct ChatHistoryMessage: Equatable, Sendable {
 
 /// One page of a chat's history, read forward from `cursor`.
 ///
-/// A message whose role this app does not know is dropped while decoding (fail closed: it is
-/// never shown), and the rest of the page is kept.
+/// Decoding follows `chat-history.schema.json` exactly, as Android does: cursors are decimal
+/// strings, and a message of a role this app does not know refuses the whole page (fail closed).
 public struct ChatHistoryPage: Decodable, Equatable, Sendable {
     public let sessionKey: String
     public let cursor: String
@@ -106,14 +106,29 @@ public struct ChatHistoryPage: Decodable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         sessionKey = try container.decode(String.self, forKey: .sessionKey)
-        cursor = try container.decode(String.self, forKey: .cursor)
-        nextCursor = try container.decode(String.self, forKey: .nextCursor)
+        cursor = try Self.decodeCursor(container, .cursor)
+        nextCursor = try Self.decodeCursor(container, .nextCursor)
         reset = try container.decode(Bool.self, forKey: .reset)
-        messages = try container.decode([RawMessage].self, forKey: .messages).compactMap(\.message)
+        messages = try container.decode([RawMessage].self, forKey: .messages).map(\.message)
+    }
+
+    /// True for the schema's cursor form: one to nine decimal digits.
+    public static func isCursor(_ value: String) -> Bool {
+        (1...9).contains(value.count) && value.allSatisfy { ("0"..."9").contains($0) }
+    }
+
+    private static func decodeCursor(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) throws -> String {
+        let value = try container.decode(String.self, forKey: key)
+        guard isCursor(value) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: key, in: container, debugDescription: "\(key.stringValue) is not a decimal string"
+            )
+        }
+        return value
     }
 
     private struct RawMessage: Decodable {
-        let message: ChatHistoryMessage?
+        let message: ChatHistoryMessage
 
         enum CodingKeys: String, CodingKey {
             case id, role, content
@@ -123,14 +138,20 @@ public struct ChatHistoryPage: Decodable, Equatable, Sendable {
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             let id = try container.decode(String.self, forKey: .id)
-            let role = try container.decode(String.self, forKey: .role)
-            let content = try container.decode(String.self, forKey: .content)
-            let createdAt = (try? container.decodeIfPresent(String.self, forKey: .createdAt)) ?? ""
-            if let known = ChatHistoryMessage.Role(rawValue: role), !id.isEmpty {
-                message = ChatHistoryMessage(id: id, role: known, content: content, createdAt: createdAt)
-            } else {
-                message = nil
+            guard !id.isEmpty else {
+                throw DecodingError.dataCorruptedError(forKey: .id, in: container, debugDescription: "id is empty")
             }
+            let raw = try container.decode(String.self, forKey: .role)
+            guard let role = ChatHistoryMessage.Role(rawValue: raw) else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .role, in: container, debugDescription: "role '\(raw)' is not known"
+                )
+            }
+            message = ChatHistoryMessage(
+                id: id, role: role,
+                content: try container.decode(String.self, forKey: .content),
+                createdAt: try container.decode(String.self, forKey: .createdAt)
+            )
         }
     }
 }
