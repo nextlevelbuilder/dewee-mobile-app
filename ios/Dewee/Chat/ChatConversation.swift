@@ -318,8 +318,9 @@ final class ChatConversation: Identifiable {
     /// History can decide only from a known starting point. A new chat that never learned its
     /// session key cannot be read back: it may already be in the chat list, so the person is
     /// sent there instead of being invited to send (and run) it twice. An existing chat whose
-    /// history never loaded hands the text back and then loads the whole chat, which shows the
-    /// turn if it landed after all.
+    /// history never loaded is read whole first: the text goes back to the composer only if the
+    /// chat's latest stored message from the person is not this turn, so a turn that landed is
+    /// never offered for a second send.
     private func reconcile(_ text: String, requestID: String?) async {
         guard sessionKey != nil else {
             failure = ChatFailure(kind: .checkChats, recovery: .none, requestID: requestID)
@@ -327,9 +328,13 @@ final class ChatConversation: Identifiable {
             return
         }
         guard turnBaselineKnown else {
-            transcript.dropUnconfirmedTurn()
-            if draftText.isEmpty { draft = text }
             await loadHistory()
+            // The read failed: the unconfirmed turn stays shown with "history unavailable".
+            guard failure == nil else { return }
+            let lastOwn = transcript.messages.last { $0.role == .user && $0.delivery == .stored }
+            let landed = lastOwn?.content.trimmingCharacters(in: .whitespacesAndNewlines) == text
+            transcript.dropUnconfirmedTurn()
+            if !landed, draftText.isEmpty { draft = text }
             return
         }
         phase = .loadingHistory

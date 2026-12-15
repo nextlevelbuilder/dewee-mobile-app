@@ -463,6 +463,25 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertEqual(chat.transcript.messages.map(\.content), ["Older question"])
     }
 
+    func testReconcileWithoutKnownHistoryKeepsALandedTurnOutOfTheComposer() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        chat.draft = "Maybe sent"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        transport.finish(0)
+        try await eventually("failure") { chat.failure?.kind == .unknownOutcome }
+
+        // The reloaded chat shows this turn stored: it landed, so it is not handed back.
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"2","reset":false,"messages":[{"id":"m0","role":"user","content":"Maybe sent","created_at":""},{"id":"m1","role":"assistant","content":"Done.","created_at":""}]}"#)
+        chat.retry()
+        try await eventually("reconciled") { chat.phase == .idle && chat.historyLoaded }
+        XCTAssertNil(chat.failure)
+        XCTAssertEqual(chat.draft, "", "one tap must not send the landed turn again")
+        XCTAssertEqual(chat.transcript.messages.map(\.content), ["Maybe sent", "Done."])
+    }
+
     func testNewChatWithoutSessionKeyIsNeverResentBlindly() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
