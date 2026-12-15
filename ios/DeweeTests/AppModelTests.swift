@@ -114,6 +114,20 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(stillCurrent, "work from the ended sign-in must be dropped")
     }
 
+    func testOwnSignOutClearsEveryChatDraft() async throws {
+        let drafts = ChatDraftStore(fileURL: nil)
+        let named = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
+        let valid = Credentials(accessToken: "dfa_SYNTHETIC", refreshToken: "dfr_SYNTHETIC", accessTokenExpiresAt: Date().addingTimeInterval(3600), scope: "workspaces chat")
+        let session = AuthSession(store: StubTokenStore(valid), endpoint: RevokingEndpoint())
+        let model = try model(try metaOK, session: session, drafts: drafts)
+        await model.start()
+        XCTAssertTrue(model.isSignedIn)
+        drafts.setDraft("unsent", for: named)
+        await model.signOut()
+        XCTAssertFalse(model.isSignedIn)
+        XCTAssertEqual(drafts.draft(for: named), "")
+    }
+
     func testUnreadableStoredSignInKeepsDrafts() async throws {
         let drafts = ChatDraftStore(fileURL: nil)
         let named = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
