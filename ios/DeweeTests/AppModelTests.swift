@@ -114,6 +114,19 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(stillCurrent, "work from the ended sign-in must be dropped")
     }
 
+    func testRelaunchWithAStoredSignInKeepsDrafts() async throws {
+        let drafts = ChatDraftStore(fileURL: nil)
+        let named = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
+        drafts.setDraft("kept across relaunch", for: named)
+        let valid = Credentials(accessToken: "dfa_SYNTHETIC", refreshToken: "dfr_SYNTHETIC", accessTokenExpiresAt: Date().addingTimeInterval(3600), scope: "workspaces chat")
+        let session = AuthSession(store: StubTokenStore(valid), endpoint: RevokingEndpoint())
+        let model = try model(try metaOK, session: session, drafts: drafts)
+        await model.start()
+        try await Task.sleep(nanoseconds: 100_000_000) // let the session's state updates arrive
+        XCTAssertTrue(model.isSignedIn)
+        XCTAssertEqual(drafts.draft(for: named), "kept across relaunch")
+    }
+
     func testServerEndedSessionClearsEveryChatDraft() async throws {
         let drafts = ChatDraftStore(fileURL: nil)
         let unsent = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: ChatConversation.newChatDraftName)

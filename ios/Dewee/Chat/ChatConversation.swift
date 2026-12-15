@@ -163,7 +163,10 @@ final class ChatConversation: Identifiable {
     private func start(_ text: String) {
         // A new chat waiting for its session key keeps its draft in the workspace's "new" slot,
         // the one slot a relaunch looks in, until `adopt` moves it under the Gateway's key.
-        turnBaselineKnown = sessionKey == nil || transcript.nextCursor != nil
+        // The baseline is known only when everything shown is stored history: an earlier turn
+        // whose read-back was dropped or failed would otherwise look like this turn landing.
+        turnBaselineKnown = transcript.messages.allSatisfy { $0.delivery == .stored }
+            && (sessionKey == nil || transcript.nextCursor != nil)
         transcript.beginTurn(text)
         phase = .streaming
         runID = nil
@@ -294,7 +297,8 @@ final class ChatConversation: Identifiable {
             start(text)
         case .reconcile(let text):
             self.failure = nil
-            Task { [weak self] in await self?.reconcile(text) }
+            let requestID = failure.requestID
+            Task { [weak self] in await self?.reconcile(text, requestID: requestID) }
         case .stopAgain:
             self.failure = nil
             phase = .stopping
@@ -316,9 +320,9 @@ final class ChatConversation: Identifiable {
     /// sent there instead of being invited to send (and run) it twice. An existing chat whose
     /// history never loaded hands the text back and then loads the whole chat, which shows the
     /// turn if it landed after all.
-    private func reconcile(_ text: String) async {
+    private func reconcile(_ text: String, requestID: String?) async {
         guard sessionKey != nil else {
-            failure = ChatFailure(kind: .checkChats, recovery: .none, requestID: nil)
+            failure = ChatFailure(kind: .checkChats, recovery: .none, requestID: requestID)
             onTurnEnded?(self)
             return
         }

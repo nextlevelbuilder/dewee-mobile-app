@@ -433,9 +433,15 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertEqual(second.delivery, .sent, "the new message stays on screen, not trimmed or marked unconfirmed")
         XCTAssertEqual(chat.transcript.messages.last?.delivery, .streaming)
 
-        chat.stop()
-        try await eventually("stop still reaches the running turn") { transport.isCancelled(1) }
-        chat.shutdown()
+        // Turn two now drops without a terminal frame. History holds only turn one, which must
+        // not be read as turn two landing: the text comes back to the composer.
+        transport.finish(1)
+        try await eventually("second turn unknown") { chat.failure?.kind == .unknownOutcome }
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"2","reset":false,"messages":[{"id":"m0","role":"user","content":"First","created_at":""},{"id":"m1","role":"assistant","content":"One.","created_at":""}]}"#)
+        chat.retry()
+        try await eventually("text handed back") { chat.phase == .idle && chat.draft == "Second" }
+        XCTAssertNil(chat.failure)
+        XCTAssertEqual(chat.transcript.messages.map(\.content), ["First", "One."])
     }
 
     func testReconcileWithoutKnownHistoryHandsTheTextBack() async throws {
@@ -469,8 +475,11 @@ final class ChatStoreTests: XCTestCase {
 
         try transport.reply("/sessions", fixture: "fixtures/http/sessions-ok.json")
         chat.retry()
+        let sentID = transport.requests(to: "chat/stream").first?.value(forHTTPHeaderField: "X-Request-Id")
         try await eventually("check chats") { chat.failure?.kind == .checkChats }
         XCTAssertFalse(chat.failure?.canRetry ?? true)
+        XCTAssertEqual(chat.failure?.requestID, sentID, "the request id stays copyable")
+        XCTAssertNotNil(sentID)
         XCTAssertEqual(chat.draft, "", "the text is not offered for a second send")
         XCTAssertEqual(chat.transcript.messages.first?.delivery, .notConfirmed)
         XCTAssertEqual(transport.openedStreams, 1)
