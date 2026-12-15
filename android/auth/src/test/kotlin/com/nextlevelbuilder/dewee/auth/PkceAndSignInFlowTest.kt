@@ -59,7 +59,6 @@ class PkceAndSignInFlowTest {
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&state=$state&state=$state", pending))
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&code=dfc_SYNTHETIC_2&state=$state", pending))
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?error=access_denied&error=x&state=$state", pending))
-        assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&state=$state#frag", pending))
         assertEquals(SignInCallback.Code("X"), flow.handleRedirect("$base?code=X&state=$state", pending))
         val scheme = base.substringBefore("://")
         val host = base.substringAfter("://").substringBefore('/')
@@ -69,6 +68,12 @@ class PkceAndSignInFlowTest {
             "$scheme://${host.uppercase()}$path?code=X&state=$state",
             "$scheme://$host:443$path?code=X&state=$state",
             "$scheme://$host$slashed?code=X&state=$state",
+            "$base?code=X&state=$state#frag",
+            "$base?code=X",
+            base,
+            "$scheme://user@$host$path?code=X&state=$state",
+            "$base/?code=X&state=$state",
+            "$base#frag?code=X&state=$state",
         )) {
             assertEquals(strict, SignInCallback.Rejected, flow.handleRedirect(strict, pending))
         }

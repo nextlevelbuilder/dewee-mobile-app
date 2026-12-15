@@ -92,6 +92,15 @@ public struct SignInFlow: Sendable {
     }
 
     /// Extracts the code from `callback`, checking it is our redirect and our `state`.
+    /// Compares without an early exit, so timing does not reveal how much of `state` matched.
+    static func constantTimeEquals(_ a: String, _ b: String) -> Bool {
+        let x = Array(a.utf8), y = Array(b.utf8)
+        guard x.count == y.count else { return false }
+        var difference: UInt8 = 0
+        for index in x.indices { difference |= x[index] ^ y[index] }
+        return difference == 0
+    }
+
     public static func authorizationCode(from callback: URL, redirectURI: URL, expectedState: String) throws -> String {
         // Strict and identical on both platforms: the raw callback text before `?` must equal the
         // registered redirect exactly (no host case folding, no default port, no path decoding),
@@ -111,7 +120,7 @@ public struct SignInFlow: Sendable {
             let matches = items.filter { $0.name == name }
             return matches.count == 1 ? matches[0].value : nil
         }
-        guard value("state") == expectedState else { throw SignInError.callbackMismatch }
+        guard let state = value("state"), constantTimeEquals(state, expectedState) else { throw SignInError.callbackMismatch }
         if let error = value("error") { throw SignInError.authorizationDenied(error) }
         guard let code = value("code"), !code.isEmpty else { throw SignInError.callbackMismatch }
         return code

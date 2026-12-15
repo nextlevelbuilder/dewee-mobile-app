@@ -100,6 +100,11 @@ final class SignInFlowTests: XCTestCase {
             "https://sso.staging.example.invalid:443/mobile/callback?code=X&state=good",
             "https://sso.staging.example.invalid/mobile%2Fcallback?code=X&state=good",
             "\(redirect)?code=X&state=good#frag",
+            "\(redirect)?code=X",
+            redirect,
+            "https://user@sso.staging.example.invalid/mobile/callback?code=X&state=good",
+            "\(redirect)/?code=X&state=good",
+            "\(redirect)#frag?code=X&state=good",
         ] {
             XCTAssertThrowsError(try code(strict), strict) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
         }
@@ -111,6 +116,13 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertThrowsError(try code("\(redirect)?error=temporarily_unavailable&state=good")) {
             XCTAssertEqual($0 as? SignInError, .authorizationDenied("temporarily_unavailable"))
         }
+    }
+
+    func testStateComparisonIsExact() {
+        XCTAssertTrue(SignInFlow.constantTimeEquals("abc", "abc"))
+        XCTAssertFalse(SignInFlow.constantTimeEquals("abc", "abd"))
+        XCTAssertFalse(SignInFlow.constantTimeEquals("abc", "abcd"))
+        XCTAssertFalse(SignInFlow.constantTimeEquals("", "a"))
     }
 
     func testConfiguredBuildRunsFullFlowAgainstScriptedBrowser() async throws {
