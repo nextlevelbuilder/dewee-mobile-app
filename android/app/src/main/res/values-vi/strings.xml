@@ -8,7 +8,9 @@
     <string name="signin_title">Đăng nhập Dewee</string>
     <string name="signin_body">Dùng tài khoản Dewee Cloud của bạn. Trang đăng nhập mở trong trình duyệt, không mở trong ứng dụng này.</string>
     <string name="signin_button">Tiếp tục trong trình duyệt</string>
-    <string name="signin_unavailable">Máy chủ này chưa bật đăng nhập trên di động. Tính năng sẽ hoạt động khi Dewee bổ sung ứng dụng đăng nhập cho di động.</string>
+    <string name="signin_unavailable">Bản dựng này chưa được thiết lập để đăng nhập. Bạn vẫn có thể dùng Dewee trên web và máy tính.</string>
+    <string name="signin_client_unknown">Máy chủ này chưa cho phép đăng nhập từ ứng dụng này.</string>
+    <string name="signin_paused">Máy chủ này đang tạm dừng đăng nhập cho ứng dụng Dewee. Hãy thử lại sau.</string>
     <string name="signin_refused">Đăng nhập đã bị huỷ hoặc bị từ chối. Bạn có thể thử lại.</string>
     <string name="signin_rejected">Liên kết đăng nhập không khớp với yêu cầu từ ứng dụng này nên đã bị bỏ qua.</string>
     <string name="signed_out_revoked">Bạn đã bị đăng xuất từ máy chủ. Hãy đăng nhập lại để tiếp tục.</string>

@@ -4,8 +4,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- No backup of any app data: tokens are bound to this device's Keystore key. The App Link
-         intent filter for the sign-in redirect is added once dewee#4256 defines the redirect. -->
+    <!-- No backup of any app data: tokens are bound to this device's Keystore key. -->
     <application
         android:name=".DeweeApplication"
         android:allowBackup="false"
@@ -26,6 +25,17 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Sign-in callback: a verified App Link for exactly the OAuth redirect's host and path
+                 (build.gradle.kts). Verification needs the server's assetlinks.json to name this
+                 package and its signing certificate; until then Android does not open it here. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${oauthRedirectHost}" />
+                <data android:path="${oauthRedirectPath}" />
             </intent-filter>
         </activity>
     </application>

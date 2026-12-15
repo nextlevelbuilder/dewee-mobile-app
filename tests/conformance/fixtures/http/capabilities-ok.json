@@ -33,6 +33,14 @@
     "connectors": {
       "state": "off",
       "reason": "client_unavailable"
+    },
+    "devices": {
+      "state": "off",
+      "reason": "client_unavailable"
     }
+  },
+  "computer_use": {
+    "state": "unsupported",
+    "reason": "unsupported"
   }
 }

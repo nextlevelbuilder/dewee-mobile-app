@@ -67,9 +67,12 @@ class AppGraph(context: Context) {
                 session.completeSignIn(callback.code, current.codeVerifier, oauthConfig.redirectUri)
                 null
             } catch (e: RelayError) {
-                R.string.server_unreachable
+                // A Gateway release that does not know this client refuses the exchange.
+                if (e is RelayError.Server && e.code == "invalid_client") R.string.signin_client_unknown else R.string.server_unreachable
             }
-            is SignInCallback.Refused -> R.string.signin_refused
+            // The server pauses new mobile sign-ins while first_party_clients_mobile is off.
+            is SignInCallback.Refused ->
+                if (callback.error == "temporarily_unavailable") R.string.signin_paused else R.string.signin_refused
             SignInCallback.Rejected -> R.string.signin_rejected
         }
         notice.value = outcome

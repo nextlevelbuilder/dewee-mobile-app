@@ -1,16 +1,25 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
 
-// Staging only. The default is a reserved `.invalid` host so a build never talks to a real server
-// by accident; pass -Pdewee.relayBaseUrl=https://<staging>/api/client/v1/ for a staging build.
-// The mobile OAuth client does not exist yet (dewee#4256): the id and redirect stay empty until it
-// does, and the sign-in screen says so.
+// Staging only. The default relay is a reserved `.invalid` host so a build never talks to a real
+// server by accident; pass -Pdewee.relayBaseUrl=https://staging.app.dewee.sh/api/client/v1/ for a
+// staging build (the redirect must be on the host serving the sign-in).
+// The mobile OAuth client is the Gateway's public PKCE client `dewee-android` with the claimed
+// https App Link redirect below (nextlevelbuilder/dewee 3629c47, staging only). The server binds
+// its tokens to the audience `dewee-client:dewee-android`; tokens are opaque to the app, which never
+// sends or checks the audience. The signing certificate fingerprint belongs to the server's
+// assetlinks.json (owner-configured, 404 until then) and to release signing, never to this file.
 val relayBaseUrl = providers.gradleProperty("dewee.relayBaseUrl")
     .orElse("https://relay.staging.invalid/api/client/v1/")
-val oauthClientId = providers.gradleProperty("dewee.oauthClientId").orElse("")
-val oauthRedirectUri = providers.gradleProperty("dewee.oauthRedirectUri").orElse("")
+val oauthClientId = providers.gradleProperty("dewee.oauthClientId").orElse("dewee-android")
+val oauthRedirectUri = providers.gradleProperty("dewee.oauthRedirectUri")
+    .orElse("https://staging.app.dewee.sh/oauth/client/android/callback")
+// The App Link intent filter in AndroidManifest.xml claims exactly the redirect's host and path.
+val oauthRedirect: URI? = oauthRedirectUri.get().takeIf { it.isNotBlank() }?.let(::URI)
 
 android {
     namespace = "com.nextlevelbuilder.dewee"
@@ -29,6 +38,9 @@ android {
         buildConfigField("String", "RELAY_BASE_URL", "\"${relayBaseUrl.get()}\"")
         buildConfigField("String", "OAUTH_CLIENT_ID", "\"${oauthClientId.get()}\"")
         buildConfigField("String", "OAUTH_REDIRECT_URI", "\"${oauthRedirectUri.get()}\"")
+        // Without a redirect the filter points at a reserved host that never verifies.
+        manifestPlaceholders["oauthRedirectHost"] = oauthRedirect?.host ?: "app-link.invalid"
+        manifestPlaceholders["oauthRedirectPath"] = oauthRedirect?.path?.takeIf { it.isNotEmpty() } ?: "/unused"
     }
 
     buildTypes {

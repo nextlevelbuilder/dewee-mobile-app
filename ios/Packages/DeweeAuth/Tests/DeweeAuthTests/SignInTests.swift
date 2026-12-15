@@ -35,27 +35,33 @@ final class SignInFlowTests: XCTestCase {
         try JSONDecoder().decode(RelayMeta.self, from: ConformanceFixtures.data(fixture))
     }
 
-    private func flow(clientID: String = "dewee-ios", redirectURI: String? = nil, authenticator: ScriptedAuthenticator? = nil) -> SignInFlow {
+    private func flow(
+        clientID: String = "dewee-ios", redirectURI: String? = nil, authenticator: ScriptedAuthenticator? = nil,
+        supportsHTTPSCallback: Bool = true
+    ) -> SignInFlow {
         SignInFlow(
             relayBaseURL: base, clientID: clientID, redirectURI: redirectURI ?? redirect,
             authenticator: authenticator ?? ScriptedAuthenticator { _ in URL(string: "https://unused.invalid")! },
-            endpoint: RotatingRelay(initialRefreshToken: "dfr_initial")
+            endpoint: RotatingRelay(initialRefreshToken: "dfr_initial"),
+            supportsHTTPSCallback: supportsHTTPSCallback
         )
     }
 
-    func testTodayServersReportMobileSignInNotEnabled() throws {
-        let current = try meta("fixtures/http/meta-ok.json")
-        XCTAssertEqual(flow().availability(for: current), .mobileClientNotEnabled)
-        // A build without a registered client is never available, even against a proposed server.
-        let proposed = try meta("proposed/meta-mobile-sign-in.json")
-        XCTAssertEqual(flow(clientID: "").availability(for: proposed), .mobileClientNotEnabled)
-        XCTAssertEqual(flow(redirectURI: "").availability(for: proposed), .mobileClientNotEnabled)
-        XCTAssertEqual(flow(redirectURI: "dewee://callback").availability(for: proposed), .mobileClientNotEnabled)
+    func testAvailabilityFollowsTheBuildConfiguration() {
+        XCTAssertEqual(flow().availability, .available(redirectURI: URL(string: redirect)!))
+        XCTAssertEqual(flow(clientID: "").availability, .notConfigured)
+        XCTAssertEqual(flow(redirectURI: "").availability, .notConfigured)
+        XCTAssertEqual(flow(redirectURI: "dewee://callback").availability, .notConfigured, "no custom-scheme fallback")
+    }
+
+    func testOSWithoutHTTPSCallbackNeedsASystemUpdate() {
+        XCTAssertEqual(flow(supportsHTTPSCallback: false).availability, .systemUpdateRequired)
+        XCTAssertEqual(flow(clientID: "", supportsHTTPSCallback: false).availability, .notConfigured)
     }
 
     func testUnavailableFlowRefusesToRun() async throws {
         do {
-            _ = try await flow().run(meta: try meta("fixtures/http/meta-ok.json"))
+            _ = try await flow(clientID: "").run(meta: try meta("fixtures/http/meta-ok.json"))
             XCTFail("expected unavailable")
         } catch {
             XCTAssertEqual(error as? SignInError, .unavailable)
@@ -88,15 +94,44 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertThrowsError(try code("https://evil.example.invalid/mobile/callback?code=a&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
         XCTAssertThrowsError(try code("\(redirect)?error=access_denied&state=good")) { XCTAssertEqual($0 as? SignInError, .authorizationDenied("access_denied")) }
         XCTAssertThrowsError(try code("\(redirect)?error=access_denied&state=bad")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        XCTAssertEqual(try code("\(redirect)?code=X&state=good"), "X")
+        for strict in [
+            "https://SSO.staging.example.invalid/mobile/callback?code=X&state=good",
+            "https://sso.staging.example.invalid:443/mobile/callback?code=X&state=good",
+            "https://sso.staging.example.invalid/mobile%2Fcallback?code=X&state=good",
+            "\(redirect)?code=X&state=good#frag",
+            "\(redirect)?code=X",
+            redirect,
+            "https://user@sso.staging.example.invalid/mobile/callback?code=X&state=good",
+            "\(redirect)/?code=X&state=good",
+            "\(redirect)#frag?code=X&state=good",
+        ] {
+            XCTAssertThrowsError(try code(strict), strict) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        }
+        XCTAssertThrowsError(try code("\(redirect)?error=access_denied&code=X&state=good")) {
+            XCTAssertEqual($0 as? SignInError, .authorizationDenied("access_denied"))
+        }
+        XCTAssertThrowsError(try code("\(redirect)?error=a&error=b&code=X&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        XCTAssertThrowsError(try code("\(redirect)?code=X&code=Y&state=good")) { XCTAssertEqual($0 as? SignInError, .callbackMismatch) }
+        XCTAssertThrowsError(try code("\(redirect)?error=temporarily_unavailable&state=good")) {
+            XCTAssertEqual($0 as? SignInError, .authorizationDenied("temporarily_unavailable"))
+        }
     }
 
-    func testProposedServerRunsFullFlowAgainstScriptedBrowser() async throws {
+    func testStateComparisonIsExact() {
+        XCTAssertTrue(SignInFlow.constantTimeEquals("abc", "abc"))
+        XCTAssertFalse(SignInFlow.constantTimeEquals("abc", "abd"))
+        XCTAssertFalse(SignInFlow.constantTimeEquals("abc", "abcd"))
+        XCTAssertFalse(SignInFlow.constantTimeEquals("", "a"))
+    }
+
+    func testConfiguredBuildRunsFullFlowAgainstScriptedBrowser() async throws {
         let authenticator = ScriptedAuthenticator { authorizeURL in
             let state = URLComponents(url: authorizeURL, resolvingAgainstBaseURL: false)?
                 .queryItems?.first { $0.name == "state" }?.value ?? ""
             return URL(string: "https://sso.staging.example.invalid/mobile/callback?code=dfc_SYNTHETIC&state=\(state)")!
         }
-        let grant = try await flow(authenticator: authenticator).run(meta: try meta("proposed/meta-mobile-sign-in.json"))
+        let grant = try await flow(authenticator: authenticator).run(meta: try meta("fixtures/http/meta-ok.json"))
         XCTAssertEqual(grant.accessToken, "dfa_exchanged")
     }
 }

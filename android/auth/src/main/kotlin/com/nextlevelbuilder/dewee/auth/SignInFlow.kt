@@ -6,9 +6,9 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * The OAuth client this build signs in as. The relay has no mobile client yet (dewee#4256), so a
- * build without a client id reports [isConfigured] false and the app explains that instead of
- * starting a sign-in that the server would refuse.
+ * The OAuth client this build signs in as (`dewee-android` on staging). A build without a client id
+ * or https redirect reports [isConfigured] false and the app explains that instead of starting a
+ * sign-in that the server would refuse.
  */
 data class OAuthClientConfig(
     val authorizeUrl: HttpUrl,
@@ -67,11 +67,13 @@ class SignInFlow(
     }
 
     fun handleRedirect(redirect: String, pending: PendingSignIn): SignInCallback {
+        // Strict and identical on both platforms: the raw callback text before `?` must equal the
+        // registered redirect exactly. HttpUrl lowercases the host and fills in the default port, so
+        // the check runs on the raw string before parsing. A fragment is refused.
+        if (redirect.substringBefore('?') != config.redirectUri || '#' in redirect) return SignInCallback.Rejected
         val url = redirect.toHttpUrlOrNull() ?: return SignInCallback.Rejected
-        val expected = config.redirectUri.toHttpUrlOrNull() ?: return SignInCallback.Rejected
-        val sameTarget = url.scheme == expected.scheme && url.host == expected.host &&
-            url.port == expected.port && url.encodedPath == expected.encodedPath
-        if (!sameTarget) return SignInCallback.Rejected
+        // A repeated state, code or error is ambiguous (possible injection): refuse it, as iOS does.
+        if (listOf("state", "code", "error").any { url.queryParameterValues(it).size > 1 }) return SignInCallback.Rejected
         if (!constantTimeEquals(url.queryParameter("state"), pending.state)) return SignInCallback.Rejected
         url.queryParameter("error")?.let { return SignInCallback.Refused(it) }
         val code = url.queryParameter("code")?.takeIf { it.isNotBlank() } ?: return SignInCallback.Rejected

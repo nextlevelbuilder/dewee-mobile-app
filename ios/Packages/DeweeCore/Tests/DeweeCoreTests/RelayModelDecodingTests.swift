@@ -7,7 +7,7 @@ final class RelayModelDecodingTests: XCTestCase {
         try JSONDecoder().decode(type, from: ConformanceFixtures.data(fixture))
     }
 
-    func testMetaDecodesCurrentServerWithoutMobileSignIn() throws {
+    func testMetaDecodesCurrentServer() throws {
         let meta = try decode(RelayMeta.self, "fixtures/http/meta-ok.json")
         XCTAssertEqual(meta.contractVersion, "2026-12-03")
         XCTAssertEqual(meta.signIn.authorizePath, "/oauth/client/authorize")
@@ -15,15 +15,12 @@ final class RelayModelDecodingTests: XCTestCase {
         XCTAssertFalse(meta.supports.runsContinueAfterDisconnect)
         XCTAssertTrue(meta.supports.chatAttachments)
         XCTAssertEqual(meta.consoleOrigin?.host, "console.synthetic.example")
-        XCTAssertFalse(meta.advertisesMobileSignIn(clientID: "dewee-ios"))
-        XCTAssertFalse(meta.advertisesMobileSignIn(clientID: ""))
     }
 
     func testOlderServerReadsMissingSupportsAsUnsupported() throws {
         let meta = try decode(RelayMeta.self, "fixtures/http/meta-older-server.json")
         XCTAssertEqual(meta.supports, .none)
         XCTAssertNil(meta.consoleOrigin)
-        XCTAssertTrue(meta.signIn.mobileClients.isEmpty)
     }
 
     func testMetaIgnoresUnknownFields() throws {
@@ -37,13 +34,6 @@ final class RelayModelDecodingTests: XCTestCase {
         let meta = try JSONDecoder().decode(RelayMeta.self, from: Data(json.utf8))
         XCTAssertNil(meta.consoleOrigin)
         XCTAssertFalse(meta.supports.chatAttachments)
-    }
-
-    func testProposedMobileSignInIsOnlyAvailableForAListedClient() throws {
-        let meta = try decode(RelayMeta.self, "proposed/meta-mobile-sign-in.json")
-        XCTAssertTrue(meta.advertisesMobileSignIn(clientID: "dewee-ios"))
-        XCTAssertFalse(meta.advertisesMobileSignIn(clientID: "dewee-desktop"))
-        XCTAssertFalse(meta.advertisesMobileSignIn(clientID: ""))
     }
 
     func testMetaWithoutRequiredFieldsFailsToDecode() {

@@ -107,7 +107,7 @@ final class AppModel {
         server = .checking
         do {
             let meta = try await client.meta()
-            server = .ready(meta, signInFlow.availability(for: meta))
+            server = .ready(meta, signInFlow.availability)
         } catch let error as RelayError {
             server = Self.status(for: error)
         } catch {
@@ -142,10 +142,21 @@ final class AppModel {
             signInPhase = .idle
         } catch SignInError.cancelled {
             signInPhase = .idle
-        } catch let error as RelayError {
-            signInPhase = .failed(message: String(localized: "Sign-in could not be completed."), requestID: error.requestID)
         } catch {
-            signInPhase = .failed(message: String(localized: "Sign-in could not be completed."), requestID: nil)
+            signInPhase = .failed(message: Self.signInFailureMessage(for: error), requestID: (error as? RelayError)?.requestID)
+        }
+    }
+
+    /// One plain sentence for a failed sign-in. The server refuses a mobile sign-in at the authorize
+    /// step while its mobile switch is off, and at the exchange when it does not know this client.
+    static func signInFailureMessage(for error: Error) -> String {
+        switch error {
+        case SignInError.authorizationDenied("temporarily_unavailable"):
+            return String(localized: "Sign-in for the Dewee app is paused on this server. Try again later.")
+        case RelayError.server(_, "invalid_client", _, _, _):
+            return String(localized: "This server doesn't accept sign-in from this app yet.")
+        default:
+            return String(localized: "Sign-in could not be completed.")
         }
     }
 
@@ -189,7 +200,8 @@ extension AppModel {
             clientID: configuration.clientID,
             redirectURI: redirect,
             authenticator: SystemWebAuthenticator(),
-            endpoint: endpoint
+            endpoint: endpoint,
+            supportsHTTPSCallback: SystemWebAuthenticator.supportsHTTPSCallback
         )
         let session = AuthSession(store: KeychainTokenStore(), endpoint: endpoint)
         let drafts = ChatDraftStore(fileURL: ChatDraftStore.defaultFileURL())

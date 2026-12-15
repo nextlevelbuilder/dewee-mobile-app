@@ -57,7 +57,7 @@ final class RelayTokenEndpointTests: XCTestCase {
         let exchanged = try await endpoint.exchange(code: "dfc_SYNTHETIC", verifier: "verifier", redirectURI: "https://sso.staging.example.invalid/mobile/callback")
         XCTAssertEqual(exchanged.expiresIn, 900)
         let refreshed = try await endpoint.refresh(refreshToken: exchanged.refreshToken)
-        XCTAssertEqual(refreshed.refreshToken, "synthetic-refresh-token-not-real-rotated")
+        XCTAssertEqual(refreshed.refreshToken, "dfr_SYNTHETIC_refresh_rotated")
         try await endpoint.revoke(token: refreshed.refreshToken)
 
         let requests = transport.requests

@@ -28,10 +28,18 @@ Build properties hold the configuration. No secrets are involved.
 
 | Property | Default | Purpose |
 |---|---|---|
-| `dewee.relayBaseUrl` | `https://relay.staging.invalid/api/client/v1/` (reserved, unreachable) | Staging relay base URL; must be https and end with `/` |
-| `dewee.oauthClientId` | empty | Mobile OAuth client; it does not exist until dewee#4256 lands |
-| `dewee.oauthRedirectUri` | empty | The https App Link redirect, defined by dewee#4256 |
+| `dewee.relayBaseUrl` | `https://relay.staging.invalid/api/client/v1/` (reserved, unreachable) | Staging relay base URL; must be https and end with `/`. Use `https://staging.app.dewee.sh/api/client/v1/`: the redirect must be on the host serving the sign-in |
+| `dewee.oauthClientId` | `dewee-android` | The Gateway's public PKCE client for this app (staging) |
+| `dewee.oauthRedirectUri` | `https://staging.app.dewee.sh/oauth/client/android/callback` | The claimed https App Link redirect, an exact match on the server |
 
-While the client id is empty, the sign-in screen says that mobile sign-in is not available yet
-instead of showing a button that cannot work. The App Link intent filter and `assetlinks.json` are
-added once the redirect exists.
+The server binds tokens to the audience `dewee-client:dewee-android`; the app treats tokens as opaque
+and never sends the audience. `MainActivity` has an `android:autoVerify="true"` intent filter for
+exactly the redirect's host and path, filled from `dewee.oauthRedirectUri` through manifest
+placeholders. Android verifies it against the server's `/.well-known/assetlinks.json`, which answers
+404 until the owner records the package and release signing certificate fingerprint there; until
+then the link opens in the browser, which shows a neutral "return to the Dewee app" page. Every
+Android sign-in shows a consent page on the server, because Android 11 and earlier may offer an
+unverified app in a chooser. While the server has `first_party_clients_mobile` off, the redirect
+carries `error=temporarily_unavailable` and the app says sign-in is paused. With the client id or
+redirect cleared, the sign-in screen says the build is not set up instead of showing a button that
+cannot work.

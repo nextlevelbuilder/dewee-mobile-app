@@ -1,8 +1,8 @@
 import DeweeAuth
 import SwiftUI
 
-/// Sign-in entry. It reports exactly what the server allows: today no Dewee server accepts the
-/// mobile app's sign-in (nextlevelbuilder/dewee#4256), so it says so instead of pretending.
+/// Sign-in entry. It offers sign-in when the build has a mobile OAuth client and the OS can return
+/// to its https callback; the server's own refusals arrive as a failed sign-in with one sentence.
 struct SignInView: View {
     @Environment(AppModel.self) private var model
 
@@ -65,13 +65,17 @@ struct SignInView: View {
                 actionTitle: "Try again",
                 action: retry
             )
-        case .ready(_, .mobileClientNotEnabled):
+        case .ready(_, .notConfigured):
             StateView(
-                systemImage: "lock.iphone",
-                title: "Sign-in for mobile is not enabled on this server yet",
-                message: "You can keep using Dewee on the web and desktop. This app will let you sign in as soon as the server turns mobile sign-in on.",
-                actionTitle: "Check again",
-                action: retry
+                systemImage: "wrench.and.screwdriver",
+                title: "This build isn't set up for sign-in",
+                message: "The app's sign-in settings are missing from this build. You can keep using Dewee on the web and desktop."
+            )
+        case .ready(_, .systemUpdateRequired):
+            StateView(
+                systemImage: "arrow.down.app",
+                title: "Update iOS to sign in",
+                message: "Signing in to Dewee needs iOS 17.4 or later. Update in Settings › General › Software Update, then come back."
             )
         case .ready(_, .available):
             signInReady

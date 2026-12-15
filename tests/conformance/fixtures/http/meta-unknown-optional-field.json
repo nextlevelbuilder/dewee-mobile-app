@@ -8,6 +8,7 @@
     "session_run_status": false,
     "runs_continue_after_disconnect": false,
     "chat_attachments": false,
+    "chat_files": false,
     "future_feature": true
   },
   "console_origin": "https://console.synthetic.example",

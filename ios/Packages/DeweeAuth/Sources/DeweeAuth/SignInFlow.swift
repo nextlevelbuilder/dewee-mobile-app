@@ -7,11 +7,17 @@ public protocol WebAuthenticator: Sendable {
     func authenticate(authorizeURL: URL, redirectURI: URL) async throws -> URL
 }
 
-/// Whether this build can sign in against this server.
+/// Whether this build can start a sign-in on this device.
+///
+/// The server does not advertise mobile sign-in in `GET /meta`; it decides at the authorize step
+/// (`error=temporarily_unavailable` while `first_party_clients_mobile` is off) and at the token
+/// exchange (`invalid_client` on a release that does not know the client).
 public enum SignInAvailability: Equatable, Sendable {
     case available(redirectURI: URL)
-    /// The server does not list this app's OAuth client (dewee#4256), or the build has none.
-    case mobileClientNotEnabled
+    /// The build has no OAuth client id or no https redirect.
+    case notConfigured
+    /// The https (Universal Link) callback needs iOS 17.4 or later; no custom-scheme fallback.
+    case systemUpdateRequired
 }
 
 public enum SignInError: Error, Equatable, Sendable {
@@ -19,7 +25,8 @@ public enum SignInError: Error, Equatable, Sendable {
     case cancelled
     /// The callback did not match the request (wrong redirect or `state`): possible login CSRF.
     case callbackMismatch
-    /// The server redirected back with `error=` (for example `access_denied`, `invalid_scope`).
+    /// The server redirected back with `error=` (for example `access_denied`, `invalid_scope`, or
+    /// `temporarily_unavailable` while the server has mobile sign-in switched off).
     case authorizationDenied(String)
 }
 
@@ -30,11 +37,17 @@ public struct SignInFlow: Sendable {
     private let redirectURI: String
     private let authenticator: WebAuthenticator
     private let endpoint: TokenEndpoint
+    private let supportsHTTPSCallback: Bool
 
     /// - Parameters:
     ///   - relayBaseURL: The relay base; the authorize page is on the same origin.
-    ///   - redirectURI: The registered https Universal Link callback, empty when none exists yet.
-    public init(relayBaseURL: URL, clientID: String, redirectURI: String, authenticator: WebAuthenticator, endpoint: TokenEndpoint) {
+    ///   - redirectURI: The registered https Universal Link callback, empty when the build has none.
+    ///   - supportsHTTPSCallback: Whether the system browser sheet can return to an https callback
+    ///     on this OS (iOS 17.4 and later).
+    public init(
+        relayBaseURL: URL, clientID: String, redirectURI: String, authenticator: WebAuthenticator,
+        endpoint: TokenEndpoint, supportsHTTPSCallback: Bool = true
+    ) {
         var origin = URLComponents()
         origin.scheme = relayBaseURL.scheme
         origin.host = relayBaseURL.host
@@ -44,15 +57,16 @@ public struct SignInFlow: Sendable {
         self.redirectURI = redirectURI
         self.authenticator = authenticator
         self.endpoint = endpoint
+        self.supportsHTTPSCallback = supportsHTTPSCallback
     }
 
-    /// Available only when the build has a client id and an https redirect, and the server
-    /// positively advertises that client. Today no server does, so this reports not enabled.
-    public func availability(for meta: RelayMeta) -> SignInAvailability {
-        guard meta.advertisesMobileSignIn(clientID: clientID),
+    /// Available when the build has a client id and an https redirect and the OS can return to it.
+    public var availability: SignInAvailability {
+        guard !clientID.isEmpty,
               let redirect = URL(string: redirectURI), redirect.scheme == "https", redirect.host?.isEmpty == false else {
-            return .mobileClientNotEnabled
+            return .notConfigured
         }
+        guard supportsHTTPSCallback else { return .systemUpdateRequired }
         return .available(redirectURI: redirect)
     }
 
@@ -78,19 +92,35 @@ public struct SignInFlow: Sendable {
     }
 
     /// Extracts the code from `callback`, checking it is our redirect and our `state`.
+    /// Compares without an early exit, so timing does not reveal how much of `state` matched.
+    static func constantTimeEquals(_ a: String, _ b: String) -> Bool {
+        let x = Array(a.utf8), y = Array(b.utf8)
+        guard x.count == y.count else { return false }
+        var difference: UInt8 = 0
+        for index in x.indices { difference |= x[index] ^ y[index] }
+        return difference == 0
+    }
+
     public static func authorizationCode(from callback: URL, redirectURI: URL, expectedState: String) throws -> String {
-        guard let components = URLComponents(url: callback, resolvingAgainstBaseURL: false),
-              components.scheme == redirectURI.scheme, components.host == redirectURI.host,
-              components.port == redirectURI.port, components.path == redirectURI.path,
-              components.fragment == nil else {
+        // Strict and identical on both platforms: the raw callback text before `?` must equal the
+        // registered redirect exactly (no host case folding, no default port, no path decoding),
+        // and a fragment is refused.
+        let raw = callback.absoluteString
+        let target = raw.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+        guard target == redirectURI.absoluteString, !raw.contains("#"),
+              let components = URLComponents(url: callback, resolvingAgainstBaseURL: false) else {
             throw SignInError.callbackMismatch
         }
         let items = components.queryItems ?? []
+        // A repeated state, code or error is ambiguous (possible injection): refuse it, as Android does.
+        for name in ["state", "code", "error"] where items.filter({ $0.name == name }).count > 1 {
+            throw SignInError.callbackMismatch
+        }
         func value(_ name: String) -> String? {
             let matches = items.filter { $0.name == name }
             return matches.count == 1 ? matches[0].value : nil
         }
-        guard value("state") == expectedState else { throw SignInError.callbackMismatch }
+        guard let state = value("state"), constantTimeEquals(state, expectedState) else { throw SignInError.callbackMismatch }
         if let error = value("error") { throw SignInError.authorizationDenied(error) }
         guard let code = value("code"), !code.isEmpty else { throw SignInError.callbackMismatch }
         return code
@@ -98,7 +128,7 @@ public struct SignInFlow: Sendable {
 
     /// Runs the whole flow and returns the tokens to hand to `AuthSession.signIn(with:)`.
     public func run(meta: RelayMeta) async throws -> TokenGrant {
-        guard case .available(let redirect) = availability(for: meta) else { throw SignInError.unavailable }
+        guard case .available(let redirect) = availability else { throw SignInError.unavailable }
         let pkce = try PKCE.generate()
         let state = try PKCE.randomURLSafeString(byteCount: 16)
         let url = try authorizeURL(meta: meta, redirectURI: redirect, pkce: pkce, state: state)

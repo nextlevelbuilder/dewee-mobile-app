@@ -68,12 +68,12 @@ final class AppModelTests: XCTestCase {
 
     private func model(
         _ transport: CannedTransport, clientID: String = "dewee-ios", session: AuthSession? = nil,
-        drafts: ChatDraftStore = ChatDraftStore(fileURL: nil)
+        drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), redirectURI: String = "https://sso.staging.example.invalid/mobile/callback"
     ) throws -> AppModel {
         let configuration = try RelayConfiguration(baseURL: base, clientID: clientID)
         let client = RelayClient(configuration: configuration, transport: transport)
         let flow = SignInFlow(
-            relayBaseURL: base, clientID: clientID, redirectURI: "https://sso.staging.example.invalid/mobile/callback",
+            relayBaseURL: base, clientID: clientID, redirectURI: redirectURI,
             authenticator: NeverAuthenticator(), endpoint: UnusedEndpoint()
         )
         return AppModel(client: client, signInFlow: flow, session: session, drafts: drafts)
@@ -173,21 +173,36 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(drafts.draft(for: named), "", "no draft survives sign-out")
     }
 
-    func testCurrentServerReportsMobileSignInNotEnabled() async throws {
-        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("fixtures/http/meta-ok.json")))
+    func testUnconfiguredBuildReportsSignInNotConfigured() async throws {
+        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("fixtures/http/meta-ok.json")), redirectURI: "")
         await model.refreshServer()
         guard case .ready(let meta, let availability) = model.server else { return XCTFail("got \(model.server)") }
         XCTAssertEqual(meta.contractVersion, "2026-12-03")
-        XCTAssertEqual(availability, .mobileClientNotEnabled)
+        XCTAssertEqual(availability, .notConfigured)
         await model.signIn()
-        XCTAssertEqual(model.signInPhase, .idle, "sign-in never starts while the server does not allow it")
+        XCTAssertEqual(model.signInPhase, .idle, "sign-in never starts without a configured client")
         XCTAssertFalse(model.isSignedIn)
     }
 
-    func testProposedServerMakesSignInAvailable() async throws {
-        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("proposed/meta-mobile-sign-in.json")))
+    func testConfiguredBuildMakesSignInAvailable() async throws {
+        let model = try model(CannedTransport(status: 200, body: try ConformanceFixtures.data("fixtures/http/meta-ok.json")))
         await model.refreshServer()
         guard case .ready(_, .available) = model.server else { return XCTFail("got \(model.server)") }
+    }
+
+    func testServerRefusalsReadAsPlainSentences() {
+        XCTAssertEqual(
+            AppModel.signInFailureMessage(for: SignInError.authorizationDenied("temporarily_unavailable")),
+            String(localized: "Sign-in for the Dewee app is paused on this server. Try again later.")
+        )
+        XCTAssertEqual(
+            AppModel.signInFailureMessage(for: RelayError.server(status: 401, code: "invalid_client", message: "", retryAfterSeconds: nil, requestID: "req")),
+            String(localized: "This server doesn't accept sign-in from this app yet.")
+        )
+        XCTAssertEqual(
+            AppModel.signInFailureMessage(for: SignInError.callbackMismatch),
+            String(localized: "Sign-in could not be completed.")
+        )
     }
 
     func testOfflineAndMissingAPIAndServerErrorsAreDistinct() async throws {
@@ -229,8 +244,8 @@ final class AppResourceTests: XCTestCase {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "vi", ofType: "lproj"))
         let vi = try XCTUnwrap(Bundle(path: path))
         XCTAssertEqual(
-            vi.localizedString(forKey: "Sign-in for mobile is not enabled on this server yet", value: nil, table: nil),
-            "Máy chủ này chưa bật đăng nhập cho ứng dụng di động"
+            vi.localizedString(forKey: "Update iOS to sign in", value: nil, table: nil),
+            "Cập nhật iOS để đăng nhập"
         )
         XCTAssertEqual(vi.localizedString(forKey: "Chats", value: nil, table: nil), "Trò chuyện")
     }

@@ -55,6 +55,29 @@ class PkceAndSignInFlowTest {
         assertEquals(SignInCallback.Code("dfc_SYNTHETIC"), flow.handleRedirect("$base?code=dfc_SYNTHETIC&state=${pending.state}", pending))
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&state=forged", pending))
         assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC", pending))
+        val state = pending.state
+        assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&state=$state&state=$state", pending))
+        assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?code=dfc_SYNTHETIC&code=dfc_SYNTHETIC_2&state=$state", pending))
+        assertEquals(SignInCallback.Rejected, flow.handleRedirect("$base?error=access_denied&error=x&state=$state", pending))
+        assertEquals(SignInCallback.Code("X"), flow.handleRedirect("$base?code=X&state=$state", pending))
+        val scheme = base.substringBefore("://")
+        val host = base.substringAfter("://").substringBefore('/')
+        val path = "/" + base.substringAfter("://").substringAfter('/')
+        val slashed = path.substringBeforeLast('/') + "%2F" + path.substringAfterLast('/')
+        for (strict in listOf(
+            "$scheme://${host.uppercase()}$path?code=X&state=$state",
+            "$scheme://$host:443$path?code=X&state=$state",
+            "$scheme://$host$slashed?code=X&state=$state",
+            "$base?code=X&state=$state#frag",
+            "$base?code=X",
+            base,
+            "$scheme://user@$host$path?code=X&state=$state",
+            "$base/?code=X&state=$state",
+            "$base#frag?code=X&state=$state",
+        )) {
+            assertEquals(strict, SignInCallback.Rejected, flow.handleRedirect(strict, pending))
+        }
+        assertEquals(SignInCallback.Refused("access_denied"), flow.handleRedirect("$base?error=access_denied&code=X&state=$state", pending))
         assertEquals(
             SignInCallback.Rejected,
             flow.handleRedirect("https://evil.example.invalid/auth/callback?code=x&state=${pending.state}", pending),

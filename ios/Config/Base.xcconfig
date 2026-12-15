@@ -1,17 +1,27 @@
 // Build configuration for the Dewee iOS app. No secrets belong here: the mobile OAuth client is
 // public (PKCE), and the relay URL is not confidential.
 //
-// DEWEE_RELAY_BASE_URL: the staging client relay, `https://<staging CCP host>/api/client/v1`.
+// DEWEE_RELAY_BASE_URL: the staging client relay, `https://staging.app.dewee.sh/api/client/v1`.
 //   The committed value is a placeholder on the reserved `.invalid` domain, so a fresh checkout
-//   never talks to a real server; the app shows "can't reach the server". Put the staging host in
+//   never talks to a real server; the app shows "can't reach the server". Put the staging relay in
 //   an untracked `Config/Local.xcconfig`. Never point a build at production (owner decision).
 //   `$()` keeps `//` from starting an xcconfig comment.
-// DEWEE_OAUTH_CLIENT_ID / DEWEE_OAUTH_REDIRECT_URI: the mobile OAuth client and its https
-//   Universal Link callback. Both stay empty until the relay registers a mobile client
-//   (nextlevelbuilder/dewee#4256); while empty, sign-in reports that it is not enabled yet.
+//
+// Mobile OAuth client, published by the Gateway (nextlevelbuilder/dewee 3629c47, staging only):
+// DEWEE_OAUTH_CLIENT_ID: the public PKCE client `dewee-ios`.
+// DEWEE_OAUTH_REDIRECT_HOST: the SSO host that serves sign-in and the claimed callback. The
+//   redirect must be on the host serving the sign-in, so the relay above must be on this host too.
+//   The Associated Domains entitlement (`applinks:$(DEWEE_OAUTH_REDIRECT_HOST)`, project.yml) uses it.
+// DEWEE_OAUTH_REDIRECT_URI: the claimed https Universal Link callback, an exact match on the server.
+// DEWEE_OAUTH_AUDIENCE: recorded for reference only. The server binds every token to
+//   `dewee-client:dewee-ios`; tokens are opaque to the app, which never sends or checks it.
+// The Apple Team ID is not set here: it belongs to signing (an owner gate) and to the server's
+// apple-app-site-association file, which answers 404 until the owner configures it.
 
 DEWEE_RELAY_BASE_URL = https:/$()/relay.staging.example.invalid/api/client/v1
-DEWEE_OAUTH_CLIENT_ID =
-DEWEE_OAUTH_REDIRECT_URI =
+DEWEE_OAUTH_CLIENT_ID = dewee-ios
+DEWEE_OAUTH_REDIRECT_HOST = staging.app.dewee.sh
+DEWEE_OAUTH_REDIRECT_URI = https:/$()/$(DEWEE_OAUTH_REDIRECT_HOST)/oauth/client/ios/callback
+DEWEE_OAUTH_AUDIENCE = dewee-client:$(DEWEE_OAUTH_CLIENT_ID)
 
 #include? "Local.xcconfig"

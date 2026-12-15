@@ -13,8 +13,8 @@ Checks:
   * SSE fixtures parse into frames, known events validate against
     $defs/<event>, unknown events are skipped, and the stream ends with a
     terminal frame;
-  * contracts/manifest.json matches contracts/manifest.schema.json and its
-    fixture digest matches the canonical digest of the suite.
+  * contracts/manifest.json matches contracts/manifest.schema.json, every source meets
+    the rules of its status, and its fixture digest matches the canonical digest of the suite.
 
 Usage:
   python3 tests/conformance/tools/validate_conformance.py           # check
@@ -278,6 +278,33 @@ def check_suite(suite: Path = SUITE_DIR) -> list[str]:
     return problems
 
 
+PIN_FIELDS = ("upstream_path", "upstream_commit", "schema_digest", "contract_version", "schema_url")
+
+
+def source_problems(source: dict) -> list[str]:
+    """Status rules the manifest schema cannot express.
+
+    published:   the upstream schema is pinned and so is the generator that turns it into code.
+    pinned:      the upstream schema is pinned (path, commit, digest, version, URL); no generator yet.
+    unpublished: no upstream schema exists, so nothing may claim to pin one.
+    """
+    status = source.get("status")
+    missing = [k for k in PIN_FIELDS if source.get(k) is None]
+    problems: list[str] = []
+    if status == "published" and (missing or source.get("generator") is None):
+        problems.append("published source needs path, commit, digest, contract version, URL and generator")
+    if status == "pinned":
+        if missing:
+            problems.append("pinned source needs " + ", ".join(missing))
+        if source.get("generator") is not None:
+            problems.append("pinned source with a generator is published")
+    if status == "unpublished":
+        claimed = [k for k in PIN_FIELDS if source.get(k) is not None]
+        if claimed or source.get("generator") is not None:
+            problems.append("unpublished source cannot pin " + ", ".join(claimed or ["a generator"]))
+    return problems
+
+
 def check_manifest(digest: str) -> list[str]:
     schema = load_json(MANIFEST_SCHEMA)
     try:
@@ -287,11 +314,7 @@ def check_manifest(digest: str) -> list[str]:
     manifest = load_json(MANIFEST)
     problems = [f"contracts/manifest.json: {e}" for e in validate(schema, manifest, schema)]
     for source in manifest.get("sources", []):
-        pinned = [source.get(k) for k in ("upstream_path", "upstream_commit", "schema_digest", "generator")]
-        if source.get("status") == "published" and any(v is None for v in pinned):
-            problems.append(f"contracts/manifest.json: {source.get('name')}: published source needs path, commit, digest and generator")
-        if source.get("status") == "unpublished" and source.get("schema_digest") is not None:
-            problems.append(f"contracts/manifest.json: {source.get('name')}: unpublished source cannot claim a schema digest")
+        problems += [f"contracts/manifest.json: {source.get('name')}: {p}" for p in source_problems(source)]
     recorded = manifest.get("golden_fixtures", {}).get("digest")
     if recorded != digest:
         problems.append(

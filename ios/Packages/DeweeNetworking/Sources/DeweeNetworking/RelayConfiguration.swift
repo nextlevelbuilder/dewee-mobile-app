@@ -10,7 +10,7 @@ public struct RelayConfiguration: Equatable, Sendable {
 
     /// Info.plist key carrying `DEWEE_RELAY_BASE_URL`.
     public static let baseURLInfoKey = "DeweeRelayBaseURL"
-    /// Info.plist key carrying `DEWEE_OAUTH_CLIENT_ID`; empty until dewee#4256 registers one.
+    /// Info.plist key carrying `DEWEE_OAUTH_CLIENT_ID` (`dewee-ios` on staging).
     public static let clientIDInfoKey = "DeweeOAuthClientID"
 
     /// Absolute https URL ending in `/api/client/v1`.

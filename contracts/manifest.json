@@ -3,12 +3,14 @@
   "sources": [
     {
       "name": "dewee-client-relay-v1",
-      "status": "unpublished",
+      "status": "pinned",
       "upstream_repo": "nextlevelbuilder/dewee",
-      "upstream_path": null,
-      "upstream_commit": null,
-      "schema_digest": null,
-      "tracking_issue": "nextlevelbuilder/dewee#4257",
+      "upstream_path": "apps/dewee-app/contracts/client-api/v1/openapi.json",
+      "upstream_commit": "b018bb2cb07f7de2c801ba748c0c2c951e9eac47",
+      "schema_digest": "sha256:edb75c1c46dacb40a88b1cf5490d72e5af1f099769d199e7db5f7d95fc5d025c",
+      "contract_version": "2026-12-15",
+      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/b018bb2cb07f7de2c801ba748c0c2c951e9eac47/apps/dewee-app/contracts/client-api/v1/openapi.json",
+      "tracking_issue": "nextlevelbuilder/dewee-mobile-app#46",
       "modeled_from": {
         "commit": "da9126bd51154c37e95c55d7a9915e9be36bfbbe",
         "paths": [
@@ -24,6 +26,6 @@
   ],
   "golden_fixtures": {
     "path": "tests/conformance",
-    "digest": "sha256:9044ee82a5dfb7cf7e3a3bee2f05c5a1c7f29416b02bab61558303fd4568bdee"
+    "digest": "sha256:8681e791fdf8f107316e997cb10ea50b44834f1d0d8b18a89e5be6e16e389db0"
   }
 }
