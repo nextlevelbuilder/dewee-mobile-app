@@ -1,31 +1,28 @@
 import SwiftUI
 
-/// The four V1 sections. One job each (docs/SCREEN-MAP.md).
+/// The iOS 1.0 sections: Chats and Settings (DECISIONS.md, early iOS submission). Inbox and Tasks
+/// join when they hold real data; until then there is no empty tab (docs/SCREEN-MAP.md).
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case chats, inbox, tasks, more
+    case chats, settings
 
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
         switch self {
         case .chats: "Chats"
-        case .inbox: "Inbox"
-        case .tasks: "Tasks"
-        case .more: "More"
+        case .settings: "Settings"
         }
     }
 
     var systemImage: String {
         switch self {
         case .chats: "bubble.left.and.bubble.right"
-        case .inbox: "tray"
-        case .tasks: "checklist"
-        case .more: "ellipsis.circle"
+        case .settings: "gearshape"
         }
     }
 }
 
-/// Phone: a 4-tab bar. iPad and other regular-width layouts: a sidebar split view.
+/// Phone: a tab bar. iPad and other regular-width layouts: a sidebar split view.
 struct RootView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var selection: AppSection = .chats
@@ -74,8 +71,8 @@ private struct SplitShell: View {
     }
 }
 
-/// The content of one section. Until there is a sign-in, every section explains what it will hold
-/// and leads to the one next action instead of showing invented data.
+/// The content of one section. Until there is a sign-in, Chats leads to the one next action
+/// instead of showing invented data.
 struct SectionScreen: View {
     let section: AppSection
     @Environment(AppModel.self) private var model
@@ -89,20 +86,8 @@ struct SectionScreen: View {
                 } else {
                     SignInView()
                 }
-            case .inbox:
-                StateView(
-                    systemImage: "tray",
-                    title: model.isSignedIn ? "Nothing waiting on you" : "Sign in to see your inbox",
-                    message: "Approvals and questions from your agents will appear here."
-                )
-            case .tasks:
-                StateView(
-                    systemImage: "checklist",
-                    title: model.isSignedIn ? "No tasks yet" : "Sign in to see your tasks",
-                    message: "Work your agents are doing, and what they finished, will appear here."
-                )
-            case .more:
-                MoreView()
+            case .settings:
+                SettingsView()
             }
         }
         .navigationTitle(section.title)

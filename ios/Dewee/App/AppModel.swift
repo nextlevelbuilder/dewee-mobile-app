@@ -46,6 +46,12 @@ final class AppModel {
     /// Scoped work (workspace data, streams) is stamped from here; every sign-out or server-ended
     /// session ends the scope so late results from the old sign-in are dropped.
     let scopes = SessionScopeController()
+    /// The person's AI consent answers for this sign-in; removed when the sign-in ends.
+    let consent: AIConsentStore
+    /// The relay host this build talks to, shown as the account's server; nil when misconfigured.
+    let serverHost: String?
+    /// Support and privacy pages set in the build configuration; nil entries are not shown.
+    let links: AppLinks
 
     private let client: RelayClient?
     private let signInFlow: SignInFlow?
@@ -55,13 +61,18 @@ final class AppModel {
 
     init(
         client: RelayClient?, signInFlow: SignInFlow?, session: AuthSession?,
-        drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), defaults: UserDefaults = .standard
+        drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), defaults: UserDefaults = .standard,
+        links: AppLinks = AppLinks()
     ) {
         self.client = client
         self.signInFlow = signInFlow
         self.session = session
         self.drafts = drafts
         self.defaults = defaults
+        self.links = links
+        let host = client?.configuration.baseURL.host
+        serverHost = host
+        consent = AIConsentStore(server: host ?? "", defaults: defaults)
         if client == nil { server = .misconfigured }
         if let session {
             Task { [weak self] in
@@ -176,12 +187,15 @@ final class AppModel {
         isSignedIn = signedIn
         if signedIn {
             if chat == nil, let client, let session {
-                chat = ChatStore(client: client, tokens: session, drafts: drafts, defaults: defaults)
+                chat = ChatStore(client: client, tokens: session, drafts: drafts, consent: consent, defaults: defaults)
             }
         } else {
             chat?.shutdown()
             chat = nil
-            if sessionEnded { ChatStore.removeAllDrafts(drafts) }
+            if sessionEnded {
+                ChatStore.removeAllDrafts(drafts)
+                consent.removeAll()
+            }
         }
     }
 }
@@ -205,6 +219,35 @@ extension AppModel {
         )
         let session = AuthSession(store: KeychainTokenStore(), endpoint: endpoint)
         let drafts = ChatDraftStore(fileURL: ChatDraftStore.defaultFileURL())
-        return AppModel(client: client, signInFlow: flow, session: session, drafts: drafts)
+        return AppModel(
+            client: client, signInFlow: flow, session: session, drafts: drafts,
+            links: AppLinks(infoDictionary: infoDictionary)
+        )
+    }
+}
+
+/// Support and privacy pages from the build configuration (`ios/Config/*.xcconfig`). Only an
+/// https address counts; anything else leaves the entry out instead of opening a broken page.
+struct AppLinks: Equatable {
+    static let supportInfoKey = "DeweeSupportURL"
+    static let privacyInfoKey = "DeweePrivacyURL"
+
+    var support: URL?
+    var privacy: URL?
+
+    init(support: URL? = nil, privacy: URL? = nil) {
+        self.support = support
+        self.privacy = privacy
+    }
+
+    init(infoDictionary: [String: Any]) {
+        support = Self.httpsURL(infoDictionary[Self.supportInfoKey])
+        privacy = Self.httpsURL(infoDictionary[Self.privacyInfoKey])
+    }
+
+    static func httpsURL(_ value: Any?) -> URL? {
+        guard let text = (value as? String)?.trimmingCharacters(in: .whitespaces), !text.isEmpty,
+              let url = URL(string: text), url.scheme == "https", url.host?.isEmpty == false else { return nil }
+        return url
     }
 }

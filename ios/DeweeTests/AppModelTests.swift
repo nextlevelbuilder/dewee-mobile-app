@@ -123,9 +123,27 @@ final class AppModelTests: XCTestCase {
         await model.start()
         XCTAssertTrue(model.isSignedIn)
         drafts.setDraft("unsent", for: named)
+        model.consent.setAllowed(true, workspaceID: "ws_synthetic_0001")
         await model.signOut()
         XCTAssertFalse(model.isSignedIn)
         XCTAssertEqual(drafts.draft(for: named), "")
+        XCTAssertFalse(model.consent.isAllowed(workspaceID: "ws_synthetic_0001"), "the next account is asked again")
+    }
+
+    func testServerHostNamesTheAccountsServer() throws {
+        let model = try model(try metaOK)
+        XCTAssertEqual(model.serverHost, base.host)
+    }
+
+    func testOnlyHTTPSSupportAndPrivacyLinksAreShown() {
+        let links = AppLinks(infoDictionary: [
+            AppLinks.supportInfoKey: "https://support.example.invalid/help",
+            AppLinks.privacyInfoKey: "http://privacy.example.invalid",
+        ])
+        XCTAssertEqual(links.support, URL(string: "https://support.example.invalid/help"))
+        XCTAssertNil(links.privacy, "a non-https page is left out")
+        XCTAssertEqual(AppLinks(infoDictionary: [AppLinks.supportInfoKey: "", AppLinks.privacyInfoKey: "  "]), AppLinks())
+        XCTAssertEqual(AppLinks(infoDictionary: [:]), AppLinks())
     }
 
     func testUnreadableStoredSignInKeepsDrafts() async throws {
@@ -248,6 +266,8 @@ final class AppResourceTests: XCTestCase {
             "Cập nhật iOS để đăng nhập"
         )
         XCTAssertEqual(vi.localizedString(forKey: "Chats", value: nil, table: nil), "Trò chuyện")
+        XCTAssertEqual(vi.localizedString(forKey: "Settings", value: nil, table: nil), "Cài đặt")
+        XCTAssertEqual(vi.localizedString(forKey: "Allow and send", value: nil, table: nil), "Cho phép và gửi")
     }
 }
 

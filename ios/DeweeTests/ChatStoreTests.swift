@@ -118,16 +118,27 @@ final class ChatStoreTests: XCTestCase {
         defaults = UserDefaults(suiteName: "chat-store-tests-\(UUID().uuidString)")
     }
 
-    private func store(_ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil)) throws -> ChatStore {
-        let client = RelayClient(configuration: try RelayConfiguration(baseURL: base, clientID: "dewee-ios"), transport: transport)
-        return ChatStore(client: client, tokens: StaticTokens(), drafts: drafts, defaults: defaults)
+    /// The person already agreed to AI processing in both synthetic workspaces, unless a test says otherwise.
+    private func consent(allowing workspaces: [String] = ["ws_synthetic_0001", "ws_synthetic_0002"]) -> AIConsentStore {
+        let consent = AIConsentStore(server: "relay.staging.example.invalid", defaults: defaults)
+        workspaces.forEach { consent.setAllowed(true, workspaceID: $0) }
+        return consent
     }
 
-    private func readyStore(_ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil)) async throws -> ChatStore {
+    private func store(
+        _ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), consent: AIConsentStore? = nil
+    ) throws -> ChatStore {
+        let client = RelayClient(configuration: try RelayConfiguration(baseURL: base, clientID: "dewee-ios"), transport: transport)
+        return ChatStore(client: client, tokens: StaticTokens(), drafts: drafts, consent: consent ?? self.consent(), defaults: defaults)
+    }
+
+    private func readyStore(
+        _ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), consent: AIConsentStore? = nil
+    ) async throws -> ChatStore {
         try transport.reply("/workspaces", fixture: "fixtures/http/workspaces-ok.json")
         try transport.reply("/capabilities", fixture: "fixtures/http/capabilities-ok.json")
         try transport.reply("/sessions", fixture: "fixtures/http/sessions-ok.json")
-        let store = try store(transport, drafts: drafts)
+        let store = try store(transport, drafts: drafts, consent: consent)
         await store.load()
         XCTAssertEqual(store.access, .ready)
         return store
@@ -585,6 +596,75 @@ final class ChatStoreTests: XCTestCase {
         try await eventually("title from the list") { chat.title == "Báo cáo doanh thu tuần" }
         XCTAssertTrue(chat.id.hasPrefix("new-"), "the chat keeps its local id")
         chat.shutdown()
+    }
+
+    // MARK: AI consent
+
+    func testNothingIsSentUntilThePersonAllowsAI() async throws {
+        let transport = ControlledTransport()
+        let consent = self.consent(allowing: [])
+        let store = try await readyStore(transport, consent: consent)
+        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        await chat.loadHistory()
+        chat.draft = "Danh sách khách hàng tuần này"
+        XCTAssertTrue(chat.needsAIConsent)
+        XCTAssertTrue(chat.canSend, "the send button stays usable; tapping it asks first")
+
+        chat.send() // declined or not yet asked: nothing leaves the device
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(transport.openedStreams, 0)
+        XCTAssertEqual(chat.draft, "Danh sách khách hàng tuần này", "the message is kept")
+
+        chat.allowAIAndSend()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        XCTAssertFalse(chat.needsAIConsent)
+        XCTAssertTrue(consent.isAllowed(workspaceID: "ws_synthetic_0001"))
+        XCTAssertEqual(chat.draft, "")
+        chat.shutdown()
+    }
+
+    func testConsentIsAskedPerWorkspace() async throws {
+        let consent = self.consent(allowing: ["ws_synthetic_0001"])
+        let store = try await readyStore(ControlledTransport(), consent: consent)
+        XCTAssertFalse(try XCTUnwrap(store.newConversation()).needsAIConsent)
+        XCTAssertFalse(consent.isAllowed(workspaceID: "ws_synthetic_0002"), "a yes in one workspace is not a yes in another")
+    }
+
+    func testWithdrawnConsentHandsARejectedTurnBackInsteadOfResending() async throws {
+        let transport = ControlledTransport()
+        let consent = self.consent()
+        let store = try await readyStore(transport, consent: consent)
+        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        await chat.loadHistory()
+        transport.failNextStream(RelayError.server(status: 429, code: "rate_limited", message: "", retryAfterSeconds: 30, requestID: "req-429"))
+        chat.draft = "Again"
+        chat.send()
+        try await eventually("failure") { chat.failure != nil }
+
+        consent.setAllowed(false, workspaceID: "ws_synthetic_0001") // the person turns it off in Settings
+        chat.retry()
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(transport.openedStreams, 0, "nothing is resent without consent")
+        XCTAssertNil(chat.failure)
+        XCTAssertEqual(chat.draft, "Again", "the text waits in the composer; sending asks again")
+    }
+
+    func testConsentAnswersAreKeptPerServerAndForgottenTogether() {
+        let staging = AIConsentStore(server: "staging.example.invalid", defaults: defaults)
+        staging.setAllowed(true, workspaceID: "ws_a")
+        let other = AIConsentStore(server: "other.example.invalid", defaults: defaults)
+        XCTAssertFalse(other.isAllowed(workspaceID: "ws_a"), "the same workspace id on another server is not the same workspace")
+        other.setAllowed(true, workspaceID: "ws_b")
+
+        let relaunched = AIConsentStore(server: "staging.example.invalid", defaults: defaults)
+        XCTAssertTrue(relaunched.isAllowed(workspaceID: "ws_a"), "the answer survives relaunch")
+        XCTAssertFalse(relaunched.isAllowed(workspaceID: "ws_b"))
+
+        relaunched.removeAll()
+        XCTAssertFalse(AIConsentStore(server: "staging.example.invalid", defaults: defaults).isAllowed(workspaceID: "ws_a"))
+        XCTAssertFalse(AIConsentStore(server: "other.example.invalid", defaults: defaults).isAllowed(workspaceID: "ws_b"))
     }
 
     func testSignOutRemovesEveryDraft() {
