@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Account": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài khoản"
+          }
+        }
+      }
+    },
+    "Allow and send": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép và gửi"
+          }
+        }
+      }
+    },
     "App": {
       "localizations": {
         "vi": {
@@ -11,12 +31,12 @@
         }
       }
     },
-    "Approvals and questions from your agents will appear here.": {
+    "App version": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yêu cầu phê duyệt và câu hỏi từ các agent của bạn sẽ hiện ở đây."
+            "value": "Phiên bản ứng dụng"
           }
         }
       }
@@ -47,6 +67,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hãy hỏi Super Agent bất cứ điều gì để bắt đầu."
+          }
+        }
+      }
+    },
+    "Before Super Agent reads your messages": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trước khi Super Agent đọc tin nhắn của bạn"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huỷ"
           }
         }
       }
@@ -161,12 +201,32 @@
         }
       }
     },
+    "Contact support": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liên hệ hỗ trợ"
+          }
+        }
+      }
+    },
     "Contract version": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Phiên bản hợp đồng"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sao chép"
           }
         }
       }
@@ -187,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sao chép mã"
+          }
+        }
+      }
+    },
+    "Copy details for support": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép thông tin cho bộ phận hỗ trợ"
           }
         }
       }
@@ -251,6 +321,36 @@
         }
       }
     },
+    "Help and support": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ giúp và hỗ trợ"
+          }
+        }
+      }
+    },
+    "If something fails, the message on screen also has a request id you can copy and send with these details.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nếu có lỗi, thông báo trên màn hình cũng có mã yêu cầu để bạn sao chép và gửi kèm các thông tin này."
+          }
+        }
+      }
+    },
+    "In use": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang dùng"
+          }
+        }
+      }
+    },
     "Inbox": {
       "localizations": {
         "vi": {
@@ -261,12 +361,32 @@
         }
       }
     },
+    "Keeps your message without sending it": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ tin nhắn của bạn mà không gửi"
+          }
+        }
+      }
+    },
     "Language and region": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Ngôn ngữ và vùng"
+          }
+        }
+      }
+    },
+    "Let Super Agent read my messages": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép Super Agent đọc tin nhắn của tôi"
           }
         }
       }
@@ -301,12 +421,12 @@
         }
       }
     },
-    "More": {
+    "Needs iOS 17.4 or later": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm"
+            "value": "Cần iOS 17.4 trở lên"
           }
         }
       }
@@ -327,16 +447,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa có cuộc trò chuyện nào"
-          }
-        }
-      }
-    },
-    "No tasks yet": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa có công việc nào"
           }
         }
       }
@@ -381,12 +491,12 @@
         }
       }
     },
-    "Nothing waiting on you": {
+    "Not now": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không có gì đang chờ bạn"
+            "value": "Để sau"
           }
         }
       }
@@ -407,6 +517,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ngoại tuyến"
+          }
+        }
+      }
+    },
+    "Privacy and AI": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền riêng tư và AI"
+          }
+        }
+      }
+    },
+    "Privacy policy": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chính sách quyền riêng tư"
           }
         }
       }
@@ -461,6 +591,16 @@
         }
       }
     },
+    "Settings": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt"
+          }
+        }
+      }
+    },
     "Sign in": {
       "localizations": {
         "vi": {
@@ -477,26 +617,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đăng nhập Dewee"
-          }
-        }
-      }
-    },
-    "Sign in to see your inbox": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đăng nhập để xem hộp thư"
-          }
-        }
-      }
-    },
-    "Sign in to see your tasks": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đăng nhập để xem công việc"
           }
         }
       }
@@ -521,12 +641,62 @@
         }
       }
     },
+    "Sign out of %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng xuất khỏi %@"
+          }
+        }
+      }
+    },
     "Sign-in could not be completed.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Không thể hoàn tất đăng nhập."
+          }
+        }
+      }
+    },
+    "Sign-in for the Dewee app is paused on this server. Try again later.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này đang tạm dừng đăng nhập cho ứng dụng Dewee. Hãy thử lại sau."
+          }
+        }
+      }
+    },
+    "Sign-in not set up in this build": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản dựng chưa thiết lập đăng nhập"
+          }
+        }
+      }
+    },
+    "Signed in to": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã đăng nhập vào"
+          }
+        }
+      }
+    },
+    "Signing in to Dewee needs iOS 17.4 or later. Update in Settings › General › Software Update, then come back.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập Dewee cần iOS 17.4 trở lên. Hãy cập nhật trong Cài đặt › Cài đặt chung › Cập nhật phần mềm, rồi quay lại."
           }
         }
       }
@@ -621,6 +791,16 @@
         }
       }
     },
+    "The app's sign-in settings are missing from this build. You can keep using Dewee on the web and desktop.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản dựng này thiếu thiết lập đăng nhập. Bạn vẫn có thể dùng Dewee trên web và máy tính."
+          }
+        }
+      }
+    },
     "The connection dropped before the reply finished. Retry to check what was saved.": {
       "localizations": {
         "vi": {
@@ -711,12 +891,12 @@
         }
       }
     },
-    "This chat may have started. Check your chats before sending it again.": {
+    "This build isn't set up for sign-in": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuộc trò chuyện này có thể đã bắt đầu. Hãy xem danh sách trò chuyện trước khi gửi lại."
+            "value": "Bản dựng này chưa được thiết lập để đăng nhập"
           }
         }
       }
@@ -741,6 +921,26 @@
         }
       }
     },
+    "This chat may have started. Check your chats before sending it again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc trò chuyện này có thể đã bắt đầu. Hãy xem danh sách trò chuyện trước khi gửi lại."
+          }
+        }
+      }
+    },
+    "This server doesn't accept sign-in from this app yet.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này chưa cho phép đăng nhập từ ứng dụng này."
+          }
+        }
+      }
+    },
     "This server doesn't offer chat in the app yet. You can keep chatting on the web.": {
       "localizations": {
         "vi": {
@@ -757,6 +957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Máy chủ này không hỗ trợ ứng dụng Dewee"
+          }
+        }
+      }
+    },
+    "To reply, Dewee sends what you type in chat to the AI model your workspace uses. Your messages can include personal details, such as names or customer information. They are kept in your workspace's chat history.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để trả lời, Dewee gửi những gì bạn nhập trong cuộc trò chuyện tới mô hình AI mà không gian làm việc của bạn đang dùng. Tin nhắn có thể chứa thông tin cá nhân, như tên người hoặc thông tin khách hàng. Chúng được lưu trong lịch sử trò chuyện của không gian làm việc."
           }
         }
       }
@@ -791,12 +1001,42 @@
         }
       }
     },
+    "Unnamed workspace": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không gian làm việc chưa đặt tên"
+          }
+        }
+      }
+    },
+    "Unsent drafts and your AI choices are removed from this device. Your chats stay in your workspace.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản nháp chưa gửi và lựa chọn về AI của bạn sẽ bị xoá khỏi thiết bị này. Các cuộc trò chuyện vẫn nằm trong không gian làm việc của bạn."
+          }
+        }
+      }
+    },
     "Untitled chat": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Cuộc trò chuyện chưa đặt tên"
+          }
+        }
+      }
+    },
+    "Update iOS to sign in": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cập nhật iOS để đăng nhập"
           }
         }
       }
@@ -811,12 +1051,12 @@
         }
       }
     },
-    "Work your agents are doing, and what they finished, will appear here.": {
+    "When this is off, nothing you type is sent; Dewee asks again before your next message.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Việc các agent đang làm và đã hoàn thành sẽ hiện ở đây."
+            "value": "Khi tắt, những gì bạn nhập sẽ không được gửi; Dewee sẽ hỏi lại trước tin nhắn tiếp theo."
           }
         }
       }
@@ -837,6 +1077,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không gian làm việc"
+          }
+        }
+      }
+    },
+    "Workspace: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không gian làm việc: %@"
+          }
+        }
+      }
+    },
+    "Workspaces you belong to on this server.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các không gian làm việc của bạn trên máy chủ này."
+          }
+        }
+      }
+    },
+    "You can change this at any time in Settings, under Privacy and AI.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn có thể thay đổi điều này bất cứ lúc nào trong Cài đặt, mục Quyền riêng tư và AI."
           }
         }
       }
@@ -937,86 +1207,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Phiên đăng nhập hoặc vai trò của bạn trong không gian làm việc này đã thay đổi. Hãy kiểm tra lại, hoặc đăng xuất rồi đăng nhập lại."
-          }
-        }
-      }
-    },
-    "Sign-in for the Dewee app is paused on this server. Try again later.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Máy chủ này đang tạm dừng đăng nhập cho ứng dụng Dewee. Hãy thử lại sau."
-          }
-        }
-      }
-    },
-    "This server doesn't accept sign-in from this app yet.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Máy chủ này chưa cho phép đăng nhập từ ứng dụng này."
-          }
-        }
-      }
-    },
-    "This build isn't set up for sign-in": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bản dựng này chưa được thiết lập để đăng nhập"
-          }
-        }
-      }
-    },
-    "The app's sign-in settings are missing from this build. You can keep using Dewee on the web and desktop.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bản dựng này thiếu thiết lập đăng nhập. Bạn vẫn có thể dùng Dewee trên web và máy tính."
-          }
-        }
-      }
-    },
-    "Update iOS to sign in": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cập nhật iOS để đăng nhập"
-          }
-        }
-      }
-    },
-    "Signing in to Dewee needs iOS 17.4 or later. Update in Settings › General › Software Update, then come back.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đăng nhập Dewee cần iOS 17.4 trở lên. Hãy cập nhật trong Cài đặt › Cài đặt chung › Cập nhật phần mềm, rồi quay lại."
-          }
-        }
-      }
-    },
-    "Sign-in not set up in this build": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bản dựng chưa thiết lập đăng nhập"
-          }
-        }
-      }
-    },
-    "Needs iOS 17.4 or later": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cần iOS 17.4 trở lên"
           }
         }
       }

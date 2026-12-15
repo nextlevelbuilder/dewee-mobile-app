@@ -50,6 +50,14 @@ final class ChatConversation: Identifiable {
     @ObservationIgnored var onSessionStarted: (@MainActor (ChatConversation) -> Void)?
     /// Called when a reply finished or stopped, so the list can refresh titles and times.
     @ObservationIgnored var onTurnEnded: (@MainActor (ChatConversation) -> Void)?
+    /// The person's AI consent answers; set by the store that opens this chat.
+    @ObservationIgnored var consent: AIConsentStore?
+
+    /// Whether the person still has to agree, in this workspace, that what they type is sent to
+    /// the AI model. Until then nothing is sent. Without a consent store nothing is sent either.
+    var needsAIConsent: Bool {
+        !(consent?.isAllowed(workspaceID: workspaceID) ?? false)
+    }
 
     private let client: RelayClient
     private let tokens: AccessTokenProviding
@@ -183,11 +191,17 @@ final class ChatConversation: Identifiable {
     // MARK: Sending
 
     func send() {
-        guard canSend else { return }
+        guard canSend, !needsAIConsent else { return }
         let text = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = ""
         failure = nil
         start(text)
+    }
+
+    /// Records the person's yes for this workspace, then sends the draft.
+    func allowAIAndSend() {
+        consent?.setAllowed(true, workspaceID: workspaceID)
+        send()
     }
 
     private func start(_ text: String) {
@@ -325,6 +339,12 @@ final class ChatConversation: Identifiable {
         case .resend(let text):
             self.failure = nil
             transcript.dropUnconfirmedTurn()
+            if needsAIConsent {
+                // Consent was withdrawn since: the text goes back to the composer, and sending
+                // asks again.
+                if draftText.isEmpty { draft = text }
+                return
+            }
             start(text)
         case .reconcile(let text):
             self.failure = nil

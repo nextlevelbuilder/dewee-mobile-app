@@ -123,7 +123,7 @@ struct ChatDestination: View {
 
     var body: some View {
         if let conversation = store.conversation(id: route.conversationID) {
-            ChatView(conversation: conversation)
+            ChatView(conversation: conversation, workspaceName: store.workspace?.name)
         } else {
             StateView(
                 systemImage: "bubble.left.and.exclamationmark.bubble.right",

@@ -17,11 +17,17 @@
 //   `dewee-client:dewee-ios`; tokens are opaque to the app, which never sends or checks it.
 // The Apple Team ID is not set here: it belongs to signing (an owner gate) and to the server's
 // apple-app-site-association file, which answers 404 until the owner configures it.
+// DEWEE_SUPPORT_URL, DEWEE_PRIVACY_URL: the https support and privacy-policy pages Settings links
+//   to. Empty until the owner publishes them (#33); Settings then leaves those links out rather
+//   than open a page that does not exist. The in-app Privacy and Help screens work without them.
+//   Write them like the relay URL above (`https:/$()/host/path`).
 
 DEWEE_RELAY_BASE_URL = https:/$()/relay.staging.example.invalid/api/client/v1
 DEWEE_OAUTH_CLIENT_ID = dewee-ios
 DEWEE_OAUTH_REDIRECT_HOST = staging.app.dewee.sh
 DEWEE_OAUTH_REDIRECT_URI = https:/$()/$(DEWEE_OAUTH_REDIRECT_HOST)/oauth/client/ios/callback
 DEWEE_OAUTH_AUDIENCE = dewee-client:$(DEWEE_OAUTH_CLIENT_ID)
+DEWEE_SUPPORT_URL =
+DEWEE_PRIVACY_URL =
 
 #include? "Local.xcconfig"

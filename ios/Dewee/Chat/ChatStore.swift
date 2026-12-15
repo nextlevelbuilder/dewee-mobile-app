@@ -41,14 +41,19 @@ final class ChatStore {
     private let tokens: AccessTokenProviding
     private let drafts: ChatDraftStore
     private let defaults: UserDefaults
+    let consent: AIConsentStore
 
     static let selectedWorkspaceKey = "dewee.chat.selectedWorkspaceID"
     static let sessionPageSize = 50
 
-    init(client: RelayClient, tokens: AccessTokenProviding, drafts: ChatDraftStore, defaults: UserDefaults = .standard) {
+    init(
+        client: RelayClient, tokens: AccessTokenProviding, drafts: ChatDraftStore, consent: AIConsentStore,
+        defaults: UserDefaults = .standard
+    ) {
         self.client = client
         self.tokens = tokens
         self.drafts = drafts
+        self.consent = consent
         self.defaults = defaults
     }
 
@@ -206,6 +211,7 @@ final class ChatStore {
 
     private func register(_ conversation: ChatConversation) {
         conversations[conversation.id] = conversation
+        conversation.consent = consent
         conversation.onSessionStarted = { [weak self] _ in
             Task { await self?.refreshSessions() }
         }

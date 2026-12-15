@@ -58,6 +58,8 @@ targets:
         DeweeRelayBaseURL: $(DEWEE_RELAY_BASE_URL)
         DeweeOAuthClientID: $(DEWEE_OAUTH_CLIENT_ID)
         DeweeOAuthRedirectURI: $(DEWEE_OAUTH_REDIRECT_URI)
+        DeweeSupportURL: $(DEWEE_SUPPORT_URL)
+        DeweePrivacyURL: $(DEWEE_PRIVACY_URL)
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIApplicationSceneManifest:

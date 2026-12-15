@@ -8,11 +8,11 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 | Path | Role |
 |---|---|
 | `project.yml` | XcodeGen spec. The `.xcodeproj` and `Dewee/Info.plist` are generated, not committed. |
-| `Config/Base.xcconfig` | Relay base URL (placeholder `.invalid` host), the staging OAuth client `dewee-ios`, its redirect host and Universal Link redirect. Override locally in an untracked `Config/Local.xcconfig`; never point at production. |
+| `Config/Base.xcconfig` | Relay base URL (placeholder `.invalid` host), the staging OAuth client `dewee-ios`, its redirect host and Universal Link redirect, and the optional https support and privacy-policy pages (empty until published; Settings leaves those links out). Override locally in an untracked `Config/Local.xcconfig`; never point at production. |
 | `Packages/DeweeCore` | Wire models (meta, workspaces, capabilities, error envelope, chat stream events, sessions, chat history, abort), design tokens, the chat transcript reducer, the Markdown/code-fence splitter and the per-chat draft store. Tolerant of unknown fields; unknown capability states fail closed. `DeweeTestSupport` loads `tests/conformance/`. |
 | `Packages/DeweeNetworking` | `RelayClient` over `URLSession` (ephemeral, no cache), `X-Request-Id` + W3C `traceparent` on every call, typed `RelayError` with request id, byte-level SSE parser. |
 | `Packages/DeweeAuth` | PKCE S256, `ASWebAuthenticationSession` (https callback, iOS 17.4+), Keychain store (`AfterFirstUnlockThisDeviceOnly`, no sync), single-flight refresh `AuthSession`, revoke on sign-out, `SessionScope`. |
-| `Dewee/` | App: 4-tab shell (Chats, Inbox, Tasks, More), `NavigationSplitView` at regular width, EN/VI String Catalog, empty/offline/error states. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, streaming Markdown/code, history, stop, retry, per-chat drafts. |
+| `Dewee/` | App: Chats and Settings (the iOS 1.0 scope; Inbox and Tasks join when they hold real data), `NavigationSplitView` at regular width, EN/VI String Catalog, empty/offline/error states. `Settings/`: account (server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support, and the AI consent prompt. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, streaming Markdown/code, history, stop, retry, per-chat drafts. |
 | `DeweeTests/` | Hosted unit tests: server states, bundled config, tokens, Vietnamese catalog, Keychain round trip, chat gating, independent chats (stop B while A replies), retry and reconcile. |
 
 Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` (copied with identical
@@ -43,6 +43,16 @@ composer only if the turn did not land. A run and its history read-back act only
 is the latest, so a finished turn never ends or trims the next one. Drafts are kept per chat in
 Application Support with complete file protection, and every draft is removed when a signed-in session ends,
 including one the server ended (not when a stored sign-in cannot be read yet).
+
+## AI consent
+
+Before the first message in a workspace leaves the device, one screen explains in plain words that
+what the person types is sent to the AI model their workspace uses. "Allow and send" sends the
+message already written; "Not now" keeps it in the composer and sends nothing. The answer is kept
+per workspace and server, can be changed in Settings under Privacy and AI, and is removed with the
+drafts when the sign-in ends, so the next account on the device is asked again. The relay gives
+the app no account id, so the sign-in itself binds the answer to one person. This is a prompt, not
+a policy: the Gateway still decides what a model may receive and checks every call.
 
 ## Sign-in today
 

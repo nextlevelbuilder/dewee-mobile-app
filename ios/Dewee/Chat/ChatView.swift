@@ -7,6 +7,9 @@ struct ChatView: View {
     @Bindable var conversation: ChatConversation
     @Environment(\.theme) private var theme
     @FocusState private var composerFocused: Bool
+    @State private var askingAIConsent = false
+    /// The workspace's name, shown on the consent screen.
+    var workspaceName: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -19,6 +22,20 @@ struct ChatView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if !conversation.historyLoaded { await conversation.loadHistory() }
+        }
+        .sheet(isPresented: $askingAIConsent) {
+            AIConsentView(
+                workspaceName: workspaceName,
+                allow: {
+                    askingAIConsent = false
+                    conversation.allowAIAndSend()
+                },
+                decline: {
+                    // The message stays in the composer; nothing was sent.
+                    askingAIConsent = false
+                }
+            )
+            .presentationDetents([.large])
         }
     }
 
@@ -79,7 +96,11 @@ struct ChatView: View {
                 .accessibilityLabel(Text("Stop reply"))
             } else {
                 Button {
-                    conversation.send()
+                    if conversation.needsAIConsent {
+                        askingAIConsent = true
+                    } else {
+                        conversation.send()
+                    }
                 } label: {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.title2)
