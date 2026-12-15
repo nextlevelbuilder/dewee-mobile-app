@@ -1,0 +1,9 @@
+# Extends the default gitleaks rules. Test credentials in this repository are synthetic
+# and always start with "SYNTHETIC" after the token prefix; they are never real tokens.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic test tokens (dfa_/dfr_ prefix followed by SYNTHETIC)"
+regexTarget = "match"
+regexes = ['''df[ar]_SYNTHETIC[A-Za-z0-9_\-]*''']
