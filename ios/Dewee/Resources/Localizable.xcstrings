@@ -21,6 +21,76 @@
         }
       }
     },
+    "Ask Super Agent…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hỏi Super Agent…"
+          }
+        }
+      }
+    },
+    "Ask your Super Agent": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hỏi Super Agent"
+          }
+        }
+      }
+    },
+    "Ask your Super Agent anything to get started.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy hỏi Super Agent bất cứ điều gì để bắt đầu."
+          }
+        }
+      }
+    },
+    "Chat is turned off in this workspace": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trò chuyện đang tắt trong không gian làm việc này"
+          }
+        }
+      }
+    },
+    "Chat isn't available on this server": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này chưa có trò chuyện"
+          }
+        }
+      }
+    },
+    "Chat isn't available right now": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trò chuyện hiện chưa dùng được"
+          }
+        }
+      }
+    },
+    "Chat needs one more permission": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trò chuyện cần thêm một quyền"
+          }
+        }
+      }
+    },
     "Chats": {
       "localizations": {
         "vi": {
@@ -31,12 +101,12 @@
         }
       }
     },
-    "Chats with your Super Agent arrive in the next release.": {
+    "Chats couldn't load": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trò chuyện với Super Agent sẽ có trong bản phát hành tiếp theo."
+            "value": "Không tải được các cuộc trò chuyện"
           }
         }
       }
@@ -47,6 +117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kiểm tra lại"
+          }
+        }
+      }
+    },
+    "Check your connection, then try again. Your drafts are kept on this device.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy kiểm tra kết nối rồi thử lại. Bản nháp của bạn vẫn được giữ trên thiết bị này."
           }
         }
       }
@@ -71,6 +151,16 @@
         }
       }
     },
+    "Code": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã"
+          }
+        }
+      }
+    },
     "Contract version": {
       "localizations": {
         "vi": {
@@ -91,6 +181,16 @@
         }
       }
     },
+    "Copy code": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép mã"
+          }
+        }
+      }
+    },
     "Copy request ID": {
       "localizations": {
         "vi": {
@@ -101,12 +201,52 @@
         }
       }
     },
+    "Describe what you need in your own words. Replies appear here, and you can stop one at any time.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy mô tả điều bạn cần bằng lời của bạn. Câu trả lời sẽ hiện ở đây và bạn có thể dừng bất cứ lúc nào."
+          }
+        }
+      }
+    },
     "Dewee can't reach the server. Check your connection and try again.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Dewee không kết nối được máy chủ. Hãy kiểm tra kết nối rồi thử lại."
+          }
+        }
+      }
+    },
+    "Earlier messages couldn't load.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tải được các tin nhắn trước đó."
+          }
+        }
+      }
+    },
+    "Finish setting up your workspace on the web, then check again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy hoàn tất thiết lập không gian làm việc trên web, rồi kiểm tra lại."
+          }
+        }
+      }
+    },
+    "Go back to your chats and open it again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy quay lại danh sách trò chuyện và mở lại."
           }
         }
       }
@@ -131,6 +271,36 @@
         }
       }
     },
+    "Loading chats…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải các cuộc trò chuyện…"
+          }
+        }
+      }
+    },
+    "Loading messages…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải tin nhắn…"
+          }
+        }
+      }
+    },
+    "Message": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn"
+          }
+        }
+      }
+    },
     "Mobile sign-in not enabled yet": {
       "localizations": {
         "vi": {
@@ -151,12 +321,22 @@
         }
       }
     },
-    "No chats on this device yet": {
+    "New chat": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có cuộc trò chuyện nào trên thiết bị này"
+            "value": "Cuộc trò chuyện mới"
+          }
+        }
+      }
+    },
+    "No chats yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có cuộc trò chuyện nào"
           }
         }
       }
@@ -167,6 +347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa có công việc nào"
+          }
+        }
+      }
+    },
+    "No workspace yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có không gian làm việc"
           }
         }
       }
@@ -187,6 +377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa cấu hình"
+          }
+        }
+      }
+    },
+    "Not confirmed": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xác nhận"
           }
         }
       }
@@ -237,6 +437,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mã yêu cầu: %@"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử lại"
+          }
+        }
+      }
+    },
+    "Send": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi"
           }
         }
       }
@@ -301,6 +521,16 @@
         }
       }
     },
+    "Sign out and sign in again to allow chat on this device.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy đăng xuất rồi đăng nhập lại để cho phép trò chuyện trên thiết bị này."
+          }
+        }
+      }
+    },
     "Sign-in could not be completed.": {
       "localizations": {
         "vi": {
@@ -351,6 +581,46 @@
         }
       }
     },
+    "Stop reply": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng trả lời"
+          }
+        }
+      }
+    },
+    "Stopped": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã dừng"
+          }
+        }
+      }
+    },
+    "Super Agent": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Super Agent"
+          }
+        }
+      }
+    },
+    "Switch workspace": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi không gian làm việc"
+          }
+        }
+      }
+    },
     "Tasks": {
       "localizations": {
         "vi": {
@@ -371,12 +641,32 @@
         }
       }
     },
+    "The connection dropped before the reply finished. Retry to check what was saved.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối bị ngắt trước khi trả lời xong. Hãy thử lại để kiểm tra những gì đã được lưu."
+          }
+        }
+      }
+    },
     "The relay address in the build configuration is missing or not https.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Địa chỉ relay trong cấu hình bản dựng bị thiếu hoặc không phải https."
+          }
+        }
+      }
+    },
+    "The reply couldn't be completed.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể hoàn tất câu trả lời."
           }
         }
       }
@@ -391,6 +681,46 @@
         }
       }
     },
+    "The server reported a chat state this version of the app doesn't recognize, so chat stays off. Update the app to continue.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ báo một trạng thái trò chuyện mà phiên bản ứng dụng này không nhận ra, nên trò chuyện vẫn tắt. Hãy cập nhật ứng dụng để tiếp tục."
+          }
+        }
+      }
+    },
+    "The stop couldn't be confirmed. Try stopping again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xác nhận được việc dừng. Hãy thử dừng lại lần nữa."
+          }
+        }
+      }
+    },
+    "The workspace owner can turn chat on in workspace settings.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chủ không gian làm việc có thể bật trò chuyện trong phần cài đặt không gian làm việc."
+          }
+        }
+      }
+    },
+    "The workspace's AI provider needs attention in workspace settings.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhà cung cấp AI của không gian làm việc cần được kiểm tra trong phần cài đặt."
+          }
+        }
+      }
+    },
     "This build has no server set": {
       "localizations": {
         "vi": {
@@ -401,12 +731,52 @@
         }
       }
     },
+    "This chat can't continue. Start a new chat to keep going.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc trò chuyện này không thể tiếp tục. Hãy bắt đầu cuộc trò chuyện mới."
+          }
+        }
+      }
+    },
+    "This chat is no longer open": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc trò chuyện này không còn mở"
+          }
+        }
+      }
+    },
+    "This server doesn't offer chat in the app yet. You can keep chatting on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này chưa hỗ trợ trò chuyện trong ứng dụng. Bạn vẫn có thể trò chuyện trên web."
+          }
+        }
+      }
+    },
     "This server doesn't support the Dewee app": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Máy chủ này không hỗ trợ ứng dụng Dewee"
+          }
+        }
+      }
+    },
+    "Too many messages right now. Wait a moment, then retry.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện có quá nhiều tin nhắn. Hãy đợi một lát rồi thử lại."
           }
         }
       }
@@ -431,6 +801,16 @@
         }
       }
     },
+    "Untitled chat": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc trò chuyện chưa đặt tên"
+          }
+        }
+      }
+    },
     "Use your existing Dewee account. Sign-in opens in a secure system browser sheet.": {
       "localizations": {
         "vi": {
@@ -447,6 +827,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Việc các agent đang làm và đã hoàn thành sẽ hiện ở đây."
+          }
+        }
+      }
+    },
+    "Working…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xử lý…"
+          }
+        }
+      }
+    },
+    "Workspace": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không gian làm việc"
           }
         }
       }
@@ -481,12 +881,82 @@
         }
       }
     },
+    "You're offline. Your message wasn't sent.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đang ngoại tuyến. Tin nhắn chưa được gửi."
+          }
+        }
+      }
+    },
+    "You: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn: %@"
+          }
+        }
+      }
+    },
+    "Your access changed, so this chat stopped.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền truy cập của bạn đã thay đổi nên cuộc trò chuyện này đã dừng."
+          }
+        }
+      }
+    },
+    "Your access to this workspace ended": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền truy cập không gian làm việc này đã kết thúc"
+          }
+        }
+      }
+    },
+    "Your role doesn't include chat": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai trò của bạn không bao gồm trò chuyện"
+          }
+        }
+      }
+    },
+    "Your role in this workspace doesn't allow chat. The workspace owner can change it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai trò của bạn trong không gian làm việc này không cho phép trò chuyện. Chủ không gian làm việc có thể thay đổi điều này."
+          }
+        }
+      }
+    },
     "Your saved sign-in couldn't be read on this device. Sign in again.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Không đọc được thông tin đăng nhập đã lưu trên thiết bị này. Hãy đăng nhập lại."
+          }
+        }
+      }
+    },
+    "Your sign-in or your role in this workspace changed. Check again, or sign out and sign in again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên đăng nhập hoặc vai trò của bạn trong không gian làm việc này đã thay đổi. Hãy kiểm tra lại, hoặc đăng xuất rồi đăng nhập lại."
           }
         }
       }

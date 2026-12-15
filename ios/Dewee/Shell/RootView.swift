@@ -84,12 +84,8 @@ struct SectionScreen: View {
         Group {
             switch section {
             case .chats:
-                if model.isSignedIn {
-                    StateView(
-                        systemImage: "bubble.left.and.bubble.right",
-                        title: "No chats on this device yet",
-                        message: "Chats with your Super Agent arrive in the next release."
-                    )
+                if model.isSignedIn, let chat = model.chat {
+                    ChatsScreen(store: chat)
                 } else {
                     SignInView()
                 }
