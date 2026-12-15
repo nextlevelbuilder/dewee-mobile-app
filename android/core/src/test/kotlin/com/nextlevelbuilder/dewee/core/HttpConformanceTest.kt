@@ -17,6 +17,9 @@ class HttpConformanceTest {
         "schemas/capabilities.schema.json" to WorkspaceCapabilities.serializer(),
         "schemas/token-response.schema.json" to TokenResponse.serializer(),
         "schemas/error-envelope.schema.json" to ErrorEnvelope.serializer(),
+        "schemas/sessions.schema.json" to ChatSessionList.serializer(),
+        "schemas/chat-history.schema.json" to ChatHistoryPage.serializer(),
+        "schemas/chat-abort.schema.json" to ChatAbortResult.serializer(),
     )
 
     private fun decode(entry: ConformanceSuite.Entry): Any? {
