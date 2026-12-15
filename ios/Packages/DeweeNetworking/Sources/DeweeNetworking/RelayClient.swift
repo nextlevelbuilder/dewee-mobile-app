@@ -44,6 +44,37 @@ public struct RelayClient: Sendable {
         try await send(method: "GET", path: ["workspaces", workspaceID, "capabilities"], body: nil, tokens: tokens)
     }
 
+    /// `GET /workspaces/{id}/sessions`: the member's own app chats, one page.
+    public func sessions(
+        workspaceID: String, limit: Int = 20, offset: Int = 0, tokens: AccessTokenProviding
+    ) async throws -> ChatSessionList {
+        try await send(
+            method: "GET", path: ["workspaces", workspaceID, "sessions"],
+            query: [URLQueryItem(name: "limit", value: String(limit)), URLQueryItem(name: "offset", value: String(offset))],
+            body: nil, tokens: tokens
+        )
+    }
+
+    /// `POST /workspaces/{id}/chat/history`: one page of one own chat, read forward from `cursor`.
+    public func chatHistory(
+        workspaceID: String, request: ChatHistoryRequest, tokens: AccessTokenProviding
+    ) async throws -> ChatHistoryPage {
+        try await send(
+            method: "POST", path: ["workspaces", workspaceID, "chat", "history"],
+            body: try JSONEncoder().encode(request), tokens: tokens
+        )
+    }
+
+    /// `POST /workspaces/{id}/chat/abort`: stops the named chat's run, and only that one.
+    public func abortChat(
+        workspaceID: String, request: ChatAbortRequest, tokens: AccessTokenProviding
+    ) async throws -> ChatAbortResult {
+        try await send(
+            method: "POST", path: ["workspaces", workspaceID, "chat", "abort"],
+            body: try JSONEncoder().encode(request), tokens: tokens
+        )
+    }
+
     /// `POST <path>` with a JSON body and no bearer token (the `auth/*` routes).
     public func postUnauthenticated<Body: Encodable, Response: Decodable>(
         _ path: [String], body: Body
@@ -57,6 +88,20 @@ public struct RelayClient: Sendable {
     public func chatStream<Body: Encodable>(
         workspaceID: String, body: Body, tokens: AccessTokenProviding
     ) async throws -> AsyncThrowingStream<ChatStreamEvent, Error> {
+        try await openChatStream(workspaceID: workspaceID, body: body, tokens: tokens).events
+    }
+
+    /// An open chat stream and the request id it was sent with, so a failure that arrives as a
+    /// frame (`chat.error`, `chat.stopped`) still has an id a person can copy for support.
+    public struct ChatStreamHandle: Sendable {
+        public let requestID: String
+        public let events: AsyncThrowingStream<ChatStreamEvent, Error>
+    }
+
+    /// Same as `chatStream`, also returning the request id.
+    public func openChatStream<Body: Encodable>(
+        workspaceID: String, body: Body, tokens: AccessTokenProviding
+    ) async throws -> ChatStreamHandle {
         let encoded = try JSONEncoder().encode(body)
         let (request, correlation) = try await makeRequest(
             method: "POST", path: ["workspaces", workspaceID, "chat", "stream"], body: encoded,
@@ -74,7 +119,7 @@ public struct RelayClient: Sendable {
             for try await chunk in chunks where body.count < 65_536 { body.append(chunk) }
             throw RelayError.from(status: response.statusCode, body: body, response: response, sentRequestID: correlation.requestID)
         }
-        return AsyncThrowingStream { continuation in
+        let events = AsyncThrowingStream<ChatStreamEvent, Error> { continuation in
             let task = Task {
                 var parser = SSEParser()
                 do {
@@ -95,14 +140,17 @@ public struct RelayClient: Sendable {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+        return ChatStreamHandle(requestID: correlation.requestID, events: events)
     }
 
     // MARK: Plumbing
 
     private func send<Response: Decodable>(
-        method: String, path: [String], body: Data?, tokens: AccessTokenProviding?
+        method: String, path: [String], query: [URLQueryItem] = [], body: Data?, tokens: AccessTokenProviding?
     ) async throws -> Response {
-        let (request, correlation) = try await makeRequest(method: method, path: path, body: body, tokens: tokens, accept: "application/json")
+        let (request, correlation) = try await makeRequest(
+            method: method, path: path, query: query, body: body, tokens: tokens, accept: "application/json"
+        )
         let data: Data
         let response: HTTPURLResponse
         do {
@@ -121,9 +169,14 @@ public struct RelayClient: Sendable {
     }
 
     private func makeRequest(
-        method: String, path: [String], body: Data?, tokens: AccessTokenProviding?, accept: String
+        method: String, path: [String], query: [URLQueryItem] = [], body: Data?, tokens: AccessTokenProviding?, accept: String
     ) async throws -> (URLRequest, RequestCorrelation) {
-        var request = URLRequest(url: try configuration.url(path))
+        var url = try configuration.url(path)
+        if !query.isEmpty, var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            components.queryItems = query
+            if let withQuery = components.url { url = withQuery }
+        }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue(accept, forHTTPHeaderField: "Accept")

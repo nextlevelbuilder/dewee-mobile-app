@@ -1,0 +1,11 @@
+{
+  "session_key": "agent:super-agent:app:direct:usr_synthetic_0001-a1",
+  "cursor": "0",
+  "next_cursor": "4",
+  "reset": false,
+  "messages": [
+    {"id": "m0", "role": "user", "content": "Tóm tắt doanh thu tuần này", "created_at": "2026-12-15T08:29:00Z"},
+    {"id": "m1", "role": "tool", "content": "rows=42", "created_at": "2026-12-15T08:29:10Z"},
+    {"id": "m3", "role": "assistant", "content": "**Doanh thu** tăng 12%.\n\n```sql\nselect sum(total) from orders;\n```", "created_at": "2026-12-15T08:29:30Z"}
+  ]
+}

@@ -92,18 +92,22 @@ public struct ChatStreamFailure: Decodable, Equatable, Sendable {
     public let message: String?
     public let recoveryAction: String?
     public let turnAccepted: Bool
+    /// How long to wait before retrying, when the relay said so (`wait_and_retry`).
+    public let retryAfterSeconds: Int?
 
     enum CodingKeys: String, CodingKey {
         case code, message
         case recoveryAction = "recovery_action"
         case turnAccepted = "turn_accepted"
+        case retryAfterSeconds = "retry_after_seconds"
     }
 
-    public init(code: String, message: String?, recoveryAction: String?, turnAccepted: Bool) {
+    public init(code: String, message: String?, recoveryAction: String?, turnAccepted: Bool, retryAfterSeconds: Int? = nil) {
         self.code = code
         self.message = message
         self.recoveryAction = recoveryAction
         self.turnAccepted = turnAccepted
+        self.retryAfterSeconds = retryAfterSeconds
     }
 
     public init(from decoder: Decoder) throws {
@@ -112,5 +116,6 @@ public struct ChatStreamFailure: Decodable, Equatable, Sendable {
         message = try? container.decodeIfPresent(String.self, forKey: .message)
         recoveryAction = try? container.decodeIfPresent(String.self, forKey: .recoveryAction)
         turnAccepted = (try? container.decodeIfPresent(Bool.self, forKey: .turnAccepted)) == true
+        retryAfterSeconds = try? container.decodeIfPresent(Int.self, forKey: .retryAfterSeconds)
     }
 }

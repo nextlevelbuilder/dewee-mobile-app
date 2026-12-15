@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/chat-abort.schema.json",
+  "title": "POST /api/client/v1/workspaces/{id}/chat/abort",
+  "description": "Answer to stopping one of the member's own app chats (body {session_key, run_id?, agent_key?}). aborted false means nothing was running any more; the client reconciles through history either way.",
+  "type": "object",
+  "required": ["aborted"],
+  "properties": {
+    "aborted": {"type": "boolean"}
+  }
+}

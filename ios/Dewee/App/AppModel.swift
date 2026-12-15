@@ -40,6 +40,8 @@ final class AppModel {
     private(set) var server: ServerStatus = .checking
     private(set) var signInPhase: SignInPhase = .idle
     private(set) var isSignedIn = false
+    /// The Chats section while signed in; dropped (and its streams stopped) on sign-out.
+    private(set) var chat: ChatStore?
     private(set) var sessionNotice: SessionNotice?
     /// Scoped work (workspace data, streams) is stamped from here; every sign-out or server-ended
     /// session ends the scope so late results from the old sign-in are dropped.
@@ -48,11 +50,18 @@ final class AppModel {
     private let client: RelayClient?
     private let signInFlow: SignInFlow?
     private let session: AuthSession?
+    private let drafts: ChatDraftStore
+    private let defaults: UserDefaults
 
-    init(client: RelayClient?, signInFlow: SignInFlow?, session: AuthSession?) {
+    init(
+        client: RelayClient?, signInFlow: SignInFlow?, session: AuthSession?,
+        drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), defaults: UserDefaults = .standard
+    ) {
         self.client = client
         self.signInFlow = signInFlow
         self.session = session
+        self.drafts = drafts
+        self.defaults = defaults
         if client == nil { server = .misconfigured }
         if let session {
             Task { [weak self] in
@@ -68,10 +77,10 @@ final class AppModel {
     private func apply(_ state: AuthSession.State) async {
         switch state {
         case .signedIn:
-            isSignedIn = true
+            setSignedIn(true)
         case .signedOut(let reason):
             await scopes.end()
-            isSignedIn = false
+            setSignedIn(false)
             if reason == .sessionEnded { sessionNotice = .sessionEnded }
         }
     }
@@ -80,9 +89,10 @@ final class AppModel {
     func start() async {
         if let session {
             do {
-                isSignedIn = try await session.restore()
+                let restored = try await session.restore()
+                setSignedIn(restored)
             } catch {
-                isSignedIn = false
+                setSignedIn(false)
                 sessionNotice = .storedSignInUnreadable
             }
         }
@@ -127,7 +137,7 @@ final class AppModel {
         do {
             let grant = try await signInFlow.run(meta: meta)
             try await session.signIn(with: grant)
-            isSignedIn = true
+            setSignedIn(true)
             sessionNotice = nil
             signInPhase = .idle
         } catch SignInError.cancelled {
@@ -142,8 +152,26 @@ final class AppModel {
     func signOut() async {
         guard let session else { return }
         await session.signOut()
-        isSignedIn = false
+        setSignedIn(false)
         await scopes.end()
+    }
+
+    /// Creates the Chats store on sign-in and ends it, with every open stream, on sign-out.
+    /// Drafts are wiped only when a signed-in session actually ends (the person's own sign-out
+    /// or one the server ended), never when a stored sign-in merely could not be read yet
+    /// (for example the Keychain before first unlock): the same person is still signed in.
+    private func setSignedIn(_ signedIn: Bool) {
+        let sessionEnded = isSignedIn && !signedIn
+        isSignedIn = signedIn
+        if signedIn {
+            if chat == nil, let client, let session {
+                chat = ChatStore(client: client, tokens: session, drafts: drafts, defaults: defaults)
+            }
+        } else {
+            chat?.shutdown()
+            chat = nil
+            if sessionEnded { ChatStore.removeAllDrafts(drafts) }
+        }
     }
 }
 
@@ -164,6 +192,7 @@ extension AppModel {
             endpoint: endpoint
         )
         let session = AuthSession(store: KeychainTokenStore(), endpoint: endpoint)
-        return AppModel(client: client, signInFlow: flow, session: session)
+        let drafts = ChatDraftStore(fileURL: ChatDraftStore.defaultFileURL())
+        return AppModel(client: client, signInFlow: flow, session: session, drafts: drafts)
     }
 }

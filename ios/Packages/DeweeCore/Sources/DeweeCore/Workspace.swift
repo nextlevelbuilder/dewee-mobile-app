@@ -49,18 +49,47 @@ public enum CapabilityState: Equatable, Sendable {
 public struct FeatureCapability: Decodable, Equatable, Sendable {
     public let state: CapabilityState
     public let reason: String?
+    /// Parts of the group gated further (for chat: `attachments`, `run_status`). A child the server
+    /// did not report is unavailable.
+    public let children: [String: ChildCapability]
 
-    enum CodingKeys: String, CodingKey { case state, reason }
+    public struct ChildCapability: Decodable, Equatable, Sendable {
+        public let state: CapabilityState
+        public let reason: String?
 
-    public init(state: CapabilityState, reason: String? = nil) {
+        enum CodingKeys: String, CodingKey { case state, reason }
+
+        public init(state: CapabilityState, reason: String? = nil) {
+            self.state = state
+            self.reason = reason
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            state = CapabilityState(rawValue: try container.decode(String.self, forKey: .state))
+            reason = try? container.decodeIfPresent(String.self, forKey: .reason)
+        }
+    }
+
+    enum CodingKeys: String, CodingKey { case state, reason, children }
+
+    public init(state: CapabilityState, reason: String? = nil, children: [String: ChildCapability] = [:]) {
         self.state = state
         self.reason = reason
+        self.children = children
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         state = CapabilityState(rawValue: try container.decode(String.self, forKey: .state))
         reason = try? container.decodeIfPresent(String.self, forKey: .reason)
+        children = (try? container.decodeIfPresent([String: ChildCapability].self, forKey: .children)) ?? [:]
+    }
+
+    /// A child's state; unreported means `.unsupported`, and nothing is usable while the group is not `on`.
+    public func state(ofChild name: String) -> CapabilityState {
+        guard state.isUsable else { return state }
+        return children[name]?.state ?? .unsupported
     }
 }
 

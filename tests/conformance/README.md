@@ -14,7 +14,7 @@ recorded production or customer response, and every token value is a non-functio
 | Path | Content |
 |---|---|
 | [`index.json`](index.json) | Every fixture with its route, schema, `expect` (`accept` or `reject`) and the case it covers |
-| `fixtures/http/*.json` | Raw HTTP response bodies (`/meta`, `/workspaces`, capabilities, auth exchange and refresh, error envelopes) |
+| `fixtures/http/*.json` | Raw HTTP response bodies (`/meta`, `/workspaces`, capabilities, own chat sessions, chat history, chat abort, auth exchange and refresh, error envelopes) |
 | `fixtures/sse/*.sse` | Raw `chat/stream` bodies: `event:` and `data:` lines, frames separated by a blank line |
 | `schemas/*.schema.json` | Provisional JSON Schemas (see [contracts/README.md](../../contracts/README.md)) |
 | `tools/validate_conformance.py` | Standard-library validator, run in CI by `.github/workflows/contracts-check.yml` |
