@@ -1,8 +1,8 @@
 {
-  "access_token": "synthetic-access-token-not-real",
+  "access_token": "dfa_SYNTHETIC_access",
   "token_type": "Bearer",
   "expires_in": 900,
-  "refresh_token": "synthetic-refresh-token-not-real",
+  "refresh_token": "dfr_SYNTHETIC_refresh",
   "refresh_expires_in": 2592000,
   "scope": "workspaces chat"
 }

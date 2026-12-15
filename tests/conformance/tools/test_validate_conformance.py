@@ -91,6 +91,33 @@ class SseTests(unittest.TestCase):
         self.assertIn("not JSON", " ".join(vc.validate_stream(self.SCHEMA, text)))
 
 
+class ManifestStatusTests(unittest.TestCase):
+    PIN = {
+        "upstream_path": "apps/x/openapi.json",
+        "upstream_commit": "0" * 40,
+        "schema_digest": "sha256:" + "0" * 64,
+        "contract_version": "2026-12-15",
+        "schema_url": "https://example.invalid/openapi.json",
+    }
+    GENERATOR = {"name": "gen", "version": "1.0.0", "config": "gen.yaml"}
+
+    def test_pinned_needs_every_pin_field_and_no_generator(self) -> None:
+        self.assertEqual(vc.source_problems({"status": "pinned", **self.PIN, "generator": None}), [])
+        missing_url = vc.source_problems({"status": "pinned", **self.PIN, "schema_url": None, "generator": None})
+        self.assertIn("schema_url", " ".join(missing_url))
+        self.assertTrue(vc.source_problems({"status": "pinned", **self.PIN, "generator": self.GENERATOR}))
+
+    def test_published_needs_a_generator(self) -> None:
+        self.assertEqual(vc.source_problems({"status": "published", **self.PIN, "generator": self.GENERATOR}), [])
+        self.assertTrue(vc.source_problems({"status": "published", **self.PIN, "generator": None}))
+
+    def test_unpublished_cannot_claim_a_pin(self) -> None:
+        empty = {k: None for k in self.PIN}
+        self.assertEqual(vc.source_problems({"status": "unpublished", **empty, "generator": None}), [])
+        self.assertTrue(vc.source_problems({"status": "unpublished", **empty, "schema_digest": self.PIN["schema_digest"]}))
+        self.assertTrue(vc.source_problems({"status": "unpublished", **empty, "contract_version": "2026-12-15"}))
+
+
 class SuiteTests(unittest.TestCase):
     def test_repository_suite_passes(self) -> None:
         self.assertEqual(vc.check_suite(), [])

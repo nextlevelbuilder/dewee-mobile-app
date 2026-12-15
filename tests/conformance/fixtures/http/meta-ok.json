@@ -6,7 +6,8 @@
   "supports": {
     "session_run_status": true,
     "runs_continue_after_disconnect": false,
-    "chat_attachments": true
+    "chat_attachments": true,
+    "chat_files": false
   },
   "console_origin": "https://console.synthetic.example"
 }

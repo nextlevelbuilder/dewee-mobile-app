@@ -10,9 +10,34 @@ Requirements and compatibility rules, not claims about shipped route names. Upst
    - Upstream commit SHA and SHA-256 schema digest,
    - Generator name, pinned version, and config (candidates: `swift-openapi-generator` / Swift `Codable` and Kotlin `OpenAPI Generator` / `kotlinx.serialization`, Apache-2.0 compatible),
    - Golden fixture revision (`tests/conformance/`).
+
+   A source whose upstream schema is pinned but whose generator is not chosen yet has the status
+   `pinned`; see [contracts/README.md](../contracts/README.md). Upstream schemas are pinned by
+   digest and URL and are not copied into this repository.
 3. **Golden conformance suite:** Both iOS (`XCTest`) and Android (`JUnit`) decode, round-trip, and semantically validate the same pinned JSON fixtures in CI, including:
    - **Forward compatibility:** Unknown optional presentation fields degrade safely.
    - **Fail-closed security:** Unknown security/scope/approval/action kinds or invalid capability fields are rejected.
+
+## Client relay schema (`/api/client/v1`)
+
+The Gateway publishes the client relay as OpenAPI 3.1, contract version `2026-12-15`
+(`apps/dewee-app/contracts/client-api/v1/openapi.json` at `nextlevelbuilder/dewee@b018bb2`).
+`contracts/manifest.json` pins its path, commit, SHA-256 digest and URL. Compatibility within v1 is
+additive: clients ignore unknown response fields, skip unknown chat stream events, and read an
+unknown capability `state` or `reason` as not usable.
+
+- **Shapes the apps rely on:** `GET /meta` always sends `supports` with `session_run_status`,
+  `runs_continue_after_disconnect`, `chat_attachments` and `chat_files`. Capabilities always send the
+  seven groups (`chat`, `work`, `usage`, `knowledge`, `activity`, `connectors`, `devices`) and
+  `computer_use`. Token responses are a closed set; access tokens are `dfa_…`, refresh tokens `dfr_…`.
+- **Mobile sign-in is not advertised in `/meta`.** The server decides at the authorize step and at
+  the token exchange (see [AUTH-SYNC.md](AUTH-SYNC.md)). The earlier proposal of a
+  `sign_in.mobile_clients` field was not adopted and is retired.
+- **Client rules that differ from the schema** are deliberate and listed in
+  [#46](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/46): the decimal cursor rule
+  below, the closed `recovery_action` check in the shared stream schema, the closed `ui_action`
+  check (the schema asks clients to validate it again before rendering), and two tolerance
+  fixtures for older or partial answers.
 
 ## Capability negotiation & store-delay compatibility
 
@@ -41,6 +66,8 @@ Preserve existing upstream ownership rather than duplicating specs:
 |---|---|---|
 | Cross-client contract coordination | [#3227](https://github.com/nextlevelbuilder/dewee/issues/3227) | M0+ |
 | Native mobile OIDC session & bootstrap | [#3228](https://github.com/nextlevelbuilder/dewee/issues/3228) | M1 |
+| Mobile OAuth clients `dewee-ios`, `dewee-android` (landed in `dev`, `3629c47`) | [#4256](https://github.com/nextlevelbuilder/dewee/issues/4256) | M1 |
+| Published client relay schema (landed in `dev`, `b018bb2`) | [#4257](https://github.com/nextlevelbuilder/dewee/issues/4257) | M0+ |
 | Super Agent / existing sessions chat | Gateway existing + `#3228` | M2a |
 | Native rooms, DM, durable event sync | [#3230](https://github.com/nextlevelbuilder/dewee/issues/3230) | M2b |
 | Scoped private attachments & scan gate | [#3234](https://github.com/nextlevelbuilder/dewee/issues/3234) | M2c (optional) |
