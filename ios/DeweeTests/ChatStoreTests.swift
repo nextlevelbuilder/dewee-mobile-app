@@ -613,12 +613,33 @@ final class ChatStoreTests: XCTestCase {
         chat.send()
         XCTAssertEqual(chat.phase, .streaming)
         try await eventually("new stream") { transport.openedStreams == 2 }
-        // Let the superseded reconcile run to its end.
-        for _ in 0..<20 { await Task.yield() }
+        try await eventually("superseded reconcile ended") { chat.reconcilesFinished == 1 }
         XCTAssertNil(chat.failure, "the superseded decision must not fail the live turn")
         XCTAssertEqual(chat.phase, .streaming)
         XCTAssertEqual(chat.draft, "", "nothing is handed back into the composer")
         XCTAssertEqual(transport.requests(to: "chat/history").count, 1, "the superseded decision reads nothing")
+        chat.shutdown()
+    }
+
+    func testSendDuringReconcileOfAnUnnamedNewChatKeepsTheLiveTurnFree() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.newConversation())
+        chat.draft = "First try"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        transport.finish(0) // closes before chat.started, so the chat never learns its key
+        try await eventually("failure") { chat.failure?.kind == .unknownOutcome }
+        XCTAssertNil(chat.sessionKey)
+
+        chat.retry() // reconcile is asked for, and before it runs the person sends again
+        chat.draft = "Next question"
+        chat.send()
+        XCTAssertEqual(chat.phase, .streaming)
+        try await eventually("superseded reconcile ended") { chat.reconcilesFinished == 1 }
+        XCTAssertNil(chat.failure, "a stale decision must not send the live turn to the chat list")
+        XCTAssertEqual(chat.phase, .streaming)
+        XCTAssertEqual(transport.openedStreams, 2)
         chat.shutdown()
     }
 

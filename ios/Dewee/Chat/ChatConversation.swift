@@ -70,6 +70,8 @@ final class ChatConversation: Identifiable {
     @ObservationIgnored private var historyRead: Task<Bool, Never>?
     /// How many callers are waiting on a history read someone else started (tests wait on it).
     @ObservationIgnored private(set) var historyReadJoiners = 0
+    /// How many reconcile decisions ran to their end, taken or superseded (tests wait on it).
+    @ObservationIgnored private(set) var reconcilesFinished = 0
     /// Counts turns. A run, and the history read after it, act only while their turn is still
     /// the latest, so a superseded run can never end, mark or trim a newer turn.
     @ObservationIgnored private var turn = 0
@@ -390,7 +392,12 @@ final class ChatConversation: Identifiable {
     ///
     /// A new chat that never learned its session key cannot be read back: it may already be in
     /// the chat list, so the person is sent there instead of being invited to send it twice.
-    private func reconcile(_ text: String, requestID: String?) async {
+    ///
+    /// `token` is the turn the decision is for. A send that starts meanwhile supersedes it: then
+    /// nothing here touches the live turn's failure or the composer.
+    private func reconcile(_ text: String, requestID: String?, token: Int) async {
+        defer { reconcilesFinished += 1 }
+        guard token == turn else { return }
         guard sessionKey != nil else {
             failure = ChatFailure(kind: .checkChats, recovery: .none, requestID: requestID)
             onTurnEnded?(self)
