@@ -61,6 +61,9 @@
     <string name="chat_you">You</string>
     <string name="chat_agent">Super Agent</string>
     <string name="chat_working">Working…</string>
+    <string name="chat_code">Code</string>
+    <string name="chat_copy_code">Copy code</string>
+    <string name="chat_open_link">Open link: %1$s</string>
     <string name="chat_stopped">Stopped</string>
     <string name="chat_not_confirmed">Not confirmed</string>
     <string name="chat_loading_history">Loading messages…</string>
