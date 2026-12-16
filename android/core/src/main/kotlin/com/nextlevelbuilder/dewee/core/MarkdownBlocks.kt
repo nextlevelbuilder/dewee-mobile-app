@@ -80,7 +80,7 @@ sealed interface MarkdownBlock {
 
         private val LIST_ITEM = Regex("""^( *)([-*+]|\d{1,9}[.)])[ \t]+(.*)$""")
 
-        /** Blank lines end a paragraph; a list marker starts an item; an indented line continues one. */
+        /** Blank lines end a paragraph or item; a list marker starts an item; any other line right after an item continues it. */
         private fun splitProse(lines: List<String>, into: MutableList<MarkdownBlock>) {
             val paragraph = mutableListOf<String>()
             fun flush() {
@@ -104,7 +104,8 @@ sealed interface MarkdownBlock {
                         into += ListItem(shown, (indent.length / 2).coerceAtMost(MAXIMUM_DEPTH), rest)
                         inItem = true
                     }
-                    inItem && last is ListItem && line.startsWith(" ") ->
+                    // An indented line, or an unindented lazy continuation, extends the item.
+                    inItem && last is ListItem ->
                         into[into.lastIndex] = last.copy(text = last.text + "\n" + line.trim())
                     else -> {
                         paragraph += line
@@ -230,11 +231,31 @@ object MarkdownInline {
             i += 1
         }
         if (i >= text.length || text.getOrNull(i + 1) != '(') return null
-        val close = text.indexOf(')', i + 2)
+        val close = closingParenthesis(text, i + 2)
         if (close == -1) return null
         val address = text.substring(i + 2, close).trim().substringBefore(' ')
         if (address.isEmpty() || address.contains('\n')) return null
         return Triple(text.substring(start + 1, i), address, close + 1)
+    }
+
+    /**
+     * The `)` that closes a link address starting at [from], matching balanced parentheses so
+     * `https://en.wikipedia.org/wiki/Foo_(bar)` stays whole. A backslash escapes the next
+     * character. -1 when the address never closes or a line ends first: the text stays literal.
+     */
+    private fun closingParenthesis(text: String, from: Int): Int {
+        var depth = 0
+        var i = from
+        while (i < text.length) {
+            when (text[i]) {
+                '\\' -> i += 1
+                '(' -> depth += 1
+                ')' -> if (depth == 0) return i else depth -= 1
+                '\n' -> return -1
+            }
+            i += 1
+        }
+        return -1
     }
 
     /**
