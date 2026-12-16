@@ -22,7 +22,7 @@ settings:
     CODE_SIGNING_REQUIRED: "NO"
     "CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]": "YES"
     "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: BX6AY8FKFQ
     ENABLE_USER_SCRIPT_SANDBOXING: "YES"
     DEAD_CODE_STRIPPING: "YES"
 

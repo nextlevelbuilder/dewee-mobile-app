@@ -70,5 +70,5 @@ plain sentence.
   the app asks for an iOS update instead of falling back to a custom scheme the relay refuses. The
   deployment target stays 17.0.
 - End-to-end sign-in needs a signed build: the Universal Link only opens the app when the server's
-  `apple-app-site-association` names the app's Team ID, which the owner records (signing is out of
-  scope here). The relay must also be on `staging.app.dewee.sh`, set in `Config/Local.xcconfig`.
+  `apple-app-site-association` names the app (`BX6AY8FKFQ.com.nextlevelbuilder.dewee`; the team is
+  `DEVELOPMENT_TEAM` in `project.yml`). The relay must also be on `staging.app.dewee.sh`, set in `Config/Local.xcconfig`.
