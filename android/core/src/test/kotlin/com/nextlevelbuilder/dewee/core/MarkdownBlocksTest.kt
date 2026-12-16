@@ -75,6 +75,14 @@ class MarkdownBlocksTest {
     }
 
     @Test
+    fun lazyContinuationLineContinuesTheItemUntilABlankLine() {
+        assertEquals(
+            listOf(ListItem("•", 0, "Gửi báo cáo\ncho khách hàng"), ListItem("1.", 0, "Bước một\nvẫn là bước một"), Paragraph("New paragraph")),
+            MarkdownBlock.split("- Gửi báo cáo\ncho khách hàng\n1. Bước một\nvẫn là bước một\n\nNew paragraph"),
+        )
+    }
+
+    @Test
     fun emphasisAtLineStartIsNotAListItem() {
         assertEquals(listOf(Paragraph("**Bold** start\n*italic* start")), MarkdownBlock.split("**Bold** start\n*italic* start"))
     }
@@ -111,6 +119,39 @@ class MarkdownBlocksTest {
             listOf(MarkdownRun("the ", link = "http://example.com"), MarkdownRun("guide", bold = true, link = "http://example.com")),
             MarkdownInline.parse("[the **guide**](http://example.com)"),
         )
+    }
+
+    @Test
+    fun linkAddressKeepsBalancedParentheses() {
+        assertEquals(
+            listOf(MarkdownRun("x", link = "https://en.wikipedia.org/wiki/Foo_(bar)")),
+            MarkdownInline.parse("[x](https://en.wikipedia.org/wiki/Foo_(bar))"),
+        )
+        assertEquals(
+            listOf(MarkdownRun("x", link = "https://e.com/a_(b_(c))"), MarkdownRun(" then")),
+            MarkdownInline.parse("[x](https://e.com/a_(b_(c))) then"),
+        )
+    }
+
+    @Test
+    fun unbalancedLinkParenthesesStaySafe() {
+        // An extra ")" closes the address at the first unmatched one and the rest stays text.
+        assertEquals(
+            listOf(MarkdownRun("x", link = "https://e.com/a"), MarkdownRun(")")),
+            MarkdownInline.parse("[x](https://e.com/a))"),
+        )
+        // An address that never closes is not a link.
+        assertEquals("[x](https://e.com/(a)", MarkdownInline.plain("[x](https://e.com/(a)"))
+        assertEquals(listOf(MarkdownRun("[x](https://e.com/(a)")), MarkdownInline.parse("[x](https://e.com/(a)"))
+        // A line break inside the address ends it.
+        assertEquals(null, MarkdownInline.parse("[x](https://e.com/(a\n))").firstOrNull { it.link != null })
+        // A balanced but unsafe scheme still keeps only its text.
+        assertEquals(listOf(MarkdownRun("tap")), MarkdownInline.parse("[tap](javascript:alert((1)))"))
+    }
+
+    @Test
+    fun bareUrlsStayTextAsOnIos() {
+        assertEquals(listOf(MarkdownRun("See https://example.com.")), MarkdownInline.parse("See https://example.com."))
     }
 
     @Test

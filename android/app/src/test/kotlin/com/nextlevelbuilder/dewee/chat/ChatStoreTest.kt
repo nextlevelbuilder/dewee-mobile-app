@@ -605,6 +605,31 @@ class ChatStoreTest {
     }
 
     @Test
+    fun newChatSendBeforeTheCheckRunsDropsTheStaleCheckChats() = runTest {
+        val store = readyStore()
+        val chat = requireNotNull(store.newConversation())
+        chat.updateDraft("Dropped")
+        chat.send()
+        advanceUntilIdle()
+        relay.finish(0) // accepted, but closed before `chat.started`: no session key
+        advanceUntilIdle()
+        assertEquals(Kind.UNKNOWN_OUTCOME, chat.now.failure?.kind)
+
+        // The check is queued, and a new turn is sent before it runs.
+        chat.retry()
+        chat.updateDraft("Next question")
+        chat.send()
+        advanceUntilIdle()
+
+        assertNull("the stale check does not send the person to the chat list", chat.now.failure)
+        assertEquals("the new turn is still running", Phase.STREAMING, chat.now.phase)
+        assertEquals("the dropped text is not put back over the new turn", "", chat.now.draft)
+        assertEquals("Next question", chat.now.messages.last { it.role == ChatMessage.Role.USER }.content)
+        assertEquals(2, relay.openedStreams)
+        chat.shutdown()
+    }
+
+    @Test
     fun pendingNewChatDraftSurvivesRelaunchInTheNewChatSlot() = runTest {
         val file = File(Files.createTempDirectory("chat-store").toFile(), "chat-drafts.json")
         val store = readyStore(ChatDraftStore(file))
