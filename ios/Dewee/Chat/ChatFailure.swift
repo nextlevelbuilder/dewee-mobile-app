@@ -72,10 +72,51 @@ struct ChatFailure: Equatable {
             return ChatFailure(kind: .rateLimited, recovery: retry, requestID: id)
         case .server(let status, _, _, _, let id) where status == 401 || status == 403 || status == 404:
             return ChatFailure(kind: .accessEnded, recovery: .none, requestID: id)
+        case .server(let status, _, _, _, let id) where mayHaveLanded && gatewayStatuses.contains(status),
+             .unexpectedStatus(let status, let id) where mayHaveLanded && gatewayStatuses.contains(status):
+            return ChatFailure(kind: .unknownOutcome, recovery: retry, requestID: id)
         case .transport:
             return ChatFailure(kind: mayHaveLanded ? .unknownOutcome : .replyFailed, recovery: retry, requestID: relay.requestID)
         default:
             return ChatFailure(kind: .replyFailed, recovery: retry, requestID: relay.requestID)
+        }
+    }
+
+    /// Proxy answers (bad gateway, unavailable, gateway timeout) that can come back after the
+    /// Gateway already accepted the turn.
+    static let gatewayStatuses: Set<Int> = [502, 503, 504]
+
+    /// Transport failures after which the request provably never left the device: no route,
+    /// DNS, connect or TLS handshake failure. Any other transport failure (a timeout, a reset or
+    /// a connection lost after connecting) may have reached the Gateway.
+    static let neverSentTransportCodes: Set<Int> = [
+        URLError.notConnectedToInternet.rawValue,
+        URLError.dataNotAllowed.rawValue,
+        URLError.internationalRoamingOff.rawValue,
+        URLError.cannotFindHost.rawValue,
+        URLError.dnsLookupFailed.rawValue,
+        URLError.cannotConnectToHost.rawValue,
+        URLError.secureConnectionFailed.rawValue,
+        URLError.serverCertificateUntrusted.rawValue,
+        URLError.serverCertificateHasBadDate.rawValue,
+        URLError.serverCertificateHasUnknownRoot.rawValue,
+        URLError.serverCertificateNotYetValid.rawValue,
+        URLError.clientCertificateRejected.rawValue,
+        URLError.clientCertificateRequired.rawValue,
+        URLError.appTransportSecurityRequiresSecureConnection.rawValue,
+    ]
+
+    /// Whether a failure to open a chat stream, before any stream handle exists, may still have
+    /// let the turn reach the Gateway. Then the turn is reconciled through history, never resent.
+    static func streamOpenMayHaveLanded(_ error: Error) -> Bool {
+        guard let relay = error as? RelayError else { return false }
+        switch relay {
+        case .transport(let code, _):
+            return !neverSentTransportCodes.contains(code)
+        case .server(let status, _, _, _, _), .unexpectedStatus(let status, _):
+            return gatewayStatuses.contains(status)
+        default:
+            return false
         }
     }
 

@@ -571,7 +571,7 @@ final class ChatStoreTests: XCTestCase {
 
         chat.retry() // reconcile is asked for while that read is in flight
         XCTAssertNil(chat.failure, "the retry is taken, not dropped")
-        try await Task.sleep(nanoseconds: 100_000_000) // reconcile is now waiting on that read
+        try await eventually("reconcile waits on that read") { chat.historyReadJoiners == 1 }
         XCTAssertEqual(transport.requests(to: "chat/history").count, 1, "no second read while the first is held")
         transport.release()
         _ = await screenRead.value
@@ -593,11 +593,117 @@ final class ChatStoreTests: XCTestCase {
         let first = Task { await chat.loadHistory() }
         try await eventually("read under way") { transport.heldCount == 1 }
         let second = Task { await chat.loadHistory() }
-        try await Task.sleep(nanoseconds: 100_000_000) // the second caller is now waiting on the read
+        try await eventually("the second caller joins the read") { chat.historyReadJoiners == 1 }
         transport.release()
         let results = [await first.value, await second.value]
         XCTAssertEqual(results, [true, true], "the joined caller learns the read succeeded")
         XCTAssertEqual(transport.requests(to: "chat/history").count, 1)
+    }
+
+    func testSendDuringReconcileKeepsTheLiveTurnFree() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: Self.emptyHistory)
+        await chat.loadHistory()
+        try await dropTurn("First try", chat: chat, transport: transport)
+
+        chat.retry() // reconcile is asked for, and before it runs the person sends again
+        chat.draft = "Next question"
+        chat.send()
+        XCTAssertEqual(chat.phase, .streaming)
+        try await eventually("new stream") { transport.openedStreams == 2 }
+        try await eventually("superseded reconcile ended") { chat.reconcilesFinished == 1 }
+        XCTAssertNil(chat.failure, "the superseded decision must not fail the live turn")
+        XCTAssertEqual(chat.phase, .streaming)
+        XCTAssertEqual(chat.draft, "", "nothing is handed back into the composer")
+        XCTAssertEqual(transport.requests(to: "chat/history").count, 1, "the superseded decision reads nothing")
+        chat.shutdown()
+    }
+
+    func testSendDuringReconcileOfAnUnnamedNewChatKeepsTheLiveTurnFree() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.newConversation())
+        chat.draft = "First try"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        transport.finish(0) // closes before chat.started, so the chat never learns its key
+        try await eventually("failure") { chat.failure?.kind == .unknownOutcome }
+        XCTAssertNil(chat.sessionKey)
+
+        chat.retry() // reconcile is asked for, and before it runs the person sends again
+        chat.draft = "Next question"
+        chat.send()
+        XCTAssertEqual(chat.phase, .streaming)
+        try await eventually("superseded reconcile ended") { chat.reconcilesFinished == 1 }
+        XCTAssertNil(chat.failure, "a stale decision must not send the live turn to the chat list")
+        XCTAssertEqual(chat.phase, .streaming)
+        XCTAssertEqual(transport.openedStreams, 2)
+        chat.shutdown()
+    }
+
+    /// Opens a stream that fails with `error` before any stream handle exists.
+    private func failedOpen(_ error: Error, text: String) async throws -> ChatConversation {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        transport.reply("chat/history", json: Self.emptyHistory)
+        await chat.loadHistory()
+        transport.failNextStream(error)
+        chat.draft = text
+        chat.send()
+        try await eventually("failure") { chat.failure != nil }
+        return chat
+    }
+
+    func testTransportFailureThatMayHaveReachedTheGatewayIsReconciled() async throws {
+        for code in [URLError.timedOut, .networkConnectionLost, .badServerResponse] {
+            let chat = try await failedOpen(URLError(code), text: "Maybe sent")
+            XCTAssertEqual(chat.failure?.kind, .unknownOutcome, "\(code)")
+            XCTAssertEqual(chat.failure?.recovery, .reconcile("Maybe sent"), "\(code) may have landed: never resent")
+            XCTAssertNotNil(chat.failure?.requestID)
+        }
+    }
+
+    func testTransportFailureBeforeTheRequestLeftIsResent() async throws {
+        for code in [URLError.cannotFindHost, .dnsLookupFailed, .cannotConnectToHost, .secureConnectionFailed,
+                     .serverCertificateUntrusted, .notConnectedToInternet] {
+            let chat = try await failedOpen(URLError(code), text: "Never sent")
+            XCTAssertEqual(chat.failure?.recovery, .resend("Never sent"), "\(code) never left the device")
+            XCTAssertNotEqual(chat.failure?.kind, .unknownOutcome, "\(code)")
+        }
+    }
+
+    func testGatewayErrorOnStreamOpenIsReconciled() async throws {
+        let errors: [RelayError] = [
+            .server(status: 502, code: "bad_gateway", message: "", retryAfterSeconds: nil, requestID: "req-502"),
+            .server(status: 503, code: "runtime_unavailable", message: "", retryAfterSeconds: nil, requestID: "req-503"),
+            .unexpectedStatus(status: 504, requestID: "req-504"),
+        ]
+        for error in errors {
+            let chat = try await failedOpen(error, text: "Proxy answered")
+            XCTAssertEqual(
+                chat.failure, ChatFailure(kind: .unknownOutcome, recovery: .reconcile("Proxy answered"), requestID: error.requestID),
+                "a proxy may answer after the Gateway accepted the turn"
+            )
+        }
+    }
+
+    func testOtherRejectionsOnStreamOpenAreStillResent() async throws {
+        let errors: [RelayError] = [
+            .server(status: 400, code: "invalid_request", message: "", retryAfterSeconds: nil, requestID: "req-400"),
+            .server(status: 500, code: "internal", message: "", retryAfterSeconds: nil, requestID: "req-500"),
+            .unexpectedStatus(status: 409, requestID: "req-409"),
+        ]
+        for error in errors {
+            let chat = try await failedOpen(error, text: "Rejected")
+            XCTAssertEqual(chat.failure, ChatFailure(kind: .replyFailed, recovery: .resend("Rejected"), requestID: error.requestID))
+        }
+        let limited = try await failedOpen(
+            RelayError.server(status: 429, code: "rate_limited", message: "", retryAfterSeconds: 30, requestID: "req-429"), text: "Later"
+        )
+        XCTAssertEqual(limited.failure, ChatFailure(kind: .rateLimited, recovery: .resend("Later"), requestID: "req-429"))
     }
 
     func testMessageFromAnotherDeviceIsNotTakenForTheDroppedTurn() async throws {
