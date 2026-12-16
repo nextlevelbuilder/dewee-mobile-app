@@ -323,6 +323,53 @@ class ChatStoreTest {
     }
 
     @Test
+    fun proxyFailureWhenTheStreamOpensIsReconciledNotResent() = runTest {
+        val store = readyStore()
+        val chat = openChat(store)
+        val sent = mutableListOf<Pair<String, String>>()
+        for (status in listOf(502, 503, 504)) {
+            relay.failNextStream(RelayError.Server(status, "upstream_unavailable", "", null, "req-$status"))
+            chat.updateDraft("Maybe landed $status")
+            chat.send()
+            advanceUntilIdle()
+            assertEquals(
+                "a proxy can answer $status after the Gateway accepted the turn",
+                ChatFailure(Kind.UNKNOWN_OUTCOME, Recovery.Reconcile("Maybe landed $status"), "req-$status"),
+                chat.now.failure,
+            )
+
+            sent += "user" to "Maybe landed $status"
+            relay.history(page("${sent.size}", *sent.toTypedArray()))
+            chat.retry()
+            advanceUntilIdle()
+            assertNull(chat.now.failure)
+            assertEquals("the landed turn is not handed back", "", chat.now.draft)
+            assertEquals("nothing was resent", sent.size, relay.streamTurns.size)
+        }
+    }
+
+    @Test
+    fun otherServerErrorsKeepTheirRecovery() = runTest {
+        val store = readyStore()
+        val chat = openChat(store)
+        relay.failNextStream(RelayError.Server(400, "invalid_request", "", null, "req-400"))
+        chat.updateDraft("Bad")
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(ChatFailure(Kind.REPLY_FAILED, Recovery.Resend("Bad"), "req-400"), chat.now.failure)
+
+        relay.failNextStream(RelayError.Server(500, "internal", "", null, "req-500"))
+        chat.retry()
+        advanceUntilIdle()
+        assertEquals(ChatFailure(Kind.REPLY_FAILED, Recovery.Resend("Bad"), "req-500"), chat.now.failure)
+        assertEquals(
+            "a list refresh has no turn to read back",
+            ChatFailure(Kind.REPLY_FAILED, Recovery.None, "req-502"),
+            ChatFailure.from(RelayError.Server(502, "bad_gateway", "", null, "req-502"), turnText = null, mayHaveLanded = false),
+        )
+    }
+
+    @Test
     fun stoppedFrameMeansAccessChanged() = runTest {
         val store = readyStore()
         val chat = openChat(store)
@@ -509,6 +556,31 @@ class ChatStoreTest {
     }
 
     @Test
+    fun sendBeforeTheCheckRunsDropsTheStaleCheck() = runTest {
+        val store = readyStore()
+        val chat = openChat(store)
+        chat.updateDraft("Dropped")
+        chat.send()
+        advanceUntilIdle()
+        relay.finish(0)
+        advanceUntilIdle()
+        assertEquals(Kind.UNKNOWN_OUTCOME, chat.now.failure?.kind)
+
+        // The check is queued, and a new turn is sent before it runs.
+        chat.retry()
+        chat.updateDraft("Next question")
+        chat.send()
+        advanceUntilIdle()
+
+        assertEquals("the stale check read nothing; only the chat's opening read happened", 1, relay.historyRequests.size)
+        assertEquals("the new turn is still running", Phase.STREAMING, chat.now.phase)
+        assertEquals("the dropped text is not put back over the new turn", "", chat.now.draft)
+        assertNull(chat.now.failure)
+        assertEquals("Next question", chat.now.messages.last { it.role == ChatMessage.Role.USER }.content)
+        chat.shutdown()
+    }
+
+    @Test
     fun newChatWithoutSessionKeyIsNeverResentBlindly() = runTest {
         val store = readyStore()
         val chat = requireNotNull(store.newConversation())
@@ -603,6 +675,24 @@ class ChatStoreTest {
         assertTrue(store.state.value.sessions.isEmpty())
         assertEquals("", drafts.draft(ChatDraftStore.key(WS, chat.sessionKey!!)))
         assertEquals("", drafts.draft(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)))
+    }
+
+    @Test
+    fun shutDownConversationWritesNoDraft() = runTest {
+        val drafts = ChatDraftStore(null)
+        val store = readyStore(drafts)
+        val chat = openChat(store)
+        val fresh = requireNotNull(store.newConversation())
+
+        store.shutdown()
+        ChatStore.removeAllDrafts(drafts)
+        chat.updateDraft("late keystroke")
+        fresh.updateDraft("late new chat")
+        advanceUntilIdle()
+
+        assertEquals("", drafts.draft(ChatDraftStore.key(WS, chat.sessionKey!!)))
+        assertEquals("", drafts.draft(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)))
+        assertEquals("", chat.now.draft)
     }
 
     private companion object {

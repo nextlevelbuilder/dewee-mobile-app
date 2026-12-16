@@ -42,11 +42,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +61,7 @@ import com.nextlevelbuilder.dewee.chat.ChatFailure
 import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.core.ChatMessage
 import com.nextlevelbuilder.dewee.core.ChatSessionSummary
+import com.nextlevelbuilder.dewee.core.MarkdownBlock
 import com.nextlevelbuilder.dewee.core.Workspace
 
 /** The open chat survives process death as its session key, or this marker for the unsent new chat. */
@@ -333,9 +337,32 @@ private fun MessageBubble(message: ChatMessage) {
     } else {
         message.content
     }
-    val spoken = listOfNotNull("$who: $text", status).joinToString(". ")
+    // Replies are Markdown; the person's own text is shown as typed.
+    val blocks = remember(text, isUser) { if (isUser) null else MarkdownBlock.split(text) }
+    val spokenText = remember(text, isUser) { if (isUser) text else MarkdownBlock.plainText(text) }
+    val spoken = listOfNotNull("$who: $spokenText", status).joinToString(". ")
+    // The bubble is read as one sentence, so its links and copy buttons are offered as actions.
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val links = remember(blocks) { blocks?.let(::markdownLinks).orEmpty() }
+    val codes = remember(blocks) { blocks.orEmpty().filterIsInstance<MarkdownBlock.Code>() }
+    val copyLabel = stringResource(R.string.chat_copy_code)
+    val actions = links.map { (label, address) ->
+        CustomAccessibilityAction(stringResource(R.string.chat_open_link, label)) {
+            openSafeLink(uriHandler, address)
+            true
+        }
+    } + codes.map { code ->
+        CustomAccessibilityAction(code.language?.let { "$copyLabel: $it" } ?: copyLabel) {
+            copyCode(context, copyLabel, code.code)
+            true
+        }
+    }
     Column(
-        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = spoken
+            if (actions.isNotEmpty()) customActions = actions
+        },
         horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
     ) {
         Surface(
@@ -344,7 +371,11 @@ private fun MessageBubble(message: ChatMessage) {
             shape = MaterialTheme.shapes.large,
             modifier = Modifier.widthIn(max = 560.dp),
         ) {
-            Text(text = text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
+            if (blocks == null) {
+                Text(text = text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
+            } else {
+                MarkdownText(blocks, uriHandler, Modifier.padding(12.dp))
+            }
         }
         if (status != null) {
             Text(

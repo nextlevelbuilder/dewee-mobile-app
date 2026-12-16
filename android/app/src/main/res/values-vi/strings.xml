@@ -59,6 +59,9 @@
     <string name="chat_you">Bạn</string>
     <string name="chat_agent">Super Agent</string>
     <string name="chat_working">Đang xử lý…</string>
+    <string name="chat_code">Mã</string>
+    <string name="chat_copy_code">Sao chép mã</string>
+    <string name="chat_open_link">Mở liên kết: %1$s</string>
     <string name="chat_stopped">Đã dừng</string>
     <string name="chat_not_confirmed">Chưa xác nhận</string>
     <string name="chat_loading_history">Đang tải tin nhắn…</string>
