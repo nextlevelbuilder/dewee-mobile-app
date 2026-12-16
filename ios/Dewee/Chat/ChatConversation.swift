@@ -68,6 +68,8 @@ final class ChatConversation: Identifiable {
     /// The full history read under way, if any. Every caller joins it instead of starting a
     /// second read, and reconcile waits for it before reading again.
     @ObservationIgnored private var historyRead: Task<Bool, Never>?
+    /// How many callers are waiting on a history read someone else started (tests wait on it).
+    @ObservationIgnored private(set) var historyReadJoiners = 0
     /// Counts turns. A run, and the history read after it, act only while their turn is still
     /// the latest, so a superseded run can never end, mark or trim a newer turn.
     @ObservationIgnored private var turn = 0
@@ -121,10 +123,16 @@ final class ChatConversation: Identifiable {
     /// (no session key yet, or a reply is running).
     @discardableResult
     func loadHistory() async -> Bool {
-        if let historyRead { return await historyRead.value }
+        if let historyRead { return await join(historyRead) }
         guard sessionKey != nil, phase == .idle else { return false }
         let read = Task { await self.readWholeHistory() }
         historyRead = read
+        return await read.value
+    }
+
+    private func join(_ read: Task<Bool, Never>) async -> Bool {
+        historyReadJoiners += 1
+        defer { historyReadJoiners -= 1 }
         return await read.value
     }
 
@@ -259,7 +267,9 @@ final class ChatConversation: Identifiable {
             guard owns(token), !(error is CancellationError) else { return }
             transcript.endTurn(stopped: false)
             // Once the stream opened, the Gateway accepted the turn: its outcome must be reconciled.
-            end(with: ChatFailure.from(error, turnText: text, mayHaveLanded: requestID != nil))
+            // Before that, a failure that may have reached the Gateway is reconciled as well.
+            let mayHaveLanded = requestID != nil || ChatFailure.streamOpenMayHaveLanded(error)
+            end(with: ChatFailure.from(error, turnText: text, mayHaveLanded: mayHaveLanded))
         }
     }
 
@@ -349,7 +359,8 @@ final class ChatConversation: Identifiable {
         case .reconcile(let text):
             self.failure = nil
             let requestID = failure.requestID
-            Task { [weak self] in await self?.reconcile(text, requestID: requestID) }
+            let token = turn
+            Task { [weak self] in await self?.reconcile(text, requestID: requestID, token: token) }
         case .stopAgain:
             self.failure = nil
             phase = .stopping
@@ -385,8 +396,11 @@ final class ChatConversation: Identifiable {
             onTurnEnded?(self)
             return
         }
-        if let pending = historyRead { _ = await pending.value }
-        guard await loadHistory() else {
+        if let pending = historyRead { _ = await join(pending) }
+        guard token == turn else { return }
+        let read = await loadHistory()
+        guard token == turn else { return }
+        guard read else {
             let readID = failure?.kind == .historyUnavailable ? failure?.requestID : nil
             failure = ChatFailure(kind: .unknownOutcome, recovery: .reconcile(text), requestID: readID ?? requestID)
             return
