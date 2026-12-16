@@ -13,9 +13,11 @@ import kotlinx.serialization.builtins.serializer
  * Unsent chat drafts, one per chat, kept across relaunch and process death.
  *
  * Stored as one small JSON file in the app's private no-backup directory, replaced atomically on
- * every change. Drafts are never sent anywhere by this store. A chat's key embeds its owner, so a
- * draft of one account's chat cannot surface in another account's chat; [removeAll] clears every
- * draft when the sign-in ends.
+ * every change. Drafts are never sent anywhere by this store. A key holds the workspace and the
+ * chat: a named chat's session key is the Gateway's and names its owner, but the [NEW_CHAT] key
+ * holds only the workspace, not the account. Drafts stay with one sign-in because [removeAll]
+ * clears every draft when the sign-in ends, and a conversation that was shut down writes none
+ * after that.
  *
  * @param file null keeps drafts in memory only.
  */

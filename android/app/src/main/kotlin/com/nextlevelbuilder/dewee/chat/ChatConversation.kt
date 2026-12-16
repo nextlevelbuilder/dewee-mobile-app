@@ -69,6 +69,9 @@ class ChatConversation(
     private var runId: String? = null
     private var streamJob: Job? = null
 
+    /** Set by [shutdown]: the conversation is over, so nothing it does may write a draft again. */
+    private var isShutDown = false
+
     /**
      * Counts turns. A run, and the history read after it, act only while their turn is still the
      * latest, so a superseded run can never end, mark or trim a newer turn.
@@ -161,6 +164,9 @@ class ChatConversation(
 
     /** The composer text, written through to the draft store on every change. */
     fun updateDraft(text: String) {
+        // After shutdown the drafts were removed for the sign-in that ended; a late keystroke or
+        // reconcile must not write one back.
+        if (isShutDown) return
         draftText = text
         drafts.setDraft(text, draftKey)
         publish()
@@ -335,7 +341,8 @@ class ChatConversation(
             is ChatFailure.Recovery.Reconcile -> {
                 failure = null
                 publish()
-                scope.launch { reconcile(recovery.text, current.requestId) }
+                val token = turn
+                scope.launch { reconcile(recovery.text, current.requestId, token) }
             }
             ChatFailure.Recovery.StopAgain -> {
                 failure = null
@@ -359,8 +366,13 @@ class ChatConversation(
      *
      * A new chat that never learned its session key cannot be read back: it may already be in the
      * chat list, so the person is sent there instead of being invited to send it twice.
+     *
+     * The decision belongs to turn [token]. A send that starts before or during the read (the
+     * composer is open while the check runs) makes the transcript and the message count describe
+     * the new turn, so the check is dropped rather than deciding on them.
      */
-    private suspend fun reconcile(text: String, requestId: String?) {
+    private suspend fun reconcile(text: String, requestId: String?, token: Int) {
+        if (token != turn) return
         if (sessionKey == null) {
             failure = ChatFailure(ChatFailure.Kind.CHECK_CHATS, ChatFailure.Recovery.None, requestId)
             publish()
@@ -368,6 +380,7 @@ class ChatConversation(
             return
         }
         loadHistory()
+        if (token != turn) return
         val afterRead = failure
         if (afterRead?.kind == ChatFailure.Kind.HISTORY_UNAVAILABLE) {
             failure = ChatFailure(ChatFailure.Kind.UNKNOWN_OUTCOME, ChatFailure.Recovery.Reconcile(text), afterRead.requestId ?: requestId)
@@ -385,6 +398,7 @@ class ChatConversation(
 
     /** Ends this conversation's work (workspace switch, sign-out). The relay aborts a run whose client went away. */
     fun shutdown() {
+        isShutDown = true
         turn += 1
         streamJob?.cancel()
         streamJob = null

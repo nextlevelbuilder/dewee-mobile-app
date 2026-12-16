@@ -67,6 +67,9 @@ data class ChatFailure(val kind: Kind, val recovery: Recovery, val requestId: St
     val canRetry: Boolean get() = recovery != Recovery.None
 
     companion object {
+        /** Bad gateway, service unavailable and gateway timeout: the turn's outcome is unknown. */
+        private val PROXY_FAILURES = setOf(502, 503, 504)
+
         /**
          * A thrown error from a call. [mayHaveLanded] is true once the Gateway may hold the turn
          * (the stream opened, or the request may have left the device).
@@ -83,6 +86,13 @@ data class ChatFailure(val kind: Kind, val recovery: Recovery, val requestId: St
                     ChatFailure(if (mayHaveLanded) Kind.UNKNOWN_OUTCOME else Kind.OFFLINE, retry, error.requestId)
                 is RelayError.Server -> when (error.status) {
                     429 -> ChatFailure(Kind.RATE_LIMITED, retry, error.requestId)
+                    // A proxy or gateway in front of the Gateway can answer this after the Gateway
+                    // already accepted the turn, so a turn is read back rather than sent again.
+                    in PROXY_FAILURES -> if (turnText == null) {
+                        ChatFailure(Kind.REPLY_FAILED, Recovery.None, error.requestId)
+                    } else {
+                        ChatFailure(Kind.UNKNOWN_OUTCOME, Recovery.Reconcile(turnText), error.requestId)
+                    }
                     401, 403, 404 -> ChatFailure(Kind.ACCESS_ENDED, Recovery.None, error.requestId)
                     else -> ChatFailure(Kind.REPLY_FAILED, retry, error.requestId)
                 }
