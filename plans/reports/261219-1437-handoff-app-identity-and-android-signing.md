@@ -39,7 +39,7 @@ approach, the Definition of Done (DoD) and the evidence to post.
 - `https://staging.app.dewee.sh/.well-known/assetlinks.json` still answers **404**. Gateway draft
   PR nextlevelbuilder/dewee#4486 fixes it. It is held because the Gateway `dev` ship-lock was
   active.
-- **The Play Console account cannot create apps yet.** The account is the personal account "Zuey".
+- **The Play Console account cannot create apps yet.** It is the owner's Google Play developer account.
   Three verification steps are open:
   - identity review, pending at Google;
   - Android device verification, which needs the owner;
@@ -77,6 +77,8 @@ approach, the Definition of Done (DoD) and the evidence to post.
   - Download the `dewee-android-staging` APK artifact from the latest green `staging-signed` run
     on `main`. If the artifact has expired, dispatch the workflow on `main`.
   - Install it with `adb install` on a physical device.
+  - Use a device on Android 12 (API 31) or later, which the `pm verify-app-links` and
+    `pm get-app-links` commands need.
   - Force a fresh check with `adb shell pm verify-app-links --re-verify com.nextlevelbuilder.dewee`.
   - Sign in against staging.
   - The build type and CI job are already merged (#60, #61). There is no code to write unless
@@ -89,7 +91,7 @@ approach, the Definition of Done (DoD) and the evidence to post.
 - **Evidence:** the CI run URL and the `pm get-app-links` output, posted on issue #30. Record the
   device model, Android version and build in `plans/EVIDENCE.md`.
 
-### 3. Link the Google Play account (`goon.nguyen@gmail.com`)
+### 3. Link the owner's Google Play developer account
 
 - **Intent:** create the Play app `com.nextlevelbuilder.dewee` and use internal testing as the
   distribution channel.
@@ -113,7 +115,7 @@ approach, the Definition of Done (DoD) and the evidence to post.
 ### 4. Production assetlinks with Google's signing certificate
 
 - **Intent:** production App Links verify for builds that Google re-signs. Play replaces the
-  upload signature with its app-signing key, so the staging fingerprint alone will not match.
+  upload signature with its app-signing key, so the staging fingerprint never matches a Play build.
 - **Approach:**
   - Copy the **App signing key certificate SHA-256** from Play Console → Setup → App integrity.
   - Add `DEWEE_CLIENT_ANDROID_PACKAGE` and `DEWEE_CLIENT_ANDROID_CERT_SHA256` to the production
@@ -132,7 +134,8 @@ approach, the Definition of Done (DoD) and the evidence to post.
 - **Intent:** confirm that the live AASA file actually opens the app.
 - **Approach:**
   - Use a signed build (team `BX6AY8FKFQ`) with the Associated Domains entitlement
-    `applinks:staging.app.dewee.sh`. Check that the entitlement is present, and add it if not.
+    `applinks:staging.app.dewee.sh`. The entitlement is already in `ios/project.yml`; confirm it is in the signed build with
+    `codesign -d --entitlements - <App>.app`.
   - Install on a physical iPhone and sign in against staging.
 - **DoD:**
   - The callback URL opens the app, not Safari.
