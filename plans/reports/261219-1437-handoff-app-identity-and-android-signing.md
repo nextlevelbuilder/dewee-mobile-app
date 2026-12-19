@@ -20,16 +20,25 @@ approach, the Definition of Done (DoD) and the evidence to post.
   - `DEWEE_ANDROID_STAGING_KEYSTORE_PASSWORD`: the password, which is also the key password.
   - Its certificate SHA-256, a public value:
     `5E:49:A4:86:8E:B2:5E:E9:2C:AD:43:5A:6D:8B:DD:F4:61:F0:97:B7:93:05:C8:E3:63:77:6E:C3:F1:37:5F:AD`.
+- **Android staging signing in CI.** #60 and #61 are merged, and the owner authorized the setup on
+  2026-12-19.
+  - The `staging` build type is signed only when CI supplies the key, so PR and local builds stay
+    unsigned.
+  - The `staging-signed` job runs on the `android-staging` environment. That environment admits
+    only `main`, and its secrets are `ANDROID_STAGING_KEYSTORE_B64` and
+    `ANDROID_STAGING_KEYSTORE_PASSWORD`.
+  - The job fails unless `apksigner` reports the fingerprint above.
+  - Run 50462841345 (`94de561`) is green and printed that fingerprint.
+  - Nothing goes to Play.
+  - Gotcha: the first key failed with "keystore password was incorrect". OpenSSL on Windows wrote
+    a password file with one extra byte, which the GitHub secret kept. Generate keys and passwords
+    with the JDK's `keytool`, for example in an `eclipse-temurin:17-jdk` container.
 
 **Not done:**
 
 - `https://staging.app.dewee.sh/.well-known/assetlinks.json` still answers **404**. Gateway draft
   PR nextlevelbuilder/dewee#4486 fixes it. It is held because the Gateway `dev` ship-lock was
   active.
-- **Android CI does not sign anything.** `.github/workflows/android.yml` builds `assembleDebug`
-  unsigned, then runs the unit tests and lint. The repository has no secrets or variables.
-  `android/app/build.gradle.kts` has no `signingConfig`. Nothing in CI is linked to the Google
-  Play account `goon.nguyen@gmail.com`.
 - **The Play Console account cannot create apps yet.** The account is the personal account "Zuey".
   Three verification steps are open:
   - identity review, pending at Google;
@@ -60,38 +69,25 @@ approach, the Definition of Done (DoD) and the evidence to post.
   - The AASA file still answers 200, to show nothing regressed.
 - **Evidence:** post on issue #30 the run URL, the merge commit and the two curl outputs.
 
-### 2. Sign Android builds with the staging key
+### 2. Verify the staging App Link on a device
 
-- **Intent:** staging builds installed on a device are signed with the key that assetlinks names.
-  Otherwise Android never verifies the link, and sign-in falls back to the browser chooser.
+- **Intent:** prove end to end that a staging build signed in CI opens straight from the sign-in
+  callback. Item 1 must be done first, so that assetlinks answers 200.
 - **Approach:**
-  - **Owner approval comes first.** `docs/RELEASE.md` says CI signing setup needs owner
-    authorization.
-  - Add a `staging` signing config in `android/app/build.gradle.kts`. It reads four values from
-    environment variables or Gradle properties:
-    - the keystore path;
-    - the store password;
-    - the key alias `dewee-staging`;
-    - the key password (the same value as the store password).
-  - When those values are missing, the build must behave exactly as today, so local and PR builds
-    keep working without secrets.
-  - For **local builds**, decode the keystore from the vault to a temporary file outside the repo
-    with `ak secrets get ... --reveal` piped to `base64 -d`, or the vault's exec helper. Never echo
-    the values, and delete the file afterwards.
-  - For **CI**, store the keystore and password as GitHub Actions secrets on an environment named
-    `android-staging`. Example names: `ANDROID_STAGING_KEYSTORE_B64`,
-    `ANDROID_STAGING_KEYSTORE_PASSWORD`.
-  - Add a separate job that builds a signed release-like staging variant. It runs only on `push`
-    to `main` or on `workflow_dispatch`, never on fork PRs, so secrets never reach untrusted code.
+  - Download the `dewee-android-staging` APK artifact from the latest green `staging-signed` run
+    on `main`. If the artifact has expired, dispatch the workflow on `main`.
+  - Install it with `adb install` on a physical device.
+  - Force a fresh check with `adb shell pm verify-app-links --re-verify com.nextlevelbuilder.dewee`.
+  - Sign in against staging.
+  - The build type and CI job are already merged (#60, #61). There is no code to write unless
+    verification fails.
 - **DoD:**
-  - PR CI stays green and still runs without secrets.
-  - The signed job passes. Running `apksigner verify --print-certs` on its artifact shows the
-    SHA-256 above.
-  - After installing on a physical device, `adb shell pm get-app-links com.nextlevelbuilder.dewee`
-    shows `staging.app.dewee.sh` as `verified`.
-  - Sign-in on staging opens the app directly from the callback.
-- **Evidence:** the CI run URL, the `apksigner` output and the `pm get-app-links` output. Record
-  the device model, Android version and build in `plans/EVIDENCE.md`.
+  - `adb shell pm get-app-links com.nextlevelbuilder.dewee` shows `staging.app.dewee.sh` as
+    `verified`.
+  - The sign-in callback opens the app directly, with no browser chooser.
+  - The session survives a relaunch.
+- **Evidence:** the CI run URL and the `pm get-app-links` output, posted on issue #30. Record the
+  device model, Android version and build in `plans/EVIDENCE.md`.
 
 ### 3. Link the Google Play account (`goon.nguyen@gmail.com`)
 
@@ -158,4 +154,3 @@ approach, the Definition of Done (DoD) and the evidence to post.
 
 - Should Play App Signing use the staging key as the upload key, or a separate production upload
   key?
-- Is CI signing (item 2) authorized now, or only after the Play account is verified?
