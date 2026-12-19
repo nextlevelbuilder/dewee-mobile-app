@@ -43,10 +43,35 @@ android {
         manifestPlaceholders["oauthRedirectPath"] = oauthRedirect?.path?.takeIf { it.isNotEmpty() } ?: "/unused"
     }
 
+    // Staging signing: a staging-only key (never Play's upload or app-signing key) whose SHA-256 the
+    // staging assetlinks.json names. CI supplies it from GitHub environment secrets; locally it comes
+    // from the owner's vault. Without these variables the staging build stays unsigned, so PR and
+    // local builds need no secrets.
+    val stagingKeystore = providers.environmentVariable("DEWEE_ANDROID_STAGING_KEYSTORE_FILE").orNull
+    val stagingKeystorePassword = providers.environmentVariable("DEWEE_ANDROID_STAGING_KEYSTORE_PASSWORD").orNull
+    val stagingSigning = if (!stagingKeystore.isNullOrBlank() && !stagingKeystorePassword.isNullOrBlank()) {
+        signingConfigs.create("staging") {
+            storeFile = file(stagingKeystore)
+            storeType = "pkcs12"
+            storePassword = stagingKeystorePassword
+            keyAlias = "dewee-staging"
+            keyPassword = stagingKeystorePassword
+        }
+    } else {
+        null
+    }
+
     buildTypes {
         debug {
             // Unsigned-by-intent debug builds only; release signing needs owner approval.
             isMinifyEnabled = false
+        }
+        create("staging") {
+            // Release-like build for staging devices; Play release signing stays separate.
+            isDebuggable = false
+            isMinifyEnabled = false
+            signingConfig = stagingSigning
+            matchingFallbacks += listOf("release")
         }
     }
 

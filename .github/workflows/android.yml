@@ -61,3 +61,61 @@ jobs:
             android/**/build/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  staging-signed:
+    # Signs a staging build with the staging-only key whose SHA-256 the staging assetlinks.json names.
+    # Never on pull requests, so the key never reaches code from a fork; never uploads to Play.
+    name: Staging build (signed with the staging key)
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: android-staging
+    defaults:
+      run:
+        working-directory: android
+    env:
+      EXPECTED_CERT_SHA256: "F9:10:28:A7:89:AF:02:FA:B3:98:9B:C4:89:5A:AF:49:D2:97:62:32:01:A5:7F:9F:FD:09:F0:04:5F:16:72:0B"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Restore the staging keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_STAGING_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::ANDROID_STAGING_KEYSTORE_B64 is not set on the android-staging environment"; exit 1; fi
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dewee-staging.p12"
+          echo "DEWEE_ANDROID_STAGING_KEYSTORE_FILE=$RUNNER_TEMP/dewee-staging.p12" >> "$GITHUB_ENV"
+
+      - name: Assemble staging
+        env:
+          DEWEE_ANDROID_STAGING_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STAGING_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon assembleStaging -Pdewee.relayBaseUrl=https://staging.app.dewee.sh/api/client/v1/
+
+      - name: Verify the signing certificate
+        run: |
+          apk=$(ls app/build/outputs/apk/staging/*.apk | head -n 1)
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/certs.txt"
+          actual=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -n 1 | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+          echo "Signing certificate SHA-256: $actual"
+          if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then echo "::error::The APK is not signed with the staging key named in assetlinks.json"; exit 1; fi
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/dewee-staging.p12"
+
+      - name: Upload the staging APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: dewee-android-staging
+          path: android/app/build/outputs/apk/staging/*.apk
+          retention-days: 14
