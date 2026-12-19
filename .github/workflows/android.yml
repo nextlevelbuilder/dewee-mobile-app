@@ -66,7 +66,8 @@ jobs:
     # Signs a staging build with the staging-only key whose SHA-256 the staging assetlinks.json names.
     # Never on pull requests, so the key never reaches code from a fork; never uploads to Play.
     name: Staging build (signed with the staging key)
-    if: github.event_name != 'pull_request'
+    # The android-staging environment also only admits main.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -89,8 +90,10 @@ jobs:
       - name: Restore the staging keystore
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_STAGING_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STAGING_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then echo "::error::ANDROID_STAGING_KEYSTORE_B64 is not set on the android-staging environment"; exit 1; fi
+          if [ -z "$KEYSTORE_PASSWORD" ]; then echo "::error::ANDROID_STAGING_KEYSTORE_PASSWORD is not set on the android-staging environment"; exit 1; fi
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dewee-staging.p12"
           echo "DEWEE_ANDROID_STAGING_KEYSTORE_FILE=$RUNNER_TEMP/dewee-staging.p12" >> "$GITHUB_ENV"
