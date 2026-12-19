@@ -14,7 +14,7 @@ approach, the Definition of Done (DoD) and the evidence to post.
   staging (run 49871059460, `fe5fa09`). The AASA file is live at
   `https://staging.app.dewee.sh/.well-known/apple-app-site-association`. It answers 200, names
   `BX6AY8FKFQ.com.nextlevelbuilder.dewee` and lists `/oauth/client/ios/callback`.
-- **Android staging upload key.** The key is EC P-256 in PKCS#12 (generated with the JDK's keytool), alias `dewee-staging`, valid
+- **Android staging key.** The key is EC P-256 in PKCS#12 (generated with the JDK's keytool), alias `dewee-staging`, valid
   for 30 years. It lives in the owner's `ak secrets` vault, never in a repository:
   - `DEWEE_ANDROID_STAGING_KEYSTORE_P12_B64`: the keystore, base64-encoded.
   - `DEWEE_ANDROID_STAGING_KEYSTORE_PASSWORD`: the password, which is also the key password.
@@ -97,9 +97,9 @@ approach, the Definition of Done (DoD) and the evidence to post.
   - The owner finishes device verification and the phone OTP. These steps cannot be delegated,
     and Google's identity review must also clear.
   - Create the app.
-  - Enrol in Play App Signing and upload the staging key as the **upload key**. The upload key is
-    the key above, or a dedicated production upload key if the owner prefers to keep staging and
-    production apart.
+  - Enrol in Play App Signing with a **separate production upload key**, generated with `keytool` and
+    stored like the staging key. Per the owner's decision of 2026-12-19, the staging key is never
+    Play's upload key or app-signing key.
   - Upload to the Play Developer API only with a service account that has least-privilege access
     to that one app. Its JSON key lives in the vault and in a GitHub environment secret.
   - No store submission and no production track without separate owner approval.
@@ -117,7 +117,7 @@ approach, the Definition of Done (DoD) and the evidence to post.
 - **Approach:**
   - Copy the **App signing key certificate SHA-256** from Play Console → Setup → App integrity.
   - Add `DEWEE_CLIENT_ANDROID_PACKAGE` and `DEWEE_CLIENT_ANDROID_CERT_SHA256` to the production
-    Worker config. Include the upload key's fingerprint too if sideloaded builds must verify.
+    Worker config. Never include the staging key's fingerprint in production.
   - Follow the Gateway production release boundary, which needs explicit owner authorization.
   - Do the same check for iOS: the production AASA needs `DEWEE_CLIENT_IOS_APP_IDS` in the
     production Worker.
@@ -152,5 +152,4 @@ approach, the Definition of Done (DoD) and the evidence to post.
 
 ## Open questions for the owner
 
-- Should Play App Signing use the staging key as the upload key, or a separate production upload
-  key?
+- None at the moment. Play steps wait for Google's verification and the owner's approval.
