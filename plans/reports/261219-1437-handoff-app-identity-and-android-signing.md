@@ -14,12 +14,12 @@ approach, the Definition of Done (DoD) and the evidence to post.
   staging (run 49871059460, `fe5fa09`). The AASA file is live at
   `https://staging.app.dewee.sh/.well-known/apple-app-site-association`. It answers 200, names
   `BX6AY8FKFQ.com.nextlevelbuilder.dewee` and lists `/oauth/client/ios/callback`.
-- **Android staging upload key.** The key is EC P-256 in PKCS#12, alias `dewee-staging`, valid
+- **Android staging upload key.** The key is EC P-256 in PKCS#12 (generated with the JDK's keytool), alias `dewee-staging`, valid
   for 30 years. It lives in the owner's `ak secrets` vault, never in a repository:
   - `DEWEE_ANDROID_STAGING_KEYSTORE_P12_B64`: the keystore, base64-encoded.
   - `DEWEE_ANDROID_STAGING_KEYSTORE_PASSWORD`: the password, which is also the key password.
   - Its certificate SHA-256, a public value:
-    `D5:D8:4A:53:52:CB:58:C0:57:33:FF:B9:41:15:33:63:10:B0:35:08:0A:14:8E:C8:AF:BD:DD:3E:6E:B5:08:E7`.
+    `5E:49:A4:86:8E:B2:5E:E9:2C:AD:43:5A:6D:8B:DD:F4:61:F0:97:B7:93:05:C8:E3:63:77:6E:C3:F1:37:5F:AD`.
 
 **Not done:**
 
