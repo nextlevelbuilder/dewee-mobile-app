@@ -19,7 +19,7 @@ approach, the Definition of Done (DoD) and the evidence to post.
   - `DEWEE_ANDROID_STAGING_KEYSTORE_P12_B64`: the keystore, base64-encoded.
   - `DEWEE_ANDROID_STAGING_KEYSTORE_PASSWORD`: the password, which is also the key password.
   - Its certificate SHA-256, a public value:
-    `F9:10:28:A7:89:AF:02:FA:B3:98:9B:C4:89:5A:AF:49:D2:97:62:32:01:A5:7F:9F:FD:09:F0:04:5F:16:72:0B`.
+    `D5:D8:4A:53:52:CB:58:C0:57:33:FF:B9:41:15:33:63:10:B0:35:08:0A:14:8E:C8:AF:BD:DD:3E:6E:B5:08:E7`.
 
 **Not done:**
 
