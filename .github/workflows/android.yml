@@ -76,7 +76,7 @@ jobs:
       run:
         working-directory: android
     env:
-      EXPECTED_CERT_SHA256: "D5:D8:4A:53:52:CB:58:C0:57:33:FF:B9:41:15:33:63:10:B0:35:08:0A:14:8E:C8:AF:BD:DD:3E:6E:B5:08:E7"
+      EXPECTED_CERT_SHA256: "5E:49:A4:86:8E:B2:5E:E9:2C:AD:43:5A:6D:8B:DD:F4:61:F0:97:B7:93:05:C8:E3:63:77:6E:C3:F1:37:5F:AD"
     steps:
       - uses: actions/checkout@v7
 
