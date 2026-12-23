@@ -1,12 +1,62 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ couldn't be read on this device.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được %@ trên thiết bị này."
+          }
+        }
+      }
+    },
+    "%@ couldn't be uploaded. Your message wasn't sent.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tải lên được %@. Tin nhắn chưa được gửi."
+          }
+        }
+      }
+    },
     "%@ is asking": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ đang hỏi"
+          }
+        }
+      }
+    },
+    "%@ is empty, so it wasn't added.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ trống nên chưa được thêm."
+          }
+        }
+      }
+    },
+    "%@ is larger than 10 MB, so it wasn't added.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lớn hơn 10 MB nên chưa được thêm."
+          }
+        }
+      }
+    },
+    "A message can carry up to 10 files. The rest weren't added.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi tin nhắn có thể kèm tối đa 10 tệp. Các tệp còn lại chưa được thêm."
           }
         }
       }
@@ -47,6 +97,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang hoạt động"
+          }
+        }
+      }
+    },
+    "Add photos or files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm ảnh hoặc tệp"
+          }
+        }
+      }
+    },
+    "Adding files…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang thêm tệp…"
           }
         }
       }
@@ -111,6 +181,16 @@
         }
       }
     },
+    "An agent stays with its chat. To talk to another one later, start a new chat.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi cuộc trò chuyện gắn với một agent. Để trò chuyện với agent khác, hãy bắt đầu cuộc trò chuyện mới."
+          }
+        }
+      }
+    },
     "An earlier run of this command started and never reported a result, so it may already have happened. It can't be approved from this app. You can deny it, or check the earlier run in Dewee on the web.": {
       "localizations": {
         "vi": {
@@ -137,6 +217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đã trả lời"
+          }
+        }
+      }
+    },
+    "Anything to add? (optional)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn muốn bổ sung gì không? (không bắt buộc)"
           }
         }
       }
@@ -331,6 +421,26 @@
         }
       }
     },
+    "Ask %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hỏi %@"
+          }
+        }
+      }
+    },
+    "Ask %@…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hỏi %@…"
+          }
+        }
+      }
+    },
     "Ask Super Agent…": {
       "localizations": {
         "vi": {
@@ -401,6 +511,16 @@
         }
       }
     },
+    "Attached file": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp đính kèm"
+          }
+        }
+      }
+    },
     "Before Super Agent reads your messages": {
       "localizations": {
         "vi": {
@@ -437,6 +557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đã huỷ"
+          }
+        }
+      }
+    },
+    "Caution": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thận trọng"
           }
         }
       }
@@ -497,6 +627,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang kiểm tra…"
+          }
+        }
+      }
+    },
+    "Choose a reason first.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy chọn lý do trước."
+          }
+        }
+      }
+    },
+    "Choose an agent": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn agent"
+          }
+        }
+      }
+    },
+    "Choose another agent": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn agent khác"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng"
           }
         }
       }
@@ -571,12 +741,32 @@
         }
       }
     },
+    "Copied. Paste the report into the form on the support page.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sao chép. Hãy dán báo cáo vào biểu mẫu trên trang hỗ trợ."
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Sao chép"
+          }
+        }
+      }
+    },
+    "Copy answer": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép câu trả lời"
           }
         }
       }
@@ -597,6 +787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sao chép thông tin cho bộ phận hỗ trợ"
+          }
+        }
+      }
+    },
+    "Copy report and open the support page": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép báo cáo và mở trang hỗ trợ"
           }
         }
       }
@@ -741,12 +941,62 @@
         }
       }
     },
+    "Dewee doesn't show this type of file. Save it or open it in another app only if you trust it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dewee không hiển thị loại tệp này. Chỉ lưu hoặc mở trong ứng dụng khác nếu bạn tin tưởng tệp."
+          }
+        }
+      }
+    },
+    "Dewee sends nothing by itself. Paste the report into the form on the support page, or share it by mail.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dewee không tự gửi gì cả. Hãy dán báo cáo vào biểu mẫu trên trang hỗ trợ hoặc chia sẻ qua email."
+          }
+        }
+      }
+    },
+    "Dewee sends nothing by itself. Share the report with your workspace's administrator.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dewee không tự gửi gì cả. Hãy chia sẻ báo cáo với quản trị viên không gian làm việc của bạn."
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn thông báo"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Đã xong"
+          }
+        }
+      }
+    },
+    "Draft a message": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soạn tin nhắn"
           }
         }
       }
@@ -791,12 +1041,72 @@
         }
       }
     },
+    "Explain a topic": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giải thích một chủ đề"
+          }
+        }
+      }
+    },
+    "Explain that code step by step.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy giải thích đoạn mã đó từng bước một."
+          }
+        }
+      }
+    },
+    "Explain the code": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giải thích đoạn mã"
+          }
+        }
+      }
+    },
+    "Explain this in plain words: ": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giải thích điều này bằng lời dễ hiểu: "
+          }
+        }
+      }
+    },
     "Failed": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Thất bại"
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp"
+          }
+        }
+      }
+    },
+    "Files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp"
           }
         }
       }
@@ -841,12 +1151,52 @@
         }
       }
     },
+    "Harmful or dangerous": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gây hại hoặc nguy hiểm"
+          }
+        }
+      }
+    },
     "Help and support": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Trợ giúp và hỗ trợ"
+          }
+        }
+      }
+    },
+    "Help me plan my week. Ask me about my priorities first.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giúp tôi lên kế hoạch cho tuần này. Hãy hỏi tôi về các ưu tiên trước."
+          }
+        }
+      }
+    },
+    "Help me write a short, friendly message about: ": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giúp tôi viết một tin nhắn ngắn gọn, thân thiện về: "
+          }
+        }
+      }
+    },
+    "Hide text again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn lại nội dung"
           }
         }
       }
@@ -867,6 +1217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nếu có lỗi, thông báo trên màn hình cũng có mã yêu cầu để bạn sao chép và gửi kèm các thông tin này."
+          }
+        }
+      }
+    },
+    "Important": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quan trọng"
           }
         }
       }
@@ -931,6 +1291,16 @@
         }
       }
     },
+    "Jump to latest": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tới tin nhắn mới nhất"
+          }
+        }
+      }
+    },
     "Keep it under %lld characters.": {
       "localizations": {
         "vi": {
@@ -991,6 +1361,16 @@
         }
       }
     },
+    "List the next steps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liệt kê việc cần làm tiếp"
+          }
+        }
+      }
+    },
     "Loading chats…": {
       "localizations": {
         "vi": {
@@ -1027,6 +1407,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rủi ro thấp"
+          }
+        }
+      }
+    },
+    "Main agent": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent chính"
+          }
+        }
+      }
+    },
+    "Make it shorter": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rút ngắn lại"
+          }
+        }
+      }
+    },
+    "Make that shorter and keep only what matters.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy rút ngắn lại và chỉ giữ những điều quan trọng."
           }
         }
       }
@@ -1241,6 +1651,16 @@
         }
       }
     },
+    "Not done": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xong"
+          }
+        }
+      }
+    },
     "Not included in your role": {
       "localizations": {
         "vi": {
@@ -1301,12 +1721,32 @@
         }
       }
     },
+    "Note": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú"
+          }
+        }
+      }
+    },
     "Nothing decided yet": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Chưa có quyết định nào"
+          }
+        }
+      }
+    },
+    "Nothing from this chat is included unless you turn it on. Technical details are ids that help support find this answer.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có nội dung nào của cuộc trò chuyện được đính kèm trừ khi bạn bật lên. Chi tiết kỹ thuật là các mã giúp bộ phận hỗ trợ tìm câu trả lời này."
           }
         }
       }
@@ -1347,6 +1787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa có gì thay đổi. Bạn có thể thử lại."
+          }
+        }
+      }
+    },
+    "Offensive or hateful": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xúc phạm hoặc thù ghét"
           }
         }
       }
@@ -1401,6 +1851,26 @@
         }
       }
     },
+    "Opening…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang mở…"
+          }
+        }
+      }
+    },
+    "Opens the file": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở tệp"
+          }
+        }
+      }
+    },
     "Operator": {
       "localizations": {
         "vi": {
@@ -1441,6 +1911,36 @@
         }
       }
     },
+    "Photo %lld": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh %lld"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh"
+          }
+        }
+      }
+    },
+    "Plan my week": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lên kế hoạch tuần"
+          }
+        }
+      }
+    },
     "Privacy and AI": {
       "localizations": {
         "vi": {
@@ -1467,6 +1967,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiến độ"
+          }
+        }
+      }
+    },
+    "Puts this into your message": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đưa nội dung này vào tin nhắn của bạn"
+          }
+        }
+      }
+    },
+    "Quote": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trích dẫn"
           }
         }
       }
@@ -1571,6 +2091,56 @@
         }
       }
     },
+    "Remove %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá %@"
+          }
+        }
+      }
+    },
+    "Reply finished.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã trả lời xong."
+          }
+        }
+      }
+    },
+    "Reply stopped.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã dừng trả lời."
+          }
+        }
+      }
+    },
+    "Report about an answer in Dewee": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo về một câu trả lời trong Dewee"
+          }
+        }
+      }
+    },
+    "Report this answer": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo câu trả lời này"
+          }
+        }
+      }
+    },
     "Request": {
       "localizations": {
         "vi": {
@@ -1627,6 +2197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thử lại"
+          }
+        }
+      }
+    },
+    "Retry in %lld s": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử lại sau %lld giây"
           }
         }
       }
@@ -1701,6 +2281,16 @@
         }
       }
     },
+    "Save or share": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu hoặc chia sẻ"
+          }
+        }
+      }
+    },
     "Say why, so the agent can do better": {
       "localizations": {
         "vi": {
@@ -1751,6 +2341,16 @@
         }
       }
     },
+    "Send another way": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi bằng cách khác"
+          }
+        }
+      }
+    },
     "Send answer": {
       "localizations": {
         "vi": {
@@ -1791,12 +2391,32 @@
         }
       }
     },
+    "Shares private information": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiết lộ thông tin riêng tư"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Hiển thị"
+          }
+        }
+      }
+    },
+    "Show hidden text": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện nội dung ẩn"
           }
         }
       }
@@ -1951,6 +2571,16 @@
         }
       }
     },
+    "Something else": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lý do khác"
+          }
+        }
+      }
+    },
     "Something went wrong": {
       "localizations": {
         "vi": {
@@ -2031,12 +2661,42 @@
         }
       }
     },
+    "Still answering on the server. The reply appears here when it's done.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ vẫn đang trả lời. Câu trả lời sẽ hiện ở đây khi hoàn tất."
+          }
+        }
+      }
+    },
+    "Still working on the server. You can open another chat in the meantime.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ vẫn đang xử lý. Trong lúc chờ, bạn có thể mở cuộc trò chuyện khác."
+          }
+        }
+      }
+    },
     "Stop reply": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Dừng trả lời"
+          }
+        }
+      }
+    },
+    "Stop sending": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng gửi"
           }
         }
       }
@@ -2091,6 +2751,36 @@
         }
       }
     },
+    "Sum up the table": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tóm tắt bảng"
+          }
+        }
+      }
+    },
+    "Summarize a text": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tóm tắt văn bản"
+          }
+        }
+      }
+    },
+    "Summarize this text in a few short points: ": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tóm tắt văn bản này thành vài ý ngắn gọn: "
+          }
+        }
+      }
+    },
     "Super Agent": {
       "localizations": {
         "vi": {
@@ -2117,6 +2807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đổi không gian làm việc"
+          }
+        }
+      }
+    },
+    "Table": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảng"
           }
         }
       }
@@ -2271,6 +2971,16 @@
         }
       }
     },
+    "The answer": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Câu trả lời"
+          }
+        }
+      }
+    },
     "The app's sign-in settings are missing from this build. You can keep using Dewee on the web and desktop.": {
       "localizations": {
         "vi": {
@@ -2331,12 +3041,42 @@
         }
       }
     },
+    "The file couldn't be opened. Try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không mở được tệp. Hãy thử lại."
+          }
+        }
+      }
+    },
+    "The file couldn't be saved on this device. Check its free space, then try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không lưu được tệp trên thiết bị này. Hãy kiểm tra dung lượng trống rồi thử lại."
+          }
+        }
+      }
+    },
     "The link to it isn't valid. Open your chats and start there.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Liên kết này không hợp lệ. Hãy mở danh sách trò chuyện và bắt đầu từ đó."
+          }
+        }
+      }
+    },
+    "The message you sent before it": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn bạn đã gửi trước đó"
           }
         }
       }
@@ -2357,6 +3097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không thể hoàn tất câu trả lời."
+          }
+        }
+      }
+    },
+    "The reply didn't finish.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Câu trả lời chưa hoàn tất."
           }
         }
       }
@@ -2447,6 +3197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Máy chủ không cho phép tài khoản của bạn làm việc này. Chưa có gì được ghi nhận."
+          }
+        }
+      }
+    },
+    "The server doesn't take this type of file: %@. Remove it, then send again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ không nhận loại tệp này: %@. Hãy xoá tệp rồi gửi lại."
           }
         }
       }
@@ -2631,6 +3391,16 @@
         }
       }
     },
+    "This chat is still answering. Your message is back in the message field; send it when the reply is done.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc trò chuyện này vẫn đang trả lời. Tin nhắn của bạn đã trở lại ô nhập; hãy gửi khi câu trả lời hoàn tất."
+          }
+        }
+      }
+    },
     "This chat may have started. Check your chats before sending it again.": {
       "localizations": {
         "vi": {
@@ -2647,6 +3417,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không làm mới được nên nội dung này có thể đã cũ."
+          }
+        }
+      }
+    },
+    "This file": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp này"
+          }
+        }
+      }
+    },
+    "This file is no longer available.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp này không còn nữa."
+          }
+        }
+      }
+    },
+    "This file is too large to open here. Open it in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp này quá lớn để mở tại đây. Hãy mở trên Dewee web."
+          }
+        }
+      }
+    },
+    "This is exactly what you share": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đây là toàn bộ nội dung bạn chia sẻ"
           }
         }
       }
@@ -2691,6 +3501,16 @@
         }
       }
     },
+    "This server can't open files in the app. Open it in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này không mở được tệp trong ứng dụng. Hãy mở trên Dewee web."
+          }
+        }
+      }
+    },
     "This server doesn't accept sign-in from this app yet.": {
       "localizations": {
         "vi": {
@@ -2727,6 +3547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Máy chủ này không hỗ trợ ứng dụng Dewee"
+          }
+        }
+      }
+    },
+    "This server doesn't take files in chat.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này không nhận tệp trong cuộc trò chuyện."
           }
         }
       }
@@ -2811,12 +3641,42 @@
         }
       }
     },
-    "To reply, Dewee sends what you type in chat to the AI model your workspace uses. Your messages can include personal details, such as names or customer information. They are kept in your workspace's chat history.": {
+    "Tip": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để trả lời, Dewee gửi những gì bạn nhập trong cuộc trò chuyện tới mô hình AI mà không gian làm việc của bạn đang dùng. Tin nhắn có thể chứa thông tin cá nhân, như tên người hoặc thông tin khách hàng. Chúng được lưu trong lịch sử trò chuyện của không gian làm việc."
+            "value": "Mẹo"
+          }
+        }
+      }
+    },
+    "To reply, Dewee sends what you type in chat and the files you add to the AI model your workspace uses. They can include personal details, such as names or customer information. Both are kept in your workspace's chat history.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để trả lời, Dewee gửi những gì bạn nhập trong cuộc trò chuyện và các tệp bạn thêm tới mô hình AI mà không gian làm việc của bạn đang dùng. Chúng có thể chứa thông tin cá nhân, như tên người hoặc thông tin khách hàng. Cả hai được lưu trong lịch sử trò chuyện của không gian làm việc."
+          }
+        }
+      }
+    },
+    "Too many files opened right now. Wait a moment, then try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện có quá nhiều tệp được mở. Hãy đợi một lát rồi thử lại."
+          }
+        }
+      }
+    },
+    "Too many files right now. Your message wasn't sent. Wait a moment, then send again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện có quá nhiều tệp. Tin nhắn chưa được gửi. Hãy đợi một lát rồi gửi lại."
           }
         }
       }
@@ -2867,6 +3727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thử lại"
+          }
+        }
+      }
+    },
+    "Turn that into a short list of next steps, in order.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy chuyển nội dung đó thành danh sách ngắn các việc cần làm tiếp theo, theo thứ tự."
           }
         }
       }
@@ -2941,6 +3811,16 @@
         }
       }
     },
+    "Uploading files…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải tệp lên…"
+          }
+        }
+      }
+    },
     "Use your existing Dewee account. Sign-in opens in a secure system browser sheet.": {
       "localizations": {
         "vi": {
@@ -3011,6 +3891,16 @@
         }
       }
     },
+    "Warning": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cảnh báo"
+          }
+        }
+      }
+    },
     "We couldn't confirm that this arrived, and it is still open. You can send the same answer again; it never counts twice.": {
       "localizations": {
         "vi": {
@@ -3027,6 +3917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa xác nhận được kết quả. Ứng dụng không tự gửi lại."
+          }
+        }
+      }
+    },
+    "What are the main points in that table?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những điểm chính trong bảng đó là gì?"
           }
         }
       }
@@ -3051,12 +3951,32 @@
         }
       }
     },
+    "What to include": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung đính kèm"
+          }
+        }
+      }
+    },
     "What was asked": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Nội dung được giao"
+          }
+        }
+      }
+    },
+    "What's wrong with it?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Câu trả lời này có vấn đề gì?"
           }
         }
       }
@@ -3191,6 +4111,16 @@
         }
       }
     },
+    "Wrong or misleading": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sai hoặc gây hiểu lầm"
+          }
+        }
+      }
+    },
     "Wrong target": {
       "localizations": {
         "vi": {
@@ -3251,6 +4181,26 @@
         }
       }
     },
+    "You can't add files in this chat. Your message wasn't sent.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn không thể thêm tệp trong cuộc trò chuyện này. Tin nhắn chưa được gửi."
+          }
+        }
+      }
+    },
+    "You no longer have access to this file.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn không còn quyền truy cập tệp này."
+          }
+        }
+      }
+    },
     "You were signed out by the server. Sign in again to continue.": {
       "localizations": {
         "vi": {
@@ -3291,6 +4241,16 @@
         }
       }
     },
+    "You're offline. Connect, then open the file again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đang ngoại tuyến. Hãy kết nối mạng rồi mở lại tệp."
+          }
+        }
+      }
+    },
     "You're offline. This may be out of date.": {
       "localizations": {
         "vi": {
@@ -3301,22 +4261,22 @@
         }
       }
     },
+    "You're offline. Your message and files are kept here.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đang ngoại tuyến. Tin nhắn và tệp của bạn vẫn được giữ ở đây."
+          }
+        }
+      }
+    },
     "You're offline. Your message wasn't sent.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Bạn đang ngoại tuyến. Tin nhắn chưa được gửi."
-          }
-        }
-      }
-    },
-    "You: %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bạn: %@"
           }
         }
       }
@@ -3347,6 +4307,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Câu trả lời của bạn"
+          }
+        }
+      }
+    },
+    "Your message": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn của bạn"
+          }
+        }
+      }
+    },
+    "Your note": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú của bạn"
+          }
+        }
+      }
+    },
+    "Your other agents couldn't load.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tải được các agent khác của bạn."
           }
         }
       }
@@ -3401,12 +4391,42 @@
         }
       }
     },
+    "Your sign-in ended. Sign in again to open this file.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại để mở tệp này."
+          }
+        }
+      }
+    },
+    "Your sign-in ended. Your message wasn't sent.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên đăng nhập đã kết thúc. Tin nhắn chưa được gửi."
+          }
+        }
+      }
+    },
     "Your sign-in or your role in this workspace changed. Check again, or sign out and sign in again.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Phiên đăng nhập hoặc vai trò của bạn trong không gian làm việc này đã thay đổi. Hãy kiểm tra lại, hoặc đăng xuất rồi đăng nhập lại."
+          }
+        }
+      }
+    },
+    "‹hidden text›": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹nội dung ẩn›"
           }
         }
       }

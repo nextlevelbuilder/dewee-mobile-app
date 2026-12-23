@@ -8,8 +8,8 @@ import Foundation
 /// The recovery never resends a turn the Gateway may already have accepted: such a turn is
 /// reconciled through history first (UX-AX standards, "never claim automatic blind retry on
 /// uncertain effects").
-struct ChatFailure: Equatable {
-    enum Kind: Equatable {
+public struct ChatFailure: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable, CaseIterable {
         /// No connection; nothing was sent.
         case offline
         /// The sign-in, membership or permission ended (or `chat.stopped`: access changed mid-reply).
@@ -18,6 +18,8 @@ struct ChatFailure: Equatable {
         case rateLimited
         /// The connection ended before the reply finished; history decides what was saved.
         case unknownOutcome
+        /// Another reply is running in this chat, so this message was not taken.
+        case replyInProgress
         /// The reply failed on the Gateway.
         case replyFailed
         /// The Gateway asks for a new chat (this one cannot continue).
@@ -33,7 +35,7 @@ struct ChatFailure: Equatable {
         case checkChats
     }
 
-    enum Recovery: Equatable {
+    public enum Recovery: Equatable, Sendable {
         /// The turn never reached the Gateway: sending it again is safe.
         case resend(String)
         /// The turn may have landed: read history, and only give the text back if it did not.
@@ -46,9 +48,18 @@ struct ChatFailure: Equatable {
         case none
     }
 
-    let kind: Kind
-    let recovery: Recovery
-    let requestID: String?
+    public let kind: Kind
+    public let recovery: Recovery
+    public let requestID: String?
+    /// How long the server asked to wait before the next try.
+    public let retryAfterSeconds: Int?
+
+    public init(kind: Kind, recovery: Recovery, requestID: String?, retryAfterSeconds: Int? = nil) {
+        self.kind = kind
+        self.recovery = recovery
+        self.requestID = requestID
+        self.retryAfterSeconds = retryAfterSeconds.flatMap { $0 > 0 ? $0 : nil }
+    }
 
     /// A thrown error from a call. `mayHaveLanded` is true once the Gateway accepted the turn.
     static func from(_ error: Error, turnText: String?, mayHaveLanded: Bool) -> ChatFailure {
@@ -60,7 +71,7 @@ struct ChatFailure: Equatable {
             }
         }
         guard let relay = error as? RelayError else {
-            return ChatFailure(kind: .replyFailed, recovery: retry, requestID: nil)
+            return ChatFailure(kind: mayHaveLanded ? .unknownOutcome : .replyFailed, recovery: retry, requestID: nil)
         }
         if relay.isOffline {
             return ChatFailure(kind: mayHaveLanded ? .unknownOutcome : .offline, recovery: retry, requestID: relay.requestID)
@@ -68,23 +79,25 @@ struct ChatFailure: Equatable {
         switch relay {
         case .streamEndedWithoutTerminal(let id):
             return ChatFailure(kind: .unknownOutcome, recovery: turnText.map(Recovery.reconcile) ?? .none, requestID: id)
-        case .server(let status, _, _, _, let id) where status == 429:
-            return ChatFailure(kind: .rateLimited, recovery: retry, requestID: id)
+        case .server(let status, _, _, let wait, let id) where status == 429:
+            return ChatFailure(kind: .rateLimited, recovery: retry, requestID: id, retryAfterSeconds: wait)
         case .server(let status, _, _, _, let id) where status == 401 || status == 403 || status == 404:
             return ChatFailure(kind: .accessEnded, recovery: .none, requestID: id)
-        case .server(let status, _, _, _, let id) where mayHaveLanded && gatewayStatuses.contains(status),
-             .unexpectedStatus(let status, let id) where mayHaveLanded && gatewayStatuses.contains(status):
+        case .server(409, "run_in_progress", _, _, let id):
+            return ChatFailure(kind: .replyInProgress, recovery: retry, requestID: id)
+        case .server(let status, _, _, _, let id) where mayHaveLanded && isUnsettled(status),
+             .unexpectedStatus(let status, let id) where mayHaveLanded && isUnsettled(status):
             return ChatFailure(kind: .unknownOutcome, recovery: retry, requestID: id)
-        case .transport:
+        case .transport, .decoding, .responseTooLarge:
             return ChatFailure(kind: mayHaveLanded ? .unknownOutcome : .replyFailed, recovery: retry, requestID: relay.requestID)
         default:
             return ChatFailure(kind: .replyFailed, recovery: retry, requestID: relay.requestID)
         }
     }
 
-    /// Proxy answers (bad gateway, unavailable, gateway timeout) that can come back after the
-    /// Gateway already accepted the turn.
-    static let gatewayStatuses: Set<Int> = [502, 503, 504]
+    /// Answers that can come back after the Gateway already accepted the turn: a server or proxy
+    /// that failed (5xx) or gave up waiting (408). Every other refusal is about the request itself.
+    static func isUnsettled(_ status: Int) -> Bool { status >= 500 || status == 408 }
 
     /// Transport failures after which the request provably never left the device: no route,
     /// DNS, connect or TLS handshake failure. Any other transport failure (a timeout, a reset or
@@ -103,20 +116,24 @@ struct ChatFailure: Equatable {
         URLError.serverCertificateNotYetValid.rawValue,
         URLError.clientCertificateRejected.rawValue,
         URLError.clientCertificateRequired.rawValue,
-        URLError.appTransportSecurityRequiresSecureConnection.rawValue,
+        -1022, // App Transport Security refused the address; the name is missing on Linux.
     ]
 
     /// Whether a failure to open a chat stream, before any stream handle exists, may still have
     /// let the turn reach the Gateway. Then the turn is reconciled through history, never resent.
     static func streamOpenMayHaveLanded(_ error: Error) -> Bool {
-        guard let relay = error as? RelayError else { return false }
+        // Without a usable sign-in no request was made.
+        if error is AuthError { return false }
+        guard let relay = error as? RelayError else { return true }
         switch relay {
         case .transport(let code, _):
             return !neverSentTransportCodes.contains(code)
         case .server(let status, _, _, _, _), .unexpectedStatus(let status, _):
-            return gatewayStatuses.contains(status)
-        default:
+            return isUnsettled(status)
+        case .invalidInput:
             return false
+        case .decoding, .streamEndedWithoutTerminal, .responseTooLarge:
+            return true
         }
     }
 
@@ -127,7 +144,8 @@ struct ChatFailure: Equatable {
         case "retry":
             return ChatFailure(kind: frame.turnAccepted ? .unknownOutcome : .replyFailed, recovery: retry, requestID: requestID)
         case "wait_and_retry":
-            return ChatFailure(kind: .rateLimited, recovery: retry, requestID: requestID)
+            return ChatFailure(
+                kind: .rateLimited, recovery: retry, requestID: requestID, retryAfterSeconds: frame.retryAfterSeconds)
         case "start_new_chat":
             return ChatFailure(kind: .startNewChat, recovery: .none, requestID: requestID)
         case "review_provider_settings", "contact_workspace_admin":
@@ -139,7 +157,7 @@ struct ChatFailure: Equatable {
         }
     }
 
-    var canRetry: Bool { recovery != .none }
+    public var canRetry: Bool { recovery != .none }
 }
 
 extension AuthError {

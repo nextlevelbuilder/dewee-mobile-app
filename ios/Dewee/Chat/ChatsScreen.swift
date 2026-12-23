@@ -121,10 +121,16 @@ struct ChatDestination: View {
     let store: ChatStore
     let route: ChatRoute
     let workspaceName: String
+    /// The new chat shown instead of the route's one after another agent was chosen.
+    @State private var chosenID: String?
 
     var body: some View {
-        if let conversation = store.conversation(id: route.conversationID) {
-            ChatView(conversation: conversation, workspaceName: workspaceName)
+        if let conversation = store.conversation(id: chosenID ?? route.conversationID) {
+            ChatView(
+                store: store, conversation: conversation, workspaceName: workspaceName,
+                chooseAgent: { chosenID = store.chooseAgent($0, for: conversation)?.id ?? chosenID }
+            )
+            .id(conversation.id)
         } else {
             StateView(
                 systemImage: "bubble.left.and.exclamationmark.bubble.right",
@@ -213,7 +219,11 @@ private struct SessionRow: View {
 /// A failure with one plain sentence, a retry when one is safe, and the request id to copy.
 struct FailureBanner: View {
     let failure: ChatFailure
-    var retry: (() -> Void)?
+    /// The server asked to wait until then.
+    var retryDate: Date?
+    var retry: (@MainActor () -> Void)?
+    /// Offered only when nothing is left to decide, so no message is lost with it.
+    var dismiss: (@MainActor () -> Void)?
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -227,13 +237,21 @@ struct FailureBanner: View {
                 Image(systemName: "exclamationmark.circle").foregroundStyle(theme.warning)
             }
             if failure.canRetry, let retry {
-                Button(action: retry) {
-                    Text("Retry").frame(minHeight: theme.minimumTouchTarget)
+                if let retryDate {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        retryButton(wait: retryDate.timeIntervalSince(context.date), action: retry)
+                    }
+                } else {
+                    retryButton(wait: 0, action: retry)
+                }
+            } else if let dismiss {
+                Button(action: dismiss) {
+                    Text("Dismiss").frame(minHeight: theme.minimumTouchTarget)
                 }
                 .buttonStyle(.bordered)
             }
             if let requestID = failure.requestID {
-                RequestIDLabel(requestID: requestID)
+                TechnicalDetails(requestID: requestID)
             }
         }
         .padding(12)
@@ -242,12 +260,23 @@ struct FailureBanner: View {
         .accessibilityElement(children: .contain)
     }
 
+    private func retryButton(wait: TimeInterval, action: @escaping @MainActor () -> Void) -> some View {
+        Button(action: action) {
+            Text(wait > 0 ? "Retry in \(Int(wait.rounded(.up))) s" : "Retry")
+                .monospacedDigit()
+                .frame(minHeight: theme.minimumTouchTarget)
+        }
+        .buttonStyle(.bordered)
+        .disabled(wait > 0)
+    }
+
     static func sentence(_ kind: ChatFailure.Kind) -> LocalizedStringKey {
         switch kind {
         case .offline: "You're offline. Your message wasn't sent."
         case .accessEnded: "Your access changed, so this chat stopped."
         case .rateLimited: "Too many messages right now. Wait a moment, then retry."
         case .unknownOutcome: "The connection dropped before the reply finished. Retry to check what was saved."
+        case .replyInProgress: "This chat is still answering. Your message is back in the message field; send it when the reply is done."
         case .replyFailed: "The reply couldn't be completed."
         case .startNewChat: "This chat can't continue. Start a new chat to keep going."
         case .providerSettings: "The workspace's AI provider needs attention in workspace settings."
