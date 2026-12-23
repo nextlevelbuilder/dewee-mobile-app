@@ -4,23 +4,14 @@ import UIKit
 
 /// `WebAuthenticator` over `ASWebAuthenticationSession` with an https (Universal Link) callback.
 ///
-/// The https callback API needs iOS 17.4; on 17.0–17.3 sign-in asks for a system update
-/// (`SignInAvailability.systemUpdateRequired`) rather than falling back to a custom scheme the
-/// relay does not accept.
+/// The https callback API is why the app needs iOS 17.4: the relay does not accept a custom scheme.
 @MainActor
 public final class SystemWebAuthenticator: NSObject, WebAuthenticator, ASWebAuthenticationPresentationContextProviding {
     public enum AuthenticatorError: Error, Equatable {
-        case unsupportedOSVersion
         case couldNotStart
     }
 
     private var session: ASWebAuthenticationSession?
-
-    /// Whether this OS can return to an https (Universal Link) callback.
-    public nonisolated static var supportsHTTPSCallback: Bool {
-        if #available(iOS 17.4, *) { return true }
-        return false
-    }
 
     public override init() {
         super.init()
@@ -31,9 +22,7 @@ public final class SystemWebAuthenticator: NSObject, WebAuthenticator, ASWebAuth
     }
 
     private func start(authorizeURL: URL, redirectURI: URL) async throws -> URL {
-        guard #available(iOS 17.4, *), let host = redirectURI.host else {
-            throw AuthenticatorError.unsupportedOSVersion
-        }
+        guard let host = redirectURI.host else { throw AuthenticatorError.couldNotStart }
         return try await withCheckedThrowingContinuation { continuation in
             let session = ASWebAuthenticationSession(
                 url: authorizeURL,

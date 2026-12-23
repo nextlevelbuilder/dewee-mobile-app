@@ -33,6 +33,11 @@ public actor SessionScopeController {
         current = nil
     }
 
+    /// Ends `scope` and leaves a newer one alone, for work that finds out late that it was superseded.
+    public func end(_ scope: SessionScope) {
+        if current == scope { end() }
+    }
+
     public func isCurrent(_ scope: SessionScope) -> Bool {
         current == scope
     }

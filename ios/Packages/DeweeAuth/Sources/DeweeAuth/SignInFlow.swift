@@ -16,8 +16,6 @@ public enum SignInAvailability: Equatable, Sendable {
     case available(redirectURI: URL)
     /// The build has no OAuth client id or no https redirect.
     case notConfigured
-    /// The https (Universal Link) callback needs iOS 17.4 or later; no custom-scheme fallback.
-    case systemUpdateRequired
 }
 
 public enum SignInError: Error, Equatable, Sendable {
@@ -37,16 +35,18 @@ public struct SignInFlow: Sendable {
     private let redirectURI: String
     private let authenticator: WebAuthenticator
     private let endpoint: TokenEndpoint
-    private let supportsHTTPSCallback: Bool
+
+    /// What a sign-in asks for: the workspace list, chat, and `work` (approvals, questions, tasks and
+    /// runs). The server leaves out what it does not offer. Someone who signed in before a scope was
+    /// added here has to sign in again to get it.
+    static let scope = "workspaces chat work"
 
     /// - Parameters:
     ///   - relayBaseURL: The relay base; the authorize page is on the same origin.
     ///   - redirectURI: The registered https Universal Link callback, empty when the build has none.
-    ///   - supportsHTTPSCallback: Whether the system browser sheet can return to an https callback
-    ///     on this OS (iOS 17.4 and later).
     public init(
         relayBaseURL: URL, clientID: String, redirectURI: String, authenticator: WebAuthenticator,
-        endpoint: TokenEndpoint, supportsHTTPSCallback: Bool = true
+        endpoint: TokenEndpoint
     ) {
         var origin = URLComponents()
         origin.scheme = relayBaseURL.scheme
@@ -57,16 +57,14 @@ public struct SignInFlow: Sendable {
         self.redirectURI = redirectURI
         self.authenticator = authenticator
         self.endpoint = endpoint
-        self.supportsHTTPSCallback = supportsHTTPSCallback
     }
 
-    /// Available when the build has a client id and an https redirect and the OS can return to it.
+    /// Available when the build has a client id and an https redirect.
     public var availability: SignInAvailability {
         guard !clientID.isEmpty,
               let redirect = URL(string: redirectURI), redirect.scheme == "https", redirect.host?.isEmpty == false else {
             return .notConfigured
         }
-        guard supportsHTTPSCallback else { return .systemUpdateRequired }
         return .available(redirectURI: redirect)
     }
 
@@ -86,7 +84,7 @@ public struct SignInFlow: Sendable {
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
             URLQueryItem(name: "code_challenge_method", value: pkce.method),
             URLQueryItem(name: "state", value: state),
-            URLQueryItem(name: "scope", value: "workspaces chat"),
+            URLQueryItem(name: "scope", value: Self.scope),
         ]
         guard let url = components.url else { throw SignInError.unavailable }
         return url
