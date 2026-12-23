@@ -142,4 +142,8 @@
     <string name="chat_suggest_make_it_shorter">Make that shorter</string>
     <string name="chat_suggest_turn_into_steps">Turn that into steps</string>
     <string name="chat_suggest_what_next">What should I do next?</string>
+    <string name="chat_returned">This message didn\'t arrive.</string>
+    <string name="chat_returned_unsure">This message may have started a chat. Check your chats before sending it again.</string>
+    <string name="chat_returned_use">Put in message box</string>
+    <string name="chat_returned_too_many">Too many messages are waiting in this chat. Check, use or remove one of them, then send again.</string>
 </resources>

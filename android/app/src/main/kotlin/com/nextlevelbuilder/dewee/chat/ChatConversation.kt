@@ -1,6 +1,7 @@
 package com.nextlevelbuilder.dewee.chat
 
 import com.nextlevelbuilder.dewee.core.AgentKeys
+import com.nextlevelbuilder.dewee.core.ArrivedTurns
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.core.ChatHistoryPage
 import com.nextlevelbuilder.dewee.core.ChatMessage
@@ -34,9 +35,10 @@ import kotlinx.coroutines.sync.withLock
  * `session_key` and `run_id`). The stream runs in [scope], which outlives any screen, because the
  * relay may abort a run when its client disconnects: leaving the screen must not stop the reply.
  *
- * A message being sent is kept in [drafts] until its outcome is known, so a relaunch or a workspace
- * switch meanwhile loses nothing: the next conversation of the same chat gives it back, or lets
- * history decide about it. It never sends it again by itself.
+ * Every message sent is kept in [drafts] until its outcome is known, also while later ones are sent,
+ * so a relaunch or a workspace switch meanwhile loses nothing. Each is decided by itself: history
+ * shows the ones that arrived, and the others go back to the person, into the composer if it is empty
+ * and into [State.returned] otherwise. None is ever sent again by itself.
  *
  * Nothing the person typed or picked leaves the device before they agreed to it once in this
  * workspace ([AiConsentStore]), whatever led to the send: the button, a retry or a picked file.
@@ -60,6 +62,14 @@ class ChatConversation(
     /** What the person was about to send when they had not agreed yet. */
     enum class ConsentRequest { MESSAGE, FILES }
 
+    /** A message the person has back, beside a composer that holds something else. */
+    data class ReturnedMessage(
+        val id: String,
+        val text: String,
+        /** Its chat was never named, so it can't be looked up: it may be in the chat list. */
+        val mayHaveArrived: Boolean,
+    )
+
     data class State(
         val sessionKey: String?,
         val title: String,
@@ -79,10 +89,15 @@ class ChatConversation(
         val activity: Activity = Activity.STARTING,
         /** A message sent before the app was closed is still to be decided from history. */
         val earlierTurnOpen: Boolean = false,
+        /** Messages that did not arrive and wait here for the person, oldest first. */
+        val returned: List<ReturnedMessage> = emptyList(),
+        /** As many messages as a chat keeps wait for their outcome or for the person; none is dropped for a new one. */
+        val keepsTooMany: Boolean = false,
     ) {
         /** Sending waits for the chat's history, so the outcome of a dropped turn can be decided. */
         val canSend: Boolean
-            get() = phase == Phase.IDLE && historyLoaded && !runsElsewhere && !earlierTurnOpen && draft.isNotBlank() &&
+            get() = phase == Phase.IDLE && historyLoaded && !runsElsewhere && !earlierTurnOpen && !keepsTooMany &&
+                draft.isNotBlank() &&
                 files.all { it.status is StagedFile.Status.Ready }
 
         val isRunning: Boolean get() = phase == Phase.STREAMING || phase == Phase.STOPPING || runsElsewhere
@@ -116,24 +131,27 @@ class ChatConversation(
 
     private val attachments = ChatAttachments(scope, { tools.files.uploadChatFile(workspaceId, it) }, ::publish)
 
-    /** The files the latest turn named, until its outcome is known. */
-    private var turnFiles: List<StagedFile> = emptyList()
+    /** The files each kept message named, by its id. They live in memory only, as their references do. */
+    private val turnFiles = mutableMapOf<String, TurnFiles>()
+
+    private class TurnFiles(val files: List<StagedFile>, val mayBeUsed: Boolean)
 
     /** One history read of the whole chat at a time; a second one waits and then reads afresh. */
     private val wholeRead = Mutex()
 
     private var runsElsewhere = false
     private var elsewhereRunId: String? = null
+
+    /** The request id of the last run read that failed. */
+    private var runReadRequestId: String? = null
     private var watchJob: Job? = null
     private var watchedTurn = 0
 
     /** The server has no run status for this chat, or not for this member; asking again is no use. */
     private var statusRefused = false
 
-    /** A turn of unknown outcome whose decision waits until the run on the Gateway ends. */
-    private var undecided: Undecided? = null
-
-    private class Undecided(val text: String, val requestId: String?, val token: Int)
+    /** The request to name if the kept messages can't be decided once the run on the Gateway ended. */
+    private var undecidedRequestId: String? = null
 
     /** Whether the person is looking at this chat; a run elsewhere is only polled while they are. */
     private var isShown = false
@@ -147,23 +165,29 @@ class ChatConversation(
      */
     private var turn = 0
 
-    /**
-     * The person's messages in this chat before the current turn (stored, or sent from here and
-     * accepted), so a later full read can tell whether this turn's message landed.
-     */
-    private var userMessagesBeforeTurn = 0
+    /** This chat's messages as [drafts] keeps them, in the order they were sent. */
+    private var turns: List<SentTurn> = emptyList()
 
-    /** The latest turn as [drafts] keeps it, until its outcome is known. */
-    private var sentTurn: SentTurn? = null
+    /** Every id [turns] ever held: what this conversation may change in a slot new chats share. */
+    private val ownTurns = mutableSetOf<String>()
 
-    /** A turn an earlier run of the app left open; nothing is sent before it is decided. */
-    private var earlierTurn: SentTurn? = null
+    /** The message of the latest turn, while it is kept. */
+    private var currentTurnId: String? = null
+
+    /** The message in [transcript] that shows a kept one. */
+    private val bubbles = mutableMapOf<String, String>()
+
+    /** An earlier run of the app left messages undecided; nothing is sent before they are decided. */
+    private var waitsForEarlierTurns = false
+
+    /** The composer text as [drafts] last got it from here. */
+    private var savedDraft = draftText
 
     /** The run the person last asked to stop, so asking again can't stop a newer one. */
     private var stoppedRunId: String? = null
 
     init {
-        drafts.sentTurn(draftKey)?.let(::resumeSentTurn)
+        resumeSentTurns()
     }
 
     private val mutableState = MutableStateFlow(snapshot())
@@ -186,7 +210,9 @@ class ChatConversation(
     private fun snapshot() = State(
         sessionKey, title, transcript.messages, phase, failure, historyLoaded, draftText,
         agentKey, attachments.files, attachments.leftOut, consentRequest, runsElsewhere, activity,
-        earlierTurnOpen = earlierTurn != null,
+        earlierTurnOpen = waitsForEarlierTurns,
+        returned = returnedTurns().map { ReturnedMessage(it.id, it.text, mayHaveArrived = !it.neverLeft) },
+        keepsTooMany = turns.size >= MAXIMUM_KEPT_MESSAGES,
     )
 
     private fun publish() {
@@ -195,54 +221,152 @@ class ChatConversation(
         if (wasRunning != isRunning) onRunningChanged?.invoke()
     }
 
-    // A turn left open by an earlier run of the app
+    // Messages kept until their outcome is known
 
-    private fun resumeSentTurn(turn: SentTurn) {
-        sentTurn = turn
-        when {
-            turn.neverLeft -> settleTurn(draft = joined(turn.text))
-            sessionKey == null -> {
+    private val undecidedTurns: List<SentTurn> get() = turns.filter { it.isUndecided }
+
+    /** What the person has back outside the composer; the failure banner speaks for the latest turn itself. */
+    private fun returnedTurns() = turns.filter {
+        val isLatest = it.id == currentTurnId
+        (it.neverLeft && !(isLatest && failure?.recovery is ChatFailure.Recovery.Resend)) || (it.unnamed && !it.neverLeft && !isLatest)
+    }
+
+    /** Takes over what an earlier run of the app, or another workspace visit, left open. */
+    private fun resumeSentTurns() {
+        turns = drafts.claimTurns(draftKey).map { if (sessionKey == null && !it.neverLeft) it.copy(unnamed = true) else it }
+        ownTurns += turns.map { it.id }
+        turns.filter { it.neverLeft }.forEach { giveBack(it.id) }
+        if (sessionKey == null) {
+            turns.lastOrNull { it.unnamed }?.let {
                 // Its chat was never named, so it can't be read back; the words stay readable here.
-                showUnconfirmed(turn.text)
+                currentTurnId = it.id
+                showUnconfirmed(it)
                 failure = ChatFailure(ChatFailure.Kind.CHECK_CHATS, ChatFailure.Recovery.None, null)
-                settleTurn()
-            }
-            else -> {
-                earlierTurn = turn
-                userMessagesBeforeTurn = turn.messagesBefore
             }
         }
+        waitsForEarlierTurns = undecidedTurns.isNotEmpty()
     }
 
-    /** Decides the earlier turn once the whole chat has been read. */
-    private suspend fun decideEarlierTurn() {
-        val earlier = earlierTurn ?: return
-        if (!historyLoaded || phase != Phase.IDLE || isShutDown) return
-        if (hasLanded(earlier.text)) {
-            settleTurn()
-            publish()
-            return
+    private fun saveTurns() {
+        if (isShutDown) return
+        ownTurns += turns.map { it.id }
+        // Another new chat may type into the slot this one was sent from: only an own change is written.
+        drafts.saveTurns(draftKey, ownTurns, turns, draftText.takeIf { it != savedDraft })
+        savedDraft = draftText
+    }
+
+    private fun changeTurn(id: String, change: (SentTurn) -> SentTurn) {
+        turns = turns.map { if (it.id == id) change(it) else it }
+    }
+
+    /**
+     * The message needs no decision any more: it arrived, or the person let it go. While others are
+     * undecided it is kept as settled, so its stored message is not taken for one of theirs.
+     */
+    private fun settle(id: String?) {
+        if (id == null || isShutDown) return
+        changeTurn(id) { it.copy(settled = true) }
+        turns = turns.filterNot { it.id == id && (it.neverLeft || it.unnamed) }
+        forgetSettled()
+        turnFiles.remove(id)
+        if (id == currentTurnId) currentTurnId = null
+        saveTurns()
+    }
+
+    private fun forgetSettled() {
+        if (undecidedTurns.isEmpty()) turns = turns.filterNot { it.settled }
+    }
+
+    /** The message did not arrive: it goes into an empty composer, or waits beside a used one. */
+    private fun giveBack(id: String, mayBeUsed: Boolean = false) {
+        if (isShutDown) return
+        val turn = turns.firstOrNull { it.id == id } ?: return
+        dropBubble(id)
+        if (id == currentTurnId) currentTurnId = null
+        val files = turnFiles.remove(id)?.files.orEmpty()
+        // Another new chat's draft may be in the shared slot; it is not written over.
+        if (draftText.isBlank() && attachments.files.isEmpty() && drafts.draft(draftKey).isBlank()) {
+            turns = turns - turn
+            draftText = turn.text
+        } else {
+            changeTurn(id) { it.copy(neverLeft = true) }
+            if (files.isNotEmpty()) turnFiles[id] = TurnFiles(files, mayBeUsed)
         }
-        transcript.dropUnconfirmedTurn()
-        showUnconfirmed(earlier.text)
+        forgetSettled()
+        saveTurns()
+        if (turns.none { it.id == id } && files.isNotEmpty()) attachments.putBack(files, mayBeUsed)
+    }
+
+    /** Puts a returned message into the composer, in front of what is typed there. It never sends. */
+    fun useReturned(id: String) {
+        val turn = returnedTurns().firstOrNull { it.id == id } ?: return
+        if (isShutDown) return
+        turns = turns - turn
+        draftText = if (draftText.isBlank()) turn.text else "${turn.text}\n\n$draftText"
+        saveTurns()
+        turnFiles.remove(id)?.let { attachments.putBack(it.files, it.mayBeUsed || !turn.neverLeft) }
         publish()
-        reconcile(earlier.text, null, turn)
     }
 
-    private fun showUnconfirmed(text: String) {
-        transcript.beginTurn(text)
+    /** The person does not need a returned message any more. */
+    fun discardReturned(id: String) {
+        if (returnedTurns().none { it.id == id }) return
+        settle(id)
+        publish()
+    }
+
+    private fun showUnconfirmed(turn: SentTurn) {
+        bubbles[turn.id] = transcript.beginTurn(turn.text, turnFiles[turn.id]?.files.orEmpty().map { it.asAttachment() })
         transcript.endTurn(stopped = false)
     }
 
-    /** The turn's outcome is known, so its copy goes; [draft] is the composer text from then on. */
-    private fun settleTurn(draft: String = draftText) {
-        if (isShutDown) return
-        val settled = sentTurn
-        sentTurn = null
-        earlierTurn = null
-        draftText = draft
-        // Another new chat may meanwhile use the slot this one was sent from.
-        if (settled != null && drafts.sentTurn(draftKey) == settled) drafts.endTurn(draftKey, draft) else drafts.setDraft(draft, draftKey)
+    private fun dropBubble(id: String) {
+        bubbles.remove(id)?.let(transcript::dropUnconfirmedTurn)
+    }
+
+    /** Reading history takes local messages away; the ones still waiting are shown again. */
+    private fun showWaiting() {
+        turns.filter { it.isUndecided || (it.id == currentTurnId && failure?.recovery is ChatFailure.Recovery.Resend) }
+            .filterNot { turn -> bubbles[turn.id]?.let(transcript::showsUnconfirmed) == true }
+            .forEach(::showUnconfirmed)
+    }
+
+    private fun arrivedTurns(): Set<String> = ArrivedTurns.among(
+        transcript.messages
+            .filter { it.role == ChatMessage.Role.USER && it.delivery == ChatMessage.Delivery.STORED }
+            .map { it.content },
+        turns.filter { it.isUndecided || it.settled },
+    )
+
+    /** Decides what is still open once the whole chat has been read. */
+    private suspend fun decideOpenTurns() {
+        if (undecidedTurns.isEmpty() || !historyLoaded || phase != Phase.IDLE || isShutDown) return
+        val arrived = arrivedTurns()
+        if (undecidedTurns.all { it.id in arrived }) {
+            settleFromHistory()
+            publish()
+            return
+        }
+        showWaiting()
+        publish()
+        reconcile(null, turn)
+    }
+
+    /** Each undecided message by itself: history holds it, or the person gets it back. */
+    private fun settleFromHistory() {
+        val arrived = arrivedTurns()
+        undecidedTurns.forEach { if (it.id in arrived) settle(it.id) else giveBack(it.id, mayBeUsed = true) }
+        waitsForEarlierTurns = false
+        if (failure?.recovery is ChatFailure.Recovery.Reconcile) failure = null
+    }
+
+    private fun failUndecided(requestId: String?) {
+        showWaiting()
+        val latest = undecidedTurns.lastOrNull() ?: return
+        failure = ChatFailure(ChatFailure.Kind.UNKNOWN_OUTCOME, ChatFailure.Recovery.Reconcile(latest.text), requestId)
+        // The banner spoke for a message that never left; that one is shown as returned from now on.
+        turns.firstOrNull { it.id == currentTurnId && it.neverLeft }?.let { dropBubble(it.id) }
+        publish()
     }
 
     // History
@@ -263,6 +387,7 @@ class ChatConversation(
                 true
             }
             transcript = fresh
+            bubbles.clear()
             settleHistory(complete)
             complete
         } catch (e: CancellationException) {
@@ -367,7 +492,7 @@ class ChatConversation(
                 val token = turn
                 scope.launch {
                     if (historyLoaded) continueHistory(token) else loadHistory()
-                    decideEarlierTurn()
+                    decideOpenTurns()
                     if (token == turn) watchRun()
                 }
             }
@@ -382,6 +507,7 @@ class ChatConversation(
     private suspend fun readRun(): RunAnswer {
         val key = sessionKey ?: return RunAnswer.NONE
         if (statusRefused || !tools.supports().sessionRunStatus) return RunAnswer.NONE
+        runReadRequestId = null
         return try {
             val status = tools.files.sessionStatus(workspaceId, key)
             elsewhereRunId = status.runId
@@ -389,10 +515,12 @@ class ChatConversation(
         } catch (e: CancellationException) {
             throw e
         } catch (e: RelayError.Server) {
+            runReadRequestId = e.requestId
             if (e.status !in STATUS_REFUSALS) return RunAnswer.UNKNOWN
             statusRefused = true
             RunAnswer.NONE
         } catch (e: Exception) {
+            runReadRequestId = (e as? RelayError)?.requestId
             RunAnswer.UNKNOWN
         }
     }
@@ -409,7 +537,12 @@ class ChatConversation(
                 val answer = readRun()
                 if (token != turn || phase == Phase.STREAMING || phase == Phase.STOPPING) return@launch
                 when (answer) {
-                    RunAnswer.RUNNING -> setRunsElsewhere(true)
+                    RunAnswer.RUNNING -> {
+                        // Another run is going by now, so the one that was to be stopped is over.
+                        val another = stoppedRunId != null && elsewhereRunId != null && elsewhereRunId != stoppedRunId
+                        if (another && failure?.recovery == ChatFailure.Recovery.StopAgain) failure = null
+                        setRunsElsewhere(true)
+                    }
                     RunAnswer.NONE -> {
                         runEndedElsewhere(token)
                         return@launch
@@ -425,10 +558,8 @@ class ChatConversation(
 
     private suspend fun runEndedElsewhere(token: Int) {
         val wasRunning = runsElsewhere
-        val decision = undecided
-        undecided = null
-        if (decision != null && decision.token == turn) {
-            decide(decision.text, decision.requestId, token)
+        if (undecidedTurns.isNotEmpty()) {
+            decide(undecidedRequestId, token)
         } else if (wasRunning) {
             continueHistory(token)
         }
@@ -504,6 +635,7 @@ class ChatConversation(
         // reconcile must not write one back.
         if (isShutDown) return
         draftText = text
+        savedDraft = text
         drafts.setDraft(text, draftKey)
         publish()
     }
@@ -515,35 +647,27 @@ class ChatConversation(
             return
         }
         val text = draftText.trim()
+        // A message the banner spoke for stays with the person, beside the composer.
+        turns.firstOrNull { it.id == currentTurnId && !it.isUndecided }?.let { dropBubble(it.id) }
         failure = null
         draftText = ""
         start(text, attachments.take())
     }
 
-    /** Gives a turn that did not go out back to the composer, in front of anything typed since. */
-    private fun handBack(text: String, files: List<StagedFile>, mayBeUsed: Boolean) {
-        if (isShutDown) return
-        settleTurn(draft = joined(text))
-        attachments.putBack(files, mayBeUsed)
-        publish()
-    }
-
-    private fun joined(text: String) = if (draftText.isBlank()) text else "$text\n\n$draftText"
-
     private fun start(text: String, files: List<StagedFile>) {
         // A new chat waiting for its session key keeps its draft in the workspace's "new" slot,
         // the one slot a relaunch looks in, until `adopt` moves it under the Gateway's key.
-        userMessagesBeforeTurn = transcript.messages.count {
+        val before = if (sessionKey == null) 0 else transcript.messages.count {
             it.role == ChatMessage.Role.USER && it.delivery != ChatMessage.Delivery.NOT_CONFIRMED
         }
         // Kept before anything is sent, in the same write that empties the composer.
-        val sent = SentTurn(text, userMessagesBeforeTurn)
-        sentTurn = sent
-        earlierTurn = null
-        drafts.beginTurn(draftKey, sent, draftText)
-        transcript.beginTurn(text, files.map { it.asAttachment() })
-        turnFiles = files
-        undecided = null
+        val sent = SentTurn(text, before, unnamed = sessionKey == null, id = UUID.randomUUID().toString())
+        turns = turns + sent
+        currentTurnId = sent.id
+        undecidedRequestId = null
+        saveTurns()
+        bubbles[sent.id] = transcript.beginTurn(text, files.map { it.asAttachment() })
+        turnFiles[sent.id] = TurnFiles(files, mayBeUsed = false)
         phase = Phase.STREAMING
         activity = Activity.STARTING
         runId = null
@@ -612,8 +736,10 @@ class ChatConversation(
             val refusal = if (opened) null else refusalOf(e, files, chosenAgent)
             if (refusal != null) {
                 // Refused before anything ran or was stored: the person has it back to change or send later.
-                transcript.dropUnconfirmedTurn()
-                handBack(text, if (refusal == ChatFailure.Kind.FILES_USED) emptyList() else files, mayBeUsed = false)
+                currentTurnId?.let {
+                    if (refusal == ChatFailure.Kind.FILES_USED) turnFiles.remove(it)
+                    giveBack(it)
+                }
                 end(ChatFailure(refusal, ChatFailure.Recovery.None, (e as? RelayError)?.requestId))
                 if (refusal == ChatFailure.Kind.RUN_IN_PROGRESS) watchRun()
                 return
@@ -650,24 +776,20 @@ class ChatConversation(
 
     private fun adopt(key: String) {
         sessionKey = key
-        val keyed = ChatDraftStore.key(workspaceId, key)
         // Move only this chat's own text: the "new" slot may since hold another new chat's draft.
-        if (draftText.isNotEmpty() && drafts.draft(draftKey) == draftText) drafts.setDraft("", draftKey)
         val slot = draftKey
-        val sent = sentTurn
-        draftKey = keyed
-        if (sent == null) {
-            drafts.setDraft(draftText, keyed)
-        } else {
-            drafts.beginTurn(keyed, sent, draftText)
-            if (drafts.sentTurn(slot) == sent) drafts.endTurn(slot, drafts.draft(slot))
-        }
+        val ownsDraft = draftText.isNotEmpty() && drafts.draft(slot) == draftText
+        draftKey = ChatDraftStore.key(workspaceId, key)
+        currentTurnId?.let { id -> changeTurn(id) { it.copy(unnamed = false) } }
+        drafts.saveTurns(draftKey, ownTurns, turns, draftText)
+        drafts.saveTurns(slot, ownTurns, emptyList(), if (ownsDraft) "" else null)
+        savedDraft = draftText
         publish()
         onSessionStarted?.invoke(this)
     }
 
     private suspend fun finishTurn(token: Int) {
-        settleTurn()
+        settle(currentTurnId)
         phase = Phase.IDLE
         streamJob = null
         publish()
@@ -682,18 +804,18 @@ class ChatConversation(
         } catch (e: Exception) {
             // Kept as sent from this device.
         }
+        if (token == turn) decideOpenTurns()
     }
 
     private fun end(outcome: ChatFailure) {
         failure = outcome
         when (outcome.recovery) {
-            is ChatFailure.Recovery.Resend -> sentTurn?.let {
-                val unsent = it.copy(neverLeft = true)
-                if (!isShutDown && drafts.sentTurn(draftKey) == it) drafts.beginTurn(draftKey, unsent, draftText)
-                sentTurn = unsent
+            is ChatFailure.Recovery.Resend -> currentTurnId?.let { id ->
+                changeTurn(id) { it.copy(neverLeft = true) }
+                saveTurns()
             }
             is ChatFailure.Recovery.Reconcile -> Unit // Kept until history decides.
-            else -> settleTurn()
+            else -> settle(currentTurnId)
         }
         phase = Phase.IDLE
         streamJob = null
@@ -711,8 +833,8 @@ class ChatConversation(
         val key = sessionKey
         val run = if (elsewhere) elsewhereRunId else runId
         stoppedRunId = run
-        // The person ended this turn; one still undecided keeps its copy until history was read.
-        if (undecided == null) settleTurn()
+        // The person ended this turn; the undecided ones keep their copies until history was read.
+        if (!elsewhere) settle(currentTurnId)
         val token = turn
         streamJob?.cancel()
         streamJob = null
@@ -726,14 +848,25 @@ class ChatConversation(
             // A new chat stopped before `chat.started` has no session yet: closing the stream is
             // the stop (the relay aborts a run whose client went away before it started).
             if (key == null) return
-            relay.chatAbort(workspaceId, ChatAbortRequest(key, run))
-            runsElsewhere = false
+            if (run == null) {
+                // The reply had no id yet. Closing its stream was the stop, and an abort that names no
+                // run would stop whatever runs by now. So only the live state is read, and a run that
+                // is going is shown with its own Stop, which names it.
+                val answer = readRun()
+                if (isShutDown) return
+                if (answer != RunAnswer.UNKNOWN) runsElsewhere = answer == RunAnswer.RUNNING
+                if (answer == RunAnswer.UNKNOWN || (runsElsewhere && elsewhereRunId == null)) {
+                    failure = ChatFailure(ChatFailure.Kind.STOP_UNCONFIRMED, ChatFailure.Recovery.StopAgain, runReadRequestId)
+                }
+                if (answer != RunAnswer.NONE) return
+            } else {
+                relay.chatAbort(workspaceId, ChatAbortRequest(key, run))
+                runsElsewhere = false
+            }
             elsewhereRunId = null
-            val decision = undecided
-            undecided = null
-            if (decision != null && decision.token == turn) {
+            if (undecidedTurns.isNotEmpty()) {
                 phase = Phase.IDLE
-                decide(decision.text, decision.requestId, token)
+                decide(undecidedRequestId, token)
                 return
             }
             try {
@@ -751,9 +884,9 @@ class ChatConversation(
             phase = Phase.IDLE
             publish()
             onTurnEnded?.invoke(this)
+            // An unconfirmed stop leaves the run going, as far as anyone knows.
+            if (runsElsewhere && !isShutDown) watchRun()
         }
-        // An unconfirmed stop leaves the run going, as far as anyone knows.
-        if (runsElsewhere && !isShutDown) watchRun()
     }
 
     // Retry
@@ -761,25 +894,27 @@ class ChatConversation(
     fun retry() {
         val current = failure ?: return
         if (phase != Phase.IDLE) return
-        when (val recovery = current.recovery) {
+        when (current.recovery) {
             is ChatFailure.Recovery.Resend -> {
                 if (runsElsewhere) return
                 failure = null
-                transcript.dropUnconfirmedTurn()
-                val files = turnFiles
-                turnFiles = emptyList()
+                val unsent = turns.firstOrNull { it.id == currentTurnId } ?: return publish()
                 if (tools.consent.isAllowed(workspaceId)) {
-                    start(recovery.text, files)
+                    dropBubble(unsent.id)
+                    // The new turn takes its place in one write.
+                    turns = turns - unsent
+                    start(unsent.text, turnFiles.remove(unsent.id)?.files.orEmpty())
                 } else {
                     // The person took their agreement back meanwhile: they decide again.
-                    handBack(recovery.text, files, mayBeUsed = false)
+                    giveBack(unsent.id)
+                    publish()
                 }
             }
             is ChatFailure.Recovery.Reconcile -> {
                 failure = null
                 publish()
                 val token = turn
-                scope.launch { reconcile(recovery.text, current.requestId, token) }
+                scope.launch { reconcile(current.requestId, token) }
             }
             ChatFailure.Recovery.StopAgain -> {
                 failure = null
@@ -791,7 +926,7 @@ class ChatConversation(
             }
             ChatFailure.Recovery.ReloadHistory -> scope.launch {
                 loadHistory()
-                decideEarlierTurn()
+                decideOpenTurns()
             }
             ChatFailure.Recovery.ContinueHistory -> {
                 failure = null
@@ -799,7 +934,7 @@ class ChatConversation(
                 val token = turn
                 scope.launch {
                     continueHistory(token)
-                    decideEarlierTurn()
+                    decideOpenTurns()
                 }
             }
             ChatFailure.Recovery.None -> Unit
@@ -807,12 +942,12 @@ class ChatConversation(
     }
 
     /**
-     * A turn of unknown outcome: the Gateway's live state decides. While a run is still going the
-     * turn may not be stored yet, so the decision waits for its end. Then the whole chat is read
-     * again and the turn counts as landed only if a message with its words was stored after the
-     * ones known before it was sent; history shows it. Otherwise the text goes back into the
-     * composer. Until the reads succeed the decision stays pending (retry reads again), so the text
-     * is never lost and never offered for a second send by guesswork.
+     * Messages of unknown outcome: the Gateway's live state decides. While a run is still going they
+     * may not be stored yet, so the decision waits for its end. Then the whole chat is read again and
+     * a message counts as arrived only if one with its words was stored after the ones known before
+     * it was sent; history shows it. Otherwise its text goes back to the person. Until the reads
+     * succeed the decision stays pending (retry reads again), so the text is never lost and never
+     * offered for a second send by guesswork.
      *
      * A new chat that never learned its session key cannot be read back: it may already be in the
      * chat list, so the person is sent there instead of being invited to send it twice.
@@ -821,11 +956,10 @@ class ChatConversation(
      * composer is open while the check runs) makes the transcript and the message count describe
      * the new turn, so the check is dropped rather than deciding on them.
      */
-    private suspend fun reconcile(text: String, requestId: String?, token: Int) {
+    private suspend fun reconcile(requestId: String?, token: Int) {
         if (token != turn) return
         if (sessionKey == null) {
             failure = ChatFailure(ChatFailure.Kind.CHECK_CHATS, ChatFailure.Recovery.None, requestId)
-            settleTurn()
             publish()
             onTurnEnded?.invoke(this)
             return
@@ -834,54 +968,39 @@ class ChatConversation(
         if (token != turn || isShutDown) return
         when (answer) {
             RunAnswer.RUNNING -> {
-                undecided = Undecided(text, requestId, token)
+                undecidedRequestId = requestId
                 setRunsElsewhere(true)
                 watchRun()
             }
-            RunAnswer.UNKNOWN -> {
-                failure = ChatFailure(ChatFailure.Kind.UNKNOWN_OUTCOME, ChatFailure.Recovery.Reconcile(text), requestId)
-                publish()
-            }
-            RunAnswer.NONE -> decide(text, requestId, token)
+            RunAnswer.UNKNOWN -> failUndecided(requestId)
+            RunAnswer.NONE -> decide(requestId, token)
         }
     }
 
-    /** History decides about the turn [token], once nothing runs any more. */
-    private suspend fun decide(text: String, requestId: String?, token: Int) {
+    /** History decides about the undecided messages as of turn [token], once nothing runs any more. */
+    private suspend fun decide(requestId: String?, token: Int) {
         val complete = loadHistory(MAXIMUM_DECIDING_PAGES)
         if (token != turn || isShutDown) return
         if (!complete) {
-            failure = ChatFailure(ChatFailure.Kind.UNKNOWN_OUTCOME, ChatFailure.Recovery.Reconcile(text), failure?.requestId ?: requestId)
-            publish()
+            failUndecided(failure?.requestId ?: requestId)
             return
         }
-        val files = turnFiles
-        turnFiles = emptyList()
-        if (hasLanded(text)) settleTurn() else handBack(text, files, mayBeUsed = true)
+        settleFromHistory()
+        showWaiting()
         publish()
     }
-
-    /** Whether history holds [text] among the person's messages stored after the ones known before the turn. */
-    private fun hasLanded(text: String): Boolean {
-        val words = comparable(text)
-        val stored = transcript.messages
-            .filter { it.role == ChatMessage.Role.USER && it.delivery == ChatMessage.Delivery.STORED }
-        // The Gateway shortened the chat meanwhile: only its newest message can be this turn's.
-        val after = if (stored.size < userMessagesBeforeTurn) stored.takeLast(1) else stored.drop(userMessagesBeforeTurn)
-        return after.any { words in comparable(it.content) }
-    }
-
-    /** The server may store other spacing than was typed; that is still the same message. */
-    private fun comparable(text: String) = text.split(WHITESPACE).filter { it.isNotEmpty() }.joinToString(" ")
 
     fun dismissFailure() {
         // Letting go of an undecided message lets go of its copy; it stays marked in the chat.
-        when (failure?.recovery) {
-            is ChatFailure.Recovery.Resend, is ChatFailure.Recovery.Reconcile -> settleTurn()
-            else -> Unit
+        when {
+            failure?.recovery is ChatFailure.Recovery.Reconcile -> settle(undecidedTurns.lastOrNull()?.id ?: currentTurnId)
+            failure?.recovery is ChatFailure.Recovery.Resend || failure?.kind == ChatFailure.Kind.CHECK_CHATS -> settle(currentTurnId)
         }
         failure = null
+        waitsForEarlierTurns = waitsForEarlierTurns && undecidedTurns.isNotEmpty()
         publish()
+        // The banner spoke for the latest one only; the others are looked up by themselves.
+        if (undecidedTurns.isNotEmpty() && phase == Phase.IDLE) scope.launch { decideOpenTurns() }
     }
 
     /** Ends this conversation's work (workspace switch, sign-out). The relay aborts a run whose client went away. */
@@ -892,9 +1011,9 @@ class ChatConversation(
         streamJob = null
         watchJob?.cancel()
         runsElsewhere = false
-        undecided = null
         consentRequest = null
-        turnFiles = emptyList()
+        turnFiles.clear()
+        drafts.releaseTurns(ownTurns)
         attachments.clear()
         if (phase == Phase.STREAMING) transcript.endTurn(stopped = true)
         phase = Phase.IDLE
@@ -915,12 +1034,17 @@ class ChatConversation(
         /** A turn's outcome is decided on the whole chat only, so that read goes further. */
         const val MAXIMUM_DECIDING_PAGES = 200
 
+        /**
+         * How many sent messages a chat keeps at most. With so many waiting the composer still takes
+         * text, but nothing is sent until one of them is decided, used or removed.
+         */
+        const val MAXIMUM_KEPT_MESSAGES = 20
+
         /** A run followed by status is read again after this long; each wait is twice the last, up to the cap. */
         val FIRST_RUN_CHECK: Duration = 5.seconds
         val LAST_RUN_CHECK: Duration = 30.seconds
 
         /** The chat has no status for this member: signed out, not allowed, or not known to this Gateway. */
         private val STATUS_REFUSALS = setOf(401, 403, 404)
-        private val WHITESPACE = Regex("\\s+")
     }
 }

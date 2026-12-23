@@ -4,7 +4,6 @@ import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -53,21 +52,59 @@ class ChatDraftStoreTest {
     @Test
     fun sentTurnTakesTheDraftsPlaceUntilItEnds() {
         val slot = ChatDraftStore.key("ws", ChatDraftStore.NEW_CHAT)
-        val turn = SentTurn("Xin chào", messagesBefore = 3)
+        val turn = SentTurn("Xin chào", messagesBefore = 3, id = "a")
         val store = ChatDraftStore(file)
         store.setDraft("Xin chào", slot)
-        store.beginTurn(slot, turn, draft = "")
-        assertEquals(turn, ChatDraftStore(file).sentTurn(slot))
+        store.saveTurns(slot, setOf("a"), listOf(turn), draft = "")
+        assertEquals(listOf(turn), ChatDraftStore(file).sentTurns(slot))
         assertEquals("", ChatDraftStore(file).draft(slot))
 
-        store.endTurn(slot, draft = "Xin chào")
-        assertNull(ChatDraftStore(file).sentTurn(slot))
+        store.saveTurns(slot, setOf("a"), emptyList(), draft = "Xin chào")
+        assertTrue(ChatDraftStore(file).sentTurns(slot).isEmpty())
         assertEquals("Xin chào", ChatDraftStore(file).draft(slot))
+    }
 
-        store.beginTurn(slot, turn, draft = "")
+    @Test
+    fun severalSentTurnsKeepTheirOrderAndSignOutRemovesAll() {
+        val slot = ChatDraftStore.key("ws", "s1")
+        val store = ChatDraftStore(file)
+        val turns = listOf(SentTurn("Same", 1, id = "a"), SentTurn("Same", 1, neverLeft = true, id = "b"), SentTurn("Xin", 2, id = "c"))
+        store.saveTurns(slot, emptySet(), turns, draft = "Next")
+        assertEquals(turns, ChatDraftStore(file).sentTurns(slot))
+
+        store.saveTurns(slot, setOf("a", "b", "c"), turns - turns[1], draft = null)
+        assertEquals(listOf("a", "c"), ChatDraftStore(file).sentTurns(slot).map { it.id })
+        assertEquals("a draft that was not named stays", "Next", ChatDraftStore(file).draft(slot))
+
         store.removeAll { true }
-        assertNull(ChatDraftStore(file).sentTurn(slot))
-        assertFalse("nothing typed stays on disk", "Xin" in file.readText())
+        assertTrue(ChatDraftStore(file).sentTurns(slot).isEmpty())
+        assertFalse("nothing typed stays on disk", file.readText().let { "Same" in it || "Xin" in it })
+    }
+
+    @Test
+    fun fileOfAnOlderVersionWithOneSentTurnStillLoads() {
+        file.parentFile.mkdirs()
+        file.writeText("""{"ws\u001Fs1":"Next","ws\u001Fs1\u001Fsent":"{\"text\":\"Xin chào\",\"messagesBefore\":3}"}""")
+        val store = ChatDraftStore(file)
+        val key = ChatDraftStore.key("ws", "s1")
+        val turn = store.claimTurns(key).single()
+        assertEquals("Xin chào" to 3, turn.text to turn.messagesBefore)
+        assertTrue("it can be told apart from now on", turn.id.isNotEmpty())
+        assertEquals("Next", store.draft(key))
+        store.saveTurns(key, setOf(turn.id), emptyList(), draft = null)
+        assertTrue(ChatDraftStore(file).sentTurns(key).isEmpty())
+    }
+
+    @Test
+    fun turnsOfAnOpenConversationAreNotHandedToAnotherOne() {
+        val slot = ChatDraftStore.key("ws", ChatDraftStore.NEW_CHAT)
+        val store = ChatDraftStore(file)
+        store.saveTurns(slot, setOf("a"), listOf(SentTurn("First", 0, id = "a")), draft = "")
+        assertTrue(store.claimTurns(slot).isEmpty())
+        store.saveTurns(slot, setOf("b"), listOf(SentTurn("Second", 0, id = "b")), draft = "")
+        assertEquals(listOf("a", "b"), store.sentTurns(slot).map { it.id })
+        store.releaseTurns(setOf("a"))
+        assertEquals(listOf("a"), store.claimTurns(slot).map { it.id })
     }
 
     @Test

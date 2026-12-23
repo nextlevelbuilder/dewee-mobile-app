@@ -5,25 +5,42 @@ import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 
 /**
- * A message that went from the composer to the relay and whose outcome is not known yet.
+ * A message that left the composer and is not yet known to be in the chat's history.
  *
  * @param messagesBefore how many of the person's messages the chat held before it, so its history
  *   can tell whether this one was stored.
- * @param neverLeft true once it is certain that it did not reach the relay.
+ * @param neverLeft true once it is certain that the chat does not hold it: the person has it back.
+ * @param unnamed true while no session key is known for the chat it was sent to, so no history can
+ *   tell whether it arrived.
+ * @param settled true when it needs no decision any more and is only kept beside undecided ones, so
+ *   that its own stored message is not taken for one of theirs.
+ * @param id tells messages with the same words apart; empty only in a file of an older version.
  */
 @Serializable
-data class SentTurn(val text: String, val messagesBefore: Int, val neverLeft: Boolean = false)
+data class SentTurn(
+    val text: String,
+    val messagesBefore: Int,
+    val neverLeft: Boolean = false,
+    val unnamed: Boolean = false,
+    val settled: Boolean = false,
+    val id: String = "",
+) {
+    /** History can and still has to say whether it arrived. */
+    val isUndecided: Boolean get() = !neverLeft && !unnamed && !settled
+}
 
 /**
  * Unsent chat drafts, one per chat, kept across relaunch and process death, and beside each the
- * message being sent ([SentTurn]), so text that left the composer is not lost before the Gateway
- * is known to hold it.
+ * messages sent from it ([SentTurn]) in order, so text that left the composer is not lost before the
+ * Gateway is known to hold it or the person has it back.
  *
  * Stored as one small JSON file in the app's private no-backup directory, replaced atomically on
  * every change. Drafts are never sent anywhere by this store. A key holds the workspace and the
@@ -37,6 +54,9 @@ data class SentTurn(val text: String, val messagesBefore: Int, val neverLeft: Bo
 class ChatDraftStore(private val file: File?) {
     private val lock = Any()
     private val drafts: MutableMap<String, String> = load(file)
+
+    /** Messages an open conversation looks after. New chats share a slot, so another one must not take them. */
+    private val claimed = mutableSetOf<String>()
 
     fun draft(key: String): String = synchronized(lock) { drafts[key].orEmpty() }
 
@@ -55,27 +75,45 @@ class ChatDraftStore(private val file: File?) {
         persist()
     }
 
-    /** The chat's message of unknown outcome, if one was sent and never settled. */
-    fun sentTurn(key: String): SentTurn? = synchronized(lock) {
-        val saved = drafts[turnKey(key)] ?: return@synchronized null
+    /** The messages kept for the chat, in the order they were sent. */
+    fun sentTurns(key: String): List<SentTurn> = synchronized(lock) {
+        val saved = drafts[turnKey(key)] ?: return@synchronized emptyList()
         try {
-            RelayJson.json.decodeFromString(SentTurn.serializer(), saved)
+            // An older version kept a single message here.
+            if (saved.trimStart().startsWith("{")) {
+                listOf(RelayJson.json.decodeFromString(SentTurn.serializer(), saved))
+            } else {
+                RelayJson.json.decodeFromString(TURNS, saved)
+            }
         } catch (e: IllegalArgumentException) {
-            null
+            emptyList()
         }
     }
 
-    /** Saves [turn] and what is left in the composer in one write, so neither is lost between the two. */
-    fun beginTurn(key: String, turn: SentTurn, draft: String) = synchronized(lock) {
-        drafts[turnKey(key)] = RelayJson.json.encodeToString(SentTurn.serializer(), turn)
-        put(key, draft)
-        persist()
+    /** Hands the chat's messages that no open conversation looks after to the caller, until [releaseTurns]. */
+    fun claimTurns(key: String): List<SentTurn> = synchronized(lock) {
+        val all = sentTurns(key).map { if (it.id.isEmpty()) it.copy(id = UUID.randomUUID().toString()) else it }
+        putTurns(key, all)
+        all.filter { claimed.add(it.id) }
     }
 
-    /** Forgets the sent message; [draft] is the composer text from then on. */
-    fun endTurn(key: String, draft: String) = synchronized(lock) {
-        val ended = drafts.remove(turnKey(key)) != null
-        if (put(key, draft) || ended) persist()
+    /** The conversation is over; the next one of the same chat looks after its messages. */
+    fun releaseTurns(ids: Set<String>): Unit = synchronized(lock) { claimed.removeAll(ids) }
+
+    /**
+     * Saves [turns] in place of the caller's [own] messages and, in the same write, the composer text,
+     * so neither is lost between the two. A null [draft] leaves the stored one alone.
+     */
+    fun saveTurns(key: String, own: Set<String>, turns: List<SentTurn>, draft: String?) = synchronized(lock) {
+        claimed += turns.map { it.id }
+        val changed = putTurns(key, sentTurns(key).filter { it.id !in own } + turns)
+        if ((draft != null && put(key, draft)) || changed) persist()
+    }
+
+    private fun putTurns(key: String, turns: List<SentTurn>): Boolean {
+        if (turns.isEmpty()) return drafts.remove(turnKey(key)) != null
+        val saved = RelayJson.json.encodeToString(TURNS, turns)
+        return drafts.put(turnKey(key), saved) != saved
     }
 
     /** Removes drafts and sent messages alike. */
@@ -104,6 +142,7 @@ class ChatDraftStore(private val file: File?) {
         /** The draft slot of the one unsent new chat per workspace, so it survives relaunch too. */
         const val NEW_CHAT = "new"
 
+        private val TURNS = ListSerializer(SentTurn.serializer())
         private val SERIALIZER = MapSerializer(String.serializer(), String.serializer())
 
         /** The key of a draft: the workspace and the chat (its session key, or [NEW_CHAT]). */

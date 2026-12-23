@@ -92,12 +92,16 @@ class ChatTranscriptTest {
     @Test
     fun failedTurnIsMarkedNotConfirmedAndCanBeDropped() {
         val transcript = ChatTranscript()
-        transcript.beginTurn("Hi")
+        val first = transcript.beginTurn("Hi")
         transcript.apply(ChatStreamEvent.Delta("Part"))
         transcript.endTurn(stopped = false)
         assertEquals(listOf(ChatMessage.Delivery.NOT_CONFIRMED, ChatMessage.Delivery.NOT_CONFIRMED), transcript.messages.map { it.delivery })
-        transcript.dropUnconfirmedTurn()
-        assertTrue(transcript.messages.isEmpty())
+        val second = transcript.beginTurn("Second")
+        transcript.endTurn(stopped = false)
+        transcript.dropUnconfirmedTurn(first)
+        assertEquals("only that turn goes", listOf("Second"), transcript.messages.map { it.content })
+        assertFalse(transcript.showsUnconfirmed(first))
+        assertTrue(transcript.showsUnconfirmed(second))
     }
 
     @Test

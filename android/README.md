@@ -59,19 +59,27 @@ when its screen is left and two chats can reply at once; stopping one aborts onl
 and `run_id`. Drafts are written through on every change to `noBackupFilesDir/chat-drafts.json`, so
 they survive process death, and are removed whenever the sign-in ends.
 
-A message leaves the composer and enters the same file as a sent turn in one write, and stays there
-until its outcome is known. After a relaunch or a workspace switch, one that never left the device is
-back in the composer; any other is decided from history as below, and nothing else is sent in that
-chat until then. Picked files are not kept: they are attached again.
+A message leaves the composer and enters the same file in one write, and stays there until its
+outcome is known. A chat keeps all of them in order, so the person can write on while an earlier one
+is undecided, and each is decided by itself. One that arrived is shown by history. One that did not is
+back in the composer if that is empty, and otherwise above it, to copy, put into the composer or
+remove. After a relaunch or a workspace switch nothing else is sent in a chat until history has
+decided about what was left open there. A chat keeps at most 20 such messages; then sending waits and
+none is dropped. Picked files are not kept on disk: after a relaunch they are attached again.
 
 A turn whose outcome is unknown (the stream dropped, `chat.error` with `turn_accepted`, or a request
 that may have left the device, including any 5xx) is never resent. Coming back to the chat, or
 Retry, first asks the relay whether a run is still going
 (`capabilities.supports.session_run_status`). While one is, the outcome stays open. Then the history
-is read again: if it holds more of the person's messages than before the turn, the turn landed;
-otherwise the text goes back into the composer. A new chat that never received its session key
-cannot be read back, so it points to the chat list instead. Each turn carries a token, so a
-superseded run or a late history read cannot end or trim the next turn. Unit tests for this logic
+is read again: the turn landed if a message with its words was stored after those known before it, and
+each stored message counts for one turn only (`ArrivedTurns`). Otherwise the person has the text back.
+A new chat that never received its session key cannot be read back, so it points to the chat list
+instead and keeps the text until the person lets it go. Each turn carries a token, so a
+superseded run or a late history read cannot end or trim the next turn.
+
+A stop always names its run, because an abort without `run_id` stops every run of the chat. A reply
+stopped before `chat.started` has no id yet: closing its stream is the stop, and only the live state
+is read. If a run is going then, it is shown with its own Stop button. Unit tests for this logic
 are in `app/src/test/.../chat/`.
 
 History cursors are opaque: they are only sent back and compared for equality. Reading ends when the

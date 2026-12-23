@@ -142,4 +142,8 @@
     <string name="chat_suggest_make_it_shorter">Viết ngắn lại giúp tôi</string>
     <string name="chat_suggest_turn_into_steps">Chuyển thành các bước</string>
     <string name="chat_suggest_what_next">Tôi nên làm gì tiếp theo?</string>
+    <string name="chat_returned">Tin nhắn này chưa đến nơi.</string>
+    <string name="chat_returned_unsure">Tin nhắn này có thể đã bắt đầu một cuộc trò chuyện. Hãy xem danh sách trò chuyện trước khi gửi lại.</string>
+    <string name="chat_returned_use">Đưa vào ô nhập</string>
+    <string name="chat_returned_too_many">Có quá nhiều tin nhắn đang chờ trong cuộc trò chuyện này. Hãy kiểm tra, dùng hoặc gỡ một tin rồi gửi lại.</string>
 </resources>

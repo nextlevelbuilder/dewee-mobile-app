@@ -93,10 +93,12 @@ class ChatTranscript {
         return incoming.any { it.role == ChatMessage.Role.USER }
     }
 
-    /** Adds the person's own message as sent and opens an empty streaming reply after it. */
-    fun beginTurn(text: String, attachments: List<ChatAttachment> = emptyList()) {
-        local += ChatMessage(nextLocalId(), ChatMessage.Role.USER, text, ChatMessage.Delivery.SENT, attachments = attachments)
+    /** Adds the person's own message as sent and opens an empty streaming reply after it. Returns the message's id. */
+    fun beginTurn(text: String, attachments: List<ChatAttachment> = emptyList()): String {
+        val id = nextLocalId()
+        local += ChatMessage(id, ChatMessage.Role.USER, text, ChatMessage.Delivery.SENT, attachments = attachments)
         local += ChatMessage(nextLocalId(), ChatMessage.Role.ASSISTANT, "", ChatMessage.Delivery.STREAMING)
+        return id
     }
 
     /** Applies one stream event to the open reply. */
@@ -132,9 +134,17 @@ class ChatTranscript {
         if (user >= 0) local[user] = local[user].copy(delivery = ChatMessage.Delivery.NOT_CONFIRMED)
     }
 
-    /** Removes the last unconfirmed turn (before resending it, or after history shows it never landed). */
-    fun dropUnconfirmedTurn() {
-        local.removeAll { it.delivery == ChatMessage.Delivery.NOT_CONFIRMED }
+    /** Whether the message [beginTurn] named [id] is still shown as not confirmed. */
+    fun showsUnconfirmed(id: String): Boolean = local.any { it.id == id && it.delivery == ChatMessage.Delivery.NOT_CONFIRMED }
+
+    /** Removes the unconfirmed message [id] and what arrived of its reply, and no other one. */
+    fun dropUnconfirmedTurn(id: String) {
+        val index = local.indexOfFirst { it.id == id && it.delivery == ChatMessage.Delivery.NOT_CONFIRMED }
+        if (index < 0) return
+        local.removeAt(index)
+        while (local.getOrNull(index)?.let { it.role == ChatMessage.Role.ASSISTANT && it.delivery == ChatMessage.Delivery.NOT_CONFIRMED } == true) {
+            local.removeAt(index)
+        }
     }
 
     private fun nextLocalId(): String {
