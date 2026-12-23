@@ -233,8 +233,11 @@ private struct TeamTaskActions: View {
 
     var body: some View {
         if mayReview {
-            approve
-            reject
+            // Together, so neither answer is further away than the other.
+            Section {
+                approve
+                reject
+            }
         } else {
             Section {
                 ExplanationRow(text: "This waits for a review. Your role in this workspace can't review it here.")
@@ -243,33 +246,30 @@ private struct TeamTaskActions: View {
     }
 
     private var approve: some View {
-        Section {
-            DecisionButton(title: "Approve", isEnabled: review.mayAnswer(.approve, at: now)) { confirmsApproval = true }
-                .filledButton()
-                .alert("Approve this task?", isPresented: $confirmsApproval) {
-                    Button("Approve") { Task { await review.decide(.approve) } }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("The task leaves review and counts as done.")
-                }
-        }
+        DecisionButton(title: "Approve", isEnabled: review.mayAnswer(.approve, at: now)) { confirmsApproval = true }
+            .filledButton()
+            .listRowSeparator(.hidden)
+            .alert("Approve this task?", isPresented: $confirmsApproval) {
+                Button("Approve") { Task { await review.decide(.approve) } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The task leaves review and counts as done.")
+            }
     }
 
     private var reject: some View {
-        Section {
-            DecisionButton(
-                title: "Reject…", isEnabled: review.mayAnswer(.reject(reason: ""), at: now), role: .destructive
-            ) { asksForReason = true }
-                .sheet(isPresented: $asksForReason) {
-                    ReasonSheet(
-                        title: "Reject this task?",
-                        explanation: "The task leaves review and is cancelled. It is not sent back for more work.",
-                        sendTitle: "Reject", limit: TeamTaskAnswer.maxReasonLength
-                    ) { reason in
-                        Task { await review.decide(.reject(reason: reason)) }
-                    }
+        DecisionButton(
+            title: "Reject…", isEnabled: review.mayAnswer(.reject(reason: ""), at: now), role: .destructive
+        ) { asksForReason = true }
+            .sheet(isPresented: $asksForReason) {
+                ReasonSheet(
+                    title: "Reject this task?",
+                    explanation: "The task leaves review and is cancelled. It is not sent back for more work.",
+                    sendTitle: "Reject", limit: TeamTaskAnswer.maxReasonLength
+                ) { reason in
+                    Task { await review.decide(.reject(reason: reason)) }
                 }
-        }
+            }
     }
 }
 

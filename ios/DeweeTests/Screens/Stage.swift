@@ -33,7 +33,10 @@ final class Stage {
     }
 
     /// `setUp` changes the sample before the app asks for anything.
-    init(signedIn: Bool = true, allowsAI: Bool = true, turnsPad: Bool = true, setUp: (Stage) -> Void = { _ in }) async throws {
+    init(
+        signedIn: Bool = true, allowsAI: Bool = true, turnsPad: Bool = true, timeZone: TimeZone = .current,
+        setUp: (Stage) -> Void = { _ in }
+    ) async throws {
         AccessibilityTree.turnOn()
         sample = SampleWorkspace(vietnamese: Bundle.main.preferredLocalizations.first == "vi")
         sample.serve(relay)
@@ -60,6 +63,7 @@ final class Stage {
             RootView(navigator: navigator)
                 .environment(model)
                 .environment(\.theme, theme)
+                .environment(\.timeZone, timeZone)
                 .tint(theme.accent)))
         window = UIWindow(windowScene: scene)
         window.rootViewController = host

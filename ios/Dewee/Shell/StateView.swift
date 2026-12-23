@@ -43,19 +43,21 @@ struct StateView: View {
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
         }
-        .background(theme.paper)
+        // The same page as the lists this stands in for or beside.
+        .background(Color(uiColor: .systemGroupedBackground))
     }
 }
 
 /// Shows a request id with a copy action, so support can find the exact call.
 struct RequestIDLabel: View {
     let requestID: String
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text("Request ID: \(requestID)")
                 .font(.footnote.monospaced())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.inkSecondary)
                 .textSelection(.enabled)
             CopyButton(title: "Copy request ID", text: requestID)
         }

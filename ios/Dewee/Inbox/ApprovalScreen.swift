@@ -229,8 +229,17 @@ private struct ApprovalActions: View {
             EmptyView()
         case .approveOrDeny, .denyOnly:
             if inbox.mayDecideApprovals {
-                approve
-                deny
+                // Together, so neither answer is further away than the other.
+                Section {
+                    approve
+                    deny
+                } footer: {
+                    if case .denyOnly(let reason) = approval.actionability(at: now) {
+                        Text(approveBlockedText(reason))
+                    } else if review.earlierRuns != nil {
+                        Text("Approving stays closed here, because nobody knows how an earlier run of this command ended.")
+                    }
+                }
             } else {
                 Section { ExplanationRow(text: "You can follow this here. An owner or admin of the workspace decides it.") }
             }
@@ -238,38 +247,29 @@ private struct ApprovalActions: View {
     }
 
     private var approve: some View {
-        Section {
-            DecisionButton(title: "Approve", isEnabled: review.mayAnswer(.approve, at: now)) { confirmsApproval = true }
-                .filledButton()
-                .alert("Approve exactly this?", isPresented: $confirmsApproval) {
-                    Button("Approve") { Task { await review.decide(.approve) } }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text(approval.isWorkflowApproval
-                        ? "The workflow goes on as shown."
-                        : "The agent runs the command exactly as shown.")
-                }
-        } footer: {
-            if case .denyOnly(let reason) = approval.actionability(at: now) {
-                Text(approveBlockedText(reason))
-            } else if review.earlierRuns != nil {
-                Text("Approving stays closed here, because nobody knows how an earlier run of this command ended.")
+        DecisionButton(title: "Approve", isEnabled: review.mayAnswer(.approve, at: now)) { confirmsApproval = true }
+            .filledButton()
+            .listRowSeparator(.hidden)
+            .alert("Approve exactly this?", isPresented: $confirmsApproval) {
+                Button("Approve") { Task { await review.decide(.approve) } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(approval.isWorkflowApproval
+                    ? "The workflow goes on as shown."
+                    : "The agent runs the command exactly as shown.")
             }
-        }
     }
 
     private var deny: some View {
-        Section {
-            DecisionButton(title: "Deny…", isEnabled: mayDeny, role: .destructive) { asksForReason = true }
-                .sheet(isPresented: $asksForReason) {
-                    ReasonSheet(
-                        title: "Deny this request?", explanation: "It won't run, and the agent is told why.",
-                        sendTitle: "Deny", limit: ApprovalAnswer.maxReasonLength
-                    ) { reason in
-                        Task { await review.decide(.deny(reason: reason)) }
-                    }
+        DecisionButton(title: "Deny…", isEnabled: mayDeny, role: .destructive) { asksForReason = true }
+            .sheet(isPresented: $asksForReason) {
+                ReasonSheet(
+                    title: "Deny this request?", explanation: "It won't run, and the agent is told why.",
+                    sendTitle: "Deny", limit: ApprovalAnswer.maxReasonLength
+                ) { reason in
+                    Task { await review.decide(.deny(reason: reason)) }
                 }
-        }
+            }
     }
 
     private var mayDeny: Bool { review.mayAnswer(.deny(reason: ""), at: now) }

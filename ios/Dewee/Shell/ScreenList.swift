@@ -9,6 +9,17 @@ struct ScreenList<Content: View>: View {
         List(content: content)
             .listStyle(.insetGrouped)
             .labelStyle(RowLabelStyle())
+            .labeledContentStyle(ValueRowStyle())
+    }
+}
+
+/// A name and its value as the system lays them out, with a value dark enough to read: the system's
+/// secondary gray is too light on a white row for text of this size.
+private struct ValueRowStyle: LabeledContentStyle {
+    @Environment(\.theme) private var theme
+
+    func makeBody(configuration: Configuration) -> some View {
+        LabeledContent(configuration).foregroundStyle(theme.ink, theme.inkSecondary)
     }
 }
 

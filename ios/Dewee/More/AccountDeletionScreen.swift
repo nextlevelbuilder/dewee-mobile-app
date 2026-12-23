@@ -311,13 +311,14 @@ private struct DeletionReview: View {
 private struct AffectedWorkspaceRow: View {
     let store: AccountDeletionStore
     let workspace: AccountDeletionPlan.AffectedWorkspace
+    @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: name).font(.body.weight(.medium))
-            Text(effect).foregroundStyle(.secondary)
+            Text(effect).foregroundStyle(theme.inkSecondary)
             if let count = workspace.memberCount {
-                Text("People in it: \(count)").foregroundStyle(.secondary)
+                Text("People in it: \(count)").foregroundStyle(theme.inkSecondary)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

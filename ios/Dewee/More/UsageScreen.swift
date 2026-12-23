@@ -107,6 +107,7 @@ private struct AgentSpendSection: View {
 
 private struct TodaySections: View {
     let store: UsageStore
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Section("Today") {
@@ -116,7 +117,7 @@ private struct TodaySections: View {
                 LabeledContent("Output tokens", value: MoreFormat.count(quota.outputTokensToday))
                 LabeledContent("People", value: MoreFormat.count(quota.uniqueUsersToday))
                 if !quota.enabled {
-                    Text("No limits per person are set.").foregroundStyle(.secondary)
+                    Text("No limits per person are set.").foregroundStyle(theme.inkSecondary)
                 }
             }
         }

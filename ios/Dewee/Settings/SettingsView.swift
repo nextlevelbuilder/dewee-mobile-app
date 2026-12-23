@@ -135,7 +135,7 @@ struct SettingsView: View {
                         Text(verbatim: name).font(.body.weight(.medium))
                     }
                     if !account.email.isEmpty {
-                        Text(verbatim: account.email).font(.subheadline).foregroundStyle(.secondary)
+                        Text(verbatim: account.email).font(.subheadline).foregroundStyle(theme.inkSecondary)
                     }
                 }
                 .accessibilityElement(children: .combine)

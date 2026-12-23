@@ -97,6 +97,7 @@ struct FeatureScreen: View {
     let open: OpenWorkspace
     @Environment(AppModel.self) private var model
     @State private var asked: FeatureControlsStore.Choice?
+    @Environment(\.theme) private var theme
 
     var body: some View {
         StillOpen(open: open) {
@@ -138,7 +139,7 @@ struct FeatureScreen: View {
                 if store.changing == flag.id { ProgressView("Saving…") }
             } else {
                 Text("The server runs this for every workspace, so it can't be changed here.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.inkSecondary)
             }
             if let problem = store.problem, problem.flagID == flag.id { FeatureProblem(problem: problem) }
         } footer: {
@@ -180,12 +181,13 @@ struct FeatureScreen: View {
 private struct FeatureStateSection: View {
     let flag: WorkspaceFeatureFlag
     let names: [String: String]
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Section {
             Text(verbatim: flag.displayName).font(.headline)
             LabeledContent("Status") { Text(flag.effective ? "On" : "Off") }
-            reason.foregroundStyle(.secondary)
+            reason.foregroundStyle(theme.inkSecondary)
             if case .needs(let parents) = flag.reason {
                 ForEach(parents, id: \.self) { Text(verbatim: names[$0] ?? $0.plainLine) }
             }

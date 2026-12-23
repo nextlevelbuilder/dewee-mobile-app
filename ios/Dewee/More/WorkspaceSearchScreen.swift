@@ -114,6 +114,7 @@ private struct SearchSectionView: View {
 private struct SearchResultLink: View {
     let result: SearchResult
     @Environment(ShellNavigator.self) private var navigator
+    @Environment(\.theme) private var theme
 
     var body: some View {
         switch result.destination {
@@ -138,7 +139,7 @@ private struct SearchResultLink: View {
                 SearchResultRow(result: result)
                 Text("This can't be opened in the app.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.inkSecondary)
             }
             .accessibilityElement(children: .combine)
         }

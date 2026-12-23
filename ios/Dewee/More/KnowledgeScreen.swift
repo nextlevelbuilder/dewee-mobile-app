@@ -193,6 +193,7 @@ struct DocumentScreen: View {
 
 private struct DocumentSections: View {
     let document: KnowledgeDocument
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Section {
@@ -233,12 +234,12 @@ private struct DocumentSections: View {
     @ViewBuilder private var content: some View {
         if let content = document.content {
             if content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text("This document has no text.").foregroundStyle(.secondary)
+                Text("This document has no text.").foregroundStyle(theme.inkSecondary)
             } else {
                 MarkdownText(text: content)
             }
         } else {
-            Text("Your server didn't send this document's text.").foregroundStyle(.secondary)
+            Text("Your server didn't send this document's text.").foregroundStyle(theme.inkSecondary)
         }
     }
 }

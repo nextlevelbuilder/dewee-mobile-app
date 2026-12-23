@@ -15,6 +15,13 @@ struct InteractionScreen: View {
             InteractionFacts(interaction: detail.summary)
             InteractionOutcome(detail: detail)
             InteractionActions(review: review, interaction: detail.summary, now: now)
+            if !detail.runID.isEmpty {
+                Section {
+                    NavigationLink(value: ShellStep.app(.run(id: detail.runID))) {
+                        Label("See the run", systemImage: "list.bullet.rectangle").frame(minHeight: 44)
+                    }
+                }
+            }
             if review.sending == nil, detail.summary.state != .pending {
                 NextInboxItem(inbox: inbox, id: InboxItem.interaction(detail.summary).id, now: now)
             }
@@ -111,13 +118,6 @@ private struct InteractionOutcome: View {
         if !detail.executionResult.isEmpty {
             Section("Result") { Text(verbatim: detail.executionResult).textSelection(.enabled) }
         }
-        if !detail.runID.isEmpty {
-            Section {
-                NavigationLink(value: ShellStep.app(.run(id: detail.runID))) {
-                    Label("See the run", systemImage: "list.bullet.rectangle").frame(minHeight: 44)
-                }
-            }
-        }
     }
 }
 
@@ -156,40 +156,46 @@ private struct InteractionActions: View {
                 }
             }
             if decisions.contains(.respond) { respond }
-            if interaction.kind == .approval, !decisions.isEmpty { approve }
-            if decisions.contains(.deny) { deny }
+            if offersApproval || decisions.contains(.deny) {
+                // Together, so neither answer is further away than the other.
+                Section {
+                    if offersApproval { approve }
+                    if decisions.contains(.deny) { deny }
+                } footer: {
+                    if offersApproval, !interaction.isFullyShown {
+                        Text("Part of this request can't be shown here, so it can't be approved here. You can still deny it.")
+                    }
+                }
+            }
             if decisions.contains(.askMore) { askMore }
         }
     }
 
+    private var offersApproval: Bool {
+        interaction.kind == .approval && !interaction.decisions(at: now).isEmpty
+    }
+
     private var approve: some View {
-        Section {
-            DecisionButton(title: "Approve", isEnabled: review.mayAnswer(.approve, at: now)) { confirmation = .approve }
-                .filledButton()
-                .alert("Approve exactly this?", isPresented: isConfirming(.approve)) {
-                    Button("Approve") { Task { await review.decide(.approve) } }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("The agent goes ahead with what is shown.")
-                }
-        } footer: {
-            if !interaction.isFullyShown {
-                Text("Part of this request can't be shown here, so it can't be approved here. You can still deny it.")
+        DecisionButton(title: "Approve", isEnabled: review.mayAnswer(.approve, at: now)) { confirmation = .approve }
+            .filledButton()
+            .listRowSeparator(.hidden)
+            .alert("Approve exactly this?", isPresented: isConfirming(.approve)) {
+                Button("Approve") { Task { await review.decide(.approve) } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The agent goes ahead with what is shown.")
             }
-        }
     }
 
     private var deny: some View {
-        Section {
-            DecisionButton(title: "Deny…", isEnabled: review.mayAnswer(.deny, at: now), role: .destructive) {
-                confirmation = .deny
-            }
-            .alert("Deny this request?", isPresented: isConfirming(.deny)) {
-                Button("Deny", role: .destructive) { Task { await review.decide(.deny) } }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("The agent won't do it and is told you said no.")
-            }
+        DecisionButton(title: "Deny…", isEnabled: review.mayAnswer(.deny, at: now), role: .destructive) {
+            confirmation = .deny
+        }
+        .alert("Deny this request?", isPresented: isConfirming(.deny)) {
+            Button("Deny", role: .destructive) { Task { await review.decide(.deny) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The agent won't do it and is told you said no.")
         }
     }
 

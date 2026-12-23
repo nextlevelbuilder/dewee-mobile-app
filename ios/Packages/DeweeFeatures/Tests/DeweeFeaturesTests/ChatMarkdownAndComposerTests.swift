@@ -94,6 +94,17 @@ final class ChatScrollFollowerTests: XCTestCase {
         XCTAssertTrue(follower.isFollowing, "back at the end")
     }
 
+    func testRowsMeasuredLateAreNotThePersonScrolling() async {
+        let follower = ChatScrollFollower()
+        XCTAssertFalse(follower.measured(top: -1_400, bottom: 600, height: 600))
+        XCTAssertTrue(follower.measured(top: -900, bottom: 700, height: 600), "the end has to be shown again")
+        XCTAssertTrue(follower.isFollowing)
+        XCTAssertFalse(follower.measured(top: -1_000, bottom: 600, height: 600), "the end is in sight")
+        XCTAssertTrue(follower.measured(top: -1_000, bottom: 600, height: 450), "the composer grew")
+        XCTAssertFalse(follower.measured(top: -950, bottom: 650, height: 450), "the person scrolls")
+        XCTAssertFalse(follower.isFollowing)
+    }
+
     func testAskingForTheEndFollowsAgain() async {
         let follower = ChatScrollFollower()
         follower.measured(top: -500, bottom: 1000, height: 600)

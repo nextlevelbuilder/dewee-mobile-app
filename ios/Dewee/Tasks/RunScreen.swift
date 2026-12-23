@@ -6,6 +6,7 @@ import SwiftUI
 struct RunScreen: View {
     let id: String
     let open: OpenWorkspace
+    @Environment(\.theme) private var theme
 
     var body: some View {
         LiveReadView(open: open, read: LiveRead<RunView>.run(id, in: open.context)) { run in
@@ -14,7 +15,7 @@ struct RunScreen: View {
             }
             Section("Steps") {
                 if run.steps.isEmpty {
-                    Text("No steps were recorded.").foregroundStyle(.secondary)
+                    Text("No steps were recorded.").foregroundStyle(theme.inkSecondary)
                 }
                 ForEach(run.steps) { RunStepRow(step: $0) }
             }

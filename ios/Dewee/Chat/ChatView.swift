@@ -146,7 +146,7 @@ private struct ChatMessages: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     list
-                        .background { position(in: visible.size.height) }
+                        .background { position(in: visible.size.height, proxy) }
                 }
                 .coordinateSpace(.named(Self.space))
                 .scrollDismissesKeyboard(.interactively)
@@ -204,11 +204,14 @@ private struct ChatMessages: View {
         return last.id
     }
 
-    private func position(in height: CGFloat) -> some View {
+    private func position(in height: CGFloat, _ proxy: ScrollViewProxy) -> some View {
         GeometryReader { content in
             let frame = content.frame(in: .named(Self.space))
             Color.clear.onChange(of: frame, initial: true) { _, new in
-                follower.measured(top: new.minY, bottom: new.maxY, height: height)
+                if follower.measured(top: new.minY, bottom: new.maxY, height: height) {
+                    // After this layout pass; scrolling inside it is ignored.
+                    Task { if follower.isFollowing { showEnd(proxy) } }
+                }
             }
         }
     }

@@ -342,7 +342,7 @@ private struct WorkspaceMenu: View {
                     .truncationMode(.tail)
                 Image(systemName: "chevron.down").imageScale(.small)
             }
-            .frame(maxWidth: 180, minHeight: 44)
+            .frame(maxWidth: 200, minHeight: 44)
         }
         .accessibilityLabel(Text("Switch workspace"))
         .accessibilityValue(Text(shell.workspace?.displayName ?? ""))

@@ -9,11 +9,23 @@ import XCTest
 final class StoreScreenshotTests: XCTestCase {
     private typealias Sample = SampleWorkspace
 
+    /// The status bar of a store screenshot says 9:41; in this zone the times in the app agree with it.
+    private static var statusBarTimeZone: TimeZone {
+        let day = 86_400
+        let minuteNow = Int(Date().timeIntervalSince1970) % day / 60 * 60
+        let ahead = ((9 * 60 + 41) * 60 - minuteNow + day) % day
+        return TimeZone(secondsFromGMT: ahead > day / 2 ? ahead - day : ahead) ?? .current
+    }
+
     private func take(
         _ name: String, setUp: (Stage) -> Void = { _ in }, _ act: (Stage) async throws -> Void
     ) async throws {
         _ = try Stage.renderDirectory()
-        let stage = try await Stage(turnsPad: false, setUp: setUp)
+        let zone = Self.statusBarTimeZone
+        let ownZone = NSTimeZone.default
+        NSTimeZone.default = zone
+        defer { NSTimeZone.default = ownZone }
+        let stage = try await Stage(turnsPad: false, timeZone: zone, setUp: setUp)
         defer { stage.close() }
         try await act(stage)
         try await stage.picture(name)
@@ -24,7 +36,6 @@ final class StoreScreenshotTests: XCTestCase {
         try await take("1-answer") { stage in
             _ = try await stage.openChat()
             try await Task.sleep(for: .milliseconds(800))
-            stage.scrollToTop()
         }
     }
 
@@ -57,6 +68,8 @@ final class StoreScreenshotTests: XCTestCase {
     }
 
     func testUsage() async throws {
+        // Beside it a wide window shows the account, which says nothing to a new person.
+        try XCTSkipIf(Stage.isPad, "The usage picture is for the phone")
         try await take("5-usage") { stage in
             stage.show(.more(.entry(.usage)))
             // The names of the agents arrive after the numbers.
