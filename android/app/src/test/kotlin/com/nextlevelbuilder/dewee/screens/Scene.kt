@@ -97,6 +97,17 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         send(question)
         sees(R.string.chat_failure_unknown_outcome)
     }),
+    MESSAGES_RETURNED({
+        server.on("POST chat/stream") { Answer.NotSent }
+        openConversation()
+        listOf(question, secondQuestion).forEach {
+            send(it)
+            sees(R.string.chat_failure_offline)
+            type(R.string.chat_message_label, thirdQuestion)
+            tap(R.string.chat_dismiss)
+            sees(it)
+        }
+    }),
     INBOX({
         launch()
         tapTab(ShellTab.INBOX)
@@ -320,6 +331,10 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
 }
 
 internal val ScreenRobot.question: String get() = t("Compare the two suppliers for me", "So sánh giúp tôi hai nhà cung cấp")
+
+internal val ScreenRobot.secondQuestion: String get() = t("Also ask them about delivery to Da Nang", "Hỏi thêm họ về việc giao hàng tới Đà Nẵng")
+
+private val ScreenRobot.thirdQuestion: String get() = t("Who is cheaper for ten shelves?", "Bên nào rẻ hơn nếu mua mười cái kệ?")
 
 internal fun ScreenRobot.writeFirstMessage() {
     tap(R.string.chat_new)

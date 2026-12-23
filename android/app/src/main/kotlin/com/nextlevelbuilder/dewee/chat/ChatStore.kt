@@ -1,5 +1,6 @@
 package com.nextlevelbuilder.dewee.chat
 
+import com.nextlevelbuilder.dewee.core.AgentKeys
 import com.nextlevelbuilder.dewee.core.AgentList
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.core.ChatSessionSummary
@@ -60,6 +61,8 @@ class ChatStore(
         val isRefreshing: Boolean = false,
         /** Session keys of the chats replying right now. */
         val running: Set<String> = emptySet(),
+        /** Counts the open conversations a chat started here took over; a shown one is then looked up again. */
+        val takenOver: Int = 0,
     )
 
     private val mutableState = MutableStateFlow(State())
@@ -180,26 +183,67 @@ class ChatStore(
     fun conversation(session: ChatSessionSummary): ChatConversation = conversation(session.key, session.title)
 
     /**
-     * A new chat. The one unsent new chat is reused, so its draft is not split across copies. It goes
-     * to [agentKey] when one is named, and otherwise to whom it went before.
+     * A new chat. One that holds a sent message, typed text or files comes first, as nothing else
+     * leads back to it; of several, the one that was opened here longest ago, so each is reached in
+     * turn. Then an empty one is reused. It goes to [agentKey] when one is named, and otherwise to
+     * whom it went before. What was written for one agent is not given to another that is named here.
      */
     fun newConversation(agentKey: String? = null): ChatConversation? {
         if (state.value.access != Access.Ready) return null
-        val chat = conversations.values.firstOrNull { it.isUnstartedNewChat }
+        openKeptNewChats()
+        val named = agentKey?.takeIf(AgentKeys::isValid)
+        val open = conversations.values.filter { chat ->
+            val chosen = chat.state.value.agentKey
+            named == null || chosen == null || chosen == named || !chat.isNewChatWithUnsentWork
+        }
+        val chat = open.firstOrNull { it.isNewChatWithUnsentWork }
+            ?: open.firstOrNull { it.isUnstartedNewChat }
             ?: register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools))
-        if (agentKey != null) chat.chooseAgent(agentKey)
+        // To the end of the line.
+        conversations.remove(chat.id)
+        conversations[chat.id] = chat
+        if (named != null) {
+            // A message still shown as sent holds the agent it went to; it is handed back first.
+            if (!chat.state.value.canChooseAgent) chat.dismissFailure()
+            chat.chooseAgent(named)
+        }
         return chat
     }
 
-    /** An open conversation by its local id. */
-    fun conversationById(id: String): ChatConversation? = conversations[id]
+    /** A conversation by its local id: an open one, or a new chat whose text or agent was kept from an earlier run. */
+    fun conversationById(id: String): ChatConversation? {
+        if (state.value.access == Access.Ready) openKeptNewChats()
+        return conversations[id]
+    }
+
+    /** Opens every new chat whose text or agent was kept from an earlier run of the app or workspace visit. */
+    private fun openKeptNewChats() {
+        drafts.newChats(workspaceId).filter { it !in conversations }.forEach {
+            register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools, localId = it))
+        }
+    }
 
     private fun register(conversation: ChatConversation): ChatConversation {
         conversations[conversation.id] = conversation
-        conversation.onSessionStarted = { refresh() }
+        conversation.onSessionNaming = { key -> takeOver(key) }
+        conversation.onSessionStarted = {
+            updateRunning()
+            refresh()
+        }
         conversation.onTurnEnded = { refresh() }
         conversation.onRunningChanged = { updateRunning() }
         return conversation
+    }
+
+    /**
+     * A new chat may be opened from the list before the Gateway named it here. It stays one chat: the
+     * conversation that follows the reply takes the key, and the other one gives up what it kept there
+     * first, so neither writes over the other's text.
+     */
+    private fun takeOver(sessionKey: String) {
+        val other = conversations.remove(sessionKey) ?: return
+        other.shutdown()
+        update { it.copy(takenOver = it.takenOver + 1) }
     }
 
     private fun updateRunning() {

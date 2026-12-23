@@ -12,6 +12,7 @@ import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.core.ChatMessage
 import com.nextlevelbuilder.dewee.core.ChatSessionStatus
 import com.nextlevelbuilder.dewee.core.ChatStreamEvent
+import com.nextlevelbuilder.dewee.core.RecoveryAction
 import com.nextlevelbuilder.dewee.core.RelaySupports
 import com.nextlevelbuilder.dewee.network.ChatAbortRequest
 import com.nextlevelbuilder.dewee.network.RelayError
@@ -46,10 +47,11 @@ class ChatConversationTest {
         agreed: Boolean = true,
         supports: RelaySupports = EVERYTHING,
         workspace: String = WS,
+        localId: String? = null,
     ): ChatConversation {
         tools = chatTools(WS, files, agreed, supports)
         val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-        return ChatConversation(workspace, key, "", relay, drafts, scope, tools)
+        return ChatConversation(workspace, key, "", relay, drafts, scope, tools, localId)
     }
 
     private suspend fun TestScope.loadedChat(vararg messages: Pair<String, String>, supports: RelaySupports = EVERYTHING): ChatConversation {
@@ -482,7 +484,7 @@ class ChatConversationTest {
     fun messageStoredWithOtherSpacingHasLanded() = runTest {
         val chat = loadedChat()
         sendAndDrop(chat, "Hello   there")
-        wholeHistory("user" to "[today] Hello there")
+        wholeHistory("user" to "Hello there")
         chat.retry()
         advanceUntilIdle()
         assertEquals("", chat.now.draft)
@@ -507,7 +509,16 @@ class ChatConversationTest {
         wholeHistory()
         chat.retry()
         advanceUntilIdle()
-        assertEquals("Lost\n\nNew words", chat.now.draft)
+        assertEquals("New words", chat.now.draft)
+        val returned = chat.now.returned.single()
+        assertEquals("Lost" to false, returned.text to returned.mayHaveArrived)
+        assertTrue(chat.now.canSend)
+
+        chat.useReturned(returned.id)
+        assertEquals("nothing typed is replaced", "Lost\n\nNew words", chat.now.draft)
+        assertTrue(chat.now.returned.isEmpty())
+        assertTrue(drafts.sentTurns(ChatDraftStore.key(WS, KEY)).isEmpty())
+        assertEquals("it is not sent", 1, relay.streamTurns.size)
     }
 
     @Test
@@ -561,8 +572,18 @@ class ChatConversationTest {
         chat.updateDraft("Next")
         chat.shutdown()
 
-        assertEquals("Unsent\n\nNext", chat().now.draft)
-        assertEquals("the message is given back once", "Unsent\n\nNext", chat().now.draft)
+        repeat(2) {
+            val again = chat()
+            assertEquals("Next", again.now.draft)
+            assertEquals(listOf("Unsent"), again.now.returned.map { it.text })
+            again.shutdown()
+        }
+        val emptied = chat()
+        emptied.updateDraft("")
+        emptied.shutdown()
+        val last = chat()
+        assertEquals("an empty composer takes it", "Unsent", last.now.draft)
+        assertTrue(last.now.returned.isEmpty())
         assertEquals(1, relay.streamTurns.size)
     }
 
@@ -580,7 +601,8 @@ class ChatConversationTest {
         repeat(2) { wholeHistory("user" to "Same", "assistant" to "Answer") }
         lost.onShown()
         advanceUntilIdle()
-        assertEquals("Same\n\nNext", lost.now.draft)
+        assertEquals("Next", lost.now.draft)
+        assertEquals(listOf("Same"), lost.now.returned.map { it.text })
         assertTrue(lost.now.canSend)
         assertNull(lost.now.failure)
         assertEquals("nothing is sent again by itself", 1, relay.streamTurns.size)
@@ -599,7 +621,7 @@ class ChatConversationTest {
         assertNull(chat.now.failure)
         assertEquals(listOf("Before", "Landed", "Reply"), chat.now.messages.map { it.content })
         chat.shutdown()
-        assertNull(drafts.sentTurn(ChatDraftStore.key(WS, KEY)))
+        assertTrue(drafts.sentTurns(ChatDraftStore.key(WS, KEY)).isEmpty())
     }
 
     @Test
@@ -627,11 +649,21 @@ class ChatConversationTest {
         before.send()
         advanceUntilIdle()
         before.shutdown()
-        val chat = chat(key = null)
+        val chat = chat(key = null, localId = before.id)
         assertEquals(Kind.CHECK_CHATS, chat.now.failure?.kind)
         assertEquals("", chat.now.draft)
         assertEquals(listOf("First words"), chat.now.messages.map { it.content })
-        assertTrue("it is told once", chat(key = null).isUnstartedNewChat)
+        chat.shutdown()
+
+        val again = chat(key = null, localId = before.id)
+        assertEquals("kept until the person lets it go", listOf("First words"), again.now.messages.map { it.content })
+        again.dismissFailure()
+        assertTrue(again.now.messages.isEmpty())
+        val returned = again.now.returned.single()
+        assertEquals("closing the notice keeps the words", "First words" to true, returned.text to returned.mayHaveArrived)
+        again.discardReturned(returned.id)
+        again.shutdown()
+        assertTrue(chat(key = null, localId = before.id).isUnstartedNewChat)
     }
 
     @Test
@@ -641,19 +673,23 @@ class ChatConversationTest {
         chat.updateDraft("Answered")
         chat.send()
         advanceUntilIdle()
-        assertEquals("Answered", drafts.sentTurn(key)?.text)
+        assertEquals("Answered", drafts.sentTurns(key).single().text)
         relay.feed(0, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
         relay.feed(0, ChatStreamEvent.Completed("Reply"))
         advanceUntilIdle()
-        assertNull(drafts.sentTurn(key))
+        assertTrue(drafts.sentTurns(key).isEmpty())
 
         chat.updateDraft("Stopped")
         chat.send()
         advanceUntilIdle()
-        relay.reply(ABORT, ChatAbortResult(true))
-        chat.stop()
-        assertNull(drafts.sentTurn(key))
+        relay.feed(1, ChatStreamEvent.Started("run_2", KEY, "super-agent"))
         advanceUntilIdle()
+        relay.reply(ABORT, ChatAbortResult(true))
+        relay.history(page(END, "e2", "user" to "Answered", "assistant" to "Reply", "user" to "Stopped"))
+        relay.history(page("e2", "e2"))
+        chat.stop()
+        advanceUntilIdle()
+        assertTrue(drafts.sentTurns(key).isEmpty())
 
         chat.updateDraft("Private")
         chat.send()
@@ -661,7 +697,7 @@ class ChatConversationTest {
         chat.shutdown()
         ChatStore.removeAllDrafts(drafts)
         advanceUntilIdle()
-        assertNull(drafts.sentTurn(key))
+        assertTrue(drafts.sentTurns(key).isEmpty())
         assertEquals("", chat().now.draft)
     }
 
@@ -681,6 +717,439 @@ class ChatConversationTest {
         chat.retry()
         advanceUntilIdle()
         assertEquals(List(2) { ChatAbortRequest(KEY, "run_1") }, relay.abortRequests)
+    }
+
+    @Test
+    fun stoppingBeforeTheReplyHasAnIdNeverStopsAnotherRun() = runTest {
+        val chat = loadedChat()
+        chat.updateDraft("Long")
+        chat.send()
+        advanceUntilIdle()
+        files.statuses = mutableListOf(
+            Result.failure(RelayError.Network("r", IOException("synthetic"))),
+            running("run_other"),
+        )
+        relay.reply(ABORT, ChatAbortResult(true))
+        chat.stop()
+        advanceUntilIdle()
+        assertEquals(ChatFailure(Kind.STOP_UNCONFIRMED, Recovery.StopAgain, "r"), chat.now.failure)
+
+        chat.retry()
+        advanceUntilIdle()
+        assertTrue("no run was proven to be the stopped one", relay.abortRequests.isEmpty())
+        assertNull(chat.now.failure)
+        assertTrue("the run is shown, with its own Stop", chat.now.runsElsewhere)
+
+        files.statuses = mutableListOf(idle())
+        relay.history(page(END, END))
+        chat.stop()
+        advanceUntilIdle()
+        assertEquals(listOf(ChatAbortRequest(KEY, "run_other")), relay.abortRequests)
+    }
+
+    // Several messages of unknown outcome
+
+    @Test
+    fun aLaterMessageDoesNotReplaceAnUndecidedOne() = runTest {
+        val before = loadedChat("user" to "Old")
+        sendAndDrop(before, "First")
+        sendAndDrop(before, "Second")
+        before.shutdown()
+
+        val chat = chat()
+        repeat(2) { wholeHistory("user" to "Old", "user" to "Second", "assistant" to "Reply") }
+        chat.onShown()
+        advanceUntilIdle()
+        assertEquals("First", chat.now.draft)
+        assertEquals("nothing is sent again by itself", 2, relay.streamTurns.size)
+    }
+
+    @Test
+    fun undecidedMessagesAreDecidedOnceTheNextReplyEnds() = runTest {
+        val chat = loadedChat("user" to "Old")
+        sendAndDrop(chat, "ok")
+        chat.updateDraft("ok then")
+        assertTrue("the person can write on", chat.now.canSend)
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(listOf("Old", "ok", "ok then", ""), chat.now.messages.map { it.content })
+        relay.feed(1, ChatStreamEvent.Started("run_2", KEY, "super-agent"))
+        // Read after the reply, and then as a whole to decide.
+        relay.history(page(END, "e2", "user" to "ok then", "assistant" to "Reply"))
+        relay.history(page("e2", "e2"))
+        wholeHistory("user" to "Old", "user" to "ok then", "assistant" to "Reply")
+        relay.feed(1, ChatStreamEvent.Completed("Reply"))
+        advanceUntilIdle()
+        assertEquals("a later message that holds its words is not it", "ok", chat.now.draft)
+        assertEquals(listOf("Old", "ok then", "Reply"), chat.now.messages.map { it.content })
+        assertNull(chat.now.failure)
+        assertTrue(drafts.sentTurns(ChatDraftStore.key(WS, KEY)).isEmpty())
+        assertEquals(2, relay.streamTurns.size)
+    }
+
+    @Test
+    fun severalLostMessagesComeBackInOrderAndSurviveAnotherRelaunch() = runTest {
+        val before = loadedChat()
+        listOf("One", "Two", "Three").forEach { sendAndDrop(before, it) }
+        before.shutdown()
+
+        val chat = chat()
+        repeat(2) { wholeHistory("user" to "Two", "assistant" to "Reply") }
+        chat.onShown()
+        advanceUntilIdle()
+        assertEquals("One", chat.now.draft)
+        assertEquals(listOf("Three"), chat.now.returned.map { it.text })
+        chat.shutdown()
+
+        val again = chat()
+        assertEquals("One", again.now.draft)
+        assertEquals(listOf("Three"), again.now.returned.map { it.text })
+        again.discardReturned(again.now.returned.single().id)
+        again.shutdown()
+        assertTrue(chat().now.returned.isEmpty())
+        assertEquals(3, relay.streamTurns.size)
+    }
+
+    @Test
+    fun unsentMessageStaysWithThePersonWhenAnotherIsSent() = runTest {
+        val chat = loadedChat()
+        chat.attach(listOf(FakePickedFile()))
+        advanceUntilIdle()
+        relay.failNextStream(RelayError.Server(429, "rate_limited", "", 30, "req"))
+        chat.updateDraft("Unsent")
+        chat.send()
+        advanceUntilIdle()
+        assertTrue("the banner offers it", chat.now.returned.isEmpty())
+
+        chat.updateDraft("Other")
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(listOf("Unsent"), chat.now.returned.map { it.text })
+        assertEquals(listOf("Other", ""), chat.now.messages.map { it.content })
+        assertNull("its files do not go with the other message", relay.streamTurns.last().media)
+
+        chat.useReturned(chat.now.returned.single().id)
+        assertEquals("Unsent", chat.now.draft)
+        assertEquals("they come back with it", 1, chat.now.files.size)
+        chat.shutdown()
+    }
+
+    @Test
+    fun messageToAChatThatWasNeverNamedIsNotDecidedByAnotherChat() = runTest {
+        val chat = chat(key = null)
+        sendAndDrop(chat, "First")
+        chat.updateDraft("Second")
+        chat.send()
+        advanceUntilIdle()
+        relay.feed(1, ChatStreamEvent.Started("run_2", KEY, "super-agent"))
+        wholeHistory("user" to "Second", "assistant" to "Reply")
+        relay.feed(1, ChatStreamEvent.Completed("Reply"))
+        advanceUntilIdle()
+        assertEquals("", chat.now.draft)
+        val returned = chat.now.returned.single()
+        assertEquals("First" to true, returned.text to returned.mayHaveArrived)
+        chat.shutdown()
+        assertTrue(drafts.newChats(WS).isEmpty())
+        assertEquals(listOf(returned), chat().now.returned)
+    }
+
+    @Test
+    fun anotherNewChatLeavesARunningOnesMessageAndDraftAlone() = runTest {
+        val first = chat(key = null)
+        first.updateDraft("First")
+        first.send()
+        advanceUntilIdle()
+        val second = chat(key = null)
+        assertTrue(second.isUnstartedNewChat)
+        assertNull(second.now.failure)
+        second.updateDraft("Typed")
+        relay.feed(0, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
+        advanceUntilIdle()
+        assertEquals("Typed", drafts.draft(ChatDraftStore.key(WS, second.id)))
+        assertEquals(listOf("First"), drafts.sentTurns(ChatDraftStore.key(WS, KEY)).map { it.text })
+        first.shutdown()
+    }
+
+    @Test
+    fun fullListHoldsSendingBackAndDropsNothing() = runTest {
+        val chat = loadedChat()
+        repeat(ChatConversation.MAXIMUM_KEPT_MESSAGES) { sendAndDrop(chat, "Message $it") }
+        chat.updateDraft("One more")
+        assertTrue(chat.now.keepsTooMany)
+        assertFalse(chat.now.canSend)
+        assertEquals("the composer still takes text", "One more", chat.now.draft)
+
+        wholeHistory()
+        chat.retry()
+        advanceUntilIdle()
+        assertEquals(List(ChatConversation.MAXIMUM_KEPT_MESSAGES) { "Message $it" }, chat.now.returned.map { it.text })
+        assertEquals("One more", chat.now.draft)
+        assertFalse(chat.now.canSend)
+        chat.discardReturned(chat.now.returned.first().id)
+        assertTrue(chat.now.canSend)
+    }
+
+    @Test
+    fun closingTheNoticeOfOneUndecidedMessageKeepsThemAll() = runTest {
+        val chat = loadedChat()
+        sendAndDrop(chat, "First")
+        sendAndDrop(chat, "Second")
+        chat.dismissFailure()
+        advanceUntilIdle()
+        assertNull(chat.now.failure)
+        assertEquals(listOf("First", "Second"), chat.now.messages.map { it.content })
+        relay.history(page(END, "e2", "user" to "Second"))
+        relay.history(page("e2", "e2"))
+        wholeHistory("user" to "Second")
+        chat.onShown()
+        advanceUntilIdle()
+        assertEquals("First", chat.now.draft)
+        assertTrue(chat.now.returned.isEmpty())
+    }
+
+    @Test
+    fun stoppingALaterReplyKeepsTheUndecidedMessage() = runTest {
+        val chat = loadedChat()
+        sendAndDrop(chat, "First")
+        chat.updateDraft("Second")
+        chat.send()
+        advanceUntilIdle()
+        relay.feed(1, ChatStreamEvent.Started("run_2", KEY, "super-agent"))
+        advanceUntilIdle()
+        relay.reply(ABORT, ChatAbortResult(true))
+        relay.history(page(END, "e2", "user" to "Second"))
+        relay.history(page("e2", "e2"))
+        wholeHistory("user" to "Second")
+        chat.stop()
+        advanceUntilIdle()
+        assertEquals("First", chat.now.draft)
+        assertTrue(drafts.sentTurns(ChatDraftStore.key(WS, KEY)).isEmpty())
+    }
+
+    @Test
+    fun signOutRemovesEveryKeptMessage() = runTest {
+        val chat = loadedChat()
+        sendAndDrop(chat, "First")
+        sendAndDrop(chat, "Second")
+        chat.shutdown()
+        ChatStore.removeAllDrafts(drafts)
+        chat.dismissFailure()
+        advanceUntilIdle()
+        assertTrue(drafts.sentTurns(ChatDraftStore.key(WS, KEY)).isEmpty())
+        val next = chat()
+        assertEquals("", next.now.draft)
+        assertTrue(next.now.returned.isEmpty())
+    }
+
+    // Stopping, a refusal and closing a notice
+
+    private fun TestScope.sendWith(chat: ChatConversation, text: String) {
+        chat.updateDraft(text)
+        chat.send()
+        advanceUntilIdle()
+    }
+
+    private val kept: List<String> get() = drafts.sentTurns(ChatDraftStore.key(WS, KEY)).map { it.text }
+
+    @Test
+    fun messageStoppedBeforeTheChatHadItComesBack() = runTest {
+        for (named in listOf(false, true)) {
+            val chat = loadedChat()
+            sendWith(chat, "Too quick")
+            if (named) {
+                relay.feed(relay.openedStreams - 1, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
+                advanceUntilIdle()
+                relay.reply(ABORT, ChatAbortResult(true))
+            }
+            relay.history(page(END, END))
+            wholeHistory()
+            chat.stop()
+            assertEquals("nobody knows yet whether the chat has it", listOf("Too quick"), kept)
+            advanceUntilIdle()
+            assertEquals("Too quick", chat.now.draft)
+            assertTrue(chat.now.messages.isEmpty())
+            assertTrue(kept.isEmpty())
+            chat.updateDraft("")
+            chat.shutdown()
+        }
+        assertEquals(2, relay.streamTurns.size)
+    }
+
+    @Test
+    fun stoppedReplyKeepsItsWordsAndItsMessageIsSettledByHistory() = runTest {
+        val chat = loadedChat()
+        sendWith(chat, "Long")
+        relay.feed(0, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
+        relay.feed(0, ChatStreamEvent.Delta("Half"))
+        advanceUntilIdle()
+        relay.reply(ABORT, ChatAbortResult(true))
+        relay.history(page(END, "e2", "user" to "Long"))
+        relay.history(page("e2", "e2"))
+        chat.stop()
+        advanceUntilIdle()
+        assertEquals(listOf("Long", "Half"), chat.now.messages.map { it.content })
+        assertEquals(ChatMessage.Delivery.STOPPED, chat.now.messages.last().delivery)
+        assertEquals("", chat.now.draft)
+        assertTrue(kept.isEmpty())
+        assertNull(chat.now.failure)
+    }
+
+    @Test
+    fun messageSentWhileAStoppedOneIsLookedUpKeepsRunning() = runTest {
+        val chat = loadedChat()
+        sendWith(chat, "Stopped")
+        relay.feed(0, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
+        advanceUntilIdle()
+        relay.reply(ABORT, ChatAbortResult(true))
+        relay.history(page(END, END))
+        chat.stop()
+        files.onStatus = {
+            files.onStatus = {}
+            chat.updateDraft("Next")
+            chat.send()
+        }
+        advanceUntilIdle()
+        assertEquals(2, relay.openedStreams)
+        assertEquals("the new reply still runs", Phase.STREAMING, chat.now.phase)
+        assertEquals(listOf("Stopped", "Next"), kept)
+        chat.shutdown()
+    }
+
+    @Test
+    fun unconfirmedStopKeepsTheMessageForTheNextRun() = runTest {
+        val before = loadedChat()
+        sendWith(before, "Stopped")
+        files.statuses = mutableListOf(Result.failure(RelayError.Network("r", IOException("synthetic"))))
+        before.stop()
+        advanceUntilIdle()
+        assertEquals(Kind.STOP_UNCONFIRMED, before.now.failure?.kind)
+        before.shutdown()
+        assertEquals(listOf("Stopped"), kept)
+
+        files.statuses = mutableListOf(idle())
+        val chat = chat()
+        repeat(2) { wholeHistory() }
+        chat.onShown()
+        advanceUntilIdle()
+        assertEquals("Stopped", chat.now.draft)
+    }
+
+    @Test
+    fun firstMessageStoppedBeforeItsChatWasNamedIsKept() = runTest {
+        val chat = chat(key = null)
+        sendWith(chat, "First words")
+        chat.stop()
+        advanceUntilIdle()
+        val returned = chat.now.returned.single()
+        assertEquals("First words" to true, returned.text to returned.mayHaveArrived)
+        chat.shutdown()
+        val again = chat(key = null, localId = chat.id)
+        assertEquals(listOf("First words"), again.now.messages.map { it.content })
+        again.shutdown()
+    }
+
+    @Test
+    fun refusedMessageIsBackWithThePerson() = runTest {
+        val refusals = listOf(
+            RelayError.Server(403, "forbidden", "", null, "req"),
+            RelayError.SignedOut(),
+        )
+        for (refusal in refusals) {
+            val chat = loadedChat()
+            relay.failNextStream(refusal)
+            sendWith(chat, "Refused")
+            assertEquals(Kind.ACCESS_ENDED, chat.now.failure?.kind)
+            assertEquals("Refused", chat.now.draft)
+            assertTrue(chat.now.messages.isEmpty())
+            chat.updateDraft("")
+            chat.shutdown()
+        }
+    }
+
+    @Test
+    fun messageTheServerDidNotTakeIsBackAndOneItTookIsLookedUp() = runTest {
+        for (taken in listOf(false, true)) {
+            val chat = loadedChat()
+            sendWith(chat, "Ask")
+            val stream = relay.openedStreams - 1
+            relay.feed(stream, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
+            relay.feed(stream, ChatStreamEvent.Failed("x", RecoveryAction.REVIEW_PROVIDER_SETTINGS, taken, null))
+            advanceUntilIdle()
+            assertEquals(Kind.PROVIDER_SETTINGS, chat.now.failure?.kind)
+            assertEquals(if (taken) "" else "Ask", chat.now.draft)
+            if (taken) {
+                assertEquals(listOf("Ask"), kept)
+                wholeHistory()
+                chat.dismissFailure()
+                advanceUntilIdle()
+                assertEquals("history does not hold it", "Ask", chat.now.draft)
+            }
+            chat.updateDraft("")
+            chat.shutdown()
+        }
+    }
+
+    @Test
+    fun closingTheNoticeOfAnUnsentMessageGivesItBack() = runTest {
+        val chat = loadedChat()
+        relay.failNextStream(RelayError.Network("r", IOException("synthetic"), mayHaveReachedServer = false))
+        sendWith(chat, "Unsent")
+        chat.dismissFailure()
+        assertNull(chat.now.failure)
+        assertEquals("Unsent", chat.now.draft)
+        assertTrue(chat.now.messages.isEmpty())
+    }
+
+    @Test
+    fun messageWhoseNoticeWasClosedIsDecidedByTheNextRead() = runTest {
+        val chat = loadedChat()
+        sendAndDrop(chat, "Lost")
+        chat.dismissFailure()
+        advanceUntilIdle()
+        assertNull("the person can go on", chat.now.failure)
+        assertEquals(listOf("Lost"), kept)
+        sendWith(chat, "Asked")
+        chat.updateDraft("Typing")
+        relay.feed(1, ChatStreamEvent.Started("run_2", KEY, "super-agent"))
+        relay.history(page(END, "e2", "user" to "Asked", "assistant" to "Reply"))
+        relay.history(page("e2", "e2"))
+        wholeHistory("user" to "Asked", "assistant" to "Reply")
+        relay.feed(1, ChatStreamEvent.Completed("Reply"))
+        advanceUntilIdle()
+        assertEquals(listOf("Lost"), chat.now.returned.map { it.text })
+        assertEquals("Typing", chat.now.draft)
+    }
+
+    @Test
+    fun lostMessageIsNotTakenForALongerOneThatHoldsItsWords() = runTest {
+        val chat = loadedChat()
+        sendAndDrop(chat, "ok")
+        // Sent from another device meanwhile.
+        wholeHistory("user" to "ok, send the report", "assistant" to "Reply")
+        chat.retry()
+        advanceUntilIdle()
+        assertEquals("ok", chat.now.draft)
+    }
+
+    @Test
+    fun anotherRunEndsTheOfferToStopTheOldOne() = runTest {
+        val chat = loadedChat()
+        chat.updateDraft("Long")
+        chat.send()
+        advanceUntilIdle()
+        relay.feed(0, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
+        advanceUntilIdle()
+        relay.fail(ABORT, RelayError.Network("r", IOException("synthetic")))
+        chat.stop()
+        advanceUntilIdle()
+        assertEquals(Recovery.StopAgain, chat.now.failure?.recovery)
+        files.statuses = mutableListOf(running("run_2"))
+        chat.onShown()
+        runCurrent()
+        chat.onHidden()
+        assertNull(chat.now.failure)
+        assertTrue(chat.now.runsElsewhere)
+        chat.shutdown()
     }
 
     // Composer help

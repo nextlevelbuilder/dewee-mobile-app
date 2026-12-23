@@ -15,6 +15,7 @@ import com.nextlevelbuilder.dewee.core.ChatMessage
 import com.nextlevelbuilder.dewee.core.ChatSessionList
 import com.nextlevelbuilder.dewee.core.ChatStreamEvent
 import com.nextlevelbuilder.dewee.core.RecoveryAction
+import com.nextlevelbuilder.dewee.core.SentTurn
 import com.nextlevelbuilder.dewee.network.ChatAbortRequest
 import com.nextlevelbuilder.dewee.network.RelayError
 import java.io.File
@@ -202,7 +203,7 @@ class ChatStoreTest {
         val chat = requireNotNull(store.newConversation())
         assertSame("the one unsent new chat is reused", chat, store.newConversation())
         chat.updateDraft("Lập kế hoạch tuần")
-        assertEquals("Lập kế hoạch tuần", drafts.draft(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)))
+        assertEquals("Lập kế hoạch tuần", drafts.draft(ChatDraftStore.key(WS, chat.id)))
 
         replySessions()
         chat.send()
@@ -620,11 +621,29 @@ class ChatStoreTest {
     }
 
     @Test
-    fun pendingNewChatDraftSurvivesRelaunchInTheNewChatSlot() = runTest {
+    fun newChatThatHoldsAMessageIsFoundAgain() = runTest {
+        val store = readyStore()
+        val chat = requireNotNull(store.newConversation())
+        relay.failNextStream(RelayError.Network("r", IOException("synthetic"), mayHaveReachedServer = false))
+        chat.updateDraft("Offline")
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(Kind.OFFLINE, chat.now.failure?.kind)
+        chat.onHidden()
+        assertSame("its text is nowhere else", chat, store.newConversation())
+
+        assertSame(chat, store.newConversation("research"))
+        assertEquals("the message is still to be sent, so its agent can be chosen", "research", chat.now.agentKey)
+        assertEquals("Offline", chat.now.draft)
+        assertEquals(1, relay.streamTurns.size)
+    }
+
+    @Test
+    fun pendingNewChatDraftSurvivesRelaunchUnderItsOwnId() = runTest {
         val file = File(Files.createTempDirectory("chat-store").toFile(), "chat-drafts.json")
         val store = readyStore(ChatDraftStore(file))
         val chat = requireNotNull(store.newConversation())
-        val newSlot = ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)
+        val newSlot = ChatDraftStore.key(WS, chat.id)
         chat.updateDraft("Hello")
         chat.send()
         advanceUntilIdle()
@@ -636,8 +655,325 @@ class ChatStoreTest {
         advanceUntilIdle()
         val relaunched = ChatDraftStore(file)
         assertEquals("Typed before the chat was named", relaunched.draft(ChatDraftStore.key(WS, NEW_KEY)))
-        assertEquals("the next new chat starts empty", "", relaunched.draft(newSlot))
+        assertEquals("the next new chat starts empty", emptyList<String>(), relaunched.newChats(WS))
         chat.shutdown()
+    }
+
+    // Several new chats that have no session key yet
+
+    private fun draftsFile() = File(Files.createTempDirectory("chat-store").toFile(), "chat-drafts.json")
+
+    /** The words a new chat holds, wherever it shows them. */
+    private fun ChatConversation.words(): Set<String> =
+        (listOf(now.draft) + now.returned.map { it.text } + now.messages.map { it.content }).filterTo(mutableSetOf()) { it.isNotBlank() }
+
+    /** A new chat that keeps "Sent first", and another one that holds only "Typed second". */
+    private suspend fun TestScope.twoNewChats(store: ChatStore): Pair<ChatConversation, ChatConversation> {
+        val first = requireNotNull(store.newConversation())
+        first.updateDraft("Sent first")
+        first.send()
+        advanceUntilIdle()
+        val second = requireNotNull(store.newConversation())
+        assertNotSame(first, second)
+        second.updateDraft("Typed second")
+        replySessions()
+        relay.finish(relay.openedStreams - 1) // closed before `chat.started`
+        advanceUntilIdle()
+        return first to second
+    }
+
+    @Test
+    fun typingInOneNewChatKeepsTheStoredTextOfAnother() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val (first, second) = twoNewChats(store)
+        first.updateDraft("Typed first")
+        assertEquals("Typed second", second.now.draft)
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val found = List(2) { requireNotNull(relaunched.newConversation()).words() }.toSet()
+        assertEquals(setOf(setOf("Sent first", "Typed first"), setOf("Typed second")), found)
+        assertEquals("nothing was sent again", 1, relay.streamTurns.size)
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun newChatLeadsToEveryNewChatThatHoldsText() = runTest {
+        val store = readyStore()
+        val (first, second) = twoNewChats(store)
+        assertEquals(listOf(first, second, first), List(3) { store.newConversation() })
+        assertEquals("Typed second", second.now.draft)
+
+        // Naming an agent changes who one of them goes to, and no text.
+        val chosen = requireNotNull(store.newConversation("research"))
+        assertEquals("research", chosen.now.agentKey)
+        assertEquals(setOf("Sent first"), first.words())
+        assertEquals(setOf("Typed second"), second.words())
+        store.shutdown()
+    }
+
+    @Test
+    fun newChatOpenBeforeARelaunchComesBackUnderItsOwnId() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val (first, second) = twoNewChats(store)
+        store.shutdown()
+        val relaunched = readyStore(ChatDraftStore(file))
+        assertEquals(setOf("Typed second"), relaunched.conversationById(second.id)?.words())
+        assertEquals(setOf("Sent first"), relaunched.conversationById(first.id)?.words())
+        assertNull(relaunched.conversationById("new-unknown"))
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun namedChatTakesOnlyItsOwnText() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val (first, second) = twoNewChats(store)
+        second.send()
+        advanceUntilIdle()
+        second.updateDraft("Typed while waiting")
+        first.updateDraft("Typed first")
+        replySessions()
+        relay.feed(1, ChatStreamEvent.Started("run_n", NEW_KEY, "super-agent"))
+        advanceUntilIdle()
+        store.shutdown()
+
+        val saved = ChatDraftStore(file)
+        val named = ChatDraftStore.key(WS, NEW_KEY)
+        assertEquals("Typed while waiting", saved.draft(named))
+        assertEquals(listOf("Typed second"), saved.sentTurns(named).map { it.text })
+        val relaunched = readyStore(saved)
+        val left = requireNotNull(relaunched.newConversation())
+        assertEquals(setOf("Sent first", "Typed first"), left.words())
+        assertSame("no other new chat is left", left, relaunched.newConversation())
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun namedChatKeepsWhatItsKeyAlreadyHolds() = runTest {
+        val drafts = ChatDraftStore(null)
+        val named = ChatDraftStore.key(WS, NEW_KEY)
+        drafts.saveTurns(named, emptySet(), listOf(SentTurn("Returned", 0, neverLeft = true, id = "a")), draft = "There")
+        drafts.releaseTurns(setOf("a"))
+        val store = readyStore(drafts)
+        val chat = requireNotNull(store.newConversation())
+        chat.updateDraft("Hello")
+        chat.send()
+        advanceUntilIdle()
+        chat.updateDraft("Typed")
+        replySessions()
+        relay.feed(0, ChatStreamEvent.Started("run_n", NEW_KEY, "super-agent"))
+        advanceUntilIdle()
+        assertEquals("Typed\n\nThere", chat.now.draft)
+        assertEquals(listOf("Returned"), chat.now.returned.map { it.text })
+        chat.updateDraft("Typed on")
+        assertEquals("Typed on", drafts.draft(named))
+        assertEquals(listOf("Returned", "Hello"), drafts.sentTurns(named).map { it.text })
+        store.shutdown()
+    }
+
+    @Test
+    fun newChatOpenedFromTheListBeforeItWasNamedStaysOneChat() = runTest {
+        val drafts = ChatDraftStore(null)
+        val named = ChatDraftStore.key(WS, NEW_KEY)
+        drafts.saveTurns(named, emptySet(), listOf(SentTurn("Returned", 0, neverLeft = true, id = "a")), draft = "There")
+        drafts.releaseTurns(setOf("a"))
+        val store = readyStore(drafts)
+        val chat = requireNotNull(store.newConversation())
+        chat.updateDraft("Hello")
+        chat.send()
+        advanceUntilIdle()
+        chat.updateDraft("Typed here")
+        val fromList = store.conversation(NEW_KEY)
+        fromList.updateDraft("Typed there")
+        replySessions()
+        relay.feed(0, ChatStreamEvent.Started("run_n", NEW_KEY, "super-agent"))
+        advanceUntilIdle()
+
+        val shown = store.conversation(NEW_KEY)
+        assertSame("the chat that follows the reply is the one that opens", chat, shown)
+        assertEquals("Typed here\n\nTyped there", shown.now.draft)
+        assertEquals(listOf("Returned"), shown.now.returned.map { it.text })
+        assertEquals("a screen that shows the other one looks the chat up again", 1, store.state.value.takenOver)
+        assertTrue(shown.now.isRunning)
+        assertEquals("the other one follows and stops nothing", emptyList<Int>(), relay.cancelled.toList())
+        fromList.updateDraft("Late")
+        assertTrue("it writes over nothing", "Typed here" in drafts.draft(named) && "Typed there" in drafts.draft(named))
+        assertEquals(listOf("Returned", "Hello"), drafts.sentTurns(named).map { it.text })
+        store.shutdown()
+    }
+
+    @Test
+    fun newChatsStayInTheirWorkspaceAndEndWithTheSignIn() = runTest {
+        val file = draftsFile()
+        val drafts = ChatDraftStore(file)
+        val store = readyStore(drafts)
+        twoNewChats(store)
+        store.shutdown()
+
+        replySessions()
+        val other = ChatStore("ws_other", relay, drafts, chatScope(), chatTools("ws_other"))
+        other.load()
+        assertEquals(emptySet<String>(), requireNotNull(other.newConversation()).words())
+        other.shutdown()
+
+        val back = readyStore(drafts)
+        assertEquals(setOf("Sent first", "Typed second"), List(2) { requireNotNull(back.newConversation()).words() }.flatten().toSet())
+        back.shutdown()
+        ChatStore.removeAllDrafts(drafts)
+        assertFalse(file.exists())
+        assertEquals(emptySet<String>(), requireNotNull(readyStore(drafts).newConversation()).words())
+    }
+
+    // The agent chosen for a new chat
+
+    @Test
+    fun chosenAgentComesBackWithItsTextAndGetsTheMessage() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(store.newConversation("writer"))
+        chat.updateDraft("For the writer")
+        store.shutdown()
+
+        replySessions()
+        val drafts = ChatDraftStore(file)
+        val other = ChatStore("ws_other", relay, drafts, chatScope(), chatTools("ws_other"))
+        other.load()
+        assertNull("another workspace has its own", requireNotNull(other.newConversation()).now.agentKey)
+        other.shutdown()
+
+        val back = readyStore(drafts)
+        val restored = requireNotNull(back.newConversation())
+        assertEquals("writer" to "For the writer", restored.now.agentKey to restored.now.draft)
+        restored.send()
+        advanceUntilIdle()
+        assertEquals(listOf<String?>("writer"), relay.streamTurns.map { it.agentKey })
+
+        replySessions()
+        relay.feed(0, ChatStreamEvent.Started("run_n", "agent:writer:app:direct:usr_synthetic_0001-n1", "writer"))
+        advanceUntilIdle()
+        back.shutdown()
+        val next = readyStore(ChatDraftStore(file))
+        assertNull("the next new chat starts with the default agent", requireNotNull(next.newConversation()).now.agentKey)
+        next.shutdown()
+    }
+
+    @Test
+    fun chosenAgentComesBackBeforeAnythingIsTyped() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(store.newConversation())
+        chat.chooseAgent("writer")
+        store.shutdown()
+        val relaunched = readyStore(ChatDraftStore(file))
+        val restored = requireNotNull(relaunched.conversationById(chat.id))
+        assertEquals("writer", restored.now.agentKey)
+        assertSame("it is still the empty chat a new one starts in", restored, relaunched.newConversation())
+
+        restored.chooseAgent(null)
+        restored.updateDraft("For Super Agent")
+        relaunched.shutdown()
+        val again = readyStore(ChatDraftStore(file))
+        assertNull(requireNotNull(again.conversationById(chat.id)).now.agentKey)
+        again.shutdown()
+    }
+
+    @Test
+    fun messageOfAChatThatWasNeverNamedKeepsItsAgent() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(store.newConversation("writer"))
+        chat.updateDraft("For the writer")
+        chat.send()
+        advanceUntilIdle()
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val restored = requireNotNull(relaunched.conversationById(chat.id))
+        restored.dismissFailure()
+        restored.useReturned(restored.now.returned.single().id)
+        restored.send()
+        advanceUntilIdle()
+        assertEquals(listOf<String?>("writer", "writer"), relay.streamTurns.map { it.agentKey })
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun restoredAgentThatIsGoneLeavesTheChatUsable() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val id = requireNotNull(store.newConversation("gone")).also { it.updateDraft("Hello") }.id
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(relaunched.conversationById(id))
+        val agents = ChatStore.Agents.Ready(SOME_AGENTS)
+        assertEquals("it is not shown as Super Agent", ChatAgent.Unknown, ChatAgent.of(chat.now, null, agents))
+        relay.failNextStream(RelayError.Server(404, "not_found", "", null, "r"))
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(ChatFailure(Kind.AGENT_UNAVAILABLE, Recovery.None, "r"), chat.now.failure)
+        assertEquals("Hello", chat.now.draft)
+
+        chat.chooseAgent(null)
+        chat.send()
+        advanceUntilIdle()
+        assertEquals("only the person sends it to another agent", listOf("gone", null), relay.streamTurns.map { it.agentKey })
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun textKeptForOneAgentIsNotGivenToAnother() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val id = requireNotNull(store.newConversation("writer")).also { it.updateDraft("For the writer") }.id
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val other = requireNotNull(relaunched.newConversation("research"))
+        assertEquals("research" to "", other.now.agentKey to other.now.draft)
+        val kept = requireNotNull(relaunched.conversationById(id))
+        assertEquals("writer" to "For the writer", kept.now.agentKey to kept.now.draft)
+        assertSame("the writer's page leads back to it", kept, relaunched.newConversation("writer"))
+        assertSame("so does a new chat that names nobody", kept, relaunched.newConversation())
+        assertSame("an empty chat can go to anyone", other, relaunched.newConversation("quiet"))
+        assertEquals("quiet", other.now.agentKey)
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun signOutRemovesTheChosenAgentAndALateChoiceIsNotKept() = runTest {
+        val file = draftsFile()
+        val drafts = ChatDraftStore(file)
+        val store = readyStore(drafts)
+        val chat = requireNotNull(store.newConversation("writer"))
+        store.shutdown()
+        ChatStore.removeAllDrafts(drafts)
+        chat.chooseAgent("quiet")
+        assertFalse(file.exists())
+        assertNull(requireNotNull(readyStore(drafts).newConversation()).now.agentKey)
+    }
+
+    @Test
+    fun sharedSlotOfAnOlderVersionIsStillFound() = runTest {
+        val turns = listOf(
+            """{\"text\":\"Earlier\",\"messagesBefore\":0}""",
+            """[{\"text\":\"Earlier\",\"messagesBefore\":0,\"unnamed\":true,\"id\":\"a\"}]""",
+        )
+        for (saved in turns) {
+            val file = draftsFile()
+            file.writeText("""{"$WS\u001Fnew":"Typed","$WS\u001Fnew\u001Fsent":"$saved"}""")
+            val store = readyStore(ChatDraftStore(file))
+            val chat = requireNotNull(store.newConversation())
+            assertEquals(setOf("Earlier", "Typed"), chat.words())
+            chat.updateDraft("Typed on")
+            store.shutdown()
+            val again = readyStore(ChatDraftStore(file))
+            assertEquals(setOf("Earlier", "Typed on"), requireNotNull(again.newConversation()).words())
+            again.shutdown()
+        }
     }
 
     @Test
@@ -679,7 +1015,8 @@ class ChatStoreTest {
         chat.send()
         advanceUntilIdle()
         chat.updateDraft("named")
-        drafts.setDraft("unsent", ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT))
+        requireNotNull(store.newConversation()).updateDraft("unsent")
+        assertEquals(1, drafts.newChats(WS).size)
         assertEquals("named", drafts.draft(ChatDraftStore.key(WS, chat.sessionKey!!)))
 
         store.shutdown()
@@ -689,7 +1026,7 @@ class ChatStoreTest {
         assertEquals(Access.Loading, store.state.value.access)
         assertTrue(store.state.value.sessions.isEmpty())
         assertEquals("", drafts.draft(ChatDraftStore.key(WS, chat.sessionKey!!)))
-        assertEquals("", drafts.draft(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)))
+        assertTrue(drafts.newChats(WS).isEmpty())
     }
 
     @Test
@@ -706,7 +1043,7 @@ class ChatStoreTest {
         advanceUntilIdle()
 
         assertEquals("", drafts.draft(ChatDraftStore.key(WS, chat.sessionKey!!)))
-        assertEquals("", drafts.draft(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)))
+        assertTrue(drafts.newChats(WS).isEmpty())
         assertEquals("", chat.now.draft)
     }
 

@@ -120,6 +120,7 @@ fun ChatScreen(
             )
         }
         state.failure?.let { failure -> ChatFailureBanner(state, failure, conversation, onBack, onNewChat) }
+        ReturnedMessages(state, onUse = conversation::useReturned, onRemove = conversation::discardReturned)
         // Super Agent chosen by its own key is the same choice as naming nobody.
         val chosen = state.agentKey.takeIf { agent != ChatAgent.Super }
         if (state.canChooseAgent) AgentChoice(chosen, agentName, agents, conversation::chooseAgent, store::loadAgents)

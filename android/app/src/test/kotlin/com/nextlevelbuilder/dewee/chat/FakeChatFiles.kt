@@ -55,8 +55,12 @@ class FakeChatFiles : ChatFilesRelay {
         return openedAs
     }
 
+    /** Runs while a status is being read. */
+    var onStatus: () -> Unit = {}
+
     override suspend fun sessionStatus(workspaceId: String, sessionKey: String): ChatSessionStatus {
         statusReads += 1
+        onStatus()
         return (if (statuses.size > 1) statuses.removeAt(0) else statuses.single()).getOrThrow()
     }
 

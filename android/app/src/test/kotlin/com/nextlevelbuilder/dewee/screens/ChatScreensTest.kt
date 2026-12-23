@@ -102,6 +102,22 @@ class ChatScreensTest : ScreenTest() {
     }
 
     @Test
+    fun messagesThatDidNotArriveWaitAboveTheComposerUntilThePersonDecides() {
+        show(Scene.MESSAGES_RETURNED)
+        with {
+            sees(question)
+            sees(secondQuestion)
+            assertEquals(2, server.sent("POST chat/stream").size)
+            tap(R.string.chat_file_remove)
+            doesNotSee(question)
+            tap(R.string.chat_returned_use)
+            doesNotSee(R.string.chat_returned)
+            sees(secondQuestion)
+            assertEquals("nothing goes out by itself", 2, server.sent("POST chat/stream").size)
+        }
+    }
+
+    @Test
     fun messageWithUnknownOutcomeIsCheckedAndNeverSentAgainByItself() {
         show(Scene.SEND_UNCONFIRMED)
         with {
