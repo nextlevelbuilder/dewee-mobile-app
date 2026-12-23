@@ -68,8 +68,9 @@ decided about what was left open there. A chat keeps at most 20 such messages; t
 none is dropped. Closing the notice about a message, or stopping its reply, never drops the message:
 one the chat did not take is handed back, and any other keeps its copy until history was read. A new
 chat that was never named has no history, so its message stays above the composer until the person uses
-or removes it, and "New chat" leads back to it. Picked files are not kept on disk: after a relaunch
-they are attached again.
+or removes it. Each unnamed chat has its own entry in the file under a local id, which moves to the
+session key once there is one, and "New chat" leads in turn to every one that still holds something.
+Picked files are not kept on disk: after a relaunch they are attached again.
 
 A turn whose outcome is unknown (the stream dropped, `chat.error` with `turn_accepted`, or a request
 that may have left the device, including any 5xx) is never resent. Coming back to the chat, or
@@ -82,9 +83,9 @@ instead and keeps the text until the person lets it go. Each turn carries a toke
 superseded run or a late history read cannot end or trim the next turn.
 
 A stop always names its run, because an abort without `run_id` stops every run of the chat. A reply
-stopped before `chat.started` has no id yet: closing its stream is the stop, and only the live state
-is read. If a run is going then, it is shown with its own Stop button. Unit tests for this logic
-are in `app/src/test/.../chat/`.
+stopped before `chat.started` has no id yet: only its stream is closed, and the live state is read. If
+a run is going then, it is shown with its own Stop button. In a chat without a session key there is
+nothing to read, and the server may still finish that reply. Unit tests for this logic are in `app/src/test/.../chat/`.
 
 History cursors are opaque: they are only sent back and compared for equality. Reading ends when the
 next cursor stops moving; a chat longer than one load says so and reads on when asked.

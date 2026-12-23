@@ -44,8 +44,8 @@ data class SentTurn(
  *
  * Stored as one small JSON file in the app's private no-backup directory, replaced atomically on
  * every change. Drafts are never sent anywhere by this store. A key holds the workspace and the
- * chat: a named chat's session key is the Gateway's and names its owner, but the [NEW_CHAT] key
- * holds only the workspace, not the account. Drafts stay with one sign-in because [removeAll]
+ * chat: a named chat's session key is the Gateway's and names its owner, but the local id of a chat
+ * without one ([newChats]) names only the workspace, not the account. Drafts stay with one sign-in because [removeAll]
  * clears every draft when the sign-in ends, and a conversation that was shut down writes none
  * after that.
  *
@@ -55,7 +55,10 @@ class ChatDraftStore(private val file: File?) {
     private val lock = Any()
     private val drafts: MutableMap<String, String> = load(file)
 
-    /** Messages an open conversation looks after. New chats share a slot, so another one must not take them. */
+    /**
+     * Messages an open conversation looks after. A chat opened from the list before the device that
+     * started it learned its key has two conversations; one must not take the other's.
+     */
     private val claimed = mutableSetOf<String>()
 
     fun draft(key: String): String = synchronized(lock) { drafts[key].orEmpty() }
@@ -68,11 +71,28 @@ class ChatDraftStore(private val file: File?) {
     private fun put(key: String, text: String): Boolean =
         if (text.isBlank()) drafts.remove(key) != null else drafts.put(key, text) != text
 
-    /** Moves a draft to a new key (a new chat that just received its session key). */
+    /**
+     * Moves a draft and the sent messages to a new key (a new chat that just received its session key)
+     * in one write. What that key already holds stays, beside them.
+     */
     fun moveDraft(from: String, to: String) = synchronized(lock) {
-        val text = drafts.remove(from) ?: return@synchronized
-        drafts[to] = text
-        persist()
+        val turns = sentTurns(from)
+        val text = drafts.remove(from)
+        if (text != null) drafts[to] = listOfNotNull(text, drafts[to].takeIf { it != text }).joinToString("\n\n")
+        if (turns.isNotEmpty()) {
+            drafts.remove(turnKey(from))
+            putTurns(to, sentTurns(to) + turns)
+        }
+        if (text != null || turns.isNotEmpty()) persist()
+    }
+
+    /** The local ids of the workspace's chats without a session key that hold a draft or a sent message. */
+    fun newChats(workspaceId: String): List<String> = synchronized(lock) {
+        val prefix = key(workspaceId, "")
+        drafts.keys.filter { it.startsWith(prefix) }
+            .map { it.removePrefix(prefix).removeSuffix(TURN_MARK) }
+            .filter { it == EARLIER_NEW_CHAT || it.startsWith(NEW_CHAT_PREFIX) }
+            .distinct()
     }
 
     /** The messages kept for the chat, in the order they were sent. */
@@ -145,16 +165,21 @@ class ChatDraftStore(private val file: File?) {
     }
 
     companion object {
-        /** The draft slot of the one unsent new chat per workspace, so it survives relaunch too. */
-        const val NEW_CHAT = "new"
+        /** Local ids of new chats start with this, so what they hold is found after a relaunch. */
+        const val NEW_CHAT_PREFIX = "new-"
+
+        /** The one slot all new chats of a workspace shared in older versions, still read as one chat. */
+        const val EARLIER_NEW_CHAT = "new"
+
+        private const val TURN_MARK = "\u001Fsent"
 
         private val TURNS = ListSerializer(SentTurn.serializer())
         private val SERIALIZER = MapSerializer(String.serializer(), String.serializer())
 
-        /** The key of a draft: the workspace and the chat (its session key, or [NEW_CHAT]). */
+        /** The key of a draft: the workspace and the chat (its session key, or its local id until it has one). */
         fun key(workspaceId: String, chat: String): String = "$workspaceId\u001F$chat"
 
-        private fun turnKey(key: String): String = "$key\u001Fsent"
+        private fun turnKey(key: String): String = "$key$TURN_MARK"
 
         private fun load(file: File?): MutableMap<String, String> {
             if (file == null || !file.exists()) return mutableMapOf()

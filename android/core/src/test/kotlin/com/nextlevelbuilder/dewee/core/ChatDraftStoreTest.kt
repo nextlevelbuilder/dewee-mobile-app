@@ -36,7 +36,7 @@ class ChatDraftStoreTest {
     @Test
     fun moveAndRemoveAll() {
         val store = ChatDraftStore(file)
-        val newSlot = ChatDraftStore.key("ws", ChatDraftStore.NEW_CHAT)
+        val newSlot = ChatDraftStore.key("ws", "new-1")
         store.setDraft("hello", newSlot)
         store.moveDraft(newSlot, ChatDraftStore.key("ws", "s1"))
         assertEquals("", store.draft(newSlot))
@@ -50,8 +50,35 @@ class ChatDraftStoreTest {
     }
 
     @Test
+    fun movingKeepsWhatTheNewKeyHoldsAndTakesTheSentMessagesAlong() {
+        val from = ChatDraftStore.key("ws", "new-1")
+        val to = ChatDraftStore.key("ws", "s1")
+        ChatDraftStore(file).apply {
+            saveTurns(from, emptySet(), listOf(SentTurn("Sent", 0, id = "a")), draft = "Moved")
+            saveTurns(to, emptySet(), listOf(SentTurn("Earlier", 0, id = "b")), draft = "There")
+            moveDraft(from, to)
+        }
+        val relaunched = ChatDraftStore(file)
+        assertEquals("Moved\n\nThere", relaunched.draft(to))
+        assertEquals(listOf("b", "a"), relaunched.sentTurns(to).map { it.id })
+        assertTrue(relaunched.newChats("ws").isEmpty())
+    }
+
+    @Test
+    fun newChatsAreListedOnceForTheirOwnWorkspace() {
+        val store = ChatDraftStore(file)
+        store.saveTurns(ChatDraftStore.key("ws", "new-1"), emptySet(), listOf(SentTurn("Sent", 0, id = "a")), draft = "Typed")
+        store.saveTurns(ChatDraftStore.key("ws", "new-2"), emptySet(), listOf(SentTurn("Sent", 0, id = "b")), draft = "")
+        store.setDraft("Earlier version", ChatDraftStore.key("ws", ChatDraftStore.EARLIER_NEW_CHAT))
+        store.setDraft("Named", ChatDraftStore.key("ws", "agent:writer:app:direct:usr_synthetic_0001-k1"))
+        store.setDraft("Elsewhere", ChatDraftStore.key("ws2", "new-3"))
+        assertEquals(setOf("new-1", "new-2", "new"), store.newChats("ws").toSet())
+        assertEquals(3, ChatDraftStore(file).newChats("ws").size)
+    }
+
+    @Test
     fun sentTurnTakesTheDraftsPlaceUntilItEnds() {
-        val slot = ChatDraftStore.key("ws", ChatDraftStore.NEW_CHAT)
+        val slot = ChatDraftStore.key("ws", "new-1")
         val turn = SentTurn("Xin chào", messagesBefore = 3, id = "a")
         val store = ChatDraftStore(file)
         store.setDraft("Xin chào", slot)
@@ -97,7 +124,7 @@ class ChatDraftStoreTest {
 
     @Test
     fun turnsOfAnOpenConversationAreNotHandedToAnotherOne() {
-        val slot = ChatDraftStore.key("ws", ChatDraftStore.NEW_CHAT)
+        val slot = ChatDraftStore.key("ws", "new-1")
         val store = ChatDraftStore(file)
         store.saveTurns(slot, setOf("a"), listOf(SentTurn("First", 0, id = "a")), draft = "")
         assertTrue(store.claimTurns(slot).isEmpty())

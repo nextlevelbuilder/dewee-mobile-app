@@ -180,15 +180,20 @@ class ChatStore(
     fun conversation(session: ChatSessionSummary): ChatConversation = conversation(session.key, session.title)
 
     /**
-     * A new chat. One that still holds a sent message comes first, as nothing else leads back to it;
-     * then the unsent one is reused, so its draft is not split across copies. It goes to [agentKey]
-     * when one is named, and otherwise to whom it went before.
+     * A new chat. One that holds a sent message, typed text or files comes first, as nothing else
+     * leads back to it; of several, the one that was opened here longest ago, so each is reached in
+     * turn. Then an empty one is reused. It goes to [agentKey] when one is named, and otherwise to
+     * whom it went before.
      */
     fun newConversation(agentKey: String? = null): ChatConversation? {
         if (state.value.access != Access.Ready) return null
-        val chat = conversations.values.firstOrNull { it.isNewChatWithKeptMessages }
+        openKeptNewChats()
+        val chat = conversations.values.firstOrNull { it.isNewChatWithUnsentWork }
             ?: conversations.values.firstOrNull { it.isUnstartedNewChat }
             ?: register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools))
+        // To the end of the line.
+        conversations.remove(chat.id)
+        conversations[chat.id] = chat
         if (agentKey != null) {
             // A message still shown as sent holds the agent it went to; it is handed back first.
             if (!chat.state.value.canChooseAgent) chat.dismissFailure()
@@ -197,8 +202,18 @@ class ChatStore(
         return chat
     }
 
-    /** An open conversation by its local id. */
-    fun conversationById(id: String): ChatConversation? = conversations[id]
+    /** A conversation by its local id: an open one, or a new chat whose text was kept from an earlier run. */
+    fun conversationById(id: String): ChatConversation? {
+        if (state.value.access == Access.Ready) openKeptNewChats()
+        return conversations[id]
+    }
+
+    /** Opens every new chat whose text was kept from an earlier run of the app or workspace visit. */
+    private fun openKeptNewChats() {
+        drafts.newChats(workspaceId).filter { it !in conversations }.forEach {
+            register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools, localId = it))
+        }
+    }
 
     private fun register(conversation: ChatConversation): ChatConversation {
         conversations[conversation.id] = conversation

@@ -53,6 +53,8 @@ class ChatConversation(
     private val drafts: ChatDraftStore,
     private val scope: CoroutineScope,
     private val tools: ChatTools,
+    /** The local id of a new chat whose text was kept from an earlier run; null starts a fresh one. */
+    localId: String? = null,
 ) {
     enum class Phase { IDLE, LOADING_HISTORY, STREAMING, STOPPING }
 
@@ -112,7 +114,7 @@ class ChatConversation(
     }
 
     /** Stable local id (navigation, list identity); the session key arrives later for a new chat. */
-    val id: String = sessionKey ?: "new-${UUID.randomUUID()}"
+    val id: String = sessionKey ?: localId ?: "${ChatDraftStore.NEW_CHAT_PREFIX}${UUID.randomUUID()}"
 
     var sessionKey: String? = sessionKey
         private set
@@ -121,7 +123,9 @@ class ChatConversation(
     private var phase = Phase.IDLE
     private var failure: ChatFailure? = null
     private var historyLoaded = sessionKey == null
-    private var draftKey = ChatDraftStore.key(workspaceId, sessionKey ?: ChatDraftStore.NEW_CHAT)
+
+    /** A new chat keeps its text under its own local id, so no two of them write over each other. */
+    private var draftKey = ChatDraftStore.key(workspaceId, id)
     private var draftText = drafts.draft(draftKey)
     private var runId: String? = null
     private var streamJob: Job? = null
@@ -168,7 +172,7 @@ class ChatConversation(
     /** This chat's messages as [drafts] keeps them, in the order they were sent. */
     private var turns: List<SentTurn> = emptyList()
 
-    /** Every id [turns] ever held: what this conversation may change in a slot new chats share. */
+    /** Every id [turns] ever held: what this conversation may change under its key. */
     private val ownTurns = mutableSetOf<String>()
 
     /** The message of the latest turn, while it is kept. */
@@ -207,8 +211,9 @@ class ChatConversation(
     /** True for a new chat nothing was sent from yet. */
     val isUnstartedNewChat: Boolean get() = sessionKey == null && transcript.messages.isEmpty() && !isRunning
 
-    /** True for a new chat that still holds a message: it is in no list, so its words are nowhere else. */
-    val isNewChatWithKeptMessages: Boolean get() = sessionKey == null && turns.isNotEmpty() && !isRunning
+    /** True for a new chat that holds a message, typed text or files: it is in no list, so they are nowhere else. */
+    val isNewChatWithUnsentWork: Boolean
+        get() = sessionKey == null && !isRunning && (turns.isNotEmpty() || draftText.isNotBlank() || attachments.files.isNotEmpty())
 
     private fun snapshot() = State(
         sessionKey, title, transcript.messages, phase, failure, historyLoaded, draftText,
@@ -253,7 +258,7 @@ class ChatConversation(
     private fun saveTurns() {
         if (isShutDown) return
         ownTurns += turns.map { it.id }
-        // Another new chat may type into the slot this one was sent from: only an own change is written.
+        // The same chat may be open a second time, from the list: only an own change is written.
         drafts.saveTurns(draftKey, ownTurns, turns, draftText.takeIf { it != savedDraft })
         savedDraft = draftText
     }
@@ -287,7 +292,7 @@ class ChatConversation(
         dropBubble(id)
         if (id == currentTurnId) currentTurnId = null
         val files = turnFiles.remove(id)?.files.orEmpty()
-        // Another new chat's draft may be in the shared slot; it is not written over.
+        // The same chat may be open a second time, from the list; what is typed there is not written over.
         if (draftText.isBlank() && attachments.files.isEmpty() && drafts.draft(draftKey).isBlank()) {
             turns = turns - turn
             draftText = turn.text
@@ -672,8 +677,8 @@ class ChatConversation(
     }
 
     private fun start(text: String, files: List<StagedFile>) {
-        // A new chat waiting for its session key keeps its draft in the workspace's "new" slot,
-        // the one slot a relaunch looks in, until `adopt` moves it under the Gateway's key.
+        // A new chat waiting for its session key keeps its text under its local id, where a relaunch
+        // finds it, until `adopt` moves it under the Gateway's key.
         val before = if (sessionKey == null) 0 else transcript.messages.count {
             it.role == ChatMessage.Role.USER && it.delivery != ChatMessage.Delivery.NOT_CONFIRMED
         }
@@ -791,13 +796,15 @@ class ChatConversation(
 
     private fun adopt(key: String) {
         sessionKey = key
-        // Move only this chat's own text: the "new" slot may since hold another new chat's draft.
-        val slot = draftKey
-        val ownsDraft = draftText.isNotEmpty() && drafts.draft(slot) == draftText
-        draftKey = ChatDraftStore.key(workspaceId, key)
         currentTurnId?.let { id -> changeTurn(id) { it.copy(unnamed = false) } }
-        drafts.saveTurns(draftKey, ownTurns, turns, draftText)
-        drafts.saveTurns(slot, ownTurns, emptyList(), if (ownsDraft) "" else null)
+        saveTurns()
+        val slot = draftKey
+        draftKey = ChatDraftStore.key(workspaceId, key)
+        drafts.moveDraft(slot, draftKey)
+        // What was kept under that key already belongs to this chat too.
+        turns = drafts.claimTurns(draftKey) + turns
+        ownTurns += turns.map { it.id }
+        draftText = drafts.draft(draftKey)
         savedDraft = draftText
         publish()
         onSessionStarted?.invoke(this)
@@ -865,11 +872,11 @@ class ChatConversation(
     private suspend fun confirmStop(key: String?, run: String?, token: Int) {
         var isStopped = false
         try {
-            // A new chat stopped before `chat.started` has no session yet: closing the stream is
-            // the stop (the relay aborts a run whose client went away before it started).
+            // A new chat stopped before `chat.started` has no session or run to name, so only its
+            // stream is closed. The server may still finish that reply; the chat is then in the list.
             if (key == null) return
             if (run == null) {
-                // The reply had no id yet. Closing its stream was the stop, and an abort that names no
+                // The reply had no id yet. Only its stream was closed, as an abort that names no
                 // run would stop whatever runs by now. So only the live state is read, and a run that
                 // is going is shown with its own Stop, which names it.
                 val answer = readRun()
@@ -1020,7 +1027,7 @@ class ChatConversation(
         if (looksUp && undecidedTurns.isNotEmpty() && phase == Phase.IDLE) scope.launch { decideOpenTurns() }
     }
 
-    /** Ends this conversation's work (workspace switch, sign-out). The relay aborts a run whose client went away. */
+    /** Ends this conversation's work (workspace switch, sign-out). The server may still finish a reply. */
     fun shutdown() {
         isShutDown = true
         turn += 1

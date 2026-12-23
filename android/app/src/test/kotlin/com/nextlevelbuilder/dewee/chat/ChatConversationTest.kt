@@ -47,10 +47,11 @@ class ChatConversationTest {
         agreed: Boolean = true,
         supports: RelaySupports = EVERYTHING,
         workspace: String = WS,
+        localId: String? = null,
     ): ChatConversation {
         tools = chatTools(WS, files, agreed, supports)
         val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-        return ChatConversation(workspace, key, "", relay, drafts, scope, tools)
+        return ChatConversation(workspace, key, "", relay, drafts, scope, tools, localId)
     }
 
     private suspend fun TestScope.loadedChat(vararg messages: Pair<String, String>, supports: RelaySupports = EVERYTHING): ChatConversation {
@@ -648,13 +649,13 @@ class ChatConversationTest {
         before.send()
         advanceUntilIdle()
         before.shutdown()
-        val chat = chat(key = null)
+        val chat = chat(key = null, localId = before.id)
         assertEquals(Kind.CHECK_CHATS, chat.now.failure?.kind)
         assertEquals("", chat.now.draft)
         assertEquals(listOf("First words"), chat.now.messages.map { it.content })
         chat.shutdown()
 
-        val again = chat(key = null)
+        val again = chat(key = null, localId = before.id)
         assertEquals("kept until the person lets it go", listOf("First words"), again.now.messages.map { it.content })
         again.dismissFailure()
         assertTrue(again.now.messages.isEmpty())
@@ -662,7 +663,7 @@ class ChatConversationTest {
         assertEquals("closing the notice keeps the words", "First words" to true, returned.text to returned.mayHaveArrived)
         again.discardReturned(returned.id)
         again.shutdown()
-        assertTrue(chat(key = null).isUnstartedNewChat)
+        assertTrue(chat(key = null, localId = before.id).isUnstartedNewChat)
     }
 
     @Test
@@ -848,7 +849,7 @@ class ChatConversationTest {
         val returned = chat.now.returned.single()
         assertEquals("First" to true, returned.text to returned.mayHaveArrived)
         chat.shutdown()
-        assertTrue(drafts.sentTurns(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)).isEmpty())
+        assertTrue(drafts.newChats(WS).isEmpty())
         assertEquals(listOf(returned), chat().now.returned)
     }
 
@@ -864,7 +865,7 @@ class ChatConversationTest {
         second.updateDraft("Typed")
         relay.feed(0, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
         advanceUntilIdle()
-        assertEquals("Typed", drafts.draft(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)))
+        assertEquals("Typed", drafts.draft(ChatDraftStore.key(WS, second.id)))
         assertEquals(listOf("First"), drafts.sentTurns(ChatDraftStore.key(WS, KEY)).map { it.text })
         first.shutdown()
     }
@@ -1042,7 +1043,7 @@ class ChatConversationTest {
         val returned = chat.now.returned.single()
         assertEquals("First words" to true, returned.text to returned.mayHaveArrived)
         chat.shutdown()
-        val again = chat(key = null)
+        val again = chat(key = null, localId = chat.id)
         assertEquals(listOf("First words"), again.now.messages.map { it.content })
         again.shutdown()
     }
