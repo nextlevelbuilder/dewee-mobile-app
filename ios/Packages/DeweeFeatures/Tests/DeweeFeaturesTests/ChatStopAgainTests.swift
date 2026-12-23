@@ -104,13 +104,13 @@ final class ChatStopAgainTests: ChatRuleTestCase {
         XCTAssertEqual(chat.phase, .following, "it is shown, with its own Stop")
         chat.retry()
         try await settle()
-        XCTAssertEqual(try abortedRuns(), [nil])
+        XCTAssertEqual(try abortedRuns(), [])
 
         try transport.reply("chat/abort", fixture: "fixtures/http/chat-abort-ok.json")
         status(#"{"running":false}"#)
         chat.stop()
         try await until("stopped") { chat.phase == .idle }
-        XCTAssertEqual(try abortedRuns(), [nil, "run_2"], "stopping the shown reply is the person's own choice")
+        XCTAssertEqual(try abortedRuns(), ["run_2"], "stopping the shown reply is the person's own choice")
         chat.leave()
     }
 
@@ -123,7 +123,7 @@ final class ChatStopAgainTests: ChatRuleTestCase {
         try await until("a name") { self.clock.waits.count == 2 }
         XCTAssertNil(chat.failure)
         XCTAssertEqual(chat.phase, .following)
-        XCTAssertEqual(try abortedRuns(), [nil], "an abort that names no run would stop whatever runs by now")
+        XCTAssertEqual(try abortedRuns(), [], "an abort that names no run would stop whatever runs by now")
         chat.leave()
     }
 
@@ -141,5 +141,55 @@ final class ChatStopAgainTests: ChatRuleTestCase {
         try await until("handed back") { chat.draft == "Long" }
         XCTAssertNil(chat.failure)
         XCTAssertEqual(try abortedRuns(), [nil])
+    }
+
+    func testStoppingAReplyWithoutANameStopsNoOtherRun() async throws {
+        let store = try await chatStore(runStatus: true)
+        let chat = try await stopUnnamed(store, then: #"{"running":true,"run_id":"run_elsewhere"}"#)
+        XCTAssertEqual(try abortedRuns(), [], "the chat may be answering another device")
+        XCTAssertEqual(chat.phase, .following)
+        XCTAssertEqual(drafts.sentTurns(for: ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: chat.sessionKey!)).map(\.text), ["Long"])
+        chat.leave()
+    }
+
+    func testAMessageIsDecidedOnceTheReplyThatCouldNotBeStoppedEnded() async throws {
+        let store = try await chatStore(runStatus: true)
+        status(#"{"running":false}"#)
+        let chat = try await replyingChat(store)
+        try await until("asked") { self.transport.requests(to: "/status").count == 1 }
+        failAbort()
+        for _ in 0..<2 { status(#"{"running":false}"#) }
+        for _ in 0..<2 { transport.reply("chat/history", json: Self.history([("m0", "user", "Another")])) }
+        chat.stop()
+        try await until("handed back") { chat.draft == "Long" }
+        XCTAssertNil(chat.failure)
+        XCTAssertEqual(try abortedRuns(), ["run_1"])
+        chat.leave()
+    }
+
+    func testStoppingAReplyWithoutANameSaysSoWhenTheServerDoesNotAnswer() async throws {
+        let store = try await chatStore(runStatus: true)
+        status(#"{"running":false}"#)
+        let chat = try await openChat(store)
+        try await until("asked") { self.transport.requests(to: "/status").count == 1 }
+        chat.draft = "Long"
+        chat.send()
+        try await until("stream") { self.transport.openedStreams == 1 }
+        for _ in 0..<2 {
+            transport.reply("/status", status: 503, json: #"{"error":{"code":"runtime_unavailable","message":"Synthetic."}}"#)
+        }
+        chat.stop()
+        try await until("unconfirmed") { chat.failure?.kind == .stopUnconfirmed && self.clock.waits.count == 1 }
+        let asked = transport.requests(to: "/status").compactMap { $0.value(forHTTPHeaderField: "X-Request-Id") }
+        XCTAssertTrue(asked.contains(try XCTUnwrap(chat.failure?.requestID)), "the failed read can be quoted")
+        XCTAssertEqual(chat.draft, "", "nobody knows yet whether the chat has the message")
+
+        for _ in 0..<2 { status(#"{"running":false}"#) }
+        for _ in 0..<2 { transport.reply("chat/history", json: Self.empty) }
+        clock.tick()
+        try await until("handed back") { chat.draft == "Long" }
+        XCTAssertNil(chat.failure)
+        XCTAssertEqual(try abortedRuns(), [])
+        chat.leave()
     }
 }

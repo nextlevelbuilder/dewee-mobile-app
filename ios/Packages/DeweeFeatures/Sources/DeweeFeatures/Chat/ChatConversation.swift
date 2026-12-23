@@ -130,6 +130,8 @@ public final class ChatConversation: Identifiable {
     @ObservationIgnored private var stoppedRunID: String?
     /// The server does not answer for this chat's run; not asked again until the chat is reopened.
     @ObservationIgnored private var isStatusRefused = false
+    /// The state request that failed last, for the person to quote.
+    @ObservationIgnored private var statusRequestID: String?
     /// Messages of unknown outcome are decided once the run that is still going ended.
     @ObservationIgnored private var decidesAfterRun = false
     /// The request that left the outcome open, for the person to quote.
@@ -523,9 +525,11 @@ public final class ChatConversation: Identifiable {
 
     private func askRun() async -> ChatRunAnswer {
         guard services.supports.sessionRunStatus, !isStatusRefused, let sessionKey else { return .refused }
+        statusRequestID = nil
         do {
             return ChatRunAnswer(try await client.sessionStatus(workspaceID: workspaceID, sessionKey: sessionKey, tokens: tokens))
         } catch {
+            statusRequestID = LoadFailure(error).requestID
             return ChatRunAnswer(error)
         }
     }
@@ -536,11 +540,12 @@ public final class ChatConversation: Identifiable {
         followedRunID = nil
         let wasShown = phase == .following || phase == .stopping
         if wasShown { phase = .idle }
+        let isStopSettled = failure?.recovery == .stopAgain && !isStatusRefused
         if failure?.recovery == .stopAgain { failure = nil }
         if decidesAfterRun {
             decidesAfterRun = false
             await decide(requestID: undecidedRequestID, token: token)
-        } else if wasShown {
+        } else if wasShown || isStopSettled {
             _ = try? await followHistory(for: token)
             onTurnEnded?(self)
             await decideEarlierTurns()
@@ -945,9 +950,30 @@ public final class ChatConversation: Identifiable {
     }
 
     private func confirmStop(sessionKey key: String?, runID run: String?, wasFollowed: Bool, token: Int) async {
+        var isGoingOn = wasFollowed
         // A new chat stopped before `chat.started` has no session to name in an abort, so only its stream
         // is closed. The server may still finish that reply; the chat then appears in the list.
-        if let key {
+        if let key, run == nil, !wasFollowed, services.supports.sessionRunStatus, !isStatusRefused {
+            // An abort that names no run stops whatever the chat runs, also a reply to another device that
+            // this message was refused for. So only its stream is closed and the server is asked what runs;
+            // a run that is going is shown with its own Stop.
+            let answer = await askRun()
+            guard token == turn else { return }
+            switch answer {
+            case .idle:
+                _ = try? await followHistory(for: token)
+            case .running(let named):
+                isGoingOn = true
+                followedRunID = named
+                if named == nil { failure = ChatFailure(kind: .stopUnconfirmed, recovery: .stopAgain, requestID: statusRequestID) }
+            case .unknown:
+                failure = ChatFailure(kind: .stopUnconfirmed, recovery: .stopAgain, requestID: statusRequestID)
+            case .refused:
+                isStatusRefused = true
+                await confirmStop(sessionKey: key, runID: nil, wasFollowed: false, token: token)
+                return
+            }
+        } else if let key {
             do {
                 _ = try await client.abortChat(
                     workspaceID: workspaceID, request: ChatAbortRequest(sessionKey: key, runID: run), tokens: tokens
@@ -962,7 +988,7 @@ public final class ChatConversation: Identifiable {
         guard token == turn else { return }
         // Whether a run without a stream here really ended is the server's answer, asked for at once;
         // until then it stays shown.
-        phase = wasFollowed && viewers > 0 ? .following : .idle
+        phase = isGoingOn && viewers > 0 ? .following : .idle
         if phase == .idle { keepUndecided() }
         onTurnEnded?(self)
         await decideEarlierTurns()

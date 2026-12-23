@@ -60,9 +60,10 @@ dropped. Picked files are kept in memory only; after a relaunch they are attache
 message and one whose notice was closed are kept in the same way until history was read. A draft file
 that cannot be read yet, because the device is locked, is never written over.
 
-Stopping again after an unconfirmed stop names the run that was stopped, never a newer one. When that run
-had no id yet, no second abort is sent, since one that names no run stops whatever the chat runs by then:
-the app asks what is running, and a run the server names is shown with its own Stop.
+Stopping again after an unconfirmed stop names the run that was stopped, never a newer one. When a reply is
+stopped before it has an id, its stream is closed and no abort is sent, since one that names no run stops
+whatever the chat runs, also for another device: the app asks what is running, and a run that is going is
+shown with its own Stop. Only a server that cannot say what runs gets one abort without a run.
 
 Coming back to the foreground, and every retry, first reads the run's status and the history, so a
 reply finished elsewhere appears and an accepted turn is never sent twice. History cursors are opaque:
