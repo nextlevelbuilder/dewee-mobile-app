@@ -48,4 +48,11 @@ public struct KnownWorkspaceControls {
         guard capabilities.featureFlags.state != .unsupported else { return }
         defaults.set(true, forKey: key)
     }
+
+    /// A server that refused a scope no longer knows all it once showed, for example after it went back to
+    /// an earlier release. The next sign-in asks for less instead of being refused every time.
+    public func noteFailedSignIn(_ error: Error) {
+        guard case SignInError.authorizationDenied("invalid_scope") = error else { return }
+        defaults.removeObject(forKey: key)
+    }
 }

@@ -162,6 +162,7 @@ final class AppModel {
         } catch SignInError.cancelled {
             signInPhase = .idle
         } catch {
+            workspaceControls.noteFailedSignIn(error)
             signInPhase = .failed(message: Self.signInFailureMessage(for: error), requestID: (error as? RelayError)?.requestID)
         }
     }

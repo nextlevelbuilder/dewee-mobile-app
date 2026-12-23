@@ -38,7 +38,8 @@ The Gateway registers the native apps as public first-party clients of the clien
   refuses the whole sign-in over a scope it does not know, so the app adds the newer scopes only for a
   server that has shown it knows them: `devices search` once its `/meta` offers workspace search, and
   `workspace_controls` (workspace features, stopping a task) once it has also reported workspace
-  features. A known scope that is switched off is only left out. A sign-in made with fewer scopes
+  features. A sign-in refused with `invalid_scope` makes the app forget that last fact, so the next one
+  asks for less. A known scope that is switched off is only left out. A sign-in made with fewer scopes
   reports the group as `scope_required`, and the screen asks the person to sign in again. Neither
   mobile client may hold `computer`.
 - A `401` from the relay means the token was refused before anything was done. The app refreshes once,

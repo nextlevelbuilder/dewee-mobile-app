@@ -34,4 +34,20 @@ final class SignInScopesTests: XCTestCase {
         XCTAssertTrue(known.isKnown)
         XCTAssertFalse(KnownWorkspaceControls(server: "two.example.invalid", defaults: defaults).isKnown)
     }
+
+    /// A server can go back to a release without the controls; it must not be asked for them for ever.
+    func testAServerThatRefusesAScopeIsAskedForLessNextTime() throws {
+        let suite = "dewee.scopes.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let known = KnownWorkspaceControls(server: "one.example.invalid", defaults: defaults)
+        known.note(try JSONDecoder().decode(WorkspaceCapabilities.self, from: Data(
+            #"{"contract_version":"1","features":{},"feature_flags":{"state":"on"}}"#.utf8)))
+        for other in [SignInError.cancelled, .authorizationDenied("access_denied"), .authorizationDenied("temporarily_unavailable")] {
+            known.noteFailedSignIn(other)
+            XCTAssertTrue(known.isKnown, "\(other) says nothing about scopes")
+        }
+        known.noteFailedSignIn(SignInError.authorizationDenied("invalid_scope"))
+        XCTAssertFalse(known.isKnown)
+    }
 }
