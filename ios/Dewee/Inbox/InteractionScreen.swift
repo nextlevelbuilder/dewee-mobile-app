@@ -18,16 +18,18 @@ struct InteractionScreen: View {
             if review.sending == nil, detail.summary.state != .pending {
                 NextInboxItem(inbox: inbox, id: InboxItem.interaction(detail.summary).id, now: now)
             }
-            TechnicalDetails(rows: [
-                ("Request ID", detail.id),
-                ("Code", detail.summary.code),
-                ("Action hash", detail.summary.actionHash),
-                ("Agent", detail.summary.agentID),
-                ("Requested by", detail.requesterUserID),
-                ("Run", detail.runID),
-                ("Trace", detail.summary.traceID),
-                ("Closed because", detail.closedReason),
-            ])
+            Section {
+                TechnicalDetails(rows: [
+                    ("Request ID", detail.id),
+                    ("Code", detail.summary.code),
+                    ("Action hash", detail.summary.actionHash),
+                    ("Agent", detail.summary.agentID),
+                    ("Requested by", detail.requesterUserID),
+                    ("Run", detail.runID),
+                    ("Trace", detail.summary.traceID),
+                    ("Closed because", detail.closedReason),
+                ])
+            }
         }
         .navigationTitle("Agent request")
         .navigationBarTitleDisplayMode(.inline)

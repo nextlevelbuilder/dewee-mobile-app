@@ -137,6 +137,7 @@ private struct ShellStack: View {
                 .navigationDestination(for: AppRoute.self) { RouteScreen(route: $0) }
                 .navigationDestination(for: WorkRoute.self) { WorkRouteScreen(route: $0) }
                 .navigationDestination(for: ChatRoute.self) { OpenChatScreen(route: $0) }
+                .navigationDestination(for: MoreRoute.self) { MoreRouteScreen(route: $0) }
         }
     }
 }

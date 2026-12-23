@@ -16,9 +16,17 @@ final class ShellNavigator {
     /// Opens a route in its own tab. From that tab it goes on top; from another tab it opens above
     /// the tab's first screen, so Back leads somewhere that explains it.
     func open(_ route: AppRoute) {
-        if selection != route.tab { paths[route.tab] = nil }
-        push(route, in: route.tab)
-        selection = route.tab
+        open(route, in: route.tab)
+    }
+
+    func open(_ route: WorkRoute) {
+        open(route, in: route.tab)
+    }
+
+    private func open(_ value: some Hashable, in tab: ShellTab) {
+        if selection != tab { paths[tab] = nil }
+        push(value, in: tab)
+        selection = tab
     }
 
     func push(_ value: some Hashable, in tab: ShellTab) {

@@ -91,22 +91,6 @@ struct LiveReadRows<Value: Sendable, Content: View>: View {
     }
 }
 
-struct ShowMoreButton: View {
-    let isLoading: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Text("Show more")
-                if isLoading { ProgressView() }
-            }
-            .frame(minHeight: 44)
-        }
-        .disabled(isLoading)
-    }
-}
-
 /// An empty part of a list: what is missing and what would put something there.
 struct EmptyNote: View {
     let title: LocalizedStringKey
@@ -127,34 +111,6 @@ struct EmptyNote: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(minHeight: theme.minimumTouchTarget, alignment: .leading)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Internal names and ids, closed until someone asks for them.
-struct TechnicalDetails: View {
-    struct Line: Identifiable {
-        let title: LocalizedStringKey
-        let value: String
-        var id: String { value }
-    }
-
-    let lines: [Line]
-
-    var body: some View {
-        DisclosureGroup("Technical details") {
-            ForEach(lines) { line in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(line.title)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Text(verbatim: line.value)
-                        .font(.footnote.monospaced())
-                        .textSelection(.enabled)
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .frame(minHeight: 44)
     }
 }
 

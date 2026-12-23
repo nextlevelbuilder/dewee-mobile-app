@@ -126,6 +126,12 @@ private struct SearchResultLink: View {
             } label: {
                 SearchResultRow(result: result)
             }
+        case .teamTask(let team, let id):
+            Button {
+                navigator.open(.teamTask(team: team, id: id))
+            } label: {
+                SearchResultRow(result: result)
+            }
         case .route(let route):
             Button {
                 navigator.open(route)

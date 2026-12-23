@@ -178,10 +178,12 @@ struct TeamTaskScreen: View {
             if task.status == .inReview {
                 TeamTaskActions(review: review, mayReview: open.context.mayReview(task), now: now)
             }
-            TechnicalDetails(rows: [
-                ("Task ID", task.id),
-                ("Agent", task.ownerAgentKey ?? ""),
-            ])
+            Section {
+                TechnicalDetails(rows: [
+                    ("Task ID", task.id),
+                    ("Agent", task.ownerAgentKey ?? ""),
+                ])
+            }
         }
         .navigationTitle("Team task")
         .navigationBarTitleDisplayMode(.inline)

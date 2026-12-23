@@ -16,11 +16,13 @@ struct TaskScreen: View {
             TaskOutcome(task: task)
             TaskLinks(task: task)
             TaskDates(created: task.createdAt, updated: task.updatedAt, completed: task.completedAt)
-            TechnicalDetails(rows: [
-                ("Task ID", task.id),
-                ("Run", task.runID ?? ""),
-                ("Trace", task.traceID ?? ""),
-            ])
+            Section {
+                TechnicalDetails(rows: [
+                    ("Task ID", task.id),
+                    ("Run", task.runID ?? ""),
+                    ("Trace", task.traceID ?? ""),
+                ])
+            }
         }
         .id(ObjectIdentifier(review))
         .navigationTitle("Task")
@@ -99,7 +101,7 @@ private struct TaskOutcome: View {
                 Text(verbatim: result).foregroundStyle(theme.ink).textSelection(.enabled)
                 HStack {
                     Spacer()
-                    CopyButton(value: result)
+                    CopyButton(title: "Copy", text: result)
                 }
             }
         }

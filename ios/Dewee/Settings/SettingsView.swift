@@ -3,6 +3,27 @@ import DeweeFeatures
 import SwiftUI
 import UIKit
 
+/// A screen under More. Opened by value, so it stays open when the window changes between the tab
+/// bar and the sidebar.
+enum MoreRoute: Hashable {
+    case privacy, support, about, deleteAccount
+    case entry(MoreEntry)
+}
+
+struct MoreRouteScreen: View {
+    let route: MoreRoute
+
+    var body: some View {
+        switch route {
+        case .privacy: PrivacyView()
+        case .support: SupportView()
+        case .about: AboutScreen()
+        case .deleteAccount: AccountDeletionScreen()
+        case .entry(let entry): MoreEntryScreen(entry: entry)
+        }
+    }
+}
+
 /// The More tab: account and workspaces, what the open workspace offers,
 /// privacy, help and app settings. Shows only entries that work today.
 struct SettingsView: View {
@@ -19,9 +40,7 @@ struct SettingsView: View {
             }
             Section {
                 if model.isSignedIn {
-                    NavigationLink {
-                        PrivacyView()
-                    } label: {
+                    NavigationLink(value: MoreRoute.privacy) {
                         Label("Privacy and AI", systemImage: "hand.raised")
                     }
                     .frame(minHeight: 44)
@@ -31,9 +50,7 @@ struct SettingsView: View {
                     }
                     .frame(minHeight: 44)
                 }
-                NavigationLink {
-                    SupportView()
-                } label: {
+                NavigationLink(value: MoreRoute.support) {
                     Label("Help and support", systemImage: "questionmark.circle")
                 }
                 .frame(minHeight: 44)
@@ -45,9 +62,7 @@ struct SettingsView: View {
                     }
                 }
                 .frame(minHeight: 44)
-                NavigationLink {
-                    AboutScreen()
-                } label: {
+                NavigationLink(value: MoreRoute.about) {
                     Label("About Dewee", systemImage: "info.circle")
                 }
                 .frame(minHeight: 44)
@@ -59,9 +74,7 @@ struct SettingsView: View {
                     }
                     .frame(minHeight: 44)
                 }
-                NavigationLink {
-                    AccountDeletionScreen()
-                } label: {
+                NavigationLink(value: MoreRoute.deleteAccount) {
                     Label("Delete account", systemImage: "person.crop.circle.badge.minus")
                 }
                 .frame(minHeight: 44)
@@ -124,9 +137,7 @@ private struct WorkspaceEntries: View {
         if !entries.isEmpty || isPartial {
             Section {
                 ForEach(entries) { entry in
-                    NavigationLink {
-                        MoreEntryScreen(entry: entry)
-                    } label: {
+                    NavigationLink(value: MoreRoute.entry(entry)) {
                         Label(entry.title, systemImage: entry.systemImage)
                     }
                     .frame(minHeight: 44)

@@ -203,19 +203,6 @@ private struct DeliveredFileRow: View {
     }
 }
 
-/// The request id, out of the way until someone needs it.
-struct TechnicalDetails: View {
-    let requestID: String
-
-    var body: some View {
-        DisclosureGroup("Technical details") {
-            RequestIDLabel(requestID: requestID)
-        }
-        .font(.footnote)
-        .frame(minHeight: 44)
-    }
-}
-
 /// A delivered file the app does not show itself. It is only handed on where the person chooses.
 struct OpenedFileView: View {
     let file: OpenedChatFile

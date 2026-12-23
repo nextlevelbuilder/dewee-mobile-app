@@ -90,22 +90,6 @@ private struct OwnTasksList: View {
     }
 }
 
-struct ShowMoreButton: View {
-    let isLoading: Bool
-    let action: @MainActor () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Text("Show more")
-                if isLoading { ProgressView() }
-            }
-            .frame(minHeight: 44)
-        }
-        .disabled(isLoading)
-    }
-}
-
 private struct TaskRow: View {
     let task: WorkTask
     @Environment(\.theme) private var theme

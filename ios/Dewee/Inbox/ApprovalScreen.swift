@@ -94,7 +94,7 @@ private struct ApprovalCommand: View {
                     .textSelection(.enabled)
                 HStack {
                     Spacer()
-                    CopyButton(value: approval.command)
+                    CopyButton(title: "Copy", text: approval.command)
                 }
             }
             if !approval.workingDirectory.isEmpty {
@@ -270,17 +270,19 @@ private struct ApprovalTechnicalDetails: View {
     let approval: Approval
 
     var body: some View {
-        TechnicalDetails(rows: [
-            ("Approval ID", approval.id),
-            ("Command hash", approval.commandHash),
-            ("Agent", approval.agentID),
-            ("Requested by", approval.requesterUserID),
-            ("Decided by", approval.resolverUserID),
-            ("Rule", approval.matchedRule),
-            ("Workflow", approval.evidence["workflow_id"] ?? ""),
-            ("Run", approval.evidence["run_id"] ?? ""),
-            ("Run result", approval.executionOutcome),
-        ])
+        Section {
+            TechnicalDetails(rows: [
+                ("Approval ID", approval.id),
+                ("Command hash", approval.commandHash),
+                ("Agent", approval.agentID),
+                ("Requested by", approval.requesterUserID),
+                ("Decided by", approval.resolverUserID),
+                ("Rule", approval.matchedRule),
+                ("Workflow", approval.evidence["workflow_id"] ?? ""),
+                ("Run", approval.evidence["run_id"] ?? ""),
+                ("Run result", approval.executionOutcome),
+            ])
+        }
     }
 }
 

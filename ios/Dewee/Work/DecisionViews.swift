@@ -1,7 +1,6 @@
 import DeweeCore
 import DeweeFeatures
 import SwiftUI
-import UIKit
 
 /// One request on screen: loading, failure, stale content, what became of the answer, pull to refresh,
 /// and a new read each time the workspace was refreshed. `content` gets the time, since a request can
@@ -153,50 +152,6 @@ struct FactRow: View {
         typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-    }
-}
-
-/// Ids and codes for support, closed until someone asks for them. Empty values are left out.
-struct TechnicalDetails: View {
-    let rows: [(name: LocalizedStringKey, value: String)]
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        let shown = rows.filter { !$0.value.isEmpty }
-        if !shown.isEmpty {
-            Section {
-                DisclosureGroup("Technical details") {
-                    ForEach(shown.indices, id: \.self) { index in
-                        row(shown[index].name, shown[index].value)
-                    }
-                }
-            }
-        }
-    }
-
-    private func row(_ name: LocalizedStringKey, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(name).font(.footnote).foregroundStyle(theme.inkSecondary)
-                Text(verbatim: value).font(.footnote.monospaced()).textSelection(.enabled)
-            }
-            Spacer(minLength: 8)
-            CopyButton(value: value)
-        }
-    }
-}
-
-struct CopyButton: View {
-    let value: String
-
-    var body: some View {
-        Button {
-            UIPasteboard.general.string = value
-        } label: {
-            Label("Copy", systemImage: "doc.on.doc").labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
-        }
-        .buttonStyle(.borderless)
     }
 }
 

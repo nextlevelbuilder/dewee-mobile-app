@@ -106,7 +106,7 @@ private struct FeatureScreen: View {
                 List {
                     FeatureStateSection(flag: flag, names: names)
                     choiceSection(flag)
-                    Section { TechnicalDetails(lines: [.init(title: "Feature ID", value: flag.id)]) }
+                    Section { TechnicalDetails(rows: [("Feature ID", flag.id)]) }
                 }
             } else {
                 StateView(

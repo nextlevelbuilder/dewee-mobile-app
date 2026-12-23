@@ -143,7 +143,7 @@ private struct AllowanceRow: View {
         }
         .accessibilityElement(children: .combine)
         if let userID = entry.userID, !userID.isEmpty {
-            TechnicalDetails(lines: [.init(title: "User ID", value: userID)])
+            TechnicalDetails(rows: [("User ID", userID)])
         }
     }
 

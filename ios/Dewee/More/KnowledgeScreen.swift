@@ -229,12 +229,9 @@ private struct DocumentSections: View {
         } footer: {
             Text("Anything that looks like a secret is hidden by your server.")
         }
-        Section { TechnicalDetails(lines: technicalLines) }
-    }
-
-    private var technicalLines: [TechnicalDetails.Line] {
-        let path = document.path.map { TechnicalDetails.Line(title: "Path", value: $0.plainLine) }
-        return [TechnicalDetails.Line(title: "Document ID", value: document.id)] + (path.map { [$0] } ?? [])
+        Section {
+            TechnicalDetails(rows: [("Document ID", document.id), ("Path", document.path?.plainLine ?? "")])
+        }
     }
 
     @ViewBuilder private var content: some View {

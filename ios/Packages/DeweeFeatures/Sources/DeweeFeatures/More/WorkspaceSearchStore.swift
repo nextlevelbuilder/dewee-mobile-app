@@ -145,6 +145,7 @@ public final class WorkspaceSearchStore: WorkspaceStore {
 /// Where a result leads inside the app.
 public enum SearchDestination: Equatable, Hashable, Sendable {
     case document(id: String)
+    case teamTask(team: String, id: String)
     case route(AppRoute)
 }
 
@@ -154,6 +155,7 @@ extension SearchResult {
         switch kind {
         case "knowledge_document": return .document(id: id)
         case "task": return .route(.task(id: id))
+        case "team_task": return open["team_id"].flatMap { $0.isEmpty ? nil : .teamTask(team: $0, id: id) }
         case "agent": return open["agent_key"].flatMap { $0.isEmpty ? nil : .route(.agent(key: $0)) }
         default: return nil
         }

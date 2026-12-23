@@ -213,7 +213,8 @@ final class KnowledgeAndSearchStoreTests: XCTestCase {
         XCTAssertEqual(try destination("task"), .route(.task(id: "x")))
         XCTAssertEqual(try destination("agent", ["agent_key": "mia"]), .route(.agent(key: "mia")))
         XCTAssertNil(try destination("agent"))
-        XCTAssertNil(try destination("team_task", ["team_id": "t"]))
+        XCTAssertEqual(try destination("team_task", ["team_id": "t"]), .teamTask(team: "t", id: "x"))
+        XCTAssertNil(try destination("team_task"))
         XCTAssertNil(try destination("planet"))
     }
 }

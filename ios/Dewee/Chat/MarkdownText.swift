@@ -1,7 +1,6 @@
 import DeweeCore
 import DeweeFeatures
 import SwiftUI
-import UIKit
 
 /// Renders an answer: headings, lists, quotes, callouts, tables, hidden text, and code with a copy
 /// action.
@@ -277,35 +276,5 @@ private struct CodeBlockView: View {
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Code"))
-    }
-}
-
-/// Copies a text and says so for a moment, on screen and to VoiceOver.
-struct CopyButton: View {
-    let title: LocalizedStringKey
-    let text: String
-
-    @State private var copies = 0
-    @State private var justCopied = false
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        Button {
-            UIPasteboard.general.string = text
-            justCopied = true
-            copies += 1
-            AccessibilityNotification.Announcement(String(localized: "Copied")).post()
-        } label: {
-            Image(systemName: justCopied ? "checkmark" : "doc.on.doc")
-                .frame(minWidth: theme.minimumTouchTarget, minHeight: theme.minimumTouchTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(Text(title))
-        .task(id: copies) {
-            guard justCopied else { return }
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            if !Task.isCancelled { justCopied = false }
-        }
     }
 }

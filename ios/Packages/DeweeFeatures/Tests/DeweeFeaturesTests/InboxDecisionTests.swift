@@ -306,12 +306,12 @@ final class ApprovalReviewTests: XCTestCase {
 
     func testASwitchDuringTheReadSendsNothing() async throws {
         live()
-        let current = Flag(true)
-        let review = await opened(try store(isCurrent: { current.value }))
+        let current = Flag()
+        let review = await opened(try store(isCurrent: { current.isOn }))
         transport.hold(one)
         let task = Task { await review.decide(.approve) }
         try await eventually("the read") { transport.waiting(one) == 1 }
-        current.value = false
+        current.end()
         transport.release(one)
         await task.value
         XCTAssertTrue(transport.requests("/approve").isEmpty)
@@ -474,16 +474,5 @@ final class DecidedApprovalsStoreTests: XCTestCase {
         await store.refresh()
         XCTAssertTrue(store.approvals.isEmpty)
         guard case .failed = store.phase else { return XCTFail("\(store.phase)") }
-    }
-}
-
-final class Flag: @unchecked Sendable {
-    // @unchecked: the value is guarded by `lock`.
-    private let lock = NSLock()
-    private var stored: Bool
-    init(_ value: Bool) { stored = value }
-    var value: Bool {
-        get { lock.withLock { stored } }
-        set { lock.withLock { stored = newValue } }
     }
 }
