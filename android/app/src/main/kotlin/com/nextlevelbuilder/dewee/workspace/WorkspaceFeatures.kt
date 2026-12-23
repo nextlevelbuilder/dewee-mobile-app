@@ -1,6 +1,9 @@
 package com.nextlevelbuilder.dewee.workspace
 
+import com.nextlevelbuilder.dewee.chat.AiConsentStore
+import com.nextlevelbuilder.dewee.chat.ChatFileCache
 import com.nextlevelbuilder.dewee.chat.ChatStore
+import com.nextlevelbuilder.dewee.chat.ChatTools
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.network.RelayClient
 import com.nextlevelbuilder.dewee.work.InboxStore
@@ -18,8 +21,17 @@ class WorkspaceFeatures(
     val session: WorkspaceSession,
     val relay: RelayClient,
     drafts: ChatDraftStore,
+    consent: AiConsentStore,
+    chatFiles: ChatFileCache,
 ) : WorkspaceScoped {
-    val chats = ChatStore(session.workspaceId, relay, drafts, session.scope)
+    private val chatTools = ChatTools(
+        files = relay,
+        consent = consent,
+        fileCache = chatFiles,
+        supports = { session.access.value.supports },
+        readAgents = { relay.agents(session.workspaceId) },
+    )
+    val chats = ChatStore(session.workspaceId, relay, drafts, session.scope, chatTools)
     val inbox = InboxStore(session, relay)
     val tasks = TasksStore(session, relay)
 

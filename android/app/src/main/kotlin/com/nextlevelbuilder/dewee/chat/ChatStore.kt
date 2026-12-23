@@ -1,11 +1,13 @@
 package com.nextlevelbuilder.dewee.chat
 
+import com.nextlevelbuilder.dewee.core.AgentList
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.core.ChatSessionSummary
 import com.nextlevelbuilder.dewee.network.ChatRelay
 import com.nextlevelbuilder.dewee.network.RelayError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +28,7 @@ class ChatStore(
     private val relay: ChatRelay,
     private val drafts: ChatDraftStore,
     private val scope: CoroutineScope,
+    val tools: ChatTools,
 ) {
     sealed interface Access {
         data object Loading : Access
@@ -40,6 +43,15 @@ class ChatStore(
         data object Ready : Access
     }
 
+    sealed interface Agents {
+        data object Loading : Agents
+
+        /** The list couldn't be read; a new chat still goes to Super Agent. */
+        data class Failed(val requestId: String?) : Agents
+
+        data class Ready(val list: AgentList) : Agents
+    }
+
     data class State(
         val access: Access = Access.Loading,
         val sessions: List<ChatSessionSummary> = emptyList(),
@@ -52,6 +64,15 @@ class ChatStore(
 
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState.asStateFlow()
+
+    /** The delivered file being opened from any of the chats. */
+    val fileOpener = ChatFileOpener(workspaceId, tools, scope)
+
+    private val mutableAgents = MutableStateFlow<Agents>(Agents.Loading)
+
+    /** Who a new chat can go to. */
+    val agents: StateFlow<Agents> = mutableAgents.asStateFlow()
+    private var agentsJob: Job? = null
 
     private val conversations = linkedMapOf<String, ChatConversation>()
     private var loadGeneration = 0
@@ -128,6 +149,21 @@ class ChatStore(
         scope.launch { refreshSessions() }
     }
 
+    /** Reads who a new chat can go to, unless that is known or being read. */
+    fun loadAgents() {
+        if (agents.value is Agents.Ready || agentsJob?.isActive == true) return
+        mutableAgents.value = Agents.Loading
+        agentsJob = scope.launch {
+            mutableAgents.value = try {
+                Agents.Ready(tools.readAgents())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Agents.Failed((e as? RelayError)?.requestId)
+            }
+        }
+    }
+
     // Conversations
 
     /** An open conversation by its session key; a chat started here is registered under its local id. */
@@ -139,7 +175,7 @@ class ChatStore(
      * leaving the screen. [title] is used only when the chat is not open yet.
      */
     fun conversation(sessionKey: String, title: String = ""): ChatConversation =
-        find(sessionKey) ?: register(ChatConversation(workspaceId, sessionKey, title, relay, drafts, scope))
+        find(sessionKey) ?: register(ChatConversation(workspaceId, sessionKey, title, relay, drafts, scope, tools))
 
     fun conversation(session: ChatSessionSummary): ChatConversation = conversation(session.key, session.title)
 
@@ -147,7 +183,7 @@ class ChatStore(
     fun newConversation(): ChatConversation? {
         if (state.value.access != Access.Ready) return null
         conversations.values.firstOrNull { it.isUnstartedNewChat }?.let { return it }
-        return register(ChatConversation(workspaceId, null, "", relay, drafts, scope))
+        return register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools))
     }
 
     /** An open conversation by its local id. */
@@ -176,6 +212,10 @@ class ChatStore(
         loadGeneration += 1
         loaded = false
         shutdownConversations()
+        agentsJob?.cancel()
+        mutableAgents.value = Agents.Loading
+        fileOpener.close()
+        tools.fileCache.clear()
         mutableState.value = State()
     }
 

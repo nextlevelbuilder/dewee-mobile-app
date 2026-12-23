@@ -220,7 +220,7 @@ private fun RouteContent(navigator: ShellNavigator, open: OpenWorkspace, route: 
     }
     val features = open.features
     when (route) {
-        is AppRoute.Chat, is AppRoute.NewChat -> ChatRoute(features.chats, route, navigator)
+        is AppRoute.Chat, is AppRoute.NewChat -> ChatRoute(features.chats, access.workspace.name, route, navigator)
         is AppRoute.Run -> key(route) { RunScreen(open.session, features.relay, route.runId, back) }
         is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, back) }
     }

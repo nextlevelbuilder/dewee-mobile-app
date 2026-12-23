@@ -54,7 +54,7 @@ class ChatStoreTest {
 
     private suspend fun TestScope.readyStore(drafts: ChatDraftStore = ChatDraftStore(null)): ChatStore {
         replySessions()
-        val store = ChatStore(WS, relay, drafts, chatScope())
+        val store = ChatStore(WS, relay, drafts, chatScope(), chatTools(WS))
         store.load()
         assertEquals(Access.Ready, store.state.value.access)
         return store
@@ -85,7 +85,7 @@ class ChatStoreTest {
 
     @Test
     fun offlineRevokedAndFailedAreDistinctAndStartNoChat() = runTest {
-        val store = ChatStore(WS, relay, ChatDraftStore(null), chatScope())
+        val store = ChatStore(WS, relay, ChatDraftStore(null), chatScope(), chatTools(WS))
         assertNull("no chat starts before the list was read", store.newConversation())
 
         relay.fail(SESSIONS, RelayError.Network("req-offline", IOException("synthetic"), mayHaveReachedServer = false))
@@ -108,7 +108,7 @@ class ChatStoreTest {
 
     @Test
     fun foregroundReadsAFailedListAgainAndKeepsAShownOne() = runTest {
-        val store = ChatStore(WS, relay, ChatDraftStore(null), chatScope())
+        val store = ChatStore(WS, relay, ChatDraftStore(null), chatScope(), chatTools(WS))
         relay.fail(SESSIONS, RelayError.Network("req-offline", IOException("synthetic"), mayHaveReachedServer = false))
         store.load()
         replySessions()
@@ -298,7 +298,7 @@ class ChatStoreTest {
         val store = readyStore()
         val chat = openChat(store)
         val sent = mutableListOf<Pair<String, String>>()
-        for (status in listOf(502, 503, 504)) {
+        for (status in listOf(500, 502, 503, 504, 520, 599)) {
             relay.failNextStream(RelayError.Server(status, "upstream_unavailable", "", null, "req-$status"))
             chat.updateDraft("Maybe landed $status")
             chat.send()
@@ -332,7 +332,11 @@ class ChatStoreTest {
         relay.failNextStream(RelayError.Server(500, "internal", "", null, "req-500"))
         chat.retry()
         advanceUntilIdle()
-        assertEquals(ChatFailure(Kind.REPLY_FAILED, Recovery.Resend("Bad"), "req-500"), chat.now.failure)
+        assertEquals(
+            "a server error can come after the turn was accepted",
+            ChatFailure(Kind.UNKNOWN_OUTCOME, Recovery.Reconcile("Bad"), "req-500"),
+            chat.now.failure,
+        )
         assertEquals(
             "a list refresh has no turn to read back",
             ChatFailure(Kind.REPLY_FAILED, Recovery.None, "req-502"),
@@ -377,7 +381,7 @@ class ChatStoreTest {
         chat.loadHistory()
         assertTrue(chat.now.historyLoaded)
         assertEquals(listOf("m0", "m201"), chat.now.messages.map { it.id })
-        assertEquals("a full page is followed; a short page is the end", 2, relay.historyRequests.size)
+        assertEquals("followed until the next cursor stops moving", 3, relay.historyRequests.size)
         assertNull(relay.historyRequests[0].cursor)
         assertEquals("200", relay.historyRequests[1].cursor)
         assertEquals(200, relay.historyRequests[0].limit)

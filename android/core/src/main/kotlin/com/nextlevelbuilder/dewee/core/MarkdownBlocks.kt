@@ -17,17 +17,38 @@ sealed interface MarkdownBlock {
 
     data class Code(val language: String?, val code: String) : MarkdownBlock
 
+    /**
+     * Lines that start with `>`. [callout] is set when the first line names one this build knows;
+     * any other name stays an ordinary quote with its text.
+     */
+    data class Quote(val callout: MarkdownCallout?, val title: String?, val blocks: List<MarkdownBlock>) : MarkdownBlock
+
     companion object {
-        fun split(text: String): List<MarkdownBlock> {
+        fun split(text: String): List<MarkdownBlock> = split(text, 0)
+
+        private fun split(text: String, depth: Int): List<MarkdownBlock> {
             val blocks = mutableListOf<MarkdownBlock>()
             val prose = mutableListOf<String>()
             val code = mutableListOf<String>()
+            val quoted = mutableListOf<String>()
             var fenceMarker: String? = null
             var fenceLanguage: String? = null
 
             for (line in text.split('\n')) {
                 val trimmed = line.trimStart(' ')
                 val open = fenceMarker
+                if (open == null && depth < MAXIMUM_QUOTE_DEPTH && trimmed.startsWith('>')) {
+                    if (quoted.isEmpty()) {
+                        splitProse(prose, blocks)
+                        prose.clear()
+                    }
+                    quoted += trimmed.drop(1).removePrefix(" ")
+                    continue
+                }
+                if (quoted.isNotEmpty()) {
+                    blocks += quote(quoted, depth)
+                    quoted.clear()
+                }
                 if (open != null) {
                     if (trimmed.startsWith(open) && trimmed.trimStart(open[0]).isBlank()) {
                         blocks += Code(fenceLanguage, code.joinToString("\n"))
@@ -48,6 +69,7 @@ sealed interface MarkdownBlock {
                     }
                 }
             }
+            if (quoted.isNotEmpty()) blocks += quote(quoted, depth)
             if (fenceMarker != null) {
                 blocks += Code(fenceLanguage, code.joinToString("\n"))
             } else {
@@ -56,12 +78,56 @@ sealed interface MarkdownBlock {
             return blocks
         }
 
-        /** Text without Markdown syntax, for TalkBack and copying. */
-        fun plainText(text: String): String = split(text).joinToString("\n") { block ->
+        /** The callout a quote's first line names (`[!WARNING]`, with an optional title after it). */
+        private fun quote(lines: List<String>, depth: Int): Quote {
+            val first = lines.first().trim()
+            val name = if (first.startsWith("[!")) first.drop(2).substringBefore(']', "") else ""
+            val callout = MarkdownCallout.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                ?: return Quote(null, null, split(lines.joinToString("\n"), depth + 1))
+            val title = first.substringAfter(']').trim().ifEmpty { null }
+            return Quote(callout, title, split(lines.drop(1).joinToString("\n"), depth + 1))
+        }
+
+        /** Text without Markdown syntax, for copying. */
+        fun plainText(text: String): String = plainText(split(text))
+
+        /**
+         * Text without Markdown syntax. [hiddenAs] stands in for each spoiler, so TalkBack does not
+         * read one the person has not revealed; null keeps the words. [calloutName] names a callout.
+         */
+        fun plainText(
+            blocks: List<MarkdownBlock>,
+            hiddenAs: String? = null,
+            calloutName: (MarkdownCallout) -> String? = { null },
+        ): String = blocks.joinToString("\n") { block ->
             when (block) {
-                is Paragraph -> MarkdownInline.plain(block.text)
-                is ListItem -> "${block.marker} ${MarkdownInline.plain(block.text)}"
+                is Paragraph -> MarkdownInline.plain(block.text, hiddenAs)
+                is ListItem -> "${block.marker} ${MarkdownInline.plain(block.text, hiddenAs)}"
                 is Code -> block.code
+                is Quote -> listOfNotNull(
+                    block.callout?.let(calloutName),
+                    block.title?.let { MarkdownInline.plain(it, hiddenAs) },
+                    plainText(block.blocks, hiddenAs, calloutName).ifEmpty { null },
+                ).joinToString("\n")
+            }
+        }
+
+        /** Every inline text of [blocks], quotes included, in reading order. */
+        fun inlineTexts(blocks: List<MarkdownBlock>): List<String> = blocks.flatMap { block ->
+            when (block) {
+                is Paragraph -> listOf(block.text)
+                is ListItem -> listOf(block.text)
+                is Code -> emptyList()
+                is Quote -> listOfNotNull(block.title) + inlineTexts(block.blocks)
+            }
+        }
+
+        /** Every code block of [blocks], quotes included. */
+        fun codeBlocks(blocks: List<MarkdownBlock>): List<Code> = blocks.flatMap { block ->
+            when (block) {
+                is Code -> listOf(block)
+                is Quote -> codeBlocks(block.blocks)
+                is Paragraph, is ListItem -> emptyList()
             }
         }
 
@@ -117,24 +183,32 @@ sealed interface MarkdownBlock {
         }
 
         private const val MAXIMUM_DEPTH = 3
+
+        /** A quote nested deeper than this keeps its `>` as text. */
+        private const val MAXIMUM_QUOTE_DEPTH = 3
     }
 }
 
-/** A run of text with one inline style. [link] is set only for an `http` or `https` address. */
+/** The callouts of GitHub-flavoured Markdown. */
+enum class MarkdownCallout { NOTE, TIP, IMPORTANT, WARNING, CAUTION }
+
+/** A run of text with one inline style. [link] is set only for an address the app may open. */
 data class MarkdownRun(
     val text: String,
     val bold: Boolean = false,
     val italic: Boolean = false,
     val code: Boolean = false,
     val link: String? = null,
+    /** Hidden until the person reveals it. */
+    val spoiler: Boolean = false,
 )
 
 /**
- * Inline Markdown: `**bold**`, `*italic*`, `` `code` ``, `[text](url)` and backslash escapes.
+ * Inline Markdown: `**bold**`, `*italic*`, `` `code` ``, `[text](url)`, `||spoiler||` and backslash
+ * escapes.
  *
  * A marker without its closing partner stays literal text, so a reply still streaming shows what
- * arrived. Only `http` and `https` links are kept; any other scheme keeps its text and drops the
- * address.
+ * arrived. Only links that pass [safeLink] are kept; any other keeps its text and drops the address.
  */
 object MarkdownInline {
     fun parse(text: String): List<MarkdownRun> {
@@ -143,12 +217,47 @@ object MarkdownInline {
         return runs
     }
 
-    fun plain(text: String): String = parse(text).joinToString("") { it.text }
+    /** The words without syntax; [hiddenAs], when given, stands in for each spoiler. */
+    fun plain(text: String, hiddenAs: String? = null): String {
+        val out = StringBuilder()
+        var inSpoiler = false
+        for (run in parse(text)) {
+            if (!run.spoiler || hiddenAs == null) out.append(run.text) else if (!inSpoiler) out.append(hiddenAs)
+            inSpoiler = run.spoiler
+        }
+        return out.toString()
+    }
 
-    /** A link address the app may open: `http` or `https` only. */
-    fun safeLink(address: String): String? {
-        val scheme = address.substringBefore(':', "").lowercase()
-        return address.takeIf { scheme == "https" || scheme == "http" }
+    /** A link address the app may open: `http` or `https`, to a host, without a user name or password. */
+    fun safeLink(address: String): String? = address.takeIf { host(it) != null }
+
+    /**
+     * The host [address] opens, or null when the app may not open it. An address with a user name is
+     * refused because `https://dewee.sh@evil.example` opens `evil.example`; so is a backslash or a
+     * control character, which browsers read differently from people.
+     */
+    fun host(address: String): String? {
+        val scheme = address.substringBefore("://", "").lowercase()
+        if (scheme != "https" && scheme != "http") return null
+        if (address.any { it.isWhitespace() || it.isISOControl() || it == '\\' }) return null
+        val authority = address.substringAfter("://").takeWhile { it != '/' && it != '?' && it != '#' }
+        if ('@' in authority) return null
+        val host = authority.substringBeforeLast(':', authority).lowercase()
+        return host.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Whether a link's words name another site than the one it opens, as in
+     * `[bank.example](https://evil.example)`. The person is then shown the real address first.
+     */
+    fun isMisleading(label: String, address: String): Boolean {
+        val real = host(address)?.removePrefix("www.") ?: return false
+        return label.split(' ', '\n', '\t', '(', ')', ',').any { word ->
+            val trimmed = word.trim('.', ':', ';', '!', '?', '"', '\'')
+            val named = (host(trimmed) ?: host("https://$trimmed"))?.removePrefix("www.") ?: return@any false
+            val ending = named.substringAfterLast('.', "")
+            ending.length >= 2 && ending.all { it.isLetter() } && named != real && !real.endsWith(".$named")
+        }
     }
 
     private const val ESCAPABLE = "\\`*_[]()#+-.!~>|"
@@ -166,6 +275,17 @@ object MarkdownInline {
                 c == '\\' && i + 1 < text.length && text[i + 1] in ESCAPABLE -> {
                     buffer.append(text[i + 1])
                     i += 2
+                }
+                c == '|' && text.getOrNull(i + 1) == '|' && !style.spoiler -> {
+                    val close = closing(text, i, "||")
+                    if (close == -1) {
+                        buffer.append("||")
+                        i += 2
+                    } else {
+                        flush()
+                        parseInto(text.substring(i + 2, close), style.copy(spoiler = true), out)
+                        i = close + 2
+                    }
                 }
                 c == '`' -> {
                     val ticks = text.substring(i).takeWhile { it == '`' }
