@@ -5,8 +5,6 @@ import com.nextlevelbuilder.dewee.core.ChatHistoryPage
 import com.nextlevelbuilder.dewee.core.ChatSessionList
 import com.nextlevelbuilder.dewee.core.ChatStreamEvent
 import com.nextlevelbuilder.dewee.core.RelayJson
-import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
-import com.nextlevelbuilder.dewee.core.WorkspaceList
 import com.nextlevelbuilder.dewee.network.ChatAbortRequest
 import com.nextlevelbuilder.dewee.network.ChatHistoryRequest
 import com.nextlevelbuilder.dewee.network.ChatRelay
@@ -98,10 +96,6 @@ class FakeChatRelay : ChatRelay {
         return answer.getOrThrow() as T
     }
 
-    override suspend fun workspaces(): WorkspaceList = next(WORKSPACES)
-
-    override suspend fun capabilities(workspaceId: String): WorkspaceCapabilities = next(CAPABILITIES)
-
     override suspend fun sessions(workspaceId: String, limit: Int, offset: Int): ChatSessionList = next(SESSIONS)
 
     override suspend fun chatHistory(workspaceId: String, request: ChatHistoryRequest): ChatHistoryPage {
@@ -141,8 +135,6 @@ class FakeChatRelay : ChatRelay {
     }
 
     companion object {
-        const val WORKSPACES = "workspaces"
-        const val CAPABILITIES = "capabilities"
         const val SESSIONS = "sessions"
         const val HISTORY = "chat/history"
         const val ABORT = "chat/abort"

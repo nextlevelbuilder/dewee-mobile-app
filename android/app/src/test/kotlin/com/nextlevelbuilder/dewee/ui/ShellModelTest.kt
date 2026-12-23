@@ -2,12 +2,15 @@ package com.nextlevelbuilder.dewee.ui
 
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.core.CapabilityGroup
 import com.nextlevelbuilder.dewee.core.FeatureState
+import com.nextlevelbuilder.dewee.core.RelayErrorKind
 import com.nextlevelbuilder.dewee.core.RelayJson
+import com.nextlevelbuilder.dewee.core.Workspace
 import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
-import com.nextlevelbuilder.dewee.network.RelayError
+import com.nextlevelbuilder.dewee.navigation.AppRoute
+import com.nextlevelbuilder.dewee.workspace.LoadState
 import java.io.File
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -46,17 +49,34 @@ class ShellModelTest {
     }
 
     @Test
-    fun failuresMapToDesignedStatesWithRequestId() {
-        assertEquals(LoadState.Empty, loadStateOf(Result.success(emptyList<String>())) { it.isEmpty() })
-        assertEquals(LoadState.Content(listOf("a")), loadStateOf(Result.success(listOf("a"))) { it.isEmpty() })
+    fun aRouteNeedsItsOwnCapability() {
+        assertEquals(CapabilityGroup.CHAT, AppRoute.Chat("s").capability)
+        assertEquals(CapabilityGroup.WORK, AppRoute.Run("r").capability)
+        assertEquals(CapabilityGroup.AGENTS, AppRoute.Agent("a").capability)
+        assertNull(gate(AppRoute.Chat("s").capability, capabilities))
+        assertEquals(FeatureState.SCOPE_REQUIRED, gate(AppRoute.Run("r").capability, capabilities))
+    }
+
+    @Test
+    fun onlyAnExpandedWidthShowsTwoPanes() {
         assertEquals(
-            LoadState.Offline("req-1"),
-            loadStateOf(Result.failure<Unit>(RelayError.Network("req-1", IOException("offline")))) { false },
+            listOf(false, false, true),
+            listOf(WindowWidthSizeClass.Compact, WindowWidthSizeClass.Medium, WindowWidthSizeClass.Expanded).map(::showsTwoPanes),
         )
-        assertEquals(
-            LoadState.Failed("client_unavailable", "req-2"),
-            loadStateOf(Result.failure<Unit>(RelayError.Server(404, "client_unavailable", "", null, "req-2"))) { false },
-        )
-        assertEquals(LoadState.SignedOut, loadStateOf(Result.failure<Unit>(RelayError.SignedOut())) { false })
+    }
+
+    @Test
+    fun aRefusedReadExplainsItselfWithoutTheServersCode() {
+        assertEquals(R.string.state_offline_body, problemBody(LoadState.Offline("req")))
+        assertEquals(R.string.problem_not_a_member, problemBody(LoadState.Failed(RelayErrorKind.NOT_A_MEMBER, "req")))
+        assertEquals(R.string.problem_unknown, problemBody(LoadState.Failed(RelayErrorKind.UNKNOWN, "req")))
+    }
+
+    @Test
+    fun aWorkspaceStateThisBuildDoesNotKnowIsExplainedNotOpened() {
+        fun workspace(status: String) = Workspace("ws", "Studio", "member", status)
+        assertEquals(R.string.workspace_suspended_body, notReadyBody(workspace("suspended")))
+        assertEquals(R.string.workspace_unknown_body, notReadyBody(workspace("frozen")))
+        assertEquals(R.string.workspace_status_unknown, statusLabel(workspace("frozen")))
     }
 }

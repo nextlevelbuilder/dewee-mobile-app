@@ -1,0 +1,48 @@
+package com.nextlevelbuilder.dewee.navigation
+
+import com.nextlevelbuilder.dewee.core.AgentKeys
+import com.nextlevelbuilder.dewee.core.SessionKeys
+import com.nextlevelbuilder.dewee.core.WorkIds
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * A screen on top of a tab, in the open workspace. Any screen may open any route: a search result
+ * opens an agent, a task its run, a chat another chat. A route holds identifiers only, because it
+ * is saved with the window; the screen reads the live state itself.
+ *
+ * To add one: add the case here with a stable [SerialName], and draw it in `RouteContent`.
+ */
+@Serializable
+sealed interface AppRoute {
+    /** Whether the identifiers can be sent to the relay at all; an invalid route is never opened. */
+    val isValid: Boolean get() = true
+
+    /** One of the member's own chats. */
+    @Serializable
+    @SerialName("chat")
+    data class Chat(val sessionKey: String) : AppRoute {
+        override val isValid: Boolean get() = SessionKeys.isValid(sessionKey)
+    }
+
+    /**
+     * A chat that has no session key yet. [localId] is the open conversation's id, so a chat that
+     * starts while another tab is shown is found again; after a relaunch it is an unsent new chat.
+     */
+    @Serializable
+    @SerialName("new_chat")
+    data class NewChat(val localId: String) : AppRoute
+
+    /** What one run did, step by step. */
+    @Serializable
+    @SerialName("run")
+    data class Run(val runId: String) : AppRoute {
+        override val isValid: Boolean get() = WorkIds.isRunId(runId)
+    }
+
+    @Serializable
+    @SerialName("agent")
+    data class Agent(val key: String) : AppRoute {
+        override val isValid: Boolean get() = AgentKeys.isValid(key)
+    }
+}

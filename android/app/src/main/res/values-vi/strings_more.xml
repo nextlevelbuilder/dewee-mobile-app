@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="more_account">Tài khoản</string>
+    <string name="more_account_loading">Đang đọc tài khoản…</string>
+    <string name="more_workspaces">Không gian làm việc</string>
+    <string name="more_sign_out">Đăng xuất</string>
+    <string name="more_sign_out_body">Khi đăng xuất, bản nháp chat và mọi nội dung đang hiện ở đây sẽ được xóa khỏi thiết bị này.</string>
+</resources>

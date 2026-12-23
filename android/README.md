@@ -1,21 +1,41 @@
 # Dewee Android
 
 This is the native Kotlin and Jetpack Compose client. It is an unsigned debug build that talks to
-staging only. It holds the M0 skeleton (issue #12) and the M2a Super Agent chat slice (issue #48),
-which follows the iOS slice (#44) on the same relay contract and shared fixtures.
+staging only. It holds the M0 skeleton (issue #12), the shell with minimal Inbox and Tasks lists,
+and the M2a Super Agent chat slice (issue #48), which follows the iOS slice (#44) on the same relay
+contract and shared fixtures.
 
 | Module | Contents |
 |---|---|
 | `:core` | Relay wire models (kotlinx.serialization, unknown keys ignored). Capability states fail closed. The chat transcript (history is the source of truth) and the per-chat draft store |
 | `:network` | OkHttp relay client: `X-Request-Id` (UUIDv4) and W3C `traceparent` on every call, typed `RelayError`, chat sessions, history, abort and SSE through okhttp-sse |
 | `:auth` | PKCE S256, sign-in through Custom Tabs, a Keystore-backed AES-GCM token store, single-flight refresh, revoke |
-| `:app` | Four tabs (Chats, Inbox, Tasks, More), a bottom bar on compact widths and a rail on wider ones, EN/VI strings, colours from `shared/tokens`. The Chats tab (`chat/`, `ui/ChatsScreen.kt`) |
+| `:app` | Four tabs (Chats, Inbox, Tasks, More), a bottom bar on compact widths and a rail on wider ones, EN/VI strings, colours from `shared/tokens`. The open workspace (`workspace/`), navigation (`navigation/`), and the stores and screens of each tab (`chat/`, `work/`, `ui/`) |
+
+## Shell
+
+`WorkspaceStore` is the only reader of the account, the workspaces and their capabilities. It opens
+one workspace at a time as a `WorkspaceSession`, with that workspace's feature stores in
+`WorkspaceFeatures`. A switch, a lost membership or the end of the sign-in cancels the session's
+scope first, and an answer that arrives later is dropped, so nothing crosses workspaces or accounts.
+
+- A read belongs in `session.scope`, normally as a `LiveRead`: it reads again when the app returns
+  to the foreground and after a confirmed write, and keeps old content, marked, when that fails.
+- A write the person confirmed goes through `session.confirmed { }`, which outlives its screen and
+  the workspace but not the account, and then reads the live state again.
+- A screen is opened with `navigator.open(AppRoute…)`. Routes hold identifiers only, are saved with
+  the window, and are drawn in one place, `RouteContent` in `ui/AppShell.kt`.
+- A tab or route whose capability is not exactly `on` explains why in one sentence.
+
+The app switcher never shows the app's content. Screens that show approvals call `SecureScreen()`,
+which also blocks screenshots. Strings are in one file per area (`strings_chat.xml`,
+`strings_work.xml`, `strings_more.xml`), in English and Vietnamese.
 
 ## Chat
 
 The Chats tab opens only when the workspace's `chat` capability is exactly `on`. `ChatStore` owns
-the list and every open `ChatConversation` on a process-wide scope, so a reply keeps streaming when
-its screen is left and two chats can reply at once; stopping one aborts only its own `session_key`
+the list and every open `ChatConversation` while the workspace is open, so a reply keeps streaming
+when its screen is left and two chats can reply at once; stopping one aborts only its own `session_key`
 and `run_id`. Drafts are written through on every change to `noBackupFilesDir/chat-drafts.json`, so
 they survive process death, and are removed whenever the sign-in ends.
 

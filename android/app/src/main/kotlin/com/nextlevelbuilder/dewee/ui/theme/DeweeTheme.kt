@@ -6,6 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 private fun Map<String, Long>.color(name: String): Color = Color(getValue(name))
@@ -34,11 +37,19 @@ private fun scheme(tokens: Map<String, Long>, dark: Boolean): ColorScheme {
     )
 }
 
+/** The red of the Inbox count, the one place that uses it: something waits for this person. */
+@Immutable
+data class AttentionColors(val container: Color, val content: Color)
+
+val LocalAttentionColors = staticCompositionLocalOf { attention(DeweePalette.light) }
+
+private fun attention(tokens: Map<String, Long>) = AttentionColors(tokens.color("seal"), tokens.color("accentContrast"))
+
 /** Material 3 with Dewee tokens; typography stays in sp so system font scaling applies. */
 @Composable
 fun DeweeTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) scheme(DeweePalette.dark, dark = true) else scheme(DeweePalette.light, dark = false),
-        content = content,
-    )
+    val tokens = if (darkTheme) DeweePalette.dark else DeweePalette.light
+    CompositionLocalProvider(LocalAttentionColors provides attention(tokens)) {
+        MaterialTheme(colorScheme = scheme(tokens, dark = darkTheme), content = content)
+    }
 }

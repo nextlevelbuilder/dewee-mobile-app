@@ -2,6 +2,8 @@ package com.nextlevelbuilder.dewee
 
 import android.app.Application
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.nextlevelbuilder.dewee.auth.AndroidTokenStorage
@@ -13,12 +15,15 @@ import com.nextlevelbuilder.dewee.auth.SessionManager
 import com.nextlevelbuilder.dewee.auth.SignInCallback
 import com.nextlevelbuilder.dewee.auth.SignInFlow
 import com.nextlevelbuilder.dewee.chat.ChatStore
-import com.nextlevelbuilder.dewee.chat.WorkspacePreference
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.network.RelayAuthApi
 import com.nextlevelbuilder.dewee.network.RelayClient
 import com.nextlevelbuilder.dewee.network.RelayError
+import com.nextlevelbuilder.dewee.navigation.ShellNavigator
 import com.nextlevelbuilder.dewee.network.RelayTransport
+import com.nextlevelbuilder.dewee.workspace.WorkspaceFeatures
+import com.nextlevelbuilder.dewee.workspace.WorkspacePreference
+import com.nextlevelbuilder.dewee.workspace.WorkspaceStore
 import java.io.File
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +36,7 @@ class DeweeApplication : Application() {
     val graph: AppGraph by lazy { AppGraph(this) }
 }
 
-/** Process-wide wiring: one HTTP client, one session, one relay client, one chat store. */
+/** Process-wide wiring: one HTTP client, one session, one relay client, one open workspace. */
 class AppGraph(context: Context) {
     private val transport = RelayTransport(BuildConfig.RELAY_BASE_URL.toHttpUrl(), RelayTransport.defaultHttpClient())
 
@@ -41,7 +46,12 @@ class AppGraph(context: Context) {
         redirectUri = BuildConfig.OAUTH_REDIRECT_URI,
     )
 
-    val session = SessionManager(AndroidTokenStorage.create(context), RelayAuthApi(transport), BuildConfig.OAUTH_CLIENT_ID)
+    val session = SessionManager(
+        AndroidTokenStorage.create(context),
+        RelayAuthApi(transport),
+        BuildConfig.OAUTH_CLIENT_ID,
+        clearAccountState = ::accountChanging,
+    )
 
     val relay = RelayClient(transport, session)
 
@@ -50,19 +60,53 @@ class AppGraph(context: Context) {
 
     private val drafts = ChatDraftStore(File(context.noBackupFilesDir, "chat-drafts.json"))
 
-    val chats = ChatStore(relay, drafts, SharedPreferencesWorkspacePreference(context), appScope)
+    val navigator = ShellNavigator()
+
+    /** The account, its workspaces and the open one with its feature stores. */
+    val workspaces = WorkspaceStore(
+        relay = relay,
+        readAccount = relay::me,
+        preference = SharedPreferencesWorkspacePreference(context),
+        parent = appScope,
+    ) { opened ->
+        navigator.enterWorkspace(opened.workspaceId)
+        WorkspaceFeatures(opened, relay, drafts)
+    }
 
     init {
-        // Whenever the sign-in ends (by the person or the server), every stream stops and every
-        // draft is removed, so nothing typed under one sign-in reaches the next one on this device.
+        // Covers a process that starts signed out with drafts left by a sign-in that ended while it was dying.
         appScope.launch {
-            session.state.collect { state ->
-                if (state is SessionState.SignedOut) {
-                    chats.shutdown()
-                    ChatStore.removeAllDrafts(drafts)
-                }
-            }
+            session.state.collect { state -> if (state is SessionState.SignedOut) endAccount() }
         }
+    }
+
+    /**
+     * Runs before another sign-in is stored and whenever one ends. On the main thread it is done
+     * when it returns, so no answer of the old account can land after the new one is in place.
+     */
+    private fun accountChanging() {
+        if (Looper.myLooper() == Looper.getMainLooper()) endAccount() else Handler(Looper.getMainLooper()).post(::endAccount)
+    }
+
+    /** Stops every stream and read, and removes everything on this device that was typed or shown under the sign-in. */
+    private fun endAccount() {
+        workspaces.reset()
+        navigator.reset()
+        ChatStore.removeAllDrafts(drafts)
+    }
+
+    fun signOut() {
+        appScope.launch { session.signOut() }
+    }
+
+    /** The app is visible again: what is shown is read again. */
+    fun onForeground() {
+        if (session.state.value == SessionState.SignedIn) workspaces.onForeground()
+    }
+
+    /** Returns to where the person was before the process ended; a running process already knows better. */
+    fun restorePlace(saved: String) {
+        if (navigator.place.value == ShellNavigator.Place()) navigator.restore(saved)
     }
 
     private val signInFlow = SignInFlow(oauthConfig)
@@ -80,9 +124,14 @@ class AppGraph(context: Context) {
     /**
      * Handles the App Link redirect; anything that is not the live sign-in's answer is ignored.
      * The attempt is taken before its code is exchanged, so a duplicate redirect never spends the
-     * same code twice, and a rejected redirect leaves the real attempt waiting.
+     * same code twice, and a rejected redirect leaves the real attempt waiting. It runs for the app,
+     * not the window, so turning the device meanwhile does not lose the outcome.
      */
-    suspend fun finishSignIn(redirect: String) {
+    fun finishSignIn(redirect: String) {
+        appScope.launch { finish(redirect) }
+    }
+
+    private suspend fun finish(redirect: String) {
         val current = pending.peek() ?: return
         val callback = signInFlow.handleRedirect(redirect, current)
         if (callback == SignInCallback.Rejected) {

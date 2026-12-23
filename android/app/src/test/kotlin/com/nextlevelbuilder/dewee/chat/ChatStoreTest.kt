@@ -5,10 +5,8 @@ import com.nextlevelbuilder.dewee.chat.ChatFailure.Kind
 import com.nextlevelbuilder.dewee.chat.ChatFailure.Recovery
 import com.nextlevelbuilder.dewee.chat.ChatStore.Access
 import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.ABORT
-import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.CAPABILITIES
 import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.HISTORY
 import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.SESSIONS
-import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.WORKSPACES
 import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.fixture
 import com.nextlevelbuilder.dewee.core.ChatAbortResult
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
@@ -16,11 +14,7 @@ import com.nextlevelbuilder.dewee.core.ChatHistoryPage
 import com.nextlevelbuilder.dewee.core.ChatMessage
 import com.nextlevelbuilder.dewee.core.ChatSessionList
 import com.nextlevelbuilder.dewee.core.ChatStreamEvent
-import com.nextlevelbuilder.dewee.core.FeatureState
-import com.nextlevelbuilder.dewee.core.FeatureStatus
 import com.nextlevelbuilder.dewee.core.RecoveryAction
-import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
-import com.nextlevelbuilder.dewee.core.WorkspaceList
 import com.nextlevelbuilder.dewee.network.ChatAbortRequest
 import com.nextlevelbuilder.dewee.network.RelayError
 import java.io.File
@@ -46,12 +40,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatStoreTest {
-    private class MemoryPreference : WorkspacePreference {
-        override var selectedWorkspaceId: String? = null
-    }
-
     private val relay = FakeChatRelay()
-    private val preference = MemoryPreference()
 
     /**
      * The store's long-lived scope on the test scheduler. Not `backgroundScope`: `advanceUntilIdle`
@@ -64,10 +53,8 @@ class ChatStoreTest {
     private fun replySessions() = relay.reply(SESSIONS, fixture("fixtures/http/sessions-ok.json", ChatSessionList.serializer()))
 
     private suspend fun TestScope.readyStore(drafts: ChatDraftStore = ChatDraftStore(null)): ChatStore {
-        relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
-        relay.reply(CAPABILITIES, fixture("fixtures/http/capabilities-ok.json", WorkspaceCapabilities.serializer()))
         replySessions()
-        val store = ChatStore(relay, drafts, preference, chatScope())
+        val store = ChatStore(WS, relay, drafts, chatScope())
         store.load()
         assertEquals(Access.Ready, store.state.value.access)
         return store
@@ -75,7 +62,7 @@ class ChatStoreTest {
 
     /** An existing chat whose (empty) history is already read. */
     private suspend fun TestScope.openChat(store: ChatStore, index: Int = 0, history: String = EMPTY): ChatConversation {
-        val chat = requireNotNull(store.conversation(store.state.value.sessions[index]))
+        val chat = store.conversation(store.state.value.sessions[index])
         relay.history(history)
         chat.loadHistory()
         assertTrue(chat.now.historyLoaded)
@@ -92,63 +79,47 @@ class ChatStoreTest {
     // Access
 
     @Test
-    fun loadsWorkspaceCapabilitiesAndOwnChats() = runTest {
-        val store = readyStore()
-        assertEquals(WS, store.state.value.workspace?.id)
-        assertEquals(2, store.state.value.sessions.size)
-        assertEquals(WS, preference.selectedWorkspaceId)
+    fun loadsTheMembersOwnChats() = runTest {
+        assertEquals(2, readyStore().state.value.sessions.size)
     }
 
     @Test
-    fun chatClosedUnlessCapabilityIsExactlyOn() = runTest {
-        for (state in listOf("off", "scope_required", "forbidden", "unsupported")) {
-            relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
-            relay.reply(CAPABILITIES, WorkspaceCapabilities("2026-12-03", mapOf("chat" to FeatureStatus(wireState = state))))
-            val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
-            store.load()
-            assertEquals(Access.Unavailable(FeatureState.fromWire(state)!!), store.state.value.access)
-            assertNull(store.newConversation())
-        }
-        relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
-        relay.reply(CAPABILITIES, WorkspaceCapabilities("2026-12-03", emptyMap()))
-        val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
-        store.load()
-        assertEquals(Access.Unavailable(FeatureState.UNSUPPORTED), store.state.value.access)
-    }
+    fun offlineRevokedAndFailedAreDistinctAndStartNoChat() = runTest {
+        val store = ChatStore(WS, relay, ChatDraftStore(null), chatScope())
+        assertNull("no chat starts before the list was read", store.newConversation())
 
-    @Test
-    fun emptyWorkspacesOfflineAndRevokedAreDistinct() = runTest {
-        val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
-        relay.reply(WORKSPACES, WorkspaceList(emptyList()))
-        store.load()
-        assertEquals(Access.NoWorkspace, store.state.value.access)
-
-        relay.fail(WORKSPACES, RelayError.Network("req-offline", IOException("synthetic"), mayHaveReachedServer = false))
+        relay.fail(SESSIONS, RelayError.Network("req-offline", IOException("synthetic"), mayHaveReachedServer = false))
         store.load()
         assertEquals(Access.Offline("req-offline"), store.state.value.access)
 
-        relay.fail(WORKSPACES, RelayError.Server(403, "forbidden", "", null, "req-403"))
+        relay.fail(SESSIONS, RelayError.Server(403, "forbidden", "", null, "req-403"))
         store.load()
         assertEquals(Access.Revoked("req-403"), store.state.value.access)
+        assertNull(store.newConversation())
 
-        relay.fail(WORKSPACES, RelayError.SignedOut())
+        relay.fail(SESSIONS, RelayError.SignedOut())
         store.load()
         assertEquals(Access.Revoked(null), store.state.value.access)
 
-        relay.fail(WORKSPACES, RelayError.Server(503, "runtime_unavailable", "", null, "req-503"))
+        relay.fail(SESSIONS, RelayError.Server(503, "runtime_unavailable", "", null, "req-503"))
         store.load()
         assertEquals(Access.Failed("runtime_unavailable", "req-503"), store.state.value.access)
     }
 
     @Test
-    fun lastChosenWorkspaceIsReopened() = runTest {
-        preference.selectedWorkspaceId = "ws_synthetic_0002"
-        relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
-        relay.reply(CAPABILITIES, fixture("fixtures/http/capabilities-ok.json", WorkspaceCapabilities.serializer()))
-        replySessions()
-        val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
+    fun foregroundReadsAFailedListAgainAndKeepsAShownOne() = runTest {
+        val store = ChatStore(WS, relay, ChatDraftStore(null), chatScope())
+        relay.fail(SESSIONS, RelayError.Network("req-offline", IOException("synthetic"), mayHaveReachedServer = false))
         store.load()
-        assertEquals("ws_synthetic_0002", store.state.value.workspace?.id)
+        replySessions()
+        store.onForeground()
+        assertEquals(Access.Ready, store.state.value.access)
+
+        relay.fail(SESSIONS, RelayError.Network("req-later", IOException("synthetic"), mayHaveReachedServer = false))
+        store.onForeground()
+        assertEquals(Access.Ready, store.state.value.access)
+        assertEquals(2, store.state.value.sessions.size)
+        assertEquals("req-later", store.state.value.listFailure?.requestId)
     }
 
     // Independent conversations
@@ -400,7 +371,7 @@ class ChatStoreTest {
     @Test
     fun openingAChatReadsItsHistory() = runTest {
         val store = readyStore()
-        val chat = requireNotNull(store.conversation(store.state.value.sessions[0]))
+        val chat = store.conversation(store.state.value.sessions[0])
         relay.history("""{"session_key":"s","cursor":"0","next_cursor":"200","reset":false,"messages":[{"id":"m0","role":"user","content":"First page","created_at":""}]}""")
         relay.history("""{"session_key":"s","cursor":"200","next_cursor":"202","reset":false,"messages":[{"id":"m201","role":"assistant","content":"Last reply","created_at":""}]}""")
         chat.loadHistory()
@@ -415,7 +386,7 @@ class ChatStoreTest {
     @Test
     fun historyFailureOffersReload() = runTest {
         val store = readyStore()
-        val chat = requireNotNull(store.conversation(store.state.value.sessions[0]))
+        val chat = store.conversation(store.state.value.sessions[0])
         relay.fail(HISTORY, RelayError.Server(503, "runtime_unavailable", "", null, "req-503"))
         chat.loadHistory()
         assertEquals(ChatFailure(Kind.HISTORY_UNAVAILABLE, Recovery.ReloadHistory, "req-503"), chat.now.failure)
@@ -480,7 +451,7 @@ class ChatStoreTest {
     @Test
     fun sendingWaitsForHistory() = runTest {
         val store = readyStore()
-        val chat = requireNotNull(store.conversation(store.state.value.sessions[0]))
+        val chat = store.conversation(store.state.value.sessions[0])
         relay.fail(HISTORY, RelayError.Server(503, "runtime_unavailable", "", null, "req-503"))
         chat.loadHistory()
         chat.updateDraft("Not yet")

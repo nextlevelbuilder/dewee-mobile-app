@@ -72,12 +72,18 @@ data class ChatAbortRequest(
  */
 class ChatStreamHandle(val requestId: String, val events: Flow<ChatStreamEvent>)
 
-/** The relay routes the chat screens use; [RelayClient] is the production implementation. */
-interface ChatRelay {
+/** What a client reads before it opens a workspace; the app has one reader of these. */
+interface WorkspaceRelay {
+    /** Public server check; sent without a token. */
+    suspend fun meta(): RelayMeta
+
     suspend fun workspaces(): WorkspaceList
 
     suspend fun capabilities(workspaceId: String): WorkspaceCapabilities
+}
 
+/** The relay routes the chat screens use; [RelayClient] is the production implementation. */
+interface ChatRelay {
     suspend fun sessions(workspaceId: String, limit: Int = 20, offset: Int = 0): ChatSessionList
 
     suspend fun chatHistory(workspaceId: String, request: ChatHistoryRequest): ChatHistoryPage
@@ -92,7 +98,8 @@ class RelayClient private constructor(
     private val transport: RelayTransport,
     private val tokens: AccessTokenSource,
     private val calls: MemberCalls,
-) : ChatRelay,
+) : WorkspaceRelay,
+    ChatRelay,
     ChatFilesRelay by ChatFilesRoutes(calls),
     AccountRelay by AccountRoutes(calls),
     InboxRelay by InboxRoutes(calls),
@@ -102,8 +109,7 @@ class RelayClient private constructor(
     constructor(transport: RelayTransport, tokens: AccessTokenSource) :
         this(transport, tokens, MemberCalls(transport, tokens))
 
-    /** Public server check; sent without a token. */
-    suspend fun meta(): RelayMeta =
+    override suspend fun meta(): RelayMeta =
         transport.call(transport.request(transport.url("meta")).get().build(), RelayMeta.serializer())
 
     override suspend fun workspaces(): WorkspaceList =

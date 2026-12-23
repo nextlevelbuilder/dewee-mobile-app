@@ -1,0 +1,59 @@
+package com.nextlevelbuilder.dewee.ui.work
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.network.WorkspaceDataRelay
+import com.nextlevelbuilder.dewee.ui.DetailHeader
+import com.nextlevelbuilder.dewee.ui.LiveReadView
+import com.nextlevelbuilder.dewee.ui.StatusMessage
+import com.nextlevelbuilder.dewee.ui.rememberLiveRead
+import com.nextlevelbuilder.dewee.workspace.LoadState
+import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
+
+/** One agent the member may use, from the workspace's live agent list. */
+@Composable
+fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: String, onBack: () -> Unit) {
+    val agents = rememberLiveRead(session, key) { relay.agents(session.workspaceId) }
+    val state by agents.state.collectAsStateWithLifecycle()
+    val shown = (state as? LoadState.Content)?.value?.agents?.firstOrNull { it.key == key }
+    val missingTitle = stringResource(R.string.agent_missing_title)
+    val missingBody = stringResource(R.string.agent_missing_body)
+    Column(Modifier.fillMaxSize()) {
+        DetailHeader(shown?.name?.ifBlank { null } ?: stringResource(R.string.agent_title), onBack)
+        LiveReadView(agents, missingTitle, missingBody) { list ->
+            val agent = list.agents.firstOrNull { it.key == key }
+            if (agent == null) {
+                StatusMessage(missingTitle, missingBody)
+                return@LiveReadView
+            }
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (agent.isSuper) Text(stringResource(R.string.agent_super), style = MaterialTheme.typography.bodyLarge)
+                if (agent.status.isNotBlank()) Text(stringResource(R.string.agent_status, agent.status), style = MaterialTheme.typography.bodyLarge)
+                SelectionContainer {
+                    Text(
+                        text = stringResource(R.string.agent_key, agent.key),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}

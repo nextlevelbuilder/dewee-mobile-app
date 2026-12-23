@@ -6,6 +6,7 @@ import com.nextlevelbuilder.dewee.network.RelayError
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
@@ -19,6 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SessionManagerTest {
     private var clock = 0L
     private val store = MemoryTokenStore()

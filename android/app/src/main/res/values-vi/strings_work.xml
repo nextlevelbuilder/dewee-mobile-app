@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="tab_inbox_waiting">
+        <item quantity="other">%1$d mục đang chờ bạn</item>
+    </plurals>
+    <string name="inbox_empty_title">Hiện chưa có gì cần bạn</string>
+    <string name="inbox_empty_body">Yêu cầu duyệt và câu hỏi từ agent của bạn sẽ hiện ở đây.</string>
+    <string name="inbox_section_approvals">Yêu cầu duyệt</string>
+    <string name="inbox_section_questions">Câu hỏi từ agent</string>
+    <string name="inbox_approvals_missing">Chưa tải được yêu cầu duyệt. %1$s</string>
+    <string name="inbox_questions_missing">Chưa tải được câu hỏi. %1$s</string>
+    <string name="inbox_more">Còn nhiều mục đang chờ hơn danh sách này.</string>
+    <string name="inbox_waiting_for_you">Đang chờ bạn</string>
+    <string name="inbox_waiting_for_others">Đang chờ quản trị viên không gian làm việc</string>
+    <string name="inbox_view_only">Bạn không thể quyết định mục này</string>
+    <string name="inbox_question">Câu hỏi</string>
+    <string name="inbox_approval">Yêu cầu duyệt</string>
+    <string name="inbox_deadline">Hết hạn %1$s</string>
+    <string name="inbox_from_agent">Từ %1$s</string>
+
+    <string name="tasks_empty_title">Chưa có việc nào</string>
+    <string name="tasks_empty_body">Việc bạn giao cho agent sẽ hiện ở đây.</string>
+    <string name="tasks_untitled">Việc chưa đặt tên</string>
+    <string name="tasks_progress">Đã xong %1$d%%</string>
+    <string name="tasks_updated">Cập nhật %1$s</string>
+    <string name="tasks_more">Chỉ hiện những việc gần nhất.</string>
+    <string name="task_state_running">Đang làm</string>
+    <string name="task_state_needs_human">Cần người xử lý</string>
+    <string name="task_state_completed">Đã xong</string>
+    <string name="task_state_failed">Không thành công</string>
+    <string name="task_state_stopped">Đã dừng</string>
+    <string name="task_state_outcome_unknown">Chưa xác nhận được kết quả</string>
+    <string name="task_state_unknown">Chưa rõ trạng thái</string>
+
+    <string name="run_title">Các bước đã chạy</string>
+    <string name="run_empty_title">Chưa có bước nào</string>
+    <string name="run_empty_body">Lần chạy này chưa ghi lại bước nào.</string>
+    <string name="run_step_unnamed">Bước</string>
+    <string name="run_state_running">Lần chạy vẫn đang làm việc.</string>
+    <string name="run_state_completed">Lần chạy đã xong.</string>
+    <string name="run_state_failed">Lần chạy không thành công.</string>
+    <string name="run_state_cancelled">Lần chạy đã bị dừng.</string>
+    <string name="run_state_unknown">Chưa xác nhận được trạng thái của lần chạy này.</string>
+    <string name="run_step_done">Đã xong</string>
+    <string name="run_step_current">Đang làm</string>
+    <string name="run_step_failed">Không thành công</string>
+    <string name="run_step_stopped">Đã dừng</string>
+    <string name="run_step_unknown">Chưa xác nhận</string>
+    <string name="run_more">Chỉ hiện những bước đầu tiên.</string>
+
+    <string name="agent_title">Agent</string>
+    <string name="agent_missing_title">Agent này không khả dụng</string>
+    <string name="agent_missing_body">Agent đã bị xóa hoặc bạn không có quyền truy cập.</string>
+    <string name="agent_super">Super Agent của không gian làm việc này</string>
+    <string name="agent_status">Trạng thái: %1$s</string>
+    <string name="agent_key">Mã: %1$s</string>
+</resources>

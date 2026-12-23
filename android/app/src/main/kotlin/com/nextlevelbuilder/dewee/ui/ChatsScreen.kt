@@ -1,13 +1,10 @@
 package com.nextlevelbuilder.dewee.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,42 +14,29 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
@@ -62,50 +46,16 @@ import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.core.ChatMessage
 import com.nextlevelbuilder.dewee.core.ChatSessionSummary
 import com.nextlevelbuilder.dewee.core.MarkdownBlock
-import com.nextlevelbuilder.dewee.core.Workspace
+import com.nextlevelbuilder.dewee.navigation.AppRoute
+import com.nextlevelbuilder.dewee.navigation.ShellNavigator
 
-/** The open chat survives process death as its session key, or this marker for the unsent new chat. */
-private const val NEW_CHAT_ROUTE = "new"
-
-/** The Chats tab: the member's own chats in one workspace, and the open chat. */
+/** The member's own chats: the root of the Chats tab, under the shell's header. */
 @Composable
-fun ChatsScreen(store: ChatStore) {
+fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () -> Unit) {
     val state by store.state.collectAsStateWithLifecycle()
     LaunchedEffect(store) { store.ensureLoaded() }
-    var openChat by rememberSaveable { mutableStateOf<String?>(null) }
-
-    val conversation = remember(openChat, state.access, state.workspace?.id) {
-        val target = openChat
-        when {
-            target == null || state.access != ChatStore.Access.Ready -> null
-            target == NEW_CHAT_ROUTE -> store.newConversation()
-            else -> store.conversation(target, state.sessions.firstOrNull { it.key == target }?.title.orEmpty())
-        }
-    }
-
-    if (conversation != null) {
-        ChatScreen(
-            conversation = conversation,
-            onBack = { openChat = null },
-            onNewChat = { openChat = NEW_CHAT_ROUTE },
-            // A new chat named by the Gateway reopens under its key after a relaunch.
-            onSessionKey = { key -> if (openChat == NEW_CHAT_ROUTE) openChat = key },
-        )
-        return
-    }
-
     when (val access = state.access) {
         ChatStore.Access.Loading -> LoadingView()
-        ChatStore.Access.NoWorkspace -> StatusMessage(
-            title = stringResource(R.string.empty_workspaces_title),
-            body = stringResource(R.string.empty_workspaces_body),
-            actionLabel = stringResource(R.string.action_retry),
-            onAction = store::reload,
-        )
-        is ChatStore.Access.Unavailable -> StatusMessage(
-            title = stringResource(R.string.feature_unavailable_title),
-            body = stringResource(unavailableReason(access.state)),
-        )
         is ChatStore.Access.Offline -> StatusMessage(
             title = stringResource(R.string.state_offline_title),
             body = stringResource(R.string.state_offline_body),
@@ -118,7 +68,10 @@ fun ChatsScreen(store: ChatStore) {
             body = stringResource(R.string.chat_revoked_body),
             requestId = access.requestId,
             actionLabel = stringResource(R.string.action_retry),
-            onAction = store::reload,
+            onAction = {
+                store.reload()
+                onAccessRetry()
+            },
         )
         is ChatStore.Access.Failed -> StatusMessage(
             title = stringResource(R.string.state_error_title),
@@ -129,23 +82,43 @@ fun ChatsScreen(store: ChatStore) {
         )
         ChatStore.Access.Ready -> ChatList(
             state = state,
-            onOpen = { openChat = it.key },
-            onNewChat = { openChat = NEW_CHAT_ROUTE },
+            onOpen = { onOpen(AppRoute.Chat(it.key)) },
+            onNewChat = { store.newConversation()?.let { onOpen(AppRoute.NewChat(it.id)) } },
             onRefresh = store::refresh,
-            onSelectWorkspace = store::selectWorkspace,
         )
     }
 }
 
+/** An open chat, or a new one that has no session key yet. */
 @Composable
-private fun LoadingView() {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CircularProgressIndicator()
-        Text(stringResource(R.string.state_loading), modifier = Modifier.padding(top = 12.dp))
+fun ChatRoute(store: ChatStore, route: AppRoute, navigator: ShellNavigator) {
+    val state by store.state.collectAsStateWithLifecycle()
+    LaunchedEffect(store) { store.ensureLoaded() }
+    // A key opens at once; a new chat needs the list read first, because only then may one start.
+    val conversation = when (route) {
+        is AppRoute.Chat ->
+            store.conversation(route.sessionKey, state.sessions.firstOrNull { it.key == route.sessionKey }?.title.orEmpty())
+        is AppRoute.NewChat -> store.conversationById(route.localId)
+        else -> null
+    }
+    val back: () -> Unit = { navigator.back() }
+    if (conversation == null) {
+        // After a relaunch the unsent chat is gone with its process: start a fresh one in its place.
+        LaunchedEffect(state.access) {
+            store.newConversation()?.let { navigator.replace(route, AppRoute.NewChat(it.id)) }
+        }
+        DetailHeader(stringResource(R.string.chat_new), back, stringResource(R.string.chat_back))
+        ChatsScreen(store, onOpen = { navigator.replace(route, it) }, onAccessRetry = {})
+        return
+    }
+    key(conversation) {
+        ChatScreen(
+            conversation = conversation,
+            onBack = back,
+            onNewChat = { store.newConversation()?.let { navigator.replace(route, AppRoute.NewChat(it.id)) } },
+            // A new chat named by the Gateway reopens under its key after a relaunch.
+            onSessionKey = { key -> if (route is AppRoute.NewChat) navigator.replace(route, AppRoute.Chat(key)) },
+        )
     }
 }
 
@@ -155,26 +128,15 @@ private fun ChatList(
     onOpen: (ChatSessionSummary) -> Unit,
     onNewChat: () -> Unit,
     onRefresh: () -> Unit,
-    onSelectWorkspace: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.tab_chats),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { heading() },
-            )
-            state.workspace?.let { current ->
-                WorkspaceSwitcher(current, state.workspaces, onSelectWorkspace)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onNewChat) { Text(stringResource(R.string.chat_new)) }
-                OutlinedButton(onClick = onRefresh, enabled = !state.isRefreshing) {
-                    Text(stringResource(if (state.isRefreshing) R.string.chat_refreshing else R.string.chat_refresh))
-                }
+            Button(onClick = onNewChat) { Text(stringResource(R.string.chat_new)) }
+            OutlinedButton(onClick = onRefresh, enabled = !state.isRefreshing) {
+                Text(stringResource(if (state.isRefreshing) R.string.chat_refreshing else R.string.chat_refresh))
             }
         }
         state.listFailure?.let { failure ->
@@ -214,38 +176,6 @@ private fun ChatList(
 }
 
 @Composable
-private fun WorkspaceSwitcher(current: Workspace, workspaces: List<Workspace>, onSelect: (String) -> Unit) {
-    if (workspaces.size < 2) {
-        Text(
-            text = stringResource(R.string.more_workspace, current.name),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { expanded = true }) {
-            Text(stringResource(R.string.chat_switch_workspace, current.name))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            workspaces.forEach { workspace ->
-                val selected = workspace.id == current.id
-                DropdownMenuItem(
-                    text = {
-                        Text(if (selected) stringResource(R.string.chat_workspace_current, workspace.name) else workspace.name)
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(workspace.id)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun ChatScreen(
     conversation: ChatConversation,
     onBack: () -> Unit,
@@ -253,7 +183,6 @@ private fun ChatScreen(
     onSessionKey: (String) -> Unit,
 ) {
     val state by conversation.state.collectAsStateWithLifecycle()
-    BackHandler(onBack = onBack)
     LaunchedEffect(conversation) {
         if (!conversation.state.value.historyLoaded) conversation.loadHistory()
     }
@@ -266,21 +195,7 @@ private fun ChatScreen(
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.chat_back))
-            }
-            Text(
-                text = state.title.ifEmpty { stringResource(R.string.chat_new) },
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 2,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-        }
-        HorizontalDivider()
+        DetailHeader(state.title.ifEmpty { stringResource(R.string.chat_new) }, onBack, stringResource(R.string.chat_back))
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -412,41 +327,6 @@ private fun Composer(state: ChatConversation.State, onDraft: (String) -> Unit, o
             }
         } else {
             Button(onClick = onSend, enabled = state.canSend) { Text(stringResource(R.string.chat_send)) }
-        }
-    }
-}
-
-/** One sentence, the request id to copy, and at most one next action. */
-@Composable
-private fun FailureBanner(
-    message: String,
-    requestId: String?,
-    actionLabel: String?,
-    onAction: (() -> Unit)?,
-    onDismiss: (() -> Unit)? = null,
-) {
-    val context = LocalContext.current
-    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            if (requestId != null) {
-                SelectionContainer {
-                    Text(stringResource(R.string.state_request_id, requestId), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (actionLabel != null && onAction != null) Button(onClick = onAction) { Text(actionLabel) }
-                if (requestId != null) {
-                    val label = stringResource(R.string.chat_copy_request_id)
-                    TextButton(onClick = {
-                        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, requestId))
-                    }) { Text(label) }
-                }
-                if (onDismiss != null) TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_dismiss)) }
-            }
         }
     }
 }

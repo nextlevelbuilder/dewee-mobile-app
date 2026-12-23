@@ -30,14 +30,15 @@ import com.nextlevelbuilder.dewee.auth.CustomTabsBrowserLauncher
 import com.nextlevelbuilder.dewee.auth.SessionState
 import com.nextlevelbuilder.dewee.auth.SignOutReason
 import com.nextlevelbuilder.dewee.core.RelayMeta
-import com.nextlevelbuilder.dewee.network.RelayError
+import com.nextlevelbuilder.dewee.workspace.LoadState
+import com.nextlevelbuilder.dewee.workspace.loadStateOf
 
 @Composable
 fun DeweeApp(graph: AppGraph, widthSizeClass: WindowWidthSizeClass) {
     val session by graph.session.state.collectAsStateWithLifecycle()
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (val current = session) {
-            SessionState.SignedIn -> AppShell(graph, navigationLayoutFor(widthSizeClass))
+            SessionState.SignedIn -> AppShell(graph, widthSizeClass)
             is SessionState.SignedOut -> SignInScreen(graph, current.reason)
         }
     }
@@ -48,11 +49,7 @@ private fun SignInScreen(graph: AppGraph, reason: SignOutReason) {
     val context = LocalContext.current
     val notice by graph.signInNotice.collectAsStateWithLifecycle()
     val server by produceState<LoadState<RelayMeta>>(LoadState.Loading, graph) {
-        value = try {
-            loadStateOf(Result.success(graph.relay.meta())) { false }
-        } catch (e: RelayError) {
-            loadStateOf(Result.failure(e)) { false }
-        }
+        value = loadStateOf { graph.relay.meta() }
     }
     Column(
         modifier = Modifier

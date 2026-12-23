@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="tab_inbox_waiting">
+        <item quantity="one">%1$d item waiting for you</item>
+        <item quantity="other">%1$d items waiting for you</item>
+    </plurals>
+    <string name="inbox_empty_title">Nothing needs you right now</string>
+    <string name="inbox_empty_body">Approvals and questions from your agents appear here.</string>
+    <string name="inbox_section_approvals">Approvals</string>
+    <string name="inbox_section_questions">Questions from agents</string>
+    <string name="inbox_approvals_missing">Approvals couldn\'t load. %1$s</string>
+    <string name="inbox_questions_missing">Questions couldn\'t load. %1$s</string>
+    <string name="inbox_more">More items are waiting than this list shows.</string>
+    <string name="inbox_waiting_for_you">Waiting for you</string>
+    <string name="inbox_waiting_for_others">Waiting for a workspace admin</string>
+    <string name="inbox_view_only">You can\'t decide this one</string>
+    <string name="inbox_question">Question</string>
+    <string name="inbox_approval">Approval</string>
+    <string name="inbox_deadline">Expires %1$s</string>
+    <string name="inbox_from_agent">From %1$s</string>
+
+    <string name="tasks_empty_title">No tasks yet</string>
+    <string name="tasks_empty_body">Work you give your agents appears here.</string>
+    <string name="tasks_untitled">Untitled task</string>
+    <string name="tasks_progress">%1$d%% done</string>
+    <string name="tasks_updated">Updated %1$s</string>
+    <string name="tasks_more">Only the latest tasks are shown.</string>
+    <string name="task_state_running">Working</string>
+    <string name="task_state_needs_human">Needs a person</string>
+    <string name="task_state_completed">Done</string>
+    <string name="task_state_failed">Failed</string>
+    <string name="task_state_stopped">Stopped</string>
+    <string name="task_state_outcome_unknown">Outcome not confirmed</string>
+    <string name="task_state_unknown">State not known</string>
+
+    <string name="run_title">Run steps</string>
+    <string name="run_empty_title">No steps recorded</string>
+    <string name="run_empty_body">This run hasn\'t recorded any step yet.</string>
+    <string name="run_step_unnamed">Step</string>
+    <string name="run_state_running">The run is still working.</string>
+    <string name="run_state_completed">The run finished.</string>
+    <string name="run_state_failed">The run failed.</string>
+    <string name="run_state_cancelled">The run was stopped.</string>
+    <string name="run_state_unknown">The state of this run isn\'t confirmed.</string>
+    <string name="run_step_done">Done</string>
+    <string name="run_step_current">Working</string>
+    <string name="run_step_failed">Failed</string>
+    <string name="run_step_stopped">Stopped</string>
+    <string name="run_step_unknown">Not confirmed</string>
+    <string name="run_more">Only the first steps are shown.</string>
+
+    <string name="agent_title">Agent</string>
+    <string name="agent_missing_title">This agent isn\'t available</string>
+    <string name="agent_missing_body">It was removed, or you don\'t have access to it.</string>
+    <string name="agent_super">Super Agent of this workspace</string>
+    <string name="agent_status">Status: %1$s</string>
+    <string name="agent_key">Key: %1$s</string>
+</resources>

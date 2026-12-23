@@ -1,0 +1,34 @@
+package com.nextlevelbuilder.dewee.workspace
+
+import com.nextlevelbuilder.dewee.chat.ChatStore
+import com.nextlevelbuilder.dewee.core.ChatDraftStore
+import com.nextlevelbuilder.dewee.network.RelayClient
+import com.nextlevelbuilder.dewee.work.InboxStore
+import com.nextlevelbuilder.dewee.work.TasksStore
+
+/**
+ * The feature stores of one open workspace. A new one is made for every workspace that opens and
+ * dropped when it closes, so a store never has to clear itself for the next workspace.
+ *
+ * To add a store: give it [session] (its reads run in `session.scope`, its writes through
+ * `session.confirmed`) and hold it here. A store that is not cancelled by its scope alone is
+ * stopped in [close].
+ */
+class WorkspaceFeatures(
+    val session: WorkspaceSession,
+    val relay: RelayClient,
+    drafts: ChatDraftStore,
+) : WorkspaceScoped {
+    val chats = ChatStore(session.workspaceId, relay, drafts, session.scope)
+    val inbox = InboxStore(session, relay)
+    val tasks = TasksStore(session, relay)
+
+    init {
+        session.onRefresh { chats.onForeground() }
+    }
+
+    override fun close() {
+        // Before the scope ends, so a conversation that is still open writes no late draft.
+        chats.shutdown()
+    }
+}
