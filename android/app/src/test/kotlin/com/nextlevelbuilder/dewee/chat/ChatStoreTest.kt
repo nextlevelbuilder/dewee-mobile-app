@@ -5,10 +5,8 @@ import com.nextlevelbuilder.dewee.chat.ChatFailure.Kind
 import com.nextlevelbuilder.dewee.chat.ChatFailure.Recovery
 import com.nextlevelbuilder.dewee.chat.ChatStore.Access
 import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.ABORT
-import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.CAPABILITIES
 import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.HISTORY
 import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.SESSIONS
-import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.WORKSPACES
 import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.fixture
 import com.nextlevelbuilder.dewee.core.ChatAbortResult
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
@@ -16,11 +14,8 @@ import com.nextlevelbuilder.dewee.core.ChatHistoryPage
 import com.nextlevelbuilder.dewee.core.ChatMessage
 import com.nextlevelbuilder.dewee.core.ChatSessionList
 import com.nextlevelbuilder.dewee.core.ChatStreamEvent
-import com.nextlevelbuilder.dewee.core.FeatureState
-import com.nextlevelbuilder.dewee.core.FeatureStatus
 import com.nextlevelbuilder.dewee.core.RecoveryAction
-import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
-import com.nextlevelbuilder.dewee.core.WorkspaceList
+import com.nextlevelbuilder.dewee.core.SentTurn
 import com.nextlevelbuilder.dewee.network.ChatAbortRequest
 import com.nextlevelbuilder.dewee.network.RelayError
 import java.io.File
@@ -46,12 +41,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatStoreTest {
-    private class MemoryPreference : WorkspacePreference {
-        override var selectedWorkspaceId: String? = null
-    }
-
     private val relay = FakeChatRelay()
-    private val preference = MemoryPreference()
 
     /**
      * The store's long-lived scope on the test scheduler. Not `backgroundScope`: `advanceUntilIdle`
@@ -64,10 +54,8 @@ class ChatStoreTest {
     private fun replySessions() = relay.reply(SESSIONS, fixture("fixtures/http/sessions-ok.json", ChatSessionList.serializer()))
 
     private suspend fun TestScope.readyStore(drafts: ChatDraftStore = ChatDraftStore(null)): ChatStore {
-        relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
-        relay.reply(CAPABILITIES, fixture("fixtures/http/capabilities-ok.json", WorkspaceCapabilities.serializer()))
         replySessions()
-        val store = ChatStore(relay, drafts, preference, chatScope())
+        val store = ChatStore(WS, relay, drafts, chatScope(), chatTools(WS))
         store.load()
         assertEquals(Access.Ready, store.state.value.access)
         return store
@@ -75,7 +63,7 @@ class ChatStoreTest {
 
     /** An existing chat whose (empty) history is already read. */
     private suspend fun TestScope.openChat(store: ChatStore, index: Int = 0, history: String = EMPTY): ChatConversation {
-        val chat = requireNotNull(store.conversation(store.state.value.sessions[index]))
+        val chat = store.conversation(store.state.value.sessions[index])
         relay.history(history)
         chat.loadHistory()
         assertTrue(chat.now.historyLoaded)
@@ -92,63 +80,62 @@ class ChatStoreTest {
     // Access
 
     @Test
-    fun loadsWorkspaceCapabilitiesAndOwnChats() = runTest {
-        val store = readyStore()
-        assertEquals(WS, store.state.value.workspace?.id)
-        assertEquals(2, store.state.value.sessions.size)
-        assertEquals(WS, preference.selectedWorkspaceId)
+    fun loadsTheMembersOwnChats() = runTest {
+        assertEquals(2, readyStore().state.value.sessions.size)
     }
 
     @Test
-    fun chatClosedUnlessCapabilityIsExactlyOn() = runTest {
-        for (state in listOf("off", "scope_required", "forbidden", "unsupported")) {
-            relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
-            relay.reply(CAPABILITIES, WorkspaceCapabilities("2026-12-03", mapOf("chat" to FeatureStatus(wireState = state))))
-            val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
-            store.load()
-            assertEquals(Access.Unavailable(FeatureState.fromWire(state)!!), store.state.value.access)
-            assertNull(store.newConversation())
-        }
-        relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
-        relay.reply(CAPABILITIES, WorkspaceCapabilities("2026-12-03", emptyMap()))
-        val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
-        store.load()
-        assertEquals(Access.Unavailable(FeatureState.UNSUPPORTED), store.state.value.access)
-    }
+    fun offlineRevokedAndFailedAreDistinctAndStartNoChat() = runTest {
+        val store = ChatStore(WS, relay, ChatDraftStore(null), chatScope(), chatTools(WS))
+        assertNull("no chat starts before the list was read", store.newConversation())
 
-    @Test
-    fun emptyWorkspacesOfflineAndRevokedAreDistinct() = runTest {
-        val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
-        relay.reply(WORKSPACES, WorkspaceList(emptyList()))
-        store.load()
-        assertEquals(Access.NoWorkspace, store.state.value.access)
-
-        relay.fail(WORKSPACES, RelayError.Network("req-offline", IOException("synthetic"), mayHaveReachedServer = false))
+        relay.fail(SESSIONS, RelayError.Network("req-offline", IOException("synthetic"), mayHaveReachedServer = false))
         store.load()
         assertEquals(Access.Offline("req-offline"), store.state.value.access)
 
-        relay.fail(WORKSPACES, RelayError.Server(403, "forbidden", "", null, "req-403"))
+        relay.fail(SESSIONS, RelayError.Server(403, "forbidden", "", null, "req-403"))
         store.load()
         assertEquals(Access.Revoked("req-403"), store.state.value.access)
+        assertNull(store.newConversation())
 
-        relay.fail(WORKSPACES, RelayError.SignedOut())
+        relay.fail(SESSIONS, RelayError.SignedOut())
         store.load()
         assertEquals(Access.Revoked(null), store.state.value.access)
 
-        relay.fail(WORKSPACES, RelayError.Server(503, "runtime_unavailable", "", null, "req-503"))
+        relay.fail(SESSIONS, RelayError.Server(503, "runtime_unavailable", "", null, "req-503"))
         store.load()
         assertEquals(Access.Failed("runtime_unavailable", "req-503"), store.state.value.access)
     }
 
     @Test
-    fun lastChosenWorkspaceIsReopened() = runTest {
-        preference.selectedWorkspaceId = "ws_synthetic_0002"
-        relay.reply(WORKSPACES, fixture("fixtures/http/workspaces-ok.json", WorkspaceList.serializer()))
-        relay.reply(CAPABILITIES, fixture("fixtures/http/capabilities-ok.json", WorkspaceCapabilities.serializer()))
-        replySessions()
-        val store = ChatStore(relay, ChatDraftStore(null), preference, chatScope())
+    fun aChatStartedFromAnAgentGoesToThatAgentAndKeepsTheUnsentDraft() = runTest {
+        val store = readyStore()
+        val chat = store.newConversation()!!
+        chat.updateDraft("Câu hỏi")
+        assertSame(chat, store.newConversation("research"))
+        assertEquals("research", chat.now.agentKey)
+        assertEquals("Câu hỏi", chat.now.draft)
+
+        assertSame("starting one without naming an agent keeps the choice", chat, store.newConversation())
+        assertEquals("research", chat.now.agentKey)
+        store.newConversation("Not a key")
+        assertEquals("research", chat.now.agentKey)
+    }
+
+    @Test
+    fun foregroundReadsAFailedListAgainAndKeepsAShownOne() = runTest {
+        val store = ChatStore(WS, relay, ChatDraftStore(null), chatScope(), chatTools(WS))
+        relay.fail(SESSIONS, RelayError.Network("req-offline", IOException("synthetic"), mayHaveReachedServer = false))
         store.load()
-        assertEquals("ws_synthetic_0002", store.state.value.workspace?.id)
+        replySessions()
+        store.onForeground()
+        assertEquals(Access.Ready, store.state.value.access)
+
+        relay.fail(SESSIONS, RelayError.Network("req-later", IOException("synthetic"), mayHaveReachedServer = false))
+        store.onForeground()
+        assertEquals(Access.Ready, store.state.value.access)
+        assertEquals(2, store.state.value.sessions.size)
+        assertEquals("req-later", store.state.value.listFailure?.requestId)
     }
 
     // Independent conversations
@@ -216,7 +203,7 @@ class ChatStoreTest {
         val chat = requireNotNull(store.newConversation())
         assertSame("the one unsent new chat is reused", chat, store.newConversation())
         chat.updateDraft("Lập kế hoạch tuần")
-        assertEquals("Lập kế hoạch tuần", drafts.draft(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)))
+        assertEquals("Lập kế hoạch tuần", drafts.draft(ChatDraftStore.key(WS, chat.id)))
 
         replySessions()
         chat.send()
@@ -327,7 +314,7 @@ class ChatStoreTest {
         val store = readyStore()
         val chat = openChat(store)
         val sent = mutableListOf<Pair<String, String>>()
-        for (status in listOf(502, 503, 504)) {
+        for (status in listOf(408, 500, 502, 503, 504, 520, 599)) {
             relay.failNextStream(RelayError.Server(status, "upstream_unavailable", "", null, "req-$status"))
             chat.updateDraft("Maybe landed $status")
             chat.send()
@@ -361,7 +348,11 @@ class ChatStoreTest {
         relay.failNextStream(RelayError.Server(500, "internal", "", null, "req-500"))
         chat.retry()
         advanceUntilIdle()
-        assertEquals(ChatFailure(Kind.REPLY_FAILED, Recovery.Resend("Bad"), "req-500"), chat.now.failure)
+        assertEquals(
+            "a server error can come after the turn was accepted",
+            ChatFailure(Kind.UNKNOWN_OUTCOME, Recovery.Reconcile("Bad"), "req-500"),
+            chat.now.failure,
+        )
         assertEquals(
             "a list refresh has no turn to read back",
             ChatFailure(Kind.REPLY_FAILED, Recovery.None, "req-502"),
@@ -400,13 +391,13 @@ class ChatStoreTest {
     @Test
     fun openingAChatReadsItsHistory() = runTest {
         val store = readyStore()
-        val chat = requireNotNull(store.conversation(store.state.value.sessions[0]))
+        val chat = store.conversation(store.state.value.sessions[0])
         relay.history("""{"session_key":"s","cursor":"0","next_cursor":"200","reset":false,"messages":[{"id":"m0","role":"user","content":"First page","created_at":""}]}""")
         relay.history("""{"session_key":"s","cursor":"200","next_cursor":"202","reset":false,"messages":[{"id":"m201","role":"assistant","content":"Last reply","created_at":""}]}""")
         chat.loadHistory()
         assertTrue(chat.now.historyLoaded)
         assertEquals(listOf("m0", "m201"), chat.now.messages.map { it.id })
-        assertEquals("a full page is followed; a short page is the end", 2, relay.historyRequests.size)
+        assertEquals("followed until the next cursor stops moving", 3, relay.historyRequests.size)
         assertNull(relay.historyRequests[0].cursor)
         assertEquals("200", relay.historyRequests[1].cursor)
         assertEquals(200, relay.historyRequests[0].limit)
@@ -415,7 +406,7 @@ class ChatStoreTest {
     @Test
     fun historyFailureOffersReload() = runTest {
         val store = readyStore()
-        val chat = requireNotNull(store.conversation(store.state.value.sessions[0]))
+        val chat = store.conversation(store.state.value.sessions[0])
         relay.fail(HISTORY, RelayError.Server(503, "runtime_unavailable", "", null, "req-503"))
         chat.loadHistory()
         assertEquals(ChatFailure(Kind.HISTORY_UNAVAILABLE, Recovery.ReloadHistory, "req-503"), chat.now.failure)
@@ -480,7 +471,7 @@ class ChatStoreTest {
     @Test
     fun sendingWaitsForHistory() = runTest {
         val store = readyStore()
-        val chat = requireNotNull(store.conversation(store.state.value.sessions[0]))
+        val chat = store.conversation(store.state.value.sessions[0])
         relay.fail(HISTORY, RelayError.Server(503, "runtime_unavailable", "", null, "req-503"))
         chat.loadHistory()
         chat.updateDraft("Not yet")
@@ -630,11 +621,29 @@ class ChatStoreTest {
     }
 
     @Test
-    fun pendingNewChatDraftSurvivesRelaunchInTheNewChatSlot() = runTest {
+    fun newChatThatHoldsAMessageIsFoundAgain() = runTest {
+        val store = readyStore()
+        val chat = requireNotNull(store.newConversation())
+        relay.failNextStream(RelayError.Network("r", IOException("synthetic"), mayHaveReachedServer = false))
+        chat.updateDraft("Offline")
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(Kind.OFFLINE, chat.now.failure?.kind)
+        chat.onHidden()
+        assertSame("its text is nowhere else", chat, store.newConversation())
+
+        assertSame(chat, store.newConversation("research"))
+        assertEquals("the message is still to be sent, so its agent can be chosen", "research", chat.now.agentKey)
+        assertEquals("Offline", chat.now.draft)
+        assertEquals(1, relay.streamTurns.size)
+    }
+
+    @Test
+    fun pendingNewChatDraftSurvivesRelaunchUnderItsOwnId() = runTest {
         val file = File(Files.createTempDirectory("chat-store").toFile(), "chat-drafts.json")
         val store = readyStore(ChatDraftStore(file))
         val chat = requireNotNull(store.newConversation())
-        val newSlot = ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)
+        val newSlot = ChatDraftStore.key(WS, chat.id)
         chat.updateDraft("Hello")
         chat.send()
         advanceUntilIdle()
@@ -646,8 +655,325 @@ class ChatStoreTest {
         advanceUntilIdle()
         val relaunched = ChatDraftStore(file)
         assertEquals("Typed before the chat was named", relaunched.draft(ChatDraftStore.key(WS, NEW_KEY)))
-        assertEquals("the next new chat starts empty", "", relaunched.draft(newSlot))
+        assertEquals("the next new chat starts empty", emptyList<String>(), relaunched.newChats(WS))
         chat.shutdown()
+    }
+
+    // Several new chats that have no session key yet
+
+    private fun draftsFile() = File(Files.createTempDirectory("chat-store").toFile(), "chat-drafts.json")
+
+    /** The words a new chat holds, wherever it shows them. */
+    private fun ChatConversation.words(): Set<String> =
+        (listOf(now.draft) + now.returned.map { it.text } + now.messages.map { it.content }).filterTo(mutableSetOf()) { it.isNotBlank() }
+
+    /** A new chat that keeps "Sent first", and another one that holds only "Typed second". */
+    private suspend fun TestScope.twoNewChats(store: ChatStore): Pair<ChatConversation, ChatConversation> {
+        val first = requireNotNull(store.newConversation())
+        first.updateDraft("Sent first")
+        first.send()
+        advanceUntilIdle()
+        val second = requireNotNull(store.newConversation())
+        assertNotSame(first, second)
+        second.updateDraft("Typed second")
+        replySessions()
+        relay.finish(relay.openedStreams - 1) // closed before `chat.started`
+        advanceUntilIdle()
+        return first to second
+    }
+
+    @Test
+    fun typingInOneNewChatKeepsTheStoredTextOfAnother() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val (first, second) = twoNewChats(store)
+        first.updateDraft("Typed first")
+        assertEquals("Typed second", second.now.draft)
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val found = List(2) { requireNotNull(relaunched.newConversation()).words() }.toSet()
+        assertEquals(setOf(setOf("Sent first", "Typed first"), setOf("Typed second")), found)
+        assertEquals("nothing was sent again", 1, relay.streamTurns.size)
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun newChatLeadsToEveryNewChatThatHoldsText() = runTest {
+        val store = readyStore()
+        val (first, second) = twoNewChats(store)
+        assertEquals(listOf(first, second, first), List(3) { store.newConversation() })
+        assertEquals("Typed second", second.now.draft)
+
+        // Naming an agent changes who one of them goes to, and no text.
+        val chosen = requireNotNull(store.newConversation("research"))
+        assertEquals("research", chosen.now.agentKey)
+        assertEquals(setOf("Sent first"), first.words())
+        assertEquals(setOf("Typed second"), second.words())
+        store.shutdown()
+    }
+
+    @Test
+    fun newChatOpenBeforeARelaunchComesBackUnderItsOwnId() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val (first, second) = twoNewChats(store)
+        store.shutdown()
+        val relaunched = readyStore(ChatDraftStore(file))
+        assertEquals(setOf("Typed second"), relaunched.conversationById(second.id)?.words())
+        assertEquals(setOf("Sent first"), relaunched.conversationById(first.id)?.words())
+        assertNull(relaunched.conversationById("new-unknown"))
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun namedChatTakesOnlyItsOwnText() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val (first, second) = twoNewChats(store)
+        second.send()
+        advanceUntilIdle()
+        second.updateDraft("Typed while waiting")
+        first.updateDraft("Typed first")
+        replySessions()
+        relay.feed(1, ChatStreamEvent.Started("run_n", NEW_KEY, "super-agent"))
+        advanceUntilIdle()
+        store.shutdown()
+
+        val saved = ChatDraftStore(file)
+        val named = ChatDraftStore.key(WS, NEW_KEY)
+        assertEquals("Typed while waiting", saved.draft(named))
+        assertEquals(listOf("Typed second"), saved.sentTurns(named).map { it.text })
+        val relaunched = readyStore(saved)
+        val left = requireNotNull(relaunched.newConversation())
+        assertEquals(setOf("Sent first", "Typed first"), left.words())
+        assertSame("no other new chat is left", left, relaunched.newConversation())
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun namedChatKeepsWhatItsKeyAlreadyHolds() = runTest {
+        val drafts = ChatDraftStore(null)
+        val named = ChatDraftStore.key(WS, NEW_KEY)
+        drafts.saveTurns(named, emptySet(), listOf(SentTurn("Returned", 0, neverLeft = true, id = "a")), draft = "There")
+        drafts.releaseTurns(setOf("a"))
+        val store = readyStore(drafts)
+        val chat = requireNotNull(store.newConversation())
+        chat.updateDraft("Hello")
+        chat.send()
+        advanceUntilIdle()
+        chat.updateDraft("Typed")
+        replySessions()
+        relay.feed(0, ChatStreamEvent.Started("run_n", NEW_KEY, "super-agent"))
+        advanceUntilIdle()
+        assertEquals("Typed\n\nThere", chat.now.draft)
+        assertEquals(listOf("Returned"), chat.now.returned.map { it.text })
+        chat.updateDraft("Typed on")
+        assertEquals("Typed on", drafts.draft(named))
+        assertEquals(listOf("Returned", "Hello"), drafts.sentTurns(named).map { it.text })
+        store.shutdown()
+    }
+
+    @Test
+    fun newChatOpenedFromTheListBeforeItWasNamedStaysOneChat() = runTest {
+        val drafts = ChatDraftStore(null)
+        val named = ChatDraftStore.key(WS, NEW_KEY)
+        drafts.saveTurns(named, emptySet(), listOf(SentTurn("Returned", 0, neverLeft = true, id = "a")), draft = "There")
+        drafts.releaseTurns(setOf("a"))
+        val store = readyStore(drafts)
+        val chat = requireNotNull(store.newConversation())
+        chat.updateDraft("Hello")
+        chat.send()
+        advanceUntilIdle()
+        chat.updateDraft("Typed here")
+        val fromList = store.conversation(NEW_KEY)
+        fromList.updateDraft("Typed there")
+        replySessions()
+        relay.feed(0, ChatStreamEvent.Started("run_n", NEW_KEY, "super-agent"))
+        advanceUntilIdle()
+
+        val shown = store.conversation(NEW_KEY)
+        assertSame("the chat that follows the reply is the one that opens", chat, shown)
+        assertEquals("Typed here\n\nTyped there", shown.now.draft)
+        assertEquals(listOf("Returned"), shown.now.returned.map { it.text })
+        assertEquals("a screen that shows the other one looks the chat up again", 1, store.state.value.takenOver)
+        assertTrue(shown.now.isRunning)
+        assertEquals("the other one follows and stops nothing", emptyList<Int>(), relay.cancelled.toList())
+        fromList.updateDraft("Late")
+        assertTrue("it writes over nothing", "Typed here" in drafts.draft(named) && "Typed there" in drafts.draft(named))
+        assertEquals(listOf("Returned", "Hello"), drafts.sentTurns(named).map { it.text })
+        store.shutdown()
+    }
+
+    @Test
+    fun newChatsStayInTheirWorkspaceAndEndWithTheSignIn() = runTest {
+        val file = draftsFile()
+        val drafts = ChatDraftStore(file)
+        val store = readyStore(drafts)
+        twoNewChats(store)
+        store.shutdown()
+
+        replySessions()
+        val other = ChatStore("ws_other", relay, drafts, chatScope(), chatTools("ws_other"))
+        other.load()
+        assertEquals(emptySet<String>(), requireNotNull(other.newConversation()).words())
+        other.shutdown()
+
+        val back = readyStore(drafts)
+        assertEquals(setOf("Sent first", "Typed second"), List(2) { requireNotNull(back.newConversation()).words() }.flatten().toSet())
+        back.shutdown()
+        ChatStore.removeAllDrafts(drafts)
+        assertFalse(file.exists())
+        assertEquals(emptySet<String>(), requireNotNull(readyStore(drafts).newConversation()).words())
+    }
+
+    // The agent chosen for a new chat
+
+    @Test
+    fun chosenAgentComesBackWithItsTextAndGetsTheMessage() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(store.newConversation("writer"))
+        chat.updateDraft("For the writer")
+        store.shutdown()
+
+        replySessions()
+        val drafts = ChatDraftStore(file)
+        val other = ChatStore("ws_other", relay, drafts, chatScope(), chatTools("ws_other"))
+        other.load()
+        assertNull("another workspace has its own", requireNotNull(other.newConversation()).now.agentKey)
+        other.shutdown()
+
+        val back = readyStore(drafts)
+        val restored = requireNotNull(back.newConversation())
+        assertEquals("writer" to "For the writer", restored.now.agentKey to restored.now.draft)
+        restored.send()
+        advanceUntilIdle()
+        assertEquals(listOf<String?>("writer"), relay.streamTurns.map { it.agentKey })
+
+        replySessions()
+        relay.feed(0, ChatStreamEvent.Started("run_n", "agent:writer:app:direct:usr_synthetic_0001-n1", "writer"))
+        advanceUntilIdle()
+        back.shutdown()
+        val next = readyStore(ChatDraftStore(file))
+        assertNull("the next new chat starts with the default agent", requireNotNull(next.newConversation()).now.agentKey)
+        next.shutdown()
+    }
+
+    @Test
+    fun chosenAgentComesBackBeforeAnythingIsTyped() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(store.newConversation())
+        chat.chooseAgent("writer")
+        store.shutdown()
+        val relaunched = readyStore(ChatDraftStore(file))
+        val restored = requireNotNull(relaunched.conversationById(chat.id))
+        assertEquals("writer", restored.now.agentKey)
+        assertSame("it is still the empty chat a new one starts in", restored, relaunched.newConversation())
+
+        restored.chooseAgent(null)
+        restored.updateDraft("For Super Agent")
+        relaunched.shutdown()
+        val again = readyStore(ChatDraftStore(file))
+        assertNull(requireNotNull(again.conversationById(chat.id)).now.agentKey)
+        again.shutdown()
+    }
+
+    @Test
+    fun messageOfAChatThatWasNeverNamedKeepsItsAgent() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(store.newConversation("writer"))
+        chat.updateDraft("For the writer")
+        chat.send()
+        advanceUntilIdle()
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val restored = requireNotNull(relaunched.conversationById(chat.id))
+        restored.dismissFailure()
+        restored.useReturned(restored.now.returned.single().id)
+        restored.send()
+        advanceUntilIdle()
+        assertEquals(listOf<String?>("writer", "writer"), relay.streamTurns.map { it.agentKey })
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun restoredAgentThatIsGoneLeavesTheChatUsable() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val id = requireNotNull(store.newConversation("gone")).also { it.updateDraft("Hello") }.id
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(relaunched.conversationById(id))
+        val agents = ChatStore.Agents.Ready(SOME_AGENTS)
+        assertEquals("it is not shown as Super Agent", ChatAgent.Unknown, ChatAgent.of(chat.now, null, agents))
+        relay.failNextStream(RelayError.Server(404, "not_found", "", null, "r"))
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(ChatFailure(Kind.AGENT_UNAVAILABLE, Recovery.None, "r"), chat.now.failure)
+        assertEquals("Hello", chat.now.draft)
+
+        chat.chooseAgent(null)
+        chat.send()
+        advanceUntilIdle()
+        assertEquals("only the person sends it to another agent", listOf("gone", null), relay.streamTurns.map { it.agentKey })
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun textKeptForOneAgentIsNotGivenToAnother() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val id = requireNotNull(store.newConversation("writer")).also { it.updateDraft("For the writer") }.id
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val other = requireNotNull(relaunched.newConversation("research"))
+        assertEquals("research" to "", other.now.agentKey to other.now.draft)
+        val kept = requireNotNull(relaunched.conversationById(id))
+        assertEquals("writer" to "For the writer", kept.now.agentKey to kept.now.draft)
+        assertSame("the writer's page leads back to it", kept, relaunched.newConversation("writer"))
+        assertSame("so does a new chat that names nobody", kept, relaunched.newConversation())
+        assertSame("an empty chat can go to anyone", other, relaunched.newConversation("quiet"))
+        assertEquals("quiet", other.now.agentKey)
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun signOutRemovesTheChosenAgentAndALateChoiceIsNotKept() = runTest {
+        val file = draftsFile()
+        val drafts = ChatDraftStore(file)
+        val store = readyStore(drafts)
+        val chat = requireNotNull(store.newConversation("writer"))
+        store.shutdown()
+        ChatStore.removeAllDrafts(drafts)
+        chat.chooseAgent("quiet")
+        assertFalse(file.exists())
+        assertNull(requireNotNull(readyStore(drafts).newConversation()).now.agentKey)
+    }
+
+    @Test
+    fun sharedSlotOfAnOlderVersionIsStillFound() = runTest {
+        val turns = listOf(
+            """{\"text\":\"Earlier\",\"messagesBefore\":0}""",
+            """[{\"text\":\"Earlier\",\"messagesBefore\":0,\"unnamed\":true,\"id\":\"a\"}]""",
+        )
+        for (saved in turns) {
+            val file = draftsFile()
+            file.writeText("""{"$WS\u001Fnew":"Typed","$WS\u001Fnew\u001Fsent":"$saved"}""")
+            val store = readyStore(ChatDraftStore(file))
+            val chat = requireNotNull(store.newConversation())
+            assertEquals(setOf("Earlier", "Typed"), chat.words())
+            chat.updateDraft("Typed on")
+            store.shutdown()
+            val again = readyStore(ChatDraftStore(file))
+            assertEquals(setOf("Earlier", "Typed on"), requireNotNull(again.newConversation()).words())
+            again.shutdown()
+        }
     }
 
     @Test
@@ -689,7 +1015,8 @@ class ChatStoreTest {
         chat.send()
         advanceUntilIdle()
         chat.updateDraft("named")
-        drafts.setDraft("unsent", ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT))
+        requireNotNull(store.newConversation()).updateDraft("unsent")
+        assertEquals(1, drafts.newChats(WS).size)
         assertEquals("named", drafts.draft(ChatDraftStore.key(WS, chat.sessionKey!!)))
 
         store.shutdown()
@@ -699,7 +1026,7 @@ class ChatStoreTest {
         assertEquals(Access.Loading, store.state.value.access)
         assertTrue(store.state.value.sessions.isEmpty())
         assertEquals("", drafts.draft(ChatDraftStore.key(WS, chat.sessionKey!!)))
-        assertEquals("", drafts.draft(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)))
+        assertTrue(drafts.newChats(WS).isEmpty())
     }
 
     @Test
@@ -716,7 +1043,7 @@ class ChatStoreTest {
         advanceUntilIdle()
 
         assertEquals("", drafts.draft(ChatDraftStore.key(WS, chat.sessionKey!!)))
-        assertEquals("", drafts.draft(ChatDraftStore.key(WS, ChatDraftStore.NEW_CHAT)))
+        assertTrue(drafts.newChats(WS).isEmpty())
         assertEquals("", chat.now.draft)
     }
 

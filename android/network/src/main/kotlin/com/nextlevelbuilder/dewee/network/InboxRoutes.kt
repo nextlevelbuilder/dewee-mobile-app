@@ -16,6 +16,7 @@ import com.nextlevelbuilder.dewee.core.InteractionList
 import com.nextlevelbuilder.dewee.core.InteractionResolveBody
 import com.nextlevelbuilder.dewee.core.InteractionState
 import com.nextlevelbuilder.dewee.core.RelayJson
+import com.nextlevelbuilder.dewee.core.WorkIds
 import okhttp3.HttpUrl
 
 /**
@@ -138,19 +139,12 @@ internal class InboxRoutes(private val calls: MemberCalls) : InboxRelay {
     ).case
 
     private fun approvalUrl(workspaceId: String, approvalId: String, vararg action: String): HttpUrl {
-        require(isRowId(approvalId)) { "approval id is malformed" }
+        require(WorkIds.isRowId(approvalId)) { "approval id is malformed" }
         return calls.workspaceUrl(workspaceId, "approvals", approvalId, *action)
     }
 
     private fun caseUrl(workspaceId: String, caseId: String, vararg action: String): HttpUrl {
-        require(isRowId(caseId)) { "case id is malformed" }
+        require(WorkIds.isRowId(caseId)) { "case id is malformed" }
         return calls.workspaceUrl(workspaceId, "interactions", caseId, *action)
-    }
-
-    private companion object {
-        private val ROW_ID = Regex("^[A-Za-z0-9._:-]{1,119}$")
-
-        /** `.` and `..` would name another route. */
-        fun isRowId(id: String): Boolean = ROW_ID.matches(id) && id != "." && id != ".."
     }
 }

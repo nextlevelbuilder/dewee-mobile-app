@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "DeweeAuth",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS("17.4"), .macOS(.v14)],
     products: [
         .library(name: "DeweeAuth", targets: ["DeweeAuth"]),
     ],

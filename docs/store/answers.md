@@ -45,6 +45,10 @@ The same list is in `ios/Dewee/Resources/PrivacyInfo.xcprivacy`.
 
 Not collected: location, contacts, health, financial information, purchases, browsing history, audio, device ID,
 advertising data, usage analytics, crash or performance data. The app has no analytics, advertising or crash SDK.
+
+The only permission text on iOS is `NSPhotoLibraryAddUsageDescription`: "Save Image" in the preview of a chat file adds
+that picture to Photos. It cannot read the library and collects nothing. The release build fails if another one appears.
+
 Search text is used to answer the request and is not declared as search history, because Apple counts only data kept
 after the request. The owner confirms that the server does not keep it; if it does, declare Search History here and in
 the manifest.
@@ -58,7 +62,8 @@ the manifest.
 - Account creation: yes. The app has no sign-up screen, but the sign-in page it opens makes an account for a new email
   address, and Play counts a flow the app sends people to.
 - People can request deletion: yes, in the app. Play therefore also asks for a **web address** where a person can request
-  deletion without the app. `https://dewee.sh/delete-account` does not exist yet ([checklist](checklist.md)).
+  deletion without the app. `https://dewee.sh/delete-account` is that page. It is on the staging site and still has to be
+  published on production ([checklist](checklist.md)).
 
 | Data type | Collected | Processed only in memory | Required | Purpose |
 |---|---|---|---|---|

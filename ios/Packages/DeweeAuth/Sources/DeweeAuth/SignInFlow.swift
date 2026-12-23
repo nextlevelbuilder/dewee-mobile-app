@@ -16,8 +16,6 @@ public enum SignInAvailability: Equatable, Sendable {
     case available(redirectURI: URL)
     /// The build has no OAuth client id or no https redirect.
     case notConfigured
-    /// The https (Universal Link) callback needs iOS 17.4 or later; no custom-scheme fallback.
-    case systemUpdateRequired
 }
 
 public enum SignInError: Error, Equatable, Sendable {
@@ -37,16 +35,13 @@ public struct SignInFlow: Sendable {
     private let redirectURI: String
     private let authenticator: WebAuthenticator
     private let endpoint: TokenEndpoint
-    private let supportsHTTPSCallback: Bool
 
     /// - Parameters:
     ///   - relayBaseURL: The relay base; the authorize page is on the same origin.
     ///   - redirectURI: The registered https Universal Link callback, empty when the build has none.
-    ///   - supportsHTTPSCallback: Whether the system browser sheet can return to an https callback
-    ///     on this OS (iOS 17.4 and later).
     public init(
         relayBaseURL: URL, clientID: String, redirectURI: String, authenticator: WebAuthenticator,
-        endpoint: TokenEndpoint, supportsHTTPSCallback: Bool = true
+        endpoint: TokenEndpoint
     ) {
         var origin = URLComponents()
         origin.scheme = relayBaseURL.scheme
@@ -57,22 +52,20 @@ public struct SignInFlow: Sendable {
         self.redirectURI = redirectURI
         self.authenticator = authenticator
         self.endpoint = endpoint
-        self.supportsHTTPSCallback = supportsHTTPSCallback
     }
 
-    /// Available when the build has a client id and an https redirect and the OS can return to it.
+    /// Available when the build has a client id and an https redirect.
     public var availability: SignInAvailability {
         guard !clientID.isEmpty,
               let redirect = URL(string: redirectURI), redirect.scheme == "https", redirect.host?.isEmpty == false else {
             return .notConfigured
         }
-        guard supportsHTTPSCallback else { return .systemUpdateRequired }
         return .available(redirectURI: redirect)
     }
 
     #if canImport(CryptoKit) && canImport(Security)
-    /// The authorize URL for `pkce` and `state`, on the relay's origin at the advertised path.
-    public func authorizeURL(meta: RelayMeta, redirectURI: URL, pkce: PKCE, state: String) throws -> URL {
+    /// The authorize URL for `pkce`, `state` and `scopes` (see `SignInScopes`), on the relay's origin at the advertised path.
+    public func authorizeURL(meta: RelayMeta, redirectURI: URL, pkce: PKCE, state: String, scopes: [SignInScope]) throws -> URL {
         let path = meta.signIn.authorizePath
         guard path.hasPrefix("/"), !path.hasPrefix("//"),
               var components = URLComponents(url: configurationOrigin, resolvingAgainstBaseURL: false) else {
@@ -86,7 +79,7 @@ public struct SignInFlow: Sendable {
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
             URLQueryItem(name: "code_challenge_method", value: pkce.method),
             URLQueryItem(name: "state", value: state),
-            URLQueryItem(name: "scope", value: "workspaces chat"),
+            URLQueryItem(name: "scope", value: scopes.map(\.rawValue).joined(separator: " ")),
         ]
         guard let url = components.url else { throw SignInError.unavailable }
         return url
@@ -130,11 +123,11 @@ public struct SignInFlow: Sendable {
 
     #if canImport(CryptoKit) && canImport(Security)
     /// Runs the whole flow and returns the tokens to hand to `AuthSession.signIn(with:)`.
-    public func run(meta: RelayMeta) async throws -> TokenGrant {
+    public func run(meta: RelayMeta, scopes: [SignInScope]) async throws -> TokenGrant {
         guard case .available(let redirect) = availability else { throw SignInError.unavailable }
         let pkce = try PKCE.generate()
         let state = try PKCE.randomURLSafeString(byteCount: 16)
-        let url = try authorizeURL(meta: meta, redirectURI: redirect, pkce: pkce, state: state)
+        let url = try authorizeURL(meta: meta, redirectURI: redirect, pkce: pkce, state: state, scopes: scopes)
         let callback = try await authenticator.authenticate(authorizeURL: url, redirectURI: redirect)
         let code = try Self.authorizationCode(from: callback, redirectURI: redirect, expectedState: state)
         return try await endpoint.exchange(code: code, verifier: pkce.verifier, redirectURI: redirect.absoluteString)

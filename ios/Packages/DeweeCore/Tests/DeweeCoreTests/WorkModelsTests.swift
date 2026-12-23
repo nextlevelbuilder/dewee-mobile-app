@@ -1,4 +1,5 @@
 import DeweeCore
+import DeweeTestSupport
 import XCTest
 
 final class WorkModelsTests: XCTestCase {
@@ -52,6 +53,25 @@ final class WorkModelsTests: XCTestCase {
         XCTAssertEqual(list.tasks.items[0].progressPercent, 100)
         XCTAssertNotNil(list.tasks.items[1].createdAt)
         XCTAssertTrue(list.hasMore)
+    }
+
+    func testTaskLinksAndOutcomeAreReadWhenTheServerSendsThem() throws {
+        let list: WorkTaskList = try decodeJSON("""
+        {"tasks":[
+          {"id":"1","status":"failed","description":"Look into it","session_key":"agent:helper:app:direct:u1","run_id":"r-1",
+           "result":"Half done","termination_reason":"budget","trace":{"trace_id":"t-1"},"parent_agent_key":"helper"},
+          {"id":"2","status":"cancelled","stopped_reason":"asked","termination_reason":"other","agent_key":"a","parent_agent_key":"b"},
+          {"id":"3","status":"running","session_key":"","run_id":7,"trace":"none","result":null}]}
+        """)
+        let tasks = list.tasks.items
+        XCTAssertEqual(tasks.map(\.agentKey), ["helper", "a", nil])
+        XCTAssertEqual(tasks.map(\.sessionKey), ["agent:helper:app:direct:u1", nil, nil])
+        XCTAssertEqual(tasks.map(\.runID), ["r-1", nil, nil])
+        XCTAssertEqual(tasks.map(\.stoppedReason), ["budget", "asked", nil])
+        XCTAssertEqual(tasks.map(\.traceID), ["t-1", nil, nil])
+        XCTAssertEqual(tasks[0].result, "Half done")
+        XCTAssertEqual(tasks[0].description, "Look into it")
+        XCTAssertNil(tasks[2].result)
     }
 
     func testTeamTaskStatus() throws {
@@ -135,6 +155,19 @@ final class WorkModelsTests: XCTestCase {
         XCTAssertEqual(caps.monthlyWorkspaceCap?.id, "b")
         XCTAssertEqual(caps.monthlyWorkspaceCap?.maxCostUSD, 5)
         XCTAssertNil(caps.window(of: caps.policies[0]))
+    }
+
+    func testApprovalPreviewIsLeftOutWhenItOnlyRepeatsTheCommand() throws {
+        func preview(_ summary: String, command: String = "make report --week 51") throws -> String? {
+            let sample = WorkSamples.approval(["command_summary": summary, "command": command])
+            return try JSONDecoder().decode(Approval.self, from: JSONSerialization.data(withJSONObject: sample)).preview
+        }
+        XCTAssertEqual(try preview(" Write the weekly report "), "Write the weekly report")
+        XCTAssertEqual(try preview("Write the weekly…"), "Write the weekly…")
+        XCTAssertEqual(try preview("make report", command: ""), "make report")
+        for repeated in ["make report --week 51", " make report\n", "make report --we…", "make report ...", "…", " ", ""] {
+            XCTAssertNil(try preview(repeated), repeated)
+        }
     }
 
     func testFeatureFlagChangeSendsAnExplicitNull() throws {

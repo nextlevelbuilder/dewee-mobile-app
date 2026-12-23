@@ -1,4 +1,7 @@
 # Findings checked by hand. One line per finding, so the rules stay strict for everything else.
-# Both are a made-up idempotency key in a test, since replaced; the old commit stays in history.
+# All are a made-up idempotency key in a test, since replaced; the old commits stay in history.
 b559a58d459d855c66ab2045e5bd1acf9515df2b:ios/Packages/DeweeFeatures/Tests/DeweeFeaturesTests/WorkspaceContextTests.swift:generic-api-key:66
 b559a58d459d855c66ab2045e5bd1acf9515df2b:ios/Packages/DeweeFeatures/Tests/DeweeFeaturesTests/WorkspaceContextTests.swift:generic-api-key:100
+7dd978d0f9b21ad31f837e036d59ab5144ce161b:ios/Packages/DeweeNetworking/Tests/DeweeNetworkingTests/RefusedTokenTests.swift:generic-api-key:60
+7dd978d0f9b21ad31f837e036d59ab5144ce161b:ios/Packages/DeweeNetworking/Tests/DeweeNetworkingTests/RefusedTokenTests.swift:generic-api-key:66
+7dd978d0f9b21ad31f837e036d59ab5144ce161b:ios/Packages/DeweeFeatures/Tests/DeweeFeaturesTests/WorkspaceContextTests.swift:generic-api-key:117

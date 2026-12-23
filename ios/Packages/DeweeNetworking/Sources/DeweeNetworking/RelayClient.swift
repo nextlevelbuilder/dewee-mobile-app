@@ -8,13 +8,21 @@ import FoundationNetworking
 /// owns refresh; the relay client never sees a refresh token.
 public protocol AccessTokenProviding: Sendable {
     func accessToken() async throws -> String
+
+    /// A token to use after the server refused `rejected`: the current one when `rejected` is older,
+    /// otherwise a fresh one. Many refusals of one token cause one refresh. Throws when the refresh
+    /// is refused (the sign-in ended) or could not be made (the sign-in is kept).
+    func refreshAfterUnauthorized(rejected: String) async throws -> String
 }
 
 /// Typed client for the Dewee client relay `/api/client/v1`.
 ///
 /// Every request carries fresh `X-Request-Id` and `traceparent` headers; every failure maps to a
 /// `RelayError` holding the request id, or to a `RelayRefusal` where the relay explains a refused
-/// decision. Wire types are hand-written in `DeweeCore`; the seam is this type.
+/// decision. A request whose access token the server refused is sent once more with a fresh token,
+/// under the same request id and idempotency key: the server checks the token before it does
+/// anything, so the refused request had no effect. No other failure repeats a request here.
+/// Wire types are hand-written in `DeweeCore`; the seam is this type.
 public struct RelayClient: Sendable {
     public let configuration: RelayConfiguration
     private let transport: HTTPTransport
@@ -141,19 +149,14 @@ public struct RelayClient: Sendable {
             method: "POST", path: ["workspaces", workspaceID, "chat", "stream"],
             body: try JSONEncoder().encode(body), accept: "text/event-stream", timeout: Self.streamIdleTimeout
         )
-        let (request, correlation) = try await makeRequest(call, tokens: tokens)
-        let sentID = correlation.requestID
-        let response: HTTPURLResponse
+        let made = try await makeRequest(call, tokens: tokens)
+        let sentID = made.correlation.requestID
         let chunks: AsyncThrowingStream<Data, Error>
         do {
-            (response, chunks) = try await transport.stream(request)
-        } catch {
-            throw Self.transportError(error, requestID: sentID)
-        }
-        guard (200..<300).contains(response.statusCode) else {
-            let body = await Self.refusalBody(chunks)
-            try Task.checkCancellation()
-            throw RelayError.from(status: response.statusCode, body: body, response: response, sentRequestID: sentID)
+            chunks = try await openChunks(made.request, sentID: sentID)
+        } catch let error as RelayError {
+            guard let renewed = try await renewed(made, tokens: tokens, after: error) else { throw error }
+            chunks = try await openChunks(renewed, sentID: sentID)
         }
         let elements = AsyncThrowingStream<Element, Error> { continuation in
             let task = Task {
@@ -177,6 +180,23 @@ public struct RelayClient: Sendable {
             continuation.onTermination = { _ in task.cancel() }
         }
         return (sentID, elements)
+    }
+
+    /// Opens a stream, or throws why the server did not take the request.
+    private func openChunks(_ request: URLRequest, sentID: String) async throws -> AsyncThrowingStream<Data, Error> {
+        let response: HTTPURLResponse
+        let chunks: AsyncThrowingStream<Data, Error>
+        do {
+            (response, chunks) = try await transport.stream(request)
+        } catch {
+            throw Self.transportError(error, requestID: sentID)
+        }
+        guard (200..<300).contains(response.statusCode) else {
+            let body = await Self.refusalBody(chunks)
+            try Task.checkCancellation()
+            throw RelayError.from(status: response.statusCode, body: body, response: response, sentRequestID: sentID)
+        }
+        return chunks
     }
 
     /// The start of a refusal's body; the envelope is far smaller than the bound. An answer cut off
@@ -233,23 +253,46 @@ public struct RelayClient: Sendable {
         _ call: RelayCall, tokens: AccessTokenProviding?,
         refusal: (_ status: Int, _ body: Data, _ error: RelayError) -> Error? = { _, _, _ in nil }
     ) async throws -> Answer {
-        let (request, correlation) = try await makeRequest(call, tokens: tokens)
-        let data: Data
-        let response: HTTPURLResponse
-        do {
-            (data, response) = try await transport.send(request, maxBytes: call.maxResponseBytes)
-        } catch {
-            throw Self.transportError(error, requestID: correlation.requestID)
+        let made = try await makeRequest(call, tokens: tokens)
+        let sentID = made.correlation.requestID
+        var (data, response) = try await exchange(made.request, call, sentID: sentID)
+        if let error = Self.refusal(data, response, sentID: sentID),
+           let renewed = try await renewed(made, tokens: tokens, after: error) {
+            (data, response) = try await exchange(renewed, call, sentID: sentID)
         }
-        guard (200..<300).contains(response.statusCode) else {
-            let error = RelayError.from(
-                status: response.statusCode, body: data, response: response, sentRequestID: correlation.requestID
-            )
+        if let error = Self.refusal(data, response, sentID: sentID) {
             throw refusal(response.statusCode, data, error) ?? error
         }
-        return Answer(
-            data: data, response: response, requestID: RelayError.requestID(of: response, sent: correlation.requestID)
-        )
+        return Answer(data: data, response: response, requestID: RelayError.requestID(of: response, sent: sentID))
+    }
+
+    private func exchange(
+        _ request: URLRequest, _ call: RelayCall, sentID: String
+    ) async throws -> (Data, HTTPURLResponse) {
+        do {
+            return try await transport.send(request, maxBytes: call.maxResponseBytes)
+        } catch {
+            throw Self.transportError(error, requestID: sentID)
+        }
+    }
+
+    private static func refusal(_ data: Data, _ response: HTTPURLResponse, sentID: String) -> RelayError? {
+        guard !(200..<300).contains(response.statusCode) else { return nil }
+        return RelayError.from(status: response.statusCode, body: data, response: response, sentRequestID: sentID)
+    }
+
+    /// The same request with a fresh token, when the server itself refused the one it was sent with.
+    /// Nil for every other failure, and for a request that carried none. Not returned to a caller
+    /// that went away meanwhile, so nothing is sent for it.
+    private func renewed(
+        _ made: MadeRequest, tokens: AccessTokenProviding?, after error: RelayError
+    ) async throws -> URLRequest? {
+        guard case .server(401, _, _, _, _) = error, let tokens, let rejected = made.token else { return nil }
+        let fresh = try await tokens.refreshAfterUnauthorized(rejected: rejected)
+        try Task.checkCancellation()
+        var request = made.request
+        request.setValue("Bearer \(fresh)", forHTTPHeaderField: "Authorization")
+        return request
     }
 
     private static func decode<Response: Decodable>(_ answer: Answer) throws -> Response {
@@ -261,9 +304,14 @@ public struct RelayClient: Sendable {
         }
     }
 
-    private func makeRequest(
-        _ call: RelayCall, tokens: AccessTokenProviding?
-    ) async throws -> (URLRequest, RequestCorrelation) {
+    private struct MadeRequest {
+        let request: URLRequest
+        let correlation: RequestCorrelation
+        /// The access token it carries.
+        let token: String?
+    }
+
+    private func makeRequest(_ call: RelayCall, tokens: AccessTokenProviding?) async throws -> MadeRequest {
         let url = try call.url(configuration)
         if let key = call.idempotencyKey { try RelayInput.checkIdempotencyKey(key) }
         var request = URLRequest(url: url)
@@ -276,13 +324,11 @@ public struct RelayClient: Sendable {
             request.setValue(call.contentType, forHTTPHeaderField: "Content-Type")
         }
         if let key = call.idempotencyKey { request.setValue(key, forHTTPHeaderField: "Idempotency-Key") }
-        if let tokens {
-            let token = try await tokens.accessToken()
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
+        let token = try await tokens?.accessToken()
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let correlation = makeCorrelation()
         correlation.apply(to: &request)
-        return (request, correlation)
+        return MadeRequest(request: request, correlation: correlation, token: token)
     }
 
     private static func transportError(_ error: Error, requestID: String) -> Error {

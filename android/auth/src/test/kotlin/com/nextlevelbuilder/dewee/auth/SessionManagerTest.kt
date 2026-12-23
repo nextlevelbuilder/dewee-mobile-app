@@ -6,9 +6,13 @@ import com.nextlevelbuilder.dewee.network.RelayError
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -16,6 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SessionManagerTest {
     private var clock = 0L
     private val store = MemoryTokenStore()
@@ -166,6 +171,65 @@ class SessionManagerTest {
         assertEquals(SessionState.SignedOut(SignOutReason.USER), session.state.value)
     }
 
+    @Test
+    fun signInCancelledAfterTheServerSpentTheCodeStillKeepsItsTokens() = runTest {
+        server.answerDelayMs = 100
+        val session = session()
+        val screen = launch { session.completeSignIn("dfc_SYNTHETIC", "verifier", "https://app.example.invalid/auth/callback") }
+        advanceTimeBy(50)
+        assertNotEquals("dfr_SYNTHETIC_0", server.validRefresh)
+
+        screen.cancelAndJoin()
+
+        assertEquals(server.validRefresh, store.load()?.refreshToken)
+        assertEquals(SessionState.SignedIn, session.state.value)
+    }
+
+    @Test
+    fun signInCancelledWhileReplacingAStoredOneStillRevokesTheOldOne() = runTest {
+        store.save(StoredTokens("dfa_0", "dfr_SYNTHETIC_previous", accessExpiresAtMs = Long.MAX_VALUE, scope = ""))
+        server.answerDelayMs = 100
+        val session = session()
+        val screen = launch { session.completeSignIn("dfc_SYNTHETIC", "verifier", "https://app.example.invalid/auth/callback") }
+        advanceTimeBy(50)
+
+        screen.cancelAndJoin()
+
+        assertEquals(1, accountClears)
+        assertEquals(listOf("dfr_SYNTHETIC_previous"), server.revoked)
+        assertEquals(server.validRefresh, store.load()?.refreshToken)
+    }
+
+    @Test
+    fun refreshCancelledAfterTheRotationKeepsTheNewPairSoTheNextOneIsNoReplay() = runTest {
+        store.save(StoredTokens("dfa_0", server.validRefresh, accessExpiresAtMs = 0, scope = ""))
+        server.answerDelayMs = 100
+        val session = session()
+        val screen = launch { session.accessToken() }
+        advanceTimeBy(75)
+
+        screen.cancelAndJoin()
+
+        assertEquals("dfr_SYNTHETIC_1", store.load()?.refreshToken)
+        clock = 1_000_000
+        assertEquals("dfa_2", session.accessToken())
+        assertEquals(SessionState.SignedIn, session.state.value)
+    }
+
+    @Test
+    fun signOutCancelledByItsScreenStillRevokesOnTheServer() = runTest {
+        store.save(StoredTokens("dfa_0", server.validRefresh, accessExpiresAtMs = Long.MAX_VALUE, scope = ""))
+        server.revokeDelayMs = 100
+        val session = session()
+        val screen = launch { session.signOut() }
+        advanceTimeBy(50)
+        assertNull(store.load())
+
+        screen.cancelAndJoin()
+
+        assertEquals(listOf("dfr_SYNTHETIC_0"), server.revoked)
+    }
+
     /** Behaves like the relay: rotates on every refresh and refuses a used refresh token. */
     private class RotatingAuthServer : AuthApi {
         var validRefresh = "dfr_SYNTHETIC_0"
@@ -173,11 +237,15 @@ class SessionManagerTest {
         var offline = false
         var malformed = false
         var answerLost = false
+
+        /** Time between the server issuing a pair and its answer arriving here. */
+        var answerDelayMs = 0L
+        var revokeDelayMs = 0L
         val revoked = mutableListOf<String>()
         private var generation = 0
 
         override suspend fun exchange(code: String, codeVerifier: String, redirectUri: String, clientId: String): TokenResponse =
-            rotate()
+            rotate().also { delay(answerDelayMs) }
 
         override suspend fun refresh(refreshToken: String, clientId: String): TokenResponse {
             refreshCalls++
@@ -195,10 +263,11 @@ class SessionManagerTest {
                 rotate()
                 throw RelayError.Malformed("req", null)
             }
-            return rotate()
+            return rotate().also { delay(answerDelayMs) }
         }
 
         override suspend fun revoke(token: String, clientId: String) {
+            delay(revokeDelayMs)
             if (offline) throw RelayError.Network("req", IOException("offline"))
             revoked += token
         }

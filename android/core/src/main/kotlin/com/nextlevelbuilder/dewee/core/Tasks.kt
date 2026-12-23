@@ -65,6 +65,9 @@ data class NativeTask(
     @SerialName("completed_at") val completedAt: String? = null,
     /** Served with a single task only. */
     val usage: NativeTaskUsage? = null,
+    /** The chat the task was started from, and its run; null from a server that does not link them. */
+    @SerialName("session_key") val sessionKey: String? = null,
+    @SerialName("run_id") val runId: String? = null,
 ) {
     init {
         require(id.isNotEmpty()) { "id is empty" }
@@ -196,6 +199,11 @@ object TeamReviews {
 /** Ids of tasks, teams, devices, grants, documents and traces are UUIDs. */
 object WorkIds {
     private val UUID_TEXT = Regex("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
+
+    private val ROW_ID = Regex("^[A-Za-z0-9._:-]{1,119}$")
+
+    /** An approval or case id. `.` and `..` would name another route. */
+    fun isRowId(value: String): Boolean = ROW_ID.matches(value) && value != "." && value != ".."
 
     fun isUuid(value: String): Boolean = UUID_TEXT.matches(value)
 

@@ -1,0 +1,69 @@
+package com.nextlevelbuilder.dewee.ui.more
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.nextlevelbuilder.dewee.AppGraph
+import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.more.WebLinks
+import com.nextlevelbuilder.dewee.navigation.AccountRoute
+import com.nextlevelbuilder.dewee.navigation.AppRoute
+import com.nextlevelbuilder.dewee.navigation.MoreRoute
+import com.nextlevelbuilder.dewee.ui.openSafeLink
+import com.nextlevelbuilder.dewee.workspace.WorkspaceFeatures
+import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
+import com.nextlevelbuilder.dewee.workspace.WorkspaceStore
+
+/** Draws every [MoreRoute]. The shell has already checked that this workspace offers it. */
+@Composable
+fun MoreRouteContent(graph: AppGraph, session: WorkspaceSession, features: WorkspaceFeatures, route: MoreRoute) {
+    val back: () -> Unit = { graph.navigator.back() }
+    val open: (AppRoute) -> Unit = { graph.navigator.open(it) }
+    val more = features.more
+    when (route) {
+        MoreRoute.Search -> SearchScreen(more.search, open, back)
+        MoreRoute.Usage -> UsageScreen(session, more, back)
+        MoreRoute.Agents -> AgentsScreen(more.agents, open, back)
+        MoreRoute.Knowledge -> KnowledgeScreen(more.knowledge, open, back)
+        is MoreRoute.Document -> key(route) { DocumentScreen(session, features.relay, route.id, back) }
+        MoreRoute.Connectors -> ConnectorsScreen(more.connectors, back)
+        MoreRoute.Devices -> DevicesScreen(more.devices, back)
+        MoreRoute.Features -> FeaturesScreen(session, more.features, onChanged = graph.workspaces::refresh, back)
+    }
+}
+
+/** Draws every [AccountRoute], with or without an open workspace. */
+@Composable
+fun AccountRouteContent(graph: AppGraph, state: WorkspaceStore.State<WorkspaceFeatures>, route: AccountRoute) {
+    val back: () -> Unit = { graph.navigator.back() }
+    when (route) {
+        AccountRoute.Privacy -> PrivacyScreen(graph.aiConsent, state.workspaces, back)
+        AccountRoute.AccountDeletion -> AccountDeletionScreen(graph.accountDeletion, back)
+        AccountRoute.Support -> SupportScreen(graph, back)
+        AccountRoute.About -> AboutScreen(graph.serverHost, onLicences = { graph.navigator.open(AccountRoute.Licences) }, back)
+        AccountRoute.Licences -> LicencesScreen(back)
+    }
+}
+
+/** What a person must be able to reach without an account: how data is used, help, and deleting an account. */
+@Composable
+fun SignedOutLinks() {
+    val uriHandler = LocalUriHandler.current
+    val links = listOf(
+        R.string.more_privacy_policy to WebLinks.PRIVACY,
+        R.string.more_support to WebLinks.SUPPORT,
+        R.string.more_delete_account to WebLinks.DELETE_ACCOUNT,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        links.forEach { (label, address) ->
+            TextButton(onClick = { openSafeLink(uriHandler, address) }) { Text(stringResource(label)) }
+        }
+    }
+}

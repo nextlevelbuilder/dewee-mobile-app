@@ -91,12 +91,18 @@ final class ChatTranscriptTests: XCTestCase {
 
     func testFailedTurnIsMarkedNotConfirmedAndCanBeDropped() {
         var transcript = ChatTranscript()
-        transcript.beginTurn("Q")
+        transcript.beginTurn("Q", id: "q")
         transcript.apply(.messageDelta("par"))
         transcript.endTurn(stopped: false)
         XCTAssertEqual(transcript.messages.map(\.delivery), [.notConfirmed, .notConfirmed])
-        transcript.dropUnconfirmedTurn()
-        XCTAssertTrue(transcript.messages.isEmpty)
+        transcript.showUnconfirmed("Q", id: "q")
+        transcript.showUnconfirmed("R", id: "r")
+        XCTAssertEqual(transcript.messages.map(\.content), ["Q", "par", "R"], "a message is shown once")
+        transcript.removeUnconfirmed("q")
+        XCTAssertEqual(transcript.messages.map(\.content), ["R"], "only that turn goes")
+        transcript.beginTurn("S", id: "s")
+        transcript.removeUnconfirmed("s")
+        XCTAssertTrue(transcript.showsLocally("s"), "a message on its way stays")
     }
 
     func testFollowWithoutUserMessageReportsTurnNotLanded() {

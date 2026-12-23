@@ -106,6 +106,23 @@ class RelayRulesTest {
     }
 
     @Test
+    fun rowIdNeverNamesAnotherRoute() {
+        listOf("apr_1", "00000000-0000-4000-8000-000000000011", "a.b:c", "a".repeat(119)).forEach { assertTrue(it, WorkIds.isRowId(it)) }
+        listOf("", ".", "..", "a/b", "a b", "a?b", "a%2Fb", "a\n", "é", "a".repeat(120)).forEach { assertFalse(it, WorkIds.isRowId(it)) }
+    }
+
+    @Test
+    fun taskNamesItsChatAndRunOnlyWhenTheServerDoes() {
+        fun task(more: String) = RelayJson.json.decodeFromString(
+            NativeTask.serializer(),
+            """{"id":"t","subject":"T","status":"running","progress_percent":0,"created_at":"","updated_at":""$more}""",
+        )
+        assertNull(task("").sessionKey)
+        assertNull(task("").runId)
+        assertEquals("s" to "r", task(""","session_key":"s","run_id":"r"""").let { it.sessionKey to it.runId })
+    }
+
+    @Test
     fun teamTaskPageSaysWhetherThereIsMoreOnlyWhenTheServerDid() {
         fun page(text: String) = RelayJson.json.decodeFromString(TeamTaskList.serializer(), text).hasMore
         assertEquals(true, page("""{"tasks":[],"has_more":true}"""))

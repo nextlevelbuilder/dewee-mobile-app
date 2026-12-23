@@ -68,6 +68,17 @@ public struct Approval: Decodable, Equatable, Identifiable, Sendable {
         case approveAllowed = "approve_allowed"
         case approveBlockedReason = "approve_blocked_reason"
     }
+
+    /// What this is about in the server's words, to read before the exact command. Nil when they only
+    /// repeat the command, also where they are cut short.
+    public var preview: String? {
+        let words = commandSummary.trimmingCharacters(in: .whitespacesAndNewlines)
+        var start = words[...]
+        for ending in ["…", "..."] where start.hasSuffix(ending) { start = start.dropLast(ending.count) }
+        let said = start.trimmingCharacters(in: .whitespacesAndNewlines)
+        let repeats = command.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(said)
+        return said.isEmpty || repeats ? nil : words
+    }
 }
 
 /// Answer of `GET /workspaces/{id}/approvals`.

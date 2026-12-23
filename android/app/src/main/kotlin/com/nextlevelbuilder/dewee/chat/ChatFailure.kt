@@ -45,6 +45,18 @@ data class ChatFailure(val kind: Kind, val recovery: Recovery, val requestId: St
          * cannot read it back; the chat list may already show it.
          */
         CHECK_CHATS,
+
+        /** This chat is already replying, so the message was refused before anything ran. */
+        RUN_IN_PROGRESS,
+
+        /** The files' references were already used or no longer open; they must be attached again. */
+        FILES_USED,
+
+        /** The agent chosen for a new chat cannot be reached any more. */
+        AGENT_UNAVAILABLE,
+
+        /** The chat is longer than one load reads; the newest messages are still to come. */
+        HISTORY_INCOMPLETE,
     }
 
     sealed interface Recovery {
@@ -60,6 +72,9 @@ data class ChatFailure(val kind: Kind, val recovery: Recovery, val requestId: St
         /** Read the chat's history again. */
         data object ReloadHistory : Recovery
 
+        /** Read on from the last message shown. */
+        data object ContinueHistory : Recovery
+
         /** Nothing to retry here; the sentence says what to do instead. */
         data object None : Recovery
     }
@@ -67,9 +82,6 @@ data class ChatFailure(val kind: Kind, val recovery: Recovery, val requestId: St
     val canRetry: Boolean get() = recovery != Recovery.None
 
     companion object {
-        /** Bad gateway, service unavailable and gateway timeout: the turn's outcome is unknown. */
-        private val PROXY_FAILURES = setOf(502, 503, 504)
-
         /**
          * A thrown error from a call. [mayHaveLanded] is true once the Gateway may hold the turn
          * (the stream opened, or the request may have left the device).
@@ -85,10 +97,17 @@ data class ChatFailure(val kind: Kind, val recovery: Recovery, val requestId: St
                 is RelayError.Network ->
                     ChatFailure(if (mayHaveLanded) Kind.UNKNOWN_OUTCOME else Kind.OFFLINE, retry, error.requestId)
                 is RelayError.Server -> when (error.status) {
+                    409 -> if (turnText == null) {
+                        ChatFailure(Kind.REPLY_FAILED, Recovery.None, error.requestId)
+                    } else {
+                        // A conflict means the chat is not what this device thought: read it.
+                        ChatFailure(Kind.UNKNOWN_OUTCOME, Recovery.Reconcile(turnText), error.requestId)
+                    }
                     429 -> ChatFailure(Kind.RATE_LIMITED, retry, error.requestId)
-                    // A proxy or gateway in front of the Gateway can answer this after the Gateway
-                    // already accepted the turn, so a turn is read back rather than sent again.
-                    in PROXY_FAILURES -> if (turnText == null) {
+                    // A server error, or a proxy that answers for one or gave up waiting (408), can
+                    // arrive after the Gateway already accepted the turn, so a turn is read back
+                    // rather than sent again.
+                    408, in 500..599 -> if (turnText == null) {
                         ChatFailure(Kind.REPLY_FAILED, Recovery.None, error.requestId)
                     } else {
                         ChatFailure(Kind.UNKNOWN_OUTCOME, Recovery.Reconcile(turnText), error.requestId)

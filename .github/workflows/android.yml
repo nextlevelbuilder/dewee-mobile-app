@@ -37,7 +37,10 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          # The last one runs Gradle; 21 runs the unit tests, which draw the screens on a current Android.
+          java-version: |
+            21
+            17
 
       # Also validates gradle-wrapper.jar against Gradle's published checksums.
       - uses: gradle/actions/setup-gradle@v6

@@ -53,6 +53,9 @@ public actor AuthSession: AccessTokenProviding {
     private let refreshLeeway: TimeInterval
     private var credentials: Credentials?
     private var refreshTask: Task<Credentials, Error>?
+    /// Access tokens this sign-in had before its current one. A request refused with any other token
+    /// belongs to an earlier sign-in.
+    private var replacedTokens: Set<String> = []
 
     public init(
         store: TokenStore,
@@ -71,9 +74,14 @@ public actor AuthSession: AccessTokenProviding {
 
     deinit { stateContinuation.finish() }
 
-    /// Loads a stored sign-in at launch. Returns whether one exists.
+    /// Loads a stored sign-in at launch. Returns whether the person is signed in.
+    ///
+    /// Only the first sign-in of this process can come from the store. Once one is held, or a sign-in
+    /// or sign-out happened, memory is ahead of the store: it may still hold a spent refresh token
+    /// (its save was refused) or an ended sign-in (its delete was), and neither may come back.
     @discardableResult
     public func restore() throws -> Bool {
+        guard credentials == nil, generation == 0 else { return credentials != nil }
         credentials = try store.load()
         state = credentials == nil ? .signedOut(nil) : .signedIn
         return credentials != nil
@@ -84,6 +92,7 @@ public actor AuthSession: AccessTokenProviding {
         let fresh = Credentials(grant: grant, receivedAt: now())
         try store.save(fresh)
         refreshTask = nil
+        replacedTokens = []
         credentials = fresh
         persistencePending = false
         generation &+= 1
@@ -99,6 +108,15 @@ public actor AuthSession: AccessTokenProviding {
         return try await refreshed().accessToken
     }
 
+    /// The server refused `rejected`, for example because the person ended this sign-in elsewhere. Its
+    /// answer to the refresh decides: a new token, or the end of the sign-in.
+    public func refreshAfterUnauthorized(rejected: String) async throws -> String {
+        guard let current = credentials else { throw AuthError.signedOut }
+        if current.accessToken == rejected { return try await refreshed().accessToken }
+        guard replacedTokens.contains(rejected) else { throw AuthError.signedOut }
+        return try await accessToken()
+    }
+
     /// Joins the in-flight refresh or starts the only one.
     private func refreshed() async throws -> Credentials {
         if let refreshTask { return try await refreshTask.value }
@@ -106,11 +124,12 @@ public actor AuthSession: AccessTokenProviding {
         let startedGeneration = generation
         let task = Task { try await self.performRefresh(using: current.refreshToken, generation: startedGeneration) }
         refreshTask = task
-        defer { if generation == startedGeneration { refreshTask = nil } }
         return try await task.value
     }
 
     private func performRefresh(using refreshToken: String, generation startedGeneration: UInt64) async throws -> Credentials {
+        // Cleared together with the result, so nobody joins a refresh whose token is already in use.
+        defer { if generation == startedGeneration { refreshTask = nil } }
         let grant: TokenGrant
         do {
             grant = try await endpoint.refresh(refreshToken: refreshToken)
@@ -127,6 +146,7 @@ public actor AuthSession: AccessTokenProviding {
         let fresh = Credentials(grant: grant, receivedAt: now())
         // The old refresh token is spent: adopt the new tokens first so it is never presented again,
         // then persist. A failed save is not fatal; it is retried on the next access.
+        if let replaced = credentials?.accessToken { replacedTokens.insert(replaced) }
         credentials = fresh
         persist(fresh)
         return fresh
@@ -144,21 +164,28 @@ public actor AuthSession: AccessTokenProviding {
     /// Signs out locally at once, then asks the relay to revoke the sign-in (best effort: a failed
     /// revoke never keeps the person signed in). Returns whether the relay confirmed.
     @discardableResult
-    public func signOut() async -> Bool {
+    public func signOut() async -> Bool { await signOutLocally()() }
+
+    /// Signs out on this device only and returns the call that asks the relay to revoke that sign-in,
+    /// so a caller can finish its own sign-out before a network answer that may take long.
+    public func signOutLocally() -> @Sendable () async -> Bool {
         let refreshToken = credentials?.refreshToken
         endSession(reason: .userSignedOut)
-        guard let refreshToken else { return false }
-        do {
-            try await endpoint.revoke(token: refreshToken)
-            return true
-        } catch {
-            return false
+        guard let refreshToken else { return { false } }
+        return { [endpoint] in
+            do {
+                try await endpoint.revoke(token: refreshToken)
+                return true
+            } catch {
+                return false
+            }
         }
     }
 
     private func endSession(reason: SignOutReason) {
         credentials = nil
         refreshTask = nil
+        replacedTokens = []
         persistencePending = false
         generation &+= 1
         state = .signedOut(reason)

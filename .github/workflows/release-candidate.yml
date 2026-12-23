@@ -129,8 +129,10 @@ jobs:
           test -f "$app/Assets.car"
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" \
             -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$app/Info.plist"
-          if /usr/libexec/PlistBuddy -c "Print" "$app/Info.plist" | grep "UsageDescription"; then
-            echo "::error::A permission purpose string appeared; update docs/store/answers.md"; exit 1
+          # Saving a picture from the file preview is the only permission the store answers name.
+          if /usr/libexec/PlistBuddy -c "Print" "$app/Info.plist" | grep "UsageDescription" \
+            | grep -v "NSPhotoLibraryAddUsageDescription = "; then
+            echo "::error::Another permission purpose string appeared; update docs/store/answers.md"; exit 1
           fi
           ditto -c -k --keepParent build/Dewee.xcarchive build/Dewee-unsigned.xcarchive.zip
 

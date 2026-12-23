@@ -7,23 +7,23 @@ struct PrivacyView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        List {
+        ScreenList {
             Section {
                 Text(AIConsentView.explanation)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let chat = model.chat, !chat.workspaces.isEmpty {
+            if let shell = model.shell, !shell.workspaces.isEmpty {
                 Section {
-                    ForEach(chat.workspaces) { workspace in
+                    ForEach(shell.workspaces) { workspace in
                         Toggle(isOn: binding(for: workspace.id)) {
-                            Text(workspace.name ?? String(localized: "Unnamed workspace"))
+                            Text(workspace.displayName)
                         }
                         .frame(minHeight: 44)
                     }
                 } header: {
                     Text("Let Super Agent read my messages")
                 } footer: {
-                    Text("When this is off, nothing you type is sent; Dewee asks again before your next message.")
+                    Text("When this is off, nothing you type is sent; Dewee asks again before your next message.").footerNote()
                 }
             }
             if let privacy = model.links.privacy {
@@ -34,6 +34,7 @@ struct PrivacyView: View {
             }
         }
         .navigationTitle("Privacy and AI")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func binding(for workspaceID: String) -> Binding<Bool> {

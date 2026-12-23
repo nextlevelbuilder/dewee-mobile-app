@@ -40,14 +40,12 @@ final class SignInFlowTests: XCTestCase {
     }
 
     private func flow(
-        clientID: String = "dewee-ios", redirectURI: String? = nil, authenticator: ScriptedAuthenticator? = nil,
-        supportsHTTPSCallback: Bool = true
+        clientID: String = "dewee-ios", redirectURI: String? = nil, authenticator: ScriptedAuthenticator? = nil
     ) -> SignInFlow {
         SignInFlow(
             relayBaseURL: base, clientID: clientID, redirectURI: redirectURI ?? redirect,
             authenticator: authenticator ?? ScriptedAuthenticator { _ in URL(string: "https://unused.invalid")! },
-            endpoint: RotatingRelay(initialRefreshToken: "dfr_initial"),
-            supportsHTTPSCallback: supportsHTTPSCallback
+            endpoint: RotatingRelay(initialRefreshToken: "dfr_initial")
         )
     }
 
@@ -58,15 +56,10 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertEqual(flow(redirectURI: "dewee://callback").availability, .notConfigured, "no custom-scheme fallback")
     }
 
-    func testOSWithoutHTTPSCallbackNeedsASystemUpdate() {
-        XCTAssertEqual(flow(supportsHTTPSCallback: false).availability, .systemUpdateRequired)
-        XCTAssertEqual(flow(clientID: "", supportsHTTPSCallback: false).availability, .notConfigured)
-    }
-
     #if canImport(CryptoKit) && canImport(Security)
     func testUnavailableFlowRefusesToRun() async throws {
         do {
-            _ = try await flow(clientID: "").run(meta: try meta("fixtures/http/meta-ok.json"))
+            _ = try await flow(clientID: "").run(meta: try meta("fixtures/http/meta-ok.json"), scopes: SignInScopes.base)
             XCTFail("expected unavailable")
         } catch {
             XCTAssertEqual(error as? SignInError, .unavailable)
@@ -75,7 +68,7 @@ final class SignInFlowTests: XCTestCase {
 
     func testAuthorizeURLCarriesPKCEAndState() throws {
         let pkce = try PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
-        let url = try flow().authorizeURL(meta: try meta("fixtures/http/meta-ok.json"), redirectURI: URL(string: redirect)!, pkce: pkce, state: "st")
+        let url = try flow().authorizeURL(meta: try meta("fixtures/http/meta-ok.json"), redirectURI: URL(string: redirect)!, pkce: pkce, state: "st", scopes: SignInScopes.base + [.workspaceControls])
         let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
         XCTAssertEqual(components.host, "relay.staging.example.invalid")
         XCTAssertEqual(components.path, "/oauth/client/authorize")
@@ -85,6 +78,7 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertEqual(query["response_type"], "code")
         XCTAssertEqual(query["redirect_uri"], redirect)
         XCTAssertEqual(query["state"], "st")
+        XCTAssertEqual(query["scope"], "workspaces chat work usage knowledge connectors workspace_controls")
         XCTAssertNil(query["code_verifier"], "the verifier never leaves the device before the exchange")
     }
     #endif
@@ -138,7 +132,7 @@ final class SignInFlowTests: XCTestCase {
                 .queryItems?.first { $0.name == "state" }?.value ?? ""
             return URL(string: "https://sso.staging.example.invalid/mobile/callback?code=dfc_SYNTHETIC&state=\(state)")!
         }
-        let grant = try await flow(authenticator: authenticator).run(meta: try meta("fixtures/http/meta-ok.json"))
+        let grant = try await flow(authenticator: authenticator).run(meta: try meta("fixtures/http/meta-ok.json"), scopes: SignInScopes.base)
         XCTAssertEqual(grant.accessToken, "dfa_exchanged")
     }
     #endif
@@ -155,6 +149,9 @@ final class SessionScopeTests: XCTestCase {
         XCTAssertFalse(stale)
         let again = await controller.activate(accountID: "acct", workspaceID: "ws_b")
         XCTAssertNotEqual(second, again, "re-entering the same workspace still starts a new generation")
+        await controller.end(second)
+        let survives = await controller.isCurrent(again)
+        XCTAssertTrue(survives, "ending an old scope leaves the newer one alone")
         await controller.end()
         let ended = await controller.isCurrent(again)
         XCTAssertFalse(ended)

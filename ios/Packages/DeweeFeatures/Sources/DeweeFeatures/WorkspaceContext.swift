@@ -31,6 +31,13 @@ public struct WorkspaceContext: Sendable {
         isStillCurrent = isCurrent
     }
 
+    /// The same person in the same workspace after their role or the workspace's features changed.
+    func updated(role: WorkspaceRole, capabilities: WorkspaceCapabilities) -> WorkspaceContext {
+        WorkspaceContext(
+            workspaceID: workspaceID, userID: userID, role: role, capabilities: capabilities, relay: relay,
+            tokens: tokens, isCurrent: isStillCurrent)
+    }
+
     /// Runs `work` and returns its result, or nil when the person signed out or switched workspace
     /// before it finished. A late failure is dropped the same way, so nothing of an earlier
     /// workspace reaches the screen of the next one.
@@ -68,8 +75,16 @@ private struct CurrentTokens: AccessTokenProviding {
     let isCurrent: @Sendable () async -> Bool
 
     func accessToken() async throws -> String {
+        try await whileCurrent { try await tokens.accessToken() }
+    }
+
+    func refreshAfterUnauthorized(rejected: String) async throws -> String {
+        try await whileCurrent { try await tokens.refreshAfterUnauthorized(rejected: rejected) }
+    }
+
+    private func whileCurrent(_ ask: () async throws -> String) async throws -> String {
         guard await isCurrent() else { throw CancellationError() }
-        let token = try await tokens.accessToken()
+        let token = try await ask()
         guard await isCurrent() else { throw CancellationError() }
         return token
     }

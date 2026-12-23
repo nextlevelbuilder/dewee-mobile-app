@@ -7,8 +7,8 @@ import Observation
 /// This is a prompt, not a policy: the Gateway still decides whether a message may reach a model
 /// and checks every call again. The answer is kept per workspace of the signed-in account on this
 /// server, and is removed when that sign-in ends, so the next account on this device is asked
-/// again and never inherits it. The relay exposes no account id to the app, so the signed-in
-/// session (not a stored account id) is what binds the answer to one person.
+/// again and never inherits it. When the server reports that a sign-in belongs to someone else than
+/// the last one did, the app removes the answers too.
 @MainActor
 @Observable
 final class AIConsentStore {

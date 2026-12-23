@@ -1,6 +1,6 @@
 # Dewee iOS
 
-Native SwiftUI client for the Dewee client relay (`/api/client/v1`). iOS/iPadOS 17+. Unsigned
+Native SwiftUI client for the Dewee client relay (`/api/client/v1`). iOS/iPadOS 17.4+. Unsigned
 debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`).
 
 ## Layout
@@ -8,16 +8,19 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 | Path | Role |
 |---|---|
 | `project.yml` | XcodeGen spec. The `.xcodeproj` and `Dewee/Info.plist` are generated, not committed. |
-| `Config/Base.xcconfig` | Relay base URL (placeholder `.invalid` host), the staging OAuth client `dewee-ios`, its redirect host and Universal Link redirect, and the optional https support and privacy-policy pages (empty until published; Settings leaves those links out). Override locally in an untracked `Config/Local.xcconfig`; never point at production. |
+| `Config/Base.xcconfig` | Settings shared by both configurations, no secrets: relay base URL (placeholder `.invalid` host), the staging OAuth client `dewee-ios`, its redirect host and Universal Link redirect, and the https support and privacy-policy pages (`https://dewee.sh/contact`, `https://dewee.sh/privacy`; More leaves out a page whose address is not https). |
+| `Config/Debug.xcconfig` | Run and test. Put the staging relay in an untracked `Config/Local.xcconfig`; never point it at production. |
+| `Config/Release.xcconfig` | Archives. Its server comes from an untracked `Config/Release.local.xcconfig`; `Local.xcconfig` is not read. |
+| `Config/check-release-config.sh` | Build phase that stops an archive whose server settings cannot work, such as a placeholder host. |
 | `Packages/DeweeCore` | Wire models (meta, workspaces, capabilities, error envelope, chat stream events, sessions, chat history, abort), design tokens, the chat transcript reducer, the Markdown/code-fence splitter and the per-chat draft store. Tolerant of unknown fields; unknown capability states fail closed. `DeweeTestSupport` loads `tests/conformance/`. |
 | `Packages/DeweeNetworking` | `RelayClient` over `URLSession` (ephemeral, no cache), `X-Request-Id` + W3C `traceparent` on every call, typed `RelayError` with request id, byte-level SSE parser. |
 | `Packages/DeweeAuth` | PKCE S256, `ASWebAuthenticationSession` (https callback, iOS 17.4+), Keychain store (`AfterFirstUnlockThisDeviceOnly`, no sync), single-flight refresh `AuthSession`, revoke on sign-out, `SessionScope`. |
-| `Dewee/` | App: Chats and Settings (the iOS 1.0 scope; Inbox and Tasks join when they hold real data), `NavigationSplitView` at regular width, EN/VI String Catalog, empty/offline/error states. `Settings/`: account (server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support, and the AI consent prompt. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, streaming Markdown/code, history, stop, retry, per-chat drafts. |
-| `DeweeTests/` | Hosted unit tests: server states, bundled config, tokens, Vietnamese catalog, Keychain round trip, chat gating, independent chats (stop B while A replies), retry and reconcile. |
+| `Packages/DeweeFeatures` | Everything between the relay client and the views, compiled and tested on Linux too. `Shell/`: `WorkspaceShell` (account, workspaces, the open one), `OpenWorkspace` (one `WorkspaceContext`, feature flags and the feature stores that live and end with it), routes, `LiveRead`. `Inbox/` and `Tasks/`: the stores and decision rules of those tabs. `Work/`: `DecisionReview`, the one way an answer is sent: read again right before sending, never sent twice as new, checked live when its outcome is unknown. `Chat/`: the chats store, one conversation, attachments, delivered files, run status, Markdown, suggestions and the answer report. `More/`: which entries More offers, usage and spend caps, devices and revocation, knowledge, workspace search, connectors, feature flags, account deletion and the diagnostics text. |
+| `Dewee/` | App: four tabs, Chats, Inbox, Tasks and More, as a tab bar, or at regular width a `NavigationSplitView` with the tab's list beside what is open (`StepLink` rows, one `ShellNavigator` path for both layouts), EN/VI String Catalog, empty/offline/error states. `Shell/`: tabs and navigation, `WorkspaceGate` (every state before a workspace is usable, and one sentence for a feature that is not on), the privacy cover shown while the app is inactive. `Inbox/`: what needs an answer, one approval, one agent request, own requests decided recently. `Tasks/`: own tasks, one task and its stop, team tasks and their review, one run. `Work/`: the routes and decision views both share. `Settings/`, the first screen of More: account (person, server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support with the details to copy, and the AI consent prompt. `More/`: search, knowledge, agents, connectors, usage, devices, workspace features, account deletion, about and licence. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, agent choice, photos and files, delivered files in Quick Look, Markdown, history, stop, retry, per-chat drafts, "Report this answer". |
+| `DeweeTests/` | Hosted unit tests: server states, sign-in and sign-out (drafts, AI answers and account deletion belong to one sign-in), bundled config, tokens, Vietnamese catalog, Keychain round trip, navigation between tabs. Stores and rules are tested in the packages. `Screens/` renders the app with synthetic data (below). |
 
-Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` (copied with identical
-names and content from the joint contracts lane, PR #39, which supersedes them when merged).
-Wire models are hand-written against the published relay schema (contract `2026-12-15`, pinned in
+Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` in place.
+Wire models are hand-written against the published relay schema (contract `2026-12-16`, pinned in
 `contracts/manifest.json`) until generated code replaces them; `RelayClient` is that seam.
 
 ## Build and test (macOS with Xcode 16+)
@@ -32,6 +35,26 @@ xcodebuild test -project Dewee.xcodeproj -scheme Dewee \
 
 CI runs the same steps in `.github/workflows/ios.yml`.
 
+### Pictures of every screen
+
+`DeweeTests/Screens/` puts the real root view, stores and relay client in a window of the test host and
+answers their requests in memory: `FakeRelay` is the transport and `SampleWorkspace` the synthetic
+workspace, in English or Vietnamese. None of it is in the app. After a simulator build, one run saves
+every screen for one device, language, appearance and text size in `build/screens/<name>/`:
+
+```sh
+scripts/render-screens.sh <simulator udid> iphone-dark-vi vi dark large ScreenRenderTests
+```
+
+CI makes four such runs (iPhone light in English, dark in Vietnamese and at an accessibility text size
+in Vietnamese; iPad landscape in English with `WidthClassTests`) and keeps the pictures for three days
+as the artifact `ios-screens`. The artifact is public like the repository, so the sample never holds
+real data. Look at the pictures when you change a view: a run only fails when a screen does not show
+what it should. In a plain `xcodebuild test` these tests are skipped.
+
+`StoreScreenshotTests` takes the App Store screenshots the same way, upright on both devices, in the runs
+`store-*` of the same artifact ([docs/store/screenshots.md](../docs/store/screenshots.md)).
+
 ## Chat
 
 Each chat owns its stream, run id and draft, so opening chat B while A replies leaves A running,
@@ -39,20 +62,76 @@ and stopping B sends `chat/abort` with B's own `session_key` and `run_id` only. 
 the app's chat store, not in a view, because the relay aborts a run whose client disconnects.
 A turn the Gateway may already have accepted (`chat.error` with `turn_accepted`, or a stream that
 ends without a terminal frame) is never resent: retry reads history and gives the text back to the
-composer only if the turn did not land. A run and its history read-back act only while their turn
+person only if the turn did not land. A new chat opened from the list before its session key arrived
+stays one conversation: the one that follows the reply takes over the text and files of the other. A run and its history read-back act only while their turn
 is the latest, so a finished turn never ends or trims the next one. Drafts are kept per chat in
 Application Support with complete file protection, and every draft is removed when a signed-in session ends,
 including one the server ended (not when a stored sign-in cannot be read yet).
 
+A message leaves the composer and enters the same file as a sent turn in one write, and stays there
+until its outcome is known, whatever is sent after it. Each one is decided by itself: history settles
+those it holds, one stored message for one sent message (one the Gateway cut at its size limit counts
+when the sent text starts with the part it kept), and the others come back, into the composer
+when that is empty and otherwise above it with Copy, "Use this message" and Remove. The app never sends
+one again. After a relaunch or a workspace switch nothing is sent in that chat until the undecided ones
+are looked up. A first message whose chat was never named cannot be looked up, so it stays above the
+composer until the person decides. At most 20 are kept: then sending waits, writing goes on, and none is
+dropped. Picked files are kept in memory only; after a relaunch they are attached again. A stopped
+message and one whose notice was closed are kept in the same way until history was read. A draft file
+that cannot be read yet, because the device is locked, is never written over.
+
+Stopping again after an unconfirmed stop names the run that was stopped, never a newer one. When a reply is
+stopped before it has an id, its stream is closed and no abort is sent, since one that names no run stops
+whatever the chat runs, also for another device: the app asks what is running, and a run that is going is
+shown with its own Stop. Only a server that cannot say what runs gets one abort without a run.
+
+Coming back to the foreground, and every retry, first reads the run's status and the history, so a
+reply finished elsewhere appears and an accepted turn is never sent twice. History cursors are opaque:
+the app sends one back unchanged and never reads meaning into it.
+
+Photos and files come from the system pickers, so no permission is asked. They are read into memory,
+uploaded only on Send and only after the AI consent, at most 10 per message and 10 MB each. A file an
+agent delivered is fetched through the relay each time it is opened, shown in Quick Look only when its
+type is passive (pictures, PDF, plain text), and its copy is removed when it is closed.
+
+"Report this answer" is on every agent answer. The relay has no feedback route, so the app shows the
+exact text, with nothing from the chat in it unless the person adds it, then copies it and opens the
+support page or hands it to the share sheet. Suggestions follow fixed local rules; no model is called.
+
+## Shell
+
+`WorkspaceShell` reads the account, the workspaces and the open workspace's capabilities once and
+shares them. Switching workspace closes the old one first: its stores stop, its answers still under
+way are dropped and its screens are left. Coming back to the foreground refreshes the shell and then
+every store of the open workspace. A feature store conforms to `WorkspaceStore` and is created with
+`open.store { ... }`; a screen opens another one with `ShellNavigator.open(_:)`. A new sign-in asks
+for the scopes of `SignInScopes`: a fixed set every server knows, `devices` and `search` where `/meta`
+offers workspace search, and `workspace_controls` once this server has reported workspace features. A
+sign-in without a scope says so on the screens that need it until the person signs out and in again, so
+workspace features and stopping a task open with the second sign-in on a server new to the device.
+
+## More
+
+More lists a workspace feature only while the server reports it `on`; Usage, Devices and the others
+check again when they open. When one is missing only because this sign-in has no permission for it, More
+says to sign in again. Usage and spend caps are read-only and link to no purchase.
+
+Revoking a device or access and changing a feature are confirmed first, and the result shown is the
+server's. A request whose answer is unclear is repeated only with the same idempotency key, or not
+at all until the live state was read. Account deletion has no idempotency key, so an unclear request
+is never sent again by itself. Deletion works without a workspace; signed out, the same screen links
+to `https://dewee.sh/delete-account`. The details in Help and support are built by `DiagnosticsText`
+from named facts only: no token, email, name, workspace name or message.
+
 ## AI consent
 
 Before the first message in a workspace leaves the device, one screen explains in plain words that
-what the person types is sent to the AI model their workspace uses. "Allow and send" sends the
+what the person types and the files they add are sent to the AI model their workspace uses. "Allow and send" sends the
 message already written; "Not now" keeps it in the composer and sends nothing. The answer is kept
-per workspace and server, can be changed in Settings under Privacy and AI, and is removed with the
-drafts when the sign-in ends, so the next account on the device is asked again. The relay gives
-the app no account id, so the sign-in itself binds the answer to one person. This is a prompt, not
-a policy: the Gateway still decides what a model may receive and checks every call.
+per workspace and server, can be changed in More under Privacy and AI, and is removed with the
+drafts when the sign-in ends, so the next account on the device is asked again. The account id
+from `GET /me` guards the same boundary: when a sign-in turns out to belong to someone else than the
+last one did, drafts and answers are removed before anything is shown. This is a prompt, not a policy: the Gateway still decides what a model may receive and checks every call.
 
 ## Sign-in today
 

@@ -1,180 +1,322 @@
 import DeweeCore
+import DeweeFeatures
+import QuickLook
 import SwiftUI
 
-/// One chat: its messages (Markdown and code), a failure with retry and request id, and the
-/// composer whose draft is kept per chat. Leaving this screen does not stop a reply.
+/// One chat: its messages, what is happening on the server, and the composer whose draft is kept
+/// per chat. Leaving this screen does not stop a reply.
 struct ChatView: View {
-    @Bindable var conversation: ChatConversation
+    let store: ChatStore
+    let conversation: ChatConversation
+    /// The workspace's name, shown on the consent screen.
+    let workspaceName: String?
+    /// Gives an unsent new chat another agent.
+    let chooseAgent: (String?) -> Void
+
+    @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
     @FocusState private var composerFocused: Bool
     @State private var askingAIConsent = false
-    /// The workspace's name, shown on the consent screen.
-    var workspaceName: String?
+    @State private var reported: ReportedAnswer?
+
+    private struct ReportedAnswer: Identifiable {
+        let id: String
+        let report: AnswerReport
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            messages
+            content
             Divider()
-            composer
+            ChatComposer(
+                conversation: conversation, takesAttachments: store.takesAttachments, placeholder: placeholder,
+                focus: $composerFocused, send: send)
         }
         .background(theme.paper)
         .navigationTitle(conversation.title.isEmpty ? String(localized: "New chat") : conversation.title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            if !conversation.historyLoaded { await conversation.loadHistory() }
+            if !Task.isCancelled { await conversation.open() }
         }
-        .sheet(isPresented: $askingAIConsent) {
-            AIConsentView(
-                workspaceName: workspaceName,
-                allow: {
-                    askingAIConsent = false
-                    conversation.allowAIAndSend()
-                },
-                decline: {
-                    // The message stays in the composer; nothing was sent.
-                    askingAIConsent = false
-                }
-            )
-            .presentationDetents([.large])
+        .onDisappear {
+            conversation.leave()
+            if store.files.openingPath != nil { store.files.discard() }
         }
+        .onChange(of: conversation.phase) { old, new in announce(from: old, to: new) }
+        .modifier(OpenedFilePresenter(files: store.files))
+        .sheet(item: $reported) { AnswerReportView(report: $0.report, supportPage: model.links.support) }
+        .sheet(isPresented: $askingAIConsent) { consentQuestion }
     }
 
-    @ViewBuilder private var messages: some View {
-        let items = conversation.transcript.messages
-        if items.isEmpty && conversation.phase == .loadingHistory {
+    @ViewBuilder private var content: some View {
+        if conversation.transcript.messages.isEmpty && conversation.failure == nil && !conversation.historyLoaded {
             ProgressView("Loading messages…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if items.isEmpty && conversation.failure == nil {
-            StateView(
-                systemImage: "sparkles",
-                title: "Ask your Super Agent",
-                message: "Describe what you need in your own words. Replies appear here, and you can stop one at any time."
-            )
+        } else if conversation.transcript.messages.isEmpty && conversation.failure == nil && !conversation.isRunning {
+            ChatStartView(
+                store: store, conversation: conversation, agentName: agentName, choose: chooseAgent,
+                picked: { composerFocused = true })
         } else {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 12) {
-                        ForEach(items) { message in
-                            MessageRow(message: message)
-                                .id(message.id)
-                        }
-                        if let failure = conversation.failure {
-                            FailureBanner(failure: failure, retry: { conversation.retry() })
-                                .id("failure")
-                        }
-                    }
-                    .padding(16)
-                }
-                .onChange(of: items.last?.content) {
-                    if let last = items.last { proxy.scrollTo(last.id, anchor: .bottom) }
-                }
-                .onChange(of: items.count) {
-                    if let last = items.last { proxy.scrollTo(last.id, anchor: .bottom) }
-                }
-            }
+            ChatMessages(
+                store: store, conversation: conversation, agentName: agentName ?? String(localized: "Super Agent"),
+                quote: { message in
+                    conversation.quote(message)
+                    composerFocused = true
+                },
+                report: { reported = ReportedAnswer(id: $0.id, report: conversation.report(on: $0)) })
         }
     }
 
-    private var composer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            TextField("Ask Super Agent…", text: $conversation.draft, axis: .vertical)
-                .lineLimit(1...6)
-                .textFieldStyle(.plain)
-                .padding(10)
-                .background(theme.surface, in: RoundedRectangle(cornerRadius: 12))
-                .focused($composerFocused)
-                .accessibilityLabel(Text("Message"))
-            if conversation.isRunning {
-                Button {
-                    conversation.stop()
-                } label: {
-                    Image(systemName: "stop.circle.fill")
-                        .font(.title2)
-                        .frame(minWidth: theme.minimumTouchTarget, minHeight: theme.minimumTouchTarget)
-                }
-                .disabled(conversation.phase == .stopping)
-                .accessibilityLabel(Text("Stop reply"))
+    private var agentName: String? { store.agentName(of: conversation) }
+
+    private var placeholder: String {
+        agentName.map { String(localized: "Ask \($0)…") } ?? String(localized: "Ask Super Agent…")
+    }
+
+    private var consentQuestion: some View {
+        AIConsentView(
+            workspaceName: workspaceName,
+            allow: {
+                askingAIConsent = false
+                conversation.allowAIAndSend()
+            },
+            // The message stays in the composer; nothing was sent.
+            decline: { askingAIConsent = false }
+        )
+        .presentationDetents([.large])
+    }
+
+    private func send() {
+        if conversation.needsAIConsent { askingAIConsent = true } else { conversation.send() }
+    }
+
+    /// Says how a turn ended, once, instead of reading out every piece of text.
+    private func announce(from old: ChatConversation.Phase, to new: ChatConversation.Phase) {
+        guard new == .idle else { return }
+        let sentence: String
+        switch old {
+        case .streaming, .following, .stopping:
+            if conversation.failure != nil {
+                sentence = String(localized: "The reply didn't finish.")
+            } else if conversation.transcript.messages.last?.delivery == .stopped {
+                sentence = String(localized: "Reply stopped.")
             } else {
-                Button {
-                    if conversation.needsAIConsent {
-                        askingAIConsent = true
-                    } else {
-                        conversation.send()
-                    }
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.title2)
-                        .frame(minWidth: theme.minimumTouchTarget, minHeight: theme.minimumTouchTarget)
-                }
-                .disabled(!conversation.canSend)
-                .keyboardShortcut(.return, modifiers: .command)
-                .accessibilityLabel(Text("Send"))
+                sentence = String(localized: "Reply finished.")
             }
+        case .uploading:
+            guard let problem = conversation.attachmentProblems.first else { return }
+            sentence = problem.sentence
+        case .idle, .loadingHistory:
+            return
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(theme.paper)
+        AccessibilityNotification.Announcement(sentence).post()
     }
 }
 
-private struct MessageRow: View {
-    let message: ChatMessage
+/// Shows a delivered file once it is here: Quick Look for what it can show safely, otherwise a page
+/// from where the person can hand it on. The copy is removed as soon as it is closed.
+private struct OpenedFilePresenter: ViewModifier {
+    @Bindable var files: ChatFileOpener
+
+    func body(content: Content) -> some View {
+        content
+            .quickLookPreview($files.previewed)
+            .sheet(item: $files.handedOn) { OpenedFileView(file: $0) }
+    }
+}
+
+/// The messages, followed while they grow until the person scrolls up to read.
+private struct ChatMessages: View {
+    let store: ChatStore
+    let conversation: ChatConversation
+    let agentName: String
+    let quote: (ChatMessage) -> Void
+    let report: (ChatMessage) -> Void
+
+    @State private var follower = ChatScrollFollower()
+    @State private var touch = ScrollTouch()
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private static let space = "chat messages"
+    private static let end = "end of the chat"
+
+    var body: some View {
+        GeometryReader { visible in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    list
+                        .background { position(in: visible.size.height, proxy) }
+                        .background { ScrollTouchReader(touch: touch).accessibilityHidden(true) }
+                }
+                .coordinateSpace(.named(Self.space))
+                .scrollDismissesKeyboard(.interactively)
+                .onAppear { showEnd(proxy) }
+                .onChange(of: conversation.transcript) { old, new in
+                    // The chat was just read, or the person sent something.
+                    if old.messages.isEmpty || new.local.count > old.local.count { follower.follow() }
+                    keepEnd(proxy)
+                }
+                .onChange(of: conversation.failure) { keepEnd(proxy) }
+                .onChange(of: visible.size.height) { keepEnd(proxy) }
+                .overlay(alignment: .bottom) {
+                    if !follower.isFollowing { jumpButton(proxy) }
+                }
+            }
+        }
+    }
+
+    private var list: some View {
+        LazyVStack(alignment: .leading, spacing: 16) {
+            ForEach(conversation.transcript.messages) { message in
+                row(message)
+            }
+            if conversation.phase == .following { FollowingLabel() }
+            if let failure = conversation.failure {
+                FailureBanner(
+                    failure: failure, retryDate: conversation.retryDate, retry: { conversation.retry() },
+                    dismiss: { conversation.dismissFailure() })
+            }
+            Color.clear.frame(height: 1).id(Self.end)
+        }
+        .padding(16)
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private func row(_ message: ChatMessage) -> some View {
+        switch message.role {
+        case .user:
+            OwnMessageRow(
+                message: message, isUnsent: message.id == unsentID,
+                quote: { quote(message) })
+        case .assistant:
+            AnswerRow(
+                message: message, agentName: agentName, sessionKey: conversation.sessionKey, files: store.files,
+                quote: { quote(message) }, report: { report(message) })
+        }
+    }
+
+    /// The offline failure is about the last thing the person sent, and says that it never left.
+    private var unsentID: ChatMessage.ID? {
+        guard conversation.failure?.kind == .offline,
+              let last = conversation.transcript.messages.last(where: { $0.role == .user }),
+              last.delivery == .notConfirmed else { return nil }
+        return last.id
+    }
+
+    private func position(in height: CGFloat, _ proxy: ScrollViewProxy) -> some View {
+        GeometryReader { content in
+            let frame = content.frame(in: .named(Self.space))
+            Color.clear.onChange(of: frame, initial: true) { _, new in
+                if follower.measured(
+                    top: new.minY, bottom: new.maxY, height: height, byPerson: touch.mayBePerson) {
+                    // After this layout pass; scrolling inside it is ignored.
+                    Task { keepEnd(proxy) }
+                }
+            }
+        }
+    }
+
+    /// Shows the newest text while the list follows it, but never pulls the list out of a person's hand:
+    /// a reply that grows every moment would otherwise undo each slow drag before it counts.
+    private func keepEnd(_ proxy: ScrollViewProxy) {
+        guard follower.isFollowing else { return }
+        touch.whenLetGo { if follower.isFollowing { showEnd(proxy) } }
+    }
+
+    private func showEnd(_ proxy: ScrollViewProxy) {
+        proxy.scrollTo(Self.end, anchor: .bottom)
+    }
+
+    private func jumpButton(_ proxy: ScrollViewProxy) -> some View {
+        Button {
+            follower.follow()
+            withAnimation(reduceMotion ? nil : .default) { showEnd(proxy) }
+        } label: {
+            jumpLabel
+                .font(.callout)
+                .padding(.horizontal, 16)
+                .frame(minHeight: theme.minimumTouchTarget)
+                .background(theme.surface, in: Capsule())
+                .overlay { Capsule().stroke(theme.inkSecondary, lineWidth: 1) }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(theme.ink)
+        .padding(.bottom, 8)
+    }
+
+    /// Large text would cover the messages, so there the arrow stands alone.
+    @ViewBuilder private var jumpLabel: some View {
+        let label = Label("Jump to latest", systemImage: "arrow.down")
+        if typeSize.isAccessibilitySize { label.labelStyle(.iconOnly) } else { label }
+    }
+}
+
+/// Whether a person may be scrolling. SwiftUI only tells this from iOS 18 on, so it is read from the
+/// scroll view around the messages.
+@MainActor
+private final class ScrollTouch {
+    weak var scrollView: UIScrollView?
+    private var isWaiting = false
+
+    /// VoiceOver scrolls without a touch, so with it on any move may be a person's.
+    var mayBePerson: Bool { scrollView == nil || UIAccessibility.isVoiceOverRunning || isHeld }
+
+    private var isHeld: Bool {
+        guard let scrollView else { return false }
+        return scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating
+    }
+
+    /// Runs the action now, or once the list has come to rest after a touch. Calls made meanwhile are one.
+    func whenLetGo(_ action: @escaping @MainActor () -> Void) {
+        guard isHeld else { return action() }
+        guard !isWaiting else { return }
+        isWaiting = true
+        Task {
+            while isHeld { try? await Task.sleep(for: .milliseconds(100)) }
+            isWaiting = false
+            action()
+        }
+    }
+}
+
+private struct ScrollTouchReader: UIViewRepresentable {
+    let touch: ScrollTouch
+
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.touch = touch
+        probe.isUserInteractionEnabled = false
+        return probe
+    }
+
+    func updateUIView(_ probe: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        var touch: ScrollTouch?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var view = superview
+            while let current = view, !(current is UIScrollView) { view = current.superview }
+            touch?.scrollView = view as? UIScrollView
+        }
+    }
+}
+
+/// A reply this device has no stream for: started elsewhere, or its connection was cut.
+private struct FollowingLabel: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        switch message.role {
-        case .user:
-            HStack {
-                Spacer(minLength: 48)
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(message.content)
-                        .font(.body)
-                        .foregroundStyle(theme.ink)
-                        .textSelection(.enabled)
-                        .padding(12)
-                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    deliveryNote
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text("You: \(message.content)"))
-            .accessibilityValue(deliveryAccessibilityValue)
-        case .assistant:
-            VStack(alignment: .leading, spacing: 4) {
-                if message.content.isEmpty && message.delivery == .streaming {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("Working…").foregroundStyle(theme.inkSecondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                } else {
-                    MarkdownText(text: message.content)
-                }
-                deliveryNote
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Super Agent"))
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            ProgressView()
+            Text("Still answering on the server. The reply appears here when it's done.")
+                .foregroundStyle(theme.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    /// The delivery note for VoiceOver: the explicit label above replaces the combined children,
-    /// so the note is read as the value instead.
-    private var deliveryAccessibilityValue: Text {
-        switch message.delivery {
-        case .stopped: Text("Stopped")
-        case .notConfirmed: Text("Not confirmed")
-        case .stored, .sent, .streaming: Text(verbatim: "")
-        }
-    }
-
-    @ViewBuilder private var deliveryNote: some View {
-        switch message.delivery {
-        case .stopped:
-            Text("Stopped").font(.footnote).foregroundStyle(theme.inkSecondary)
-        case .notConfirmed:
-            Text("Not confirmed").font(.footnote).foregroundStyle(theme.warning)
-        case .stored, .sent, .streaming:
-            EmptyView()
-        }
+        .accessibilityElement(children: .combine)
     }
 }

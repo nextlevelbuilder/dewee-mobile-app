@@ -84,8 +84,9 @@ public struct ChatTranscript: Equatable, Sendable {
     }
 
     /// Adds the person's own message as sent and opens an empty streaming reply after it.
-    public mutating func beginTurn(_ text: String, attachments: [ChatAttachment] = []) {
-        local.append(ChatMessage(id: nextLocalID(), role: .user, content: text, delivery: .sent, attachments: attachments))
+    /// - Parameter id: names the message, so it can be found again.
+    public mutating func beginTurn(_ text: String, id: String? = nil, attachments: [ChatAttachment] = []) {
+        local.append(ChatMessage(id: id ?? nextLocalID(), role: .user, content: text, delivery: .sent, attachments: attachments))
         local.append(ChatMessage(id: nextLocalID(), role: .assistant, content: "", delivery: .streaming))
     }
 
@@ -130,10 +131,22 @@ public struct ChatTranscript: Equatable, Sendable {
         }
     }
 
-    /// Removes the last unconfirmed turn (before resending it, or after history shows it never landed).
-    public mutating func dropUnconfirmedTurn() {
-        local.removeAll { $0.delivery == .notConfirmed }
+    /// Shows a message whose outcome is not known, once.
+    public mutating func showUnconfirmed(_ text: String, id: String, attachments: [ChatAttachment] = []) {
+        guard !showsLocally(id) else { return }
+        local.append(ChatMessage(id: id, role: .user, content: text, delivery: .notConfirmed, attachments: attachments))
     }
+
+    /// Removes an unconfirmed message and what arrived of its reply (before resending it, or when it is
+    /// back in the person's hands). Other messages stay.
+    public mutating func removeUnconfirmed(_ id: String) {
+        guard let start = local.firstIndex(where: { $0.id == id && $0.delivery == .notConfirmed }) else { return }
+        let reply = local[(start + 1)...].prefix { $0.role == .assistant && $0.delivery == .notConfirmed }
+        local.removeSubrange(start..<reply.endIndex)
+    }
+
+    /// Whether this message is shown as one of this device.
+    public func showsLocally(_ id: String) -> Bool { local.contains { $0.id == id } }
 
     public var isStreaming: Bool { local.contains { $0.delivery == .streaming } }
 

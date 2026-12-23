@@ -58,7 +58,7 @@ flowchart TD
 | OS Integration | `LocalAuthentication`, `BackgroundTasks`, `MetricKit` | `BiometricPrompt`, `WorkManager`, `Play Vitals` / `ApplicationExitInfo` |
 | Testing | `XCTest` / `XCUITest`, Instruments | `JUnit` / Compose Test / UI Automator, Macrobenchmark / Perfetto |
 
-Pin exact minimum OS versions (proposed baseline: iOS 17+ and Android API 26+), toolchains, and third-party licenses at M0 (Owner Gate OG-0), not before.
+Minimum OS versions: iOS and iPadOS 17.4, because the sign-in sheet takes an HTTPS callback only from that version, and Android 8.0 (API 26). Toolchains and dependencies are pinned in `ios/project.yml` and `android/gradle/libs.versions.toml`.
 
 ## Observability & trace correlation
 

@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dewee adds a picture to your photos only when you choose to save it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dewee chỉ thêm ảnh vào thư viện khi bạn chọn lưu ảnh đó."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

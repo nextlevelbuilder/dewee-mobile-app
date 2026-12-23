@@ -26,7 +26,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -45,28 +45,31 @@ jobs:
           done
 
       - name: Install XcodeGen
-        if: hashFiles('ios/project.yml') != ''
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         run: brew install xcodegen && xcodegen --version
 
       - name: Generate Xcode project
-        if: hashFiles('ios/project.yml') != ''
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         working-directory: ios
         run: xcodegen generate --spec project.yml
 
-      - name: Pick an iPhone simulator
-        if: hashFiles('ios/project.yml') != ''
+      - name: Pick the simulators
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         id: sim
         run: |
           xcrun simctl list devices available
-          udid=$(xcrun simctl list devices available --json \
-            | python3 -c 'import json,sys
+          pick() {
+            xcrun simctl list devices available --json | python3 -c 'import json,re,sys
           d=json.load(sys.stdin)["devices"]
           rts=sorted((k for k in d if "iOS" in k), key=lambda k:[int(x) for x in k.rsplit("iOS-",1)[1].split("-")], reverse=True)
-          print(next(x["udid"] for k in rts for x in d[k] if x["name"].startswith("iPhone")))')
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          print(next(x["udid"] for k in rts for x in d[k] if re.match(sys.argv[1], x["name"])))' "$1"
+          }
+          echo "udid=$(pick iPhone)" >> "$GITHUB_OUTPUT"
+          echo "ipad=$(pick 'iPad Pro 13')" >> "$GITHUB_OUTPUT"
+          echo "large=$(pick 'iPhone .*Pro Max')" >> "$GITHUB_OUTPUT"
 
       - name: Build app for a generic iOS device (unsigned)
-        if: hashFiles('ios/project.yml') != ''
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         working-directory: ios
         run: |
           mkdir -p build
@@ -83,7 +86,7 @@ jobs:
           exit "$status"
 
       - name: Build and test app on simulator
-        if: hashFiles('ios/project.yml') != ''
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         working-directory: ios
         run: |
           mkdir -p build
@@ -98,3 +101,40 @@ jobs:
           grep -E "error:|Test Case .* failed|Test Suite .* (passed|failed)|Executed|\*\* (TEST|BUILD)" build/xcodebuild-test.log || true
           if [ "$status" -ne 0 ]; then tail -n 80 build/xcodebuild-test.log; fi
           exit "$status"
+
+      # Real screens with synthetic data, for people to look at. ios/README.md explains the setup.
+      - name: Render the screens
+        if: ${{ !cancelled() && hashFiles('ios/build/DerivedData/Build/Products/Debug-iphonesimulator/Dewee.app/Info.plist') != '' }}
+        working-directory: ios
+        run: |
+          status=0
+          phone=${{ steps.sim.outputs.udid }}
+          scripts/render-screens.sh "$phone" iphone-light-en en light large ScreenRenderTests || status=1
+          scripts/render-screens.sh "$phone" iphone-dark-vi vi dark large ScreenRenderTests || status=1
+          scripts/render-screens.sh "$phone" iphone-large-text-vi vi light accessibility-large ScreenRenderTests || status=1
+          xcrun simctl shutdown "$phone" || true
+          scripts/render-screens.sh "${{ steps.sim.outputs.ipad }}" ipad-landscape-en en light large \
+            ScreenRenderTests WidthClassTests || status=1
+          exit "$status"
+
+      # The App Store sizes; docs/store/screenshots.md says how the pictures get into the repository.
+      - name: Take the App Store screenshots
+        if: ${{ !cancelled() && hashFiles('ios/build/DerivedData/Build/Products/Debug-iphonesimulator/Dewee.app/Info.plist') != '' }}
+        working-directory: ios
+        run: |
+          status=0
+          for language in en vi; do
+            scripts/render-screens.sh "${{ steps.sim.outputs.large }}" "store-iphone-6.9-$language" "$language" light large \
+              StoreScreenshotTests || status=1
+            scripts/render-screens.sh "${{ steps.sim.outputs.ipad }}" "store-ipad-13-$language" "$language" light large \
+              StoreScreenshotTests || status=1
+          done
+          exit "$status"
+
+      - name: Upload the screens
+        if: ${{ !cancelled() && hashFiles('ios/build/screens/**/*.png') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screens
+          path: ios/build/screens/**/*.png
+          retention-days: 3
