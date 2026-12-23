@@ -1,5 +1,6 @@
 package com.nextlevelbuilder.dewee.screens
 
+import com.nextlevelbuilder.dewee.BuildConfig
 import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.ui.ShellTab
 
@@ -8,6 +9,17 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
     SIGN_IN({
         launch(signedIn = false)
         sees(R.string.signin_button)
+    }),
+    SIGN_IN_REFUSED({
+        launch(signedIn = false)
+        val state = startInBrowser().getQueryParameter("state")
+        openLink("${BuildConfig.OAUTH_REDIRECT_URI}?error=access_denied&state=$state")
+        sees(R.string.signin_refused)
+    }),
+    NO_WORKSPACE({
+        sample.workspaces = emptyList()
+        launch()
+        waitUntilGone(R.string.state_loading)
     }),
     CHATS({
         launch()
@@ -18,6 +30,11 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         sees(sample.titles.last())
         tap(R.string.workspace_switch, sample.home)
         sees(sample.other)
+    }),
+    CHATS_EMPTY({
+        sample.sessions = emptyList()
+        launch()
+        sees(R.string.chats_empty_title)
     }),
     NEW_CHAT({
         launch()
@@ -32,6 +49,24 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
     }),
     CONVERSATION({
         openConversation()
+    }),
+    REPORT_ANSWER({
+        openConversation()
+        tap(R.string.chat_report_answer)
+        sees(R.string.chat_report_question)
+    }),
+    MISLEADING_LINK({
+        sample.messages += obj(
+            "id" to "m2",
+            "role" to "assistant",
+            "content" to "[bank.example.com](https://sign-in.example.net/account)",
+            "created_at" to sample.now.toString(),
+        )
+        launch()
+        onActivity { graph.aiConsent.setAllowed(SampleWorkspace.HOME, true) }
+        tapRow(sample.titles.first())
+        tapLink("bank.example.com")
+        sees(R.string.chat_link_title)
     }),
     REPLYING({
         server.on("POST chat/stream") { sample.reply(t("I will check the order sheet first.", "Tôi sẽ kiểm tra bảng đơn hàng trước."), Answer.Events.End.OPEN) }
@@ -67,6 +102,20 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         tapTab(ShellTab.INBOX)
         sees(sample.exportSummary)
     }),
+    INBOX_EMPTY({
+        sample.approvals = emptyList()
+        sample.cases = emptyList()
+        launch()
+        tapTab(ShellTab.INBOX)
+        sees(R.string.inbox_empty_title)
+    }),
+    DECIDED_APPROVALS({
+        sample.approvals = sample.approvals.map { sample.decided(it, "approved") }
+        launch()
+        tapTab(ShellTab.INBOX)
+        tap(R.string.inbox_decided_open)
+        sees(sample.publishSummary)
+    }),
     APPROVAL({
         openApproval(sample.exportSummary)
         sees(R.string.approval_approve)
@@ -75,6 +124,22 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         openApproval(sample.exportSummary)
         tap(R.string.approval_approve)
         sees(R.string.approval_confirm_title)
+    }),
+    APPROVAL_APPROVED({
+        openApproval(sample.exportSummary)
+        tap(R.string.approval_approve)
+        tap(R.string.approval_confirm_button)
+        sees(R.string.approval_done_approved)
+    }),
+    APPROVAL_UNCONFIRMED({
+        openApproval(sample.exportSummary)
+        tap(R.string.approval_approve)
+        server.on("POST approvals/apr_demo_0001/approve") {
+            server.on("GET approvals/apr_demo_0001") { Answer.Lost }
+            Answer.Lost
+        }
+        tap(R.string.approval_confirm_button)
+        sees(R.string.decision_unknown)
     }),
     DENY_CONFIRM({
         openApproval(sample.exportSummary)
@@ -102,6 +167,15 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         tapRow(sample.noticeSummary)
         sees(R.string.case_approve)
     }),
+    AGENT_QUESTION({
+        openQuestion()
+    }),
+    ANSWER_CONFIRM({
+        openQuestion()
+        type(R.string.case_answer, t("Thursday", "Thứ Năm"))
+        tap(R.string.case_send)
+        sees(R.string.case_confirm_answer_title)
+    }),
     TASKS({
         launch()
         tapTab(ShellTab.TASKS)
@@ -112,6 +186,21 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         tapTab(ShellTab.TASKS)
         tap(R.string.tasks_team)
         sees(sample.teamTask)
+    }),
+    TEAM_TASK({
+        openTeamTask()
+        sees(R.string.team_approve)
+    }),
+    TEAM_REJECT_CONFIRM({
+        openTeamTask()
+        tap(R.string.team_reject)
+        sees(R.string.team_reject_title)
+    }),
+    TASKS_EMPTY({
+        sample.tasks = emptyList()
+        launch()
+        tapTab(ShellTab.TASKS)
+        sees(R.string.tasks_empty_title)
     }),
     TASK({
         openTask()
@@ -137,11 +226,42 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         search(sample.searchWord)
         sees(R.string.more_search_forbidden)
     }),
+    AGENTS({
+        openMore(R.string.more_agents)
+        sees(sample.bookkeeper)
+    }),
+    AGENT({
+        openMore(R.string.more_agents)
+        tapRow(sample.bookkeeper)
+        sees(R.string.agent_start_chat)
+    }),
+    KNOWLEDGE({
+        openMore(R.string.more_knowledge)
+        sees(sample.guide)
+    }),
+    DOCUMENT({
+        openMore(R.string.more_knowledge)
+        tapRow(sample.guide)
+        sees(R.string.more_technical_details)
+    }),
+    CONNECTORS({
+        openMore(R.string.more_connectors)
+        sees(sample.connector)
+    }),
+    FEATURES({
+        openMore(R.string.more_features)
+        sees(sample.feature)
+    }),
+    FEATURE_CONFIRM({
+        openMore(R.string.more_features)
+        tap(R.string.more_feature_off)
+        sees(R.string.more_feature_turn_off_title)
+    }),
     USAGE({
         openMore(R.string.more_usage)
+        waitUntilGone(R.string.state_loading)
         sees(R.string.more_caps)
         sees(R.string.more_quota)
-        waitUntilGone(R.string.state_loading)
     }),
     DEVICES({
         openMore(R.string.more_devices)
@@ -155,6 +275,19 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
     PRIVACY({
         openMore(R.string.more_privacy)
         sees(R.string.more_ai_title)
+    }),
+    SUPPORT({
+        openMore(R.string.more_support)
+        sees(R.string.more_diagnostics_copy)
+    }),
+    ABOUT({
+        openMore(R.string.more_about)
+        sees(R.string.more_licences)
+    }),
+    LICENCES({
+        openMore(R.string.more_about)
+        tapRow(string(R.string.more_licences))
+        sees("OkHttp")
     }),
     ACCOUNT_DELETION({
         openMore(R.string.more_delete_account)
@@ -215,6 +348,20 @@ internal fun ScreenRobot.openApproval(summary: String, beforeOpening: () -> Unit
     sees(R.string.approval_command)
 }
 
+private fun ScreenRobot.openQuestion() {
+    launch()
+    tapTab(ShellTab.INBOX)
+    tapRow(sample.questionSummary)
+    sees(R.string.case_answer)
+}
+
+private fun ScreenRobot.openTeamTask() {
+    launch()
+    tapTab(ShellTab.TASKS)
+    tap(R.string.tasks_team)
+    tapRow(sample.teamTask)
+}
+
 internal fun ScreenRobot.openTask() {
     launch()
     tapTab(ShellTab.TASKS)
@@ -224,7 +371,7 @@ internal fun ScreenRobot.openTask() {
 internal fun ScreenRobot.openMore(entry: Int) {
     launch()
     tapTab(ShellTab.MORE)
-    tapRow(string(entry))
+    tapRowTitled(string(entry))
 }
 
 internal fun ScreenRobot.search(words: String) {

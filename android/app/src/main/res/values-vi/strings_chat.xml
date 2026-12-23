@@ -108,9 +108,9 @@
     <string name="chat_file_failed">Không mở được %1$s.</string>
     <string name="chat_consent_title">Trước khi Super Agent đọc tin nhắn của bạn</string>
     <string name="chat_consent_workspace">Không gian làm việc: %1$s</string>
-    <string name="chat_consent_body">Để trả lời, Dewee gửi nội dung bạn nhập trong cuộc trò chuyện đến mô hình AI mà không gian làm việc của bạn dùng. Tin nhắn có thể chứa thông tin cá nhân, như tên hoặc thông tin khách hàng. Tin nhắn được lưu trong lịch sử trò chuyện của không gian làm việc.</string>
+    <string name="chat_consent_body">Để trả lời, Dewee gửi nội dung bạn nhập trong cuộc trò chuyện đến mô hình AI mà không gian làm việc của bạn dùng. Mô hình đó có thể do một công ty khác vận hành. Tin nhắn có thể chứa thông tin cá nhân, như tên hoặc thông tin khách hàng. Tin nhắn được lưu trong lịch sử trò chuyện của không gian làm việc.</string>
     <string name="chat_consent_files">Tệp bạn đính kèm cũng được gửi theo cách đó.</string>
-    <string name="chat_consent_change">Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt, mục Quyền riêng tư và AI.</string>
+    <string name="chat_consent_change">Bạn có thể thay đổi bất cứ lúc nào ở mục Thêm, trong Quyền riêng tư và AI.</string>
     <string name="chat_consent_privacy">Đọc chính sách quyền riêng tư</string>
     <string name="chat_consent_allow_send">Cho phép và gửi</string>
     <string name="chat_consent_allow">Cho phép</string>

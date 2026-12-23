@@ -12,6 +12,7 @@
     <string name="tab_more">More</string>
 
     <string name="signin_title">Sign in to Dewee</string>
+    <string name="signin_about">Chat with your workspace\'s agents, follow their work, and answer what waits for you.</string>
     <string name="signin_body">Use your Dewee Cloud account. Sign-in opens in your browser, not inside this app.</string>
     <string name="signin_button">Continue in browser</string>
     <string name="signin_unavailable">This build isn\'t set up for sign-in. You can keep using Dewee on the web and desktop.</string>
@@ -20,8 +21,6 @@
     <string name="signin_refused">Sign-in was cancelled or refused. You can try again.</string>
     <string name="signin_rejected">That sign-in link didn\'t match the request from this app, so it was ignored.</string>
     <string name="signed_out_revoked">You were signed out on the server. Sign in again to continue.</string>
-    <string name="server_checking">Checking the server…</string>
-    <string name="server_ok">Server reachable.</string>
     <string name="server_unreachable">Can\'t reach the server right now.</string>
 
     <string name="state_loading">Loading…</string>

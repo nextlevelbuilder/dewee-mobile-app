@@ -27,6 +27,9 @@ class ShellNavigator {
         val stack: List<AppRoute> get() = stacks[tab].orEmpty()
 
         val route: AppRoute? get() = stack.lastOrNull()
+
+        /** The screen that was opened from the tab's own list, whatever was opened from it since. */
+        val listedRoute: AppRoute? get() = stack.lastOrNull { tab.lists(it) }
     }
 
     private val mutablePlace = MutableStateFlow(Place())
@@ -106,4 +109,12 @@ class ShellNavigator {
 
         val json = Json { ignoreUnknownKeys = true }
     }
+}
+
+/** Whether the first screen of this tab holds a row for [route]. */
+private fun ShellTab.lists(route: AppRoute): Boolean = when (this) {
+    ShellTab.CHATS -> route is AppRoute.Chat
+    ShellTab.INBOX -> route is AppRoute.Approval || route is AppRoute.Case
+    ShellTab.TASKS -> route is AppRoute.Task || route is AppRoute.TeamTask
+    ShellTab.MORE -> route is MoreRoute && route !is MoreRoute.Document || route is AccountRoute && route != AccountRoute.Licences
 }

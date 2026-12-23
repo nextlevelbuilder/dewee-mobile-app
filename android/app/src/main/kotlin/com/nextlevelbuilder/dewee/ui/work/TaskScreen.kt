@@ -72,7 +72,9 @@ private fun TaskContent(features: WorkspaceFeatures, task: NativeTask, now: Inst
             Fact(R.string.task_step, task.progressStep.orEmpty())
             if (task.progressPercent > 0) Text(stringResource(R.string.tasks_progress, task.progressPercent))
         }
-        task.agentKey?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.task_agent, agentName(rememberAgents(features), it))) }
+        // Said once the name is known: "an agent" would tell nothing new.
+        val agents = rememberAgents(features)
+        task.agentKey?.let { knownAgentName(agents, it) }?.let { Text(stringResource(R.string.task_agent, it)) }
         wireInstantOrNull(task.createdAt)?.let { Text(stringResource(R.string.task_started, relativeTime(it, now))) }
         task.completedAt?.let(::wireInstantOrNull)?.let { Text(stringResource(R.string.task_finished, relativeTime(it, now))) }
         TaskLinks(task, navigator)

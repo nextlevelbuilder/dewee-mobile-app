@@ -48,10 +48,10 @@ private fun WorkspaceSwitcher(selected: Workspace, workspaces: List<Workspace>, 
     }
     var expanded by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { expanded = true }) {
+        TextButton(onClick = { expanded = true }, modifier = Modifier.outdented()) {
             Text(stringResource(R.string.workspace_switch, selected.name))
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, border = menuBorder()) {
             workspaces.forEach { workspace ->
                 DropdownMenuItem(
                     text = {

@@ -1,6 +1,5 @@
 package com.nextlevelbuilder.dewee.screens
 
-import android.net.Uri
 import com.nextlevelbuilder.dewee.BuildConfig
 import com.nextlevelbuilder.dewee.R
 import org.junit.Assert.assertEquals
@@ -56,16 +55,5 @@ class SignInScreenTest : ScreenTest() {
             assertTrue(server.sent("POST auth/exchange").isEmpty())
             startInBrowser()
         }
-    }
-
-    private fun ScreenRobot.startInBrowser(): Uri {
-        generateSequence { nextStartedIntent() }.forEach { _ -> }
-        tap(R.string.signin_button)
-        var opened: Uri? = null
-        waitFor("the browser") {
-            opened = nextStartedIntent()?.data ?: opened
-            opened != null
-        }
-        return checkNotNull(opened)
     }
 }

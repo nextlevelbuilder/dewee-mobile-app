@@ -15,6 +15,7 @@ class ShellNavigatorTest {
 
     private val route get() = navigator.place.value.route
     private val tab get() = navigator.place.value.tab
+    private val listed get() = navigator.place.value.listedRoute
 
     @Test
     fun eachTabKeepsItsOwnScreensAndReselectingReturnsToItsList() {
@@ -28,6 +29,21 @@ class ShellNavigatorTest {
         assertNull(route)
         navigator.select(ShellTab.TASKS)
         assertEquals(agent, route)
+    }
+
+    @Test
+    fun theListKeepsNamingTheRowItOpenedWhileOtherScreensOpenFromIt() {
+        val task = AppRoute.Task("00000000-0000-4000-8000-000000000021")
+        navigator.select(ShellTab.TASKS)
+        assertNull(listed)
+        navigator.open(task)
+        navigator.open(AppRoute.Run("run_synthetic_0001"))
+        navigator.open(chat)
+        assertEquals(task, listed)
+        // A document is found inside Knowledge, and Knowledge is the row that leads there.
+        navigator.open(MoreRoute.Knowledge, ShellTab.MORE)
+        navigator.open(MoreRoute.Document("00000000-0000-4000-8000-000000000072"))
+        assertEquals(MoreRoute.Knowledge, listed)
     }
 
     @Test

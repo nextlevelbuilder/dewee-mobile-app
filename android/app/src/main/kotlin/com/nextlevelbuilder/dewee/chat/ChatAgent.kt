@@ -17,6 +17,11 @@ sealed interface ChatAgent {
             val key = session?.agentKey ?: chat.agentKey
                 // No agent is named only where Super Agent is meant: in a chat that was not started yet.
                 ?: return if (chat.sessionKey == null) Super else Unknown
+            return of(key, agents)
+        }
+
+        /** The agent a chat of the list belongs to. */
+        fun of(key: String, agents: ChatStore.Agents): ChatAgent {
             val list = (agents as? ChatStore.Agents.Ready)?.list ?: return Unknown
             val agent = list.agents.firstOrNull { it.key == key }
             return when {

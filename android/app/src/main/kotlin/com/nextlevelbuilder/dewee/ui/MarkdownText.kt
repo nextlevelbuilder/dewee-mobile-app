@@ -90,7 +90,7 @@ fun MarkdownText(
                     )
                     is MarkdownBlock.Table -> TableBlock(block, words)
                     is MarkdownBlock.ListItem -> Row(Modifier.padding(start = (16 * block.depth).dp)) {
-                        Text(block.marker, style = body, modifier = Modifier.widthIn(min = 24.dp).padding(end = 4.dp))
+                        Text(block.marker, style = body, modifier = Modifier.widthIn(min = 28.dp).padding(end = 8.dp))
                         Text(words(block.text), style = body)
                     }
                     is MarkdownBlock.Code -> CodeBlock(block)

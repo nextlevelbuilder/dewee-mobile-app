@@ -4,10 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +34,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
@@ -45,6 +48,26 @@ internal fun stacksPairs(): Boolean = LocalDensity.current.fontScale >= 1.5f
 /** Lines a title in a list or header may take: [usual], and as many as a long title needs with large text. */
 @Composable
 internal fun titleLines(usual: Int = 2): Int = if (stacksPairs()) 6 else usual
+
+/**
+ * Moves a text button so that its words, not its invisible edge, line up with the text above and
+ * below it.
+ */
+internal fun Modifier.outdented(): Modifier = offset(x = -TEXT_BUTTON_PADDING)
+
+/** The same for a text button at the end of its line. */
+internal fun Modifier.outdentedEnd(): Modifier = offset(x = TEXT_BUTTON_PADDING)
+
+/** What a text button keeps free on either side of its words. */
+private val TEXT_BUTTON_PADDING = 12.dp
+
+/** Between rows of chips: their touch areas already keep them apart until large text fills those. */
+@Composable
+internal fun chipRowSpacing(): Dp = if (stacksPairs()) 8.dp else 0.dp
+
+/** Menus have the colour of the page in this theme, so an edge says where they end. */
+@Composable
+internal fun menuBorder(): BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
 /** One fact with its name, read by TalkBack as one item. Nothing is cut short. */
 @Composable
@@ -65,14 +88,19 @@ fun copyText(context: Context, label: String, text: String) {
 
 /** Says that it copied, because older Android versions show nothing themselves. */
 @Composable
-internal fun CopyButton(label: String, colors: ButtonColors = ButtonDefaults.textButtonColors(), onCopy: () -> Unit) {
+internal fun CopyButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    colors: ButtonColors = ButtonDefaults.textButtonColors(),
+    onCopy: () -> Unit,
+) {
     var isCopied by remember { mutableStateOf(false) }
     TextButton(
         onClick = {
             onCopy()
             isCopied = true
         },
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
         colors = colors,
     ) { Text(if (isCopied) stringResource(R.string.more_copied) else label) }
 }
@@ -87,10 +115,9 @@ internal fun TechnicalDetails(text: String) {
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
-        CopyButton(stringResource(R.string.more_copy)) { copyText(context, label, text) }
+        CopyButton(stringResource(R.string.more_copy), Modifier.outdented()) { copyText(context, label, text) }
     }
 }
 
@@ -103,8 +130,8 @@ internal fun TechnicalDetails(vararg details: Pair<Int, String?>) {
     Folded {
         shown.forEach { (label, value) ->
             val name = stringResource(label)
-            Fact(name, value.orEmpty(), Modifier.padding(horizontal = 12.dp))
-            CopyButton(stringResource(R.string.decision_copy, name)) { copyText(context, name, value.orEmpty()) }
+            Fact(name, value.orEmpty())
+            CopyButton(stringResource(R.string.decision_copy, name), Modifier.outdented()) { copyText(context, name, value.orEmpty()) }
         }
     }
 }
@@ -115,7 +142,7 @@ private fun Folded(content: @Composable ColumnScope.(label: String) -> Unit) {
     val label = stringResource(R.string.more_technical_details)
     val state = stringResource(if (isOpen) R.string.more_expanded else R.string.more_collapsed)
     Column {
-        TextButton(onClick = { isOpen = !isOpen }, modifier = Modifier.semantics { stateDescription = state }) { Text(label) }
+        TextButton(onClick = { isOpen = !isOpen }, modifier = Modifier.outdented().semantics { stateDescription = state }) { Text(label) }
         if (isOpen) content(label)
     }
 }
@@ -125,7 +152,7 @@ internal data class DialogNote(val text: String, val requestId: String? = null)
 
 /**
  * The last look before something that cannot simply be undone. The body names what is affected and
- * [exact] repeats what is decided, whole. Only a tap on the button confirms. While it is being sent
+ * [exact] repeats what is decided, whole, in a fixed width when it is a command. Only a tap on the button confirms. While it is being sent
  * nothing can be pressed twice; leaving the dialog does not stop what was already sent. A [secure]
  * dialog is as closed to capture as the screen under it.
  */
@@ -140,6 +167,7 @@ internal fun ConfirmDialog(
     isDestructive: Boolean = true,
     note: DialogNote? = null,
     exact: String? = null,
+    exactIsCommand: Boolean = false,
     secure: Boolean = false,
     onConfirm: () -> Unit = {},
     input: (@Composable ColumnScope.() -> Unit)? = null,
@@ -157,13 +185,18 @@ internal fun ConfirmDialog(
                 note?.let { Text(it.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
                 paragraphs.forEach { Text(it) }
                 if (!exact.isNullOrBlank()) {
-                    Text(exact, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+                    Text(
+                        text = exact,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = if (exactIsCommand) FontFamily.Monospace else null,
+                        fontWeight = if (exactIsCommand) null else FontWeight.SemiBold,
+                    )
                 }
                 input?.invoke(this)
                 note?.requestId?.let { id ->
                     SelectionContainer { Text(stringResource(R.string.state_request_id, id), style = MaterialTheme.typography.bodySmall) }
                     val label = stringResource(R.string.chat_copy_request_id)
-                    CopyButton(label) { copyText(context, label, id) }
+                    CopyButton(label, Modifier.outdented()) { copyText(context, label, id) }
                 }
             }
         },

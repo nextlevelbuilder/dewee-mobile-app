@@ -51,6 +51,7 @@
     <string name="agent_missing_body">Agent đã bị xóa hoặc bạn không có quyền truy cập.</string>
     <string name="agent_super">Super Agent của không gian làm việc này</string>
     <string name="agent_status">Trạng thái: %1$s</string>
+    <string name="agent_status_active">đang hoạt động</string>
     <string name="agent_key">Mã: %1$s</string>
     <string name="agent_start_chat">Bắt đầu trò chuyện</string>
 
@@ -82,19 +83,21 @@
     <string name="inbox_answer_elsewhere">Trả lời ở nơi đã hỏi</string>
     <string name="approval_title">Yêu cầu duyệt</string>
     <string name="approval_missing">Yêu cầu này không còn nữa. Có thể nó đã được rút lại, hoặc bạn không có quyền xem.</string>
-    <string name="approval_command">Lệnh chính xác</string>
+    <string name="approval_command">Nguyên văn lệnh</string>
     <string name="approval_command_hidden">Dewee không thể hiển thị đầy đủ lệnh nên không thể duyệt ở đây. Bạn vẫn có thể từ chối.</string>
     <string name="approval_folder">Chạy trong</string>
     <string name="approval_folder_default">Không gian làm việc của agent</string>
     <string name="approval_requested_by">Người yêu cầu</string>
     <string name="approval_you">Bạn</string>
-    <string name="approval_person">Một người dùng</string>
+    <string name="approval_agent_for_you">%1$s, theo yêu cầu của bạn</string>
+    <string name="approval_agent_for_other">%1$s, theo yêu cầu của người khác</string>
+    <string name="approval_person">Một người khác</string>
     <string name="approval_requester_unknown">Không được nêu</string>
     <string name="approval_rule">Lý do cần duyệt</string>
     <string name="approval_agent_reason">Lý do của agent</string>
     <string name="approval_effects">Những gì agent cho biết sẽ thay đổi</string>
     <string name="approval_risk">Mức rủi ro</string>
-    <string name="approval_asked">Đã hỏi</string>
+    <string name="approval_asked">Đã gửi yêu cầu</string>
     <string name="approval_expires">Hết hạn</string>
     <string name="approval_expired_at">Đã hết hạn</string>
     <string name="approval_kind">Loại yêu cầu</string>
@@ -159,14 +162,13 @@
     <string name="approval_hash">Mã băm của lệnh</string>
     <string name="approval_agent_id">Mã agent</string>
     <string name="approval_risk_external_send">Gửi ra ngoài không gian làm việc</string>
-    <string name="approval_risk_other">Cần bạn xem xét</string>
     <string name="approval_risk_class">Loại rủi ro</string>
     <string name="approval_workflow_id">Mã quy trình</string>
     <string name="approval_run_id">Mã lượt chạy</string>
 
     <!-- Cases -->
     <string name="case_title">Yêu cầu từ agent</string>
-    <string name="case_asked_by">Agent hỏi</string>
+    <string name="case_asked_by">Agent yêu cầu</string>
     <string name="case_facts">Việc agent sẽ làm</string>
     <string name="case_withheld">Quá lớn để hiển thị ở đây</string>
     <string name="case_approve_off_withheld">Một phần của việc này quá lớn để hiển thị nên không thể duyệt ở đây. Hãy từ chối, hoặc xem lại trong bảng điều khiển Dewee.</string>
@@ -175,7 +177,7 @@
     <string name="case_risk_high">Cao</string>
     <string name="case_risk_critical">Nghiêm trọng</string>
     <string name="case_risk_unknown">Chưa rõ, hãy xem kỹ</string>
-    <string name="case_deadline">Trả lời trước</string>
+    <string name="case_deadline">Hạn trả lời</string>
     <string name="case_read_only">Dewee đã hỏi người khác quyết định mục này. Bạn chỉ có thể xem.</string>
     <string name="case_choice_title">Hãy chọn ở nơi agent đã hỏi</string>
     <string name="case_choice_body">Câu hỏi này có sẵn các lựa chọn, và ứng dụng chưa gửi được lựa chọn từ đây. Hãy chọn trong cuộc trò chuyện nơi agent đã hỏi.</string>
@@ -202,7 +204,7 @@
     <string name="case_done_approve">Đã duyệt. Agent tiếp tục thực hiện.</string>
     <string name="case_done_deny">Đã từ chối. Agent đã được báo.</string>
     <string name="case_done_respond">Đã gửi câu trả lời. Agent tiếp tục với câu trả lời này.</string>
-    <string name="case_done_more">Đã hỏi. Yêu cầu vẫn mở cho đến khi bạn quyết định.</string>
+    <string name="case_done_more">Đã gửi yêu cầu hỏi thêm. Mục này vẫn mở cho đến khi bạn quyết định.</string>
     <string name="case_state_pending">Đang chờ quyết định</string>
     <string name="case_state_approved">Đã duyệt</string>
     <string name="case_state_executing">Đã duyệt · đang chạy</string>

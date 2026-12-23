@@ -1,5 +1,6 @@
 package com.nextlevelbuilder.dewee.ui.more
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,17 +18,18 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nextlevelbuilder.dewee.ui.DetailHeader
+import com.nextlevelbuilder.dewee.ui.chipRowSpacing
 import com.nextlevelbuilder.dewee.ui.openSafeLink
 import com.nextlevelbuilder.dewee.ui.stacksPairs
 
@@ -50,16 +52,21 @@ internal fun ScrollingText(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** A row of a list: a name, what it is, and what tapping it does. Inside [ScrollingText], which has its own margin, [inset] is 0. */
+/** A row of a list: a name, what it is, and what tapping it does. Inside [ScrollingText], which has its own margin, [inset] is 0. [isOpen] marks the row whose screen is shown beside it. */
 @Composable
-internal fun MoreRow(title: String, body: String? = null, inset: Dp = 16.dp, onClick: (() -> Unit)? = null) =
-    MoreRowText(AnnotatedString(title), body?.let(::AnnotatedString), inset, onClick)
+internal fun MoreRow(title: String, body: String? = null, inset: Dp = 16.dp, isOpen: Boolean = false, onClick: (() -> Unit)? = null) =
+    MoreRowText(AnnotatedString(title), body?.let(::AnnotatedString), inset, isOpen, onClick)
 
 @Composable
-internal fun MoreRowText(title: AnnotatedString, body: AnnotatedString?, inset: Dp = 16.dp, onClick: (() -> Unit)?) {
+internal fun MoreRowText(title: AnnotatedString, body: AnnotatedString?, inset: Dp = 16.dp, isOpen: Boolean = false, onClick: (() -> Unit)?) {
     val action = if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.clickable(role = Role.Button, onClick = onClick)
     Column(
-        modifier = Modifier.fillMaxWidth().then(action).heightIn(min = 56.dp).padding(horizontal = inset, vertical = 10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (isOpen) Modifier.background(MaterialTheme.colorScheme.secondaryContainer).semantics { selected = true } else Modifier)
+            .then(action)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = inset, vertical = 10.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -92,17 +99,16 @@ internal fun ValueRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.Top,
     ) {
-        Supporting(label, Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyLarge)
+        Supporting(label, Modifier.weight(1f).alignByBaseline())
+        Text(value, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.alignByBaseline())
     }
 }
 
 /** One choice out of a few; wraps instead of scrolling sideways. */
 @Composable
 internal fun <T> Choices(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
-    FlowRow(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(chipRowSpacing())) {
         options.forEach { (option, label) ->
             FilterChip(
                 selected = option == selected,

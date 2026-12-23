@@ -35,6 +35,7 @@ import com.nextlevelbuilder.dewee.ui.Fact
 import com.nextlevelbuilder.dewee.ui.LiveReadView
 import com.nextlevelbuilder.dewee.ui.SecureScreen
 import com.nextlevelbuilder.dewee.ui.TechnicalDetails
+import com.nextlevelbuilder.dewee.ui.outdented
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
 import com.nextlevelbuilder.dewee.ui.rememberNow
@@ -135,7 +136,8 @@ private fun CaseContent(
 private fun CaseFacts(case: InteractionCase, agent: String, now: Instant) {
     Fact(R.string.case_asked_by, agent)
     if (case.kind == InteractionKind.APPROVAL) {
-        ExactText(R.string.case_facts, case.actionSummary.ifBlank { stringResource(R.string.inbox_approval) })
+        val action = case.actionSummary.ifBlank { stringResource(R.string.inbox_approval) }
+        ExactText(R.string.case_facts, action, isCommand = case.commandExecution != null)
     } else {
         Text(case.actionSummary.ifBlank { stringResource(R.string.inbox_question) }, style = MaterialTheme.typography.bodyLarge)
     }
@@ -188,7 +190,7 @@ private fun CaseActions(
         )
     }
     if (offered.canAskMore) {
-        TextButton(onClick = { ask(InteractionDecision.ASK_MORE, null) }) { Text(stringResource(R.string.case_ask_more)) }
+        TextButton(onClick = { ask(InteractionDecision.ASK_MORE, null) }, modifier = Modifier.outdented()) { Text(stringResource(R.string.case_ask_more)) }
     }
 }
 
@@ -212,6 +214,7 @@ private fun ConfirmCase(confirm: CaseConfirm, agent: String, onCancel: () -> Uni
         dismissLabel = stringResource(R.string.decision_cancel),
         onDismiss = onCancel,
         exact = confirm.response ?: confirmedAction(confirm.read),
+        exactIsCommand = confirm.response == null && confirm.read.commandExecution != null,
         isDestructive = confirm.decision == InteractionDecision.DENY,
         secure = true,
     )

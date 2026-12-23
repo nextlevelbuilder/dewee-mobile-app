@@ -16,13 +16,13 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -104,6 +104,18 @@ class ScreenRobot(private val rule: ComposeTestRule) {
     }
 
     fun nextStartedIntent(): Intent? = shadowOf(app as Application).nextStartedActivity
+
+    /** Starts a sign-in and returns the page the browser was sent to. */
+    fun startInBrowser(): Uri {
+        generateSequence { nextStartedIntent() }.forEach { _ -> }
+        tap(R.string.signin_button)
+        var opened: Uri? = null
+        waitFor("the browser") {
+            opened = nextStartedIntent()?.data ?: opened
+            opened != null
+        }
+        return checkNotNull(opened)
+    }
 
     fun open(route: AppRoute) = onActivity { check(graph.navigator.open(route)) }
 
@@ -192,7 +204,7 @@ class ScreenRobot(private val rule: ComposeTestRule) {
 
     fun hasButton(@StringRes id: Int): Boolean {
         rule.waitForIdle()
-        return isThere(hasText(string(id)) and hasClickAction())
+        return isThere((hasText(string(id)) or hasContentDescription(string(id))) and hasClickAction())
     }
 
     fun tap(text: String) {
@@ -203,13 +215,26 @@ class ScreenRobot(private val rule: ComposeTestRule) {
     fun tap(@StringRes id: Int, vararg args: Any) = tap(string(id, *args))
 
     /** Taps a whole row, whose text holds more than [text]. */
-    fun tapRow(text: String) {
-        val matcher = says(text) and hasClickAction()
+    fun tapRow(text: String) = tapRow(text, says(text))
+
+    /** Taps the row whose title is exactly [title], also when another row mentions the same word. */
+    fun tapRowTitled(title: String) = tapRow(title, hasText(title))
+
+    private fun tapRow(text: String, words: SemanticsMatcher) {
+        val matcher = words and hasClickAction()
         waitFor("the row \"$text\"") { isThere(matcher) || scrollsListTo(matcher) }
         val node = rule.onAllNodes(matcher).onFirst()
         bringIntoView(node)
         node.assertIsDisplayed().performClick()
         rule.waitForIdle()
+    }
+
+    /** Opens a link inside an answer the way a screen reader offers it: as an action of the message. */
+    fun tapLink(words: String) {
+        sees(words)
+        val actions = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNodes()
+            .flatMap { it.config[SemanticsActions.CustomActions] }
+        onActivity { check(actions.first { words in it.label }.action()) }
     }
 
     fun type(@StringRes label: Int, text: String) {

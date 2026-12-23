@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.core.DecisionOutcome
 import com.nextlevelbuilder.dewee.ui.FailureBanner
+import com.nextlevelbuilder.dewee.ui.chipRowSpacing
 import com.nextlevelbuilder.dewee.ui.stacksPairs
 import com.nextlevelbuilder.dewee.work.Attempt
 
@@ -50,9 +51,9 @@ internal fun DetailBody(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** Text that runs or is judged exactly as it stands: whole, selectable and in a fixed width. */
+/** Text that is judged exactly as it stands: whole, selectable and, when it is a command, in a fixed width. */
 @Composable
-internal fun ExactText(@StringRes label: Int, value: String) {
+internal fun ExactText(@StringRes label: Int, value: String, isCommand: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = stringResource(label),
@@ -66,7 +67,11 @@ internal fun ExactText(@StringRes label: Int, value: String) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             SelectionContainer(Modifier.padding(12.dp)) {
-                Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+                if (isCommand) {
+                    Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+                } else {
+                    Text(value, style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
     }
@@ -165,7 +170,7 @@ internal fun DecisionTextField(
     val tooLong = value.trim().length > max
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (suggestions.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(chipRowSpacing())) {
                 suggestions.forEach { text ->
                     SuggestionChip(onClick = { onChange(text) }, label = { Text(text, Modifier.padding(vertical = 6.dp)) })
                 }

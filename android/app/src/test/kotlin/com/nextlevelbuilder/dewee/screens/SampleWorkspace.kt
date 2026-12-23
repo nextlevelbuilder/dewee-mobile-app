@@ -2,8 +2,10 @@ package com.nextlevelbuilder.dewee.screens
 
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -12,7 +14,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * from then on, and a write changes it the way the real server would.
  */
 class SampleWorkspace(private val vietnamese: Boolean) {
-    private val now: Instant = Instant.now().truncatedTo(ChronoUnit.SECONDS)
+    val now: Instant = Instant.now().truncatedTo(ChronoUnit.SECONDS)
 
     fun t(en: String, vi: String): String = if (vietnamese) vi else en
 
@@ -67,14 +69,14 @@ class SampleWorkspace(private val vietnamese: Boolean) {
 
     var sessions: List<JsonObject> = listOf(
         session(chat, titles[0], minutes(4)),
-        session("$chat-2", titles[1], hours(3)),
+        session("$chat-2", titles[1], hours(3), "order-desk"),
         session("$chat-3", titles[2], days(1)),
-        session("$chat-4", titles[3], days(12)),
+        session("$chat-4", titles[3], days(12), "bookkeeper"),
     )
 
-    private fun session(key: String, title: String, ago: Duration): JsonObject = obj(
+    private fun session(key: String, title: String, ago: Duration, agent: String = "super-agent"): JsonObject = obj(
         "key" to key,
-        "agent_key" to "super-agent",
+        "agent_key" to agent,
         "title" to title,
         "updated_at" to at(ago),
         "message_count" to 4,
@@ -168,7 +170,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
     val agents: JsonObject = obj(
         "super_agent_key" to "super-agent",
         "agents" to arr(
-            agent("super-agent", SUPER_AGENT_ID, t("Main assistant", "Trợ lý chính"), true),
+            agent("super-agent", SUPER_AGENT_ID, "Super Agent", true),
             agent("bookkeeper", BOOKKEEPER_ID, bookkeeper, false),
             agent("order-desk", uuid(3), t("Order desk", "Chăm sóc đơn hàng"), false),
         ),
@@ -187,6 +189,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
     val exportSummary: String = t("Export the orders of week 51 and copy them to the shared drive", "Xuất đơn hàng tuần 51 và chép vào ổ đĩa chung")
     val publishSummary: String = t("Publish the catalogue package", "Phát hành gói danh mục sản phẩm")
     val noticeSummary: String = t("Send the delay notice to three customers", "Gửi thông báo giao trễ cho ba khách hàng")
+    val questionSummary: String = t("Which delivery day should I offer the fair?", "Tôi nên đề xuất ngày giao hàng nào cho hội chợ?")
     val runningTask: String = t("Prepare the weekly sales report", "Chuẩn bị báo cáo doanh thu tuần")
     val teamTask: String = t("Review the draft", "Duyệt bản nháp")
     val searchWord: String = t("report", "báo cáo")
@@ -277,7 +280,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         case(uuid(11)).with(
             "kind" to "consultation",
             "action_kind" to "question",
-            "action_summary" to t("Which delivery day should I offer the fair?", "Tôi nên đề xuất ngày giao hàng nào cho hội chợ?"),
+            "action_summary" to questionSummary,
             "action_facts" to arr(),
             "risk" to "",
         ),
@@ -441,9 +444,13 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         )
     }
 
+    private val today = now.atOffset(ZoneOffset.UTC).truncatedTo(ChronoUnit.DAYS)
+    private val tomorrow = today.plusDays(1).toInstant()
+    private val nextMonth = today.withDayOfMonth(1).plusMonths(1).toInstant()
+
     val caps: JsonObject = obj(
         "policies" to arr(cap(uuid(61), "day", maxTokens = 2_000_000, maxMicros = null), cap(uuid(63), "month", maxTokens = null, maxMicros = 50_000_000)),
-        "utilization" to arr(utilization(uuid(61), 1_497_200, 4_100_000, 1), utilization(uuid(63), 0, 18_420_000, 11)),
+        "utilization" to arr(utilization(uuid(61), 1_497_200, 4_100_000, tomorrow), utilization(uuid(63), 0, 18_420_000, nextMonth)),
     )
 
     private fun cap(id: String, window: String, maxTokens: Long?, maxMicros: Long?): JsonObject = obj(
@@ -463,10 +470,10 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         "updated_at" to at(days(40)),
     )
 
-    private fun utilization(id: String, tokens: Long, micros: Long, endsInDays: Long): JsonObject = obj(
+    private fun utilization(id: String, tokens: Long, micros: Long, end: Instant): JsonObject = obj(
         "policy_id" to id,
         "window_start" to at(hours(8)),
-        "window_end" to now.plus(days(endsInDays)).toString(),
+        "window_end" to end.toString(),
         "used_tokens" to tokens,
         "reserved_tokens" to 0,
         "used_cost_micros" to micros,
@@ -550,6 +557,66 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         listOf(before to false, match.orEmpty() to true, after to false)
             .filter { it.first.isNotEmpty() }
             .map { (text, isMatch) -> obj("text" to text, "match" to isMatch) },
+    )
+
+    val guide: String = t("How we pack fragile furniture", "Cách đóng gói đồ gỗ dễ vỡ")
+
+    var documents: List<JsonObject> = listOf(
+        document(72, guide, t("Corner guards first, then two layers of cardboard.", "Bọc góc trước, sau đó quấn hai lớp bìa cứng."), days(6)),
+        document(73, t("Weekly report template", "Mẫu báo cáo tuần"), "", days(9)),
+    )
+
+    private fun document(number: Int, title: String, summary: String, ago: Duration): JsonObject = obj(
+        "id" to uuid(number),
+        "title" to title,
+        "path" to "handbook/document-$number.md",
+        "doc_type" to "note",
+        "scope" to "workspace",
+        "summary" to summary,
+        "created_at" to at(days(60)),
+        "updated_at" to at(ago),
+    )
+
+    val documentText: String = t(
+        "## Before you start\n\n- Check that every joint is dry.\n- Take a photo of each side.\n\n## Packing\n\n1. Put guards on all corners.\n2. Wrap two layers of cardboard.\n3. Write **Fragile** on three sides.",
+        "## Trước khi bắt đầu\n\n- Kiểm tra mọi mối ghép đã khô.\n- Chụp ảnh từng mặt.\n\n## Đóng gói\n\n1. Bọc tất cả các góc.\n2. Quấn hai lớp bìa cứng.\n3. Ghi **Dễ vỡ** ở ba mặt.",
+    )
+
+    val connector: String = t("Order sheets", "Bảng đơn hàng")
+
+    private val connectors: List<JsonObject> = listOf(
+        connector("mcp_${uuid(75)}", "mcp", connector, "http", "connected"),
+        connector("channel_${uuid(76)}", "channel", t("Shop inbox", "Hộp thư cửa hàng"), "email", "enabled"),
+        connector("mcp_${uuid(77)}", "mcp", t("Delivery calendar", "Lịch giao hàng"), "http", "reauthorization_required")
+            .with("needs_reconnect" to true, "last_error_code" to "token_expired"),
+        connector("mcp_${uuid(78)}", "mcp", t("Drawing archive", "Kho bản vẽ"), "http", "a_status_from_the_future"),
+    )
+
+    private fun connector(id: String, kind: String, name: String, transport: String, status: String): JsonObject =
+        obj("id" to id, "kind" to kind, "name" to name, "transport" to transport, "enabled" to true, "status" to status, "needs_reconnect" to false, "last_error_code" to null)
+
+    val feature: String = t("Agents may search the web", "Agent được tìm kiếm trên web")
+
+    var flags: List<JsonObject> = listOf(
+        flag("web_search", feature, isOn = true),
+        flag("shared_browser", t("Agents may use a shared browser tab", "Agent được dùng tab trình duyệt được chia sẻ"), isOn = false)
+            .with("system_effective" to false, "capped_by_system" to true),
+    )
+
+    private fun flag(id: String, description: String, isOn: Boolean): JsonObject = obj(
+        "id" to id,
+        "group" to t("Agent tools", "Công cụ của agent"),
+        "scope" to "tenant",
+        "description" to description,
+        "risk_note" to t("Search words leave the workspace.", "Từ khóa tìm kiếm được gửi ra ngoài không gian làm việc."),
+        "effective" to isOn,
+        "override" to null,
+        "source" to "system",
+        "killed" to false,
+        "system_effective" to isOn,
+        "capped_by_system" to false,
+        "parents" to arr(),
+        "blocked_by" to arr(),
     )
 
     var deletion: JsonObject = obj(
@@ -640,6 +707,14 @@ class SampleWorkspace(private val vietnamese: Boolean) {
             grants = emptyList()
             Answer.ok(obj("device" to removed))
         }
+        on("GET knowledge/documents") { Answer.ok(obj("documents" to documents, "next_cursor" to null)) }
+        documents.forEach { document ->
+            on("GET knowledge/documents/${document.getValue("id").jsonPrimitive.content}") {
+                Answer.ok(obj("document" to document.with("content" to documentText)))
+            }
+        }
+        on("GET connectors") { Answer.ok(obj("connectors" to connectors, "truncated" to false)) }
+        on("GET feature-flags") { Answer.ok(obj("flags" to flags, "ignore_overrides" to false)) }
         on("POST search") { Answer.ok(found(checkNotNull(it.text("q")))) }
         on("GET account/deletion") { Answer.ok(deletion) }
         on("POST account/deletion/code") { Answer.ok(obj("sent" to true, "expires_at" to now.plus(minutes(10)).toString())) }
@@ -747,6 +822,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         on("GET runs/$RUN/timeline") { Answer.ok(timeline) }
         on("GET teams") { Answer.ok(teams) }
         on("GET teams/$TEAM/tasks") { Answer.ok(teamTasks) }
+        on("GET teams/$TEAM/tasks/${uuid(41)}") { Answer.ok(obj("task" to teamTasks.getValue("tasks").jsonArray.first())) }
     }
 
     companion object {

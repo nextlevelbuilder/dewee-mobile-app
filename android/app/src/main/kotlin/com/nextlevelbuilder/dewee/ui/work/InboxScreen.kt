@@ -1,6 +1,5 @@
 package com.nextlevelbuilder.dewee.ui.work
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,6 +30,9 @@ import com.nextlevelbuilder.dewee.ui.LiveReadView
 import com.nextlevelbuilder.dewee.ui.LoadStateView
 import com.nextlevelbuilder.dewee.ui.SecureScreen
 import com.nextlevelbuilder.dewee.ui.StatusMessage
+import com.nextlevelbuilder.dewee.ui.openRowColors
+import com.nextlevelbuilder.dewee.ui.opens
+import com.nextlevelbuilder.dewee.ui.outdented
 import com.nextlevelbuilder.dewee.ui.problemBody
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberNow
@@ -57,7 +58,7 @@ fun InboxScreen(session: WorkspaceSession, store: InboxStore, onOpen: (AppRoute)
     Column(Modifier.fillMaxSize()) {
         // Reachable from an empty inbox too: that is where one looks for what became of a request.
         if (state is LoadState.Empty || state is LoadState.Content) {
-            TextButton(onClick = { onOpen(AppRoute.DecidedApprovals) }, modifier = Modifier.padding(horizontal = 8.dp)) {
+            TextButton(onClick = { onOpen(AppRoute.DecidedApprovals) }, modifier = Modifier.padding(horizontal = 16.dp).outdented()) {
                 Text(stringResource(R.string.inbox_decided_open))
             }
         }
@@ -99,7 +100,7 @@ fun DecidedApprovalsScreen(store: InboxStore, onOpen: (AppRoute) -> Unit, onBack
                         supportingContent = approval.resolvedAt?.let { at ->
                             { Text(stringResource(R.string.approval_decided_at, relativeTime(at, now))) }
                         },
-                        modifier = Modifier.opens(AppRoute.Approval(approval.id), onOpen),
+                        modifier = Modifier.opens(AppRoute.Approval(approval.id), onOpen = onOpen),
                     )
                     HorizontalDivider()
                 }
@@ -107,10 +108,6 @@ fun DecidedApprovalsScreen(store: InboxStore, onOpen: (AppRoute) -> Unit, onBack
         }
     }
 }
-
-/** A row that opens [route]; one the app could not address stays readable but is no button. */
-internal fun Modifier.opens(route: AppRoute, onOpen: (AppRoute) -> Unit): Modifier =
-    if (route.isValid) clickable(role = Role.Button) { onOpen(route) } else this
 
 @Composable
 private fun MissingHalf(message: Int, problem: Problem, onRetry: () -> Unit) {
@@ -147,7 +144,8 @@ private fun InboxRow(entry: InboxEntry, canManageWorkspace: Boolean, now: Instan
                 entry.deadline?.let { Text(stringResource(R.string.inbox_deadline, relativeTime(it, now))) }
             }
         },
-        modifier = Modifier.opens(entry.route, onOpen),
+        colors = openRowColors(entry.route),
+        modifier = Modifier.opens(entry.route, onOpen = onOpen),
     )
     HorizontalDivider()
 }

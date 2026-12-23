@@ -39,6 +39,9 @@ import com.nextlevelbuilder.dewee.network.WorkRelay
 import com.nextlevelbuilder.dewee.ui.LiveReadView
 import com.nextlevelbuilder.dewee.ui.StatusMessage
 import com.nextlevelbuilder.dewee.ui.UnavailableMessage
+import com.nextlevelbuilder.dewee.ui.chipRowSpacing
+import com.nextlevelbuilder.dewee.ui.openRowColors
+import com.nextlevelbuilder.dewee.ui.opens
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
 import com.nextlevelbuilder.dewee.ui.rememberNow
@@ -91,7 +94,8 @@ private fun TaskRow(task: NativeTask, now: Instant, onOpen: (AppRoute) -> Unit) 
                 wireInstantOrNull(task.updatedAt)?.let { Text(stringResource(R.string.tasks_updated, relativeTime(it, now))) }
             }
         },
-        modifier = Modifier.opens(AppRoute.Task(task.id), onOpen),
+        colors = openRowColors(AppRoute.Task(task.id)),
+        modifier = Modifier.opens(AppRoute.Task(task.id), onOpen = onOpen),
     )
     HorizontalDivider()
 }
@@ -155,7 +159,8 @@ private fun TeamTaskRow(teamId: String, task: TeamTask, now: Instant, onOpen: (A
                 wireInstantOrNull(task.updatedAt)?.let { Text(stringResource(R.string.tasks_updated, relativeTime(it, now))) }
             }
         },
-        modifier = Modifier.opens(AppRoute.TeamTask(teamId, task.id), onOpen),
+        colors = openRowColors(AppRoute.TeamTask(teamId, task.id)),
+        modifier = Modifier.opens(AppRoute.TeamTask(teamId, task.id), onOpen = onOpen),
     )
     HorizontalDivider()
 }
@@ -173,6 +178,7 @@ private fun Choices(@StringRes label: Int, chips: @Composable () -> Unit) {
             .selectableGroup()
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(chipRowSpacing()),
     ) { chips() }
 }
 

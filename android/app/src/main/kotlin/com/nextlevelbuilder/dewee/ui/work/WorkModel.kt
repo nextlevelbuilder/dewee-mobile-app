@@ -120,12 +120,21 @@ fun caseStateLabel(state: InteractionState): Int = when (state) {
     InteractionState.UNKNOWN -> R.string.case_state_unknown
 }
 
-/** The kind of risk the server names on an approval. One this build does not know still asks for a review. */
+/**
+ * What an approval is about in the server's words, to read before the exact command. Null when they
+ * only repeat the command, also where they are cut short.
+ */
+fun approvalPreview(approval: Approval): String? = approval.commandSummary.trim().takeIf { preview ->
+    val start = preview.removeSuffix("…").removeSuffix("...").trim()
+    start.isNotEmpty() && !approval.command.trim().startsWith(start)
+}
+
+/** The kind of risk the server names on an approval. One this build does not know is said, never read as low. */
 @StringRes
 fun approvalRiskLabel(riskClass: String): Int? = when (riskClass) {
     "" -> null
     "external_send" -> R.string.approval_risk_external_send
-    else -> R.string.approval_risk_other
+    else -> R.string.case_risk_unknown
 }
 
 /** Null when the server names no risk. One this build does not know is said, never read as low. */

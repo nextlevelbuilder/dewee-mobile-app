@@ -47,6 +47,7 @@ import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.chat.ChatSuggestion
 import com.nextlevelbuilder.dewee.ui.DetailHeader
 import com.nextlevelbuilder.dewee.ui.FailureBanner
+import com.nextlevelbuilder.dewee.ui.chipRowSpacing
 import kotlinx.coroutines.launch
 
 /** One open chat: its messages, what its reply is doing, and the composer. */
@@ -211,7 +212,7 @@ private const val END_OFFSET = 1_000_000
 
 @Composable
 private fun Suggestions(suggestions: List<ChatSuggestion>, onSuggestion: (String) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(chipRowSpacing())) {
         suggestions.forEach { suggestion ->
             val text = stringResource(suggestionText(suggestion))
             SuggestionChip(

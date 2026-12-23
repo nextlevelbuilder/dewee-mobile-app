@@ -175,11 +175,8 @@ private fun ApprovalFacts(approval: Approval, requester: String, now: Instant) {
         Fact(R.string.approval_workflow_side_effects, approval.evidenceText("side_effect_nodes").orEmpty())
         if (approval.command.isNotBlank() && approval.command != approval.summary) ExactText(R.string.approval_command, approval.command)
     } else {
-        if (approval.command.isBlank()) {
-            if (approval.commandSummary.isNotBlank()) Text(approval.commandSummary, style = MaterialTheme.typography.bodyLarge)
-        } else {
-            ExactText(R.string.approval_command, approval.command)
-        }
+        approvalPreview(approval)?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
+        if (approval.command.isNotBlank()) ExactText(R.string.approval_command, approval.command)
         Fact(R.string.approval_folder, approval.workingDirectory.ifBlank { stringResource(R.string.approval_folder_default) })
     }
     Fact(R.string.approval_requested_by, requester)
@@ -212,6 +209,7 @@ private fun ConfirmApproval(confirm: ApprovalConfirm, agent: String, onCancel: (
             dismissLabel = stringResource(R.string.decision_cancel),
             onDismiss = onCancel,
             exact = exact,
+            exactIsCommand = approval.command.isNotBlank(),
             secure = true,
             isDestructive = false,
         )
@@ -231,6 +229,7 @@ private fun ConfirmApproval(confirm: ApprovalConfirm, agent: String, onCancel: (
         dismissLabel = stringResource(R.string.decision_cancel),
         onDismiss = onCancel,
         exact = exact,
+        exactIsCommand = approval.command.isNotBlank(),
         secure = true,
         canConfirm = ApprovalDecisions.deny(approval, reason) != null,
     ) {
@@ -249,21 +248,34 @@ private fun ConfirmApproval(confirm: ApprovalConfirm, agent: String, onCancel: (
 /** The agent that asked, and for whom. A request that names nobody says so. */
 @Composable
 private fun requesterName(approval: Approval, agents: List<Agent>, userId: String?): String {
-    val person = when {
-        approval.requesterUserId.isEmpty() -> null
-        isOwnRequest(approval, userId) -> stringResource(R.string.approval_you)
-        else -> stringResource(R.string.approval_person)
-    }
+    val isOwn = isOwnRequest(approval, userId)
+    val namesPerson = approval.requesterUserId.isNotEmpty()
     return when (val who = approval.requester) {
-        is ApprovalRequester.Agent -> listOfNotNull(agentName(agents, who.id), person).joinToString(" · ")
-        is ApprovalRequester.Person -> person ?: stringResource(R.string.approval_requester_unknown)
+        is ApprovalRequester.Agent -> {
+            val agent = agentName(agents, who.id)
+            when {
+                isOwn -> stringResource(R.string.approval_agent_for_you, agent)
+                namesPerson -> stringResource(R.string.approval_agent_for_other, agent)
+                else -> agent
+            }
+        }
+        is ApprovalRequester.Person -> stringResource(
+            when {
+                isOwn -> R.string.approval_you
+                namesPerson -> R.string.approval_person
+                else -> R.string.approval_requester_unknown
+            },
+        )
         ApprovalRequester.Unknown -> stringResource(R.string.approval_requester_unknown)
     }
 }
 
 @Composable
 internal fun agentName(agents: List<Agent>, idOrKey: String): String =
-    agents.firstOrNull { it.id == idOrKey || it.key == idOrKey }?.name?.ifBlank { null } ?: stringResource(R.string.decision_an_agent)
+    knownAgentName(agents, idOrKey) ?: stringResource(R.string.decision_an_agent)
+
+internal fun knownAgentName(agents: List<Agent>, idOrKey: String): String? =
+    agents.firstOrNull { it.id == idOrKey || it.key == idOrKey }?.name?.ifBlank { null }
 
 /** The agents this member may see, to name one by its id; empty until read, or where they are not offered. */
 @Composable
@@ -280,6 +292,10 @@ internal fun rememberAgents(features: WorkspaceFeatures): List<Agent> {
 @Composable
 internal fun NextItem(features: WorkspaceFeatures, current: AppRoute, now: Instant, navigator: ShellNavigator) {
     val inbox by features.inbox.items.state.collectAsStateWithLifecycle()
-    val next = (inbox as? LoadState.Content)?.value?.nextAfter(current, now) ?: return
+    val items = (inbox as? LoadState.Content)?.value
+    // Closed somewhere else: a list that still holds it is read again, and once is enough.
+    val isStillListed = items?.queue(now)?.any { it.route == current } == true
+    LaunchedEffect(current, isStillListed) { if (isStillListed) features.inbox.items.refresh() }
+    val next = items?.nextAfter(current, now) ?: return
     OutlinedButton(onClick = { navigator.replace(current, next) }) { Text(stringResource(R.string.decision_next)) }
 }

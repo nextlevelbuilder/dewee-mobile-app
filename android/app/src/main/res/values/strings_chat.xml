@@ -108,9 +108,9 @@
     <string name="chat_file_failed">%1$s couldn\'t be opened.</string>
     <string name="chat_consent_title">Before Super Agent reads your messages</string>
     <string name="chat_consent_workspace">Workspace: %1$s</string>
-    <string name="chat_consent_body">To reply, Dewee sends what you type in chat to the AI model your workspace uses. Your messages can include personal details, such as names or customer information. They are kept in your workspace\'s chat history.</string>
+    <string name="chat_consent_body">To reply, Dewee sends what you type in chat to the AI model your workspace uses. Another company may run that model. Your messages can include personal details, such as names or customer information. They are kept in your workspace\'s chat history.</string>
     <string name="chat_consent_files">Files you attach are sent in the same way.</string>
-    <string name="chat_consent_change">You can change this at any time in Settings, under Privacy and AI.</string>
+    <string name="chat_consent_change">You can change this at any time in More, under Privacy and AI.</string>
     <string name="chat_consent_privacy">Read the privacy policy</string>
     <string name="chat_consent_allow_send">Allow and send</string>
     <string name="chat_consent_allow">Allow</string>

@@ -265,7 +265,7 @@
     <string name="more_privacy_body">What is sent to AI models, and your choice</string>
     <string name="more_privacy_policy">Privacy policy</string>
     <string name="more_ai_title">AI and your messages</string>
-    <string name="more_ai_body">To reply, Dewee sends what you type in chat to the AI model your workspace uses. Your messages can include personal details, such as names or customer information. They are kept in your workspace\'s chat history.</string>
+    <string name="more_ai_body">To reply, Dewee sends what you type in chat to the AI model your workspace uses. Another company may run that model. Your messages can include personal details, such as names or customer information. They are kept in your workspace\'s chat history.</string>
     <string name="more_ai_allow">Let AI read my messages in %1$s</string>
     <string name="more_ai_no_workspace">Your choice for each workspace appears here once your workspaces are loaded.</string>
     <string name="more_ai_note">When this is off, nothing you type is sent; Dewee asks again before your next message. Messages already sent stay in the workspace.</string>

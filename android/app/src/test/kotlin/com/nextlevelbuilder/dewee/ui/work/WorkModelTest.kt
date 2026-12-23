@@ -100,9 +100,18 @@ class WorkModelTest {
         assertNull(riskLabel(InteractionRisk.NONE))
         assertNull(approvalRiskLabel(""))
         assertEquals(R.string.approval_risk_external_send, approvalRiskLabel("external_send"))
-        assertEquals(R.string.approval_risk_other, approvalRiskLabel("a_risk_from_the_future"))
+        assertEquals(R.string.case_risk_unknown, approvalRiskLabel("a_risk_from_the_future"))
         assertEquals(InteractionState.entries.size, InteractionState.entries.map(::caseStateLabel).toSet().size)
         assertEquals(TeamTaskStatus.entries.size, TeamTaskStatus.entries.map(::teamTaskStatusLabel).toSet().size)
+    }
+
+    @Test
+    fun aSummaryIsReadBesideTheCommandUnlessItOnlyRepeatsIt() {
+        val command = "npm publish --access public --tag next"
+        fun preview(summary: String) = approvalPreview(approval().copy(command = command, commandSummary = summary))
+        assertEquals("Publish the package", preview(" Publish the package "))
+        for (repeated in listOf("", "  ", command, "npm publish --access", "npm publish --acc…", "npm publish...", "…")) assertNull(repeated, preview(repeated))
+        assertEquals("Publish the package", approvalPreview(approval().copy(command = "", commandSummary = "Publish the package")))
     }
 
     @Test

@@ -41,6 +41,7 @@ import com.nextlevelbuilder.dewee.navigation.AccountRoute
 import com.nextlevelbuilder.dewee.navigation.MoreRoute
 import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.FailureBanner
+import com.nextlevelbuilder.dewee.ui.isOpenRow
 import com.nextlevelbuilder.dewee.ui.problemBody
 import com.nextlevelbuilder.dewee.ui.roleLabel
 import com.nextlevelbuilder.dewee.ui.statusLabel
@@ -78,15 +79,18 @@ fun MoreScreen(graph: AppGraph, state: WorkspaceStore.State<WorkspaceFeatures>) 
         }
         if (open != null) OpenWorkspaceEntries(graph, open.session)
         SectionHeading(R.string.more_settings)
-        MoreRow(stringResource(R.string.more_privacy), stringResource(R.string.more_privacy_body)) { graph.navigator.open(AccountRoute.Privacy) }
-        MoreRow(stringResource(R.string.more_support), stringResource(R.string.more_support_body)) { graph.navigator.open(AccountRoute.Support) }
-        MoreRow(stringResource(R.string.more_about)) { graph.navigator.open(AccountRoute.About) }
-        MoreRow(stringResource(R.string.more_delete_account), stringResource(R.string.more_delete_account_body)) {
-            graph.navigator.open(AccountRoute.AccountDeletion)
-        }
+        SettingsRow(graph, AccountRoute.Privacy, R.string.more_privacy, R.string.more_privacy_body)
+        SettingsRow(graph, AccountRoute.Support, R.string.more_support, R.string.more_support_body)
+        SettingsRow(graph, AccountRoute.About, R.string.more_about)
+        SettingsRow(graph, AccountRoute.AccountDeletion, R.string.more_delete_account, R.string.more_delete_account_body)
         HorizontalDivider()
         SignOut(graph)
     }
+}
+
+@Composable
+private fun SettingsRow(graph: AppGraph, route: AccountRoute, @StringRes title: Int, @StringRes body: Int? = null) {
+    MoreRow(stringResource(title), body?.let { stringResource(it) }, isOpen = isOpenRow(route)) { graph.navigator.open(route) }
 }
 
 /** What the server offers this member in the open workspace; an entry it does not offer is not shown. */
@@ -98,7 +102,8 @@ private fun OpenWorkspaceEntries(graph: AppGraph, session: WorkspaceSession) {
     var asksToSignIn by rememberSaveable { mutableStateOf(false) }
     SectionHeading(R.string.more_in_workspace)
     entries.forEach { entry ->
-        MoreRow(stringResource(entry.title), stringResource(if (entry.needsSignIn) R.string.more_needs_sign_in else entry.body)) {
+        val body = stringResource(if (entry.needsSignIn) R.string.more_needs_sign_in else entry.body)
+        MoreRow(stringResource(entry.title), body, isOpen = isOpenRow(entry.route)) {
             if (entry.needsSignIn) asksToSignIn = true else graph.navigator.open(entry.route)
         }
     }

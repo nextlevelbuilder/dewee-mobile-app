@@ -1,6 +1,5 @@
 package com.nextlevelbuilder.dewee.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -12,8 +11,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,17 +23,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.chat.ChatAgent
 import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.core.ChatSessionSummary
+import com.nextlevelbuilder.dewee.core.wireInstantOrNull
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.navigation.ShellNavigator
 import com.nextlevelbuilder.dewee.ui.chat.ChatScreen
+import java.time.Instant
 
 /** The member's own chats: the root of the Chats tab, under the shell's header. */
 @Composable
 fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () -> Unit) {
     val state by store.state.collectAsStateWithLifecycle()
+    val agents by store.agents.collectAsStateWithLifecycle()
     LaunchedEffect(store) { store.ensureLoaded() }
+    // Only to say who a chat is with; the list does not wait for it.
+    LaunchedEffect(store, state.access) { if (state.access == ChatStore.Access.Ready) store.loadAgents() }
     when (val access = state.access) {
         ChatStore.Access.Loading -> LoadingView()
         is ChatStore.Access.Offline -> StatusMessage(
@@ -63,7 +68,8 @@ fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () 
         )
         ChatStore.Access.Ready -> ChatList(
             state = state,
-            onOpen = { onOpen(AppRoute.Chat(it.key)) },
+            agents = agents,
+            onOpen = onOpen,
             onNewChat = { store.newConversation()?.let { onOpen(AppRoute.NewChat(it.id)) } },
             onRefresh = store::refresh,
         )
@@ -108,18 +114,19 @@ fun ChatRoute(store: ChatStore, workspaceName: String, route: AppRoute, navigato
 @Composable
 private fun ChatList(
     state: ChatStore.State,
-    onOpen: (ChatSessionSummary) -> Unit,
+    agents: ChatStore.Agents,
+    onOpen: (AppRoute) -> Unit,
     onNewChat: () -> Unit,
     onRefresh: () -> Unit,
 ) {
+    val now by rememberNow()
     Column(Modifier.fillMaxSize()) {
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(onClick = onNewChat) { Text(stringResource(R.string.chat_new)) }
-            OutlinedButton(onClick = onRefresh, enabled = !state.isRefreshing) {
+            TextButton(onClick = onRefresh, enabled = !state.isRefreshing) {
                 Text(stringResource(if (state.isRefreshing) R.string.chat_refreshing else R.string.chat_refresh))
             }
         }
@@ -139,22 +146,29 @@ private fun ChatList(
                 onAction = onNewChat,
             )
         } else {
+            HorizontalDivider()
             LazyColumn(Modifier.fillMaxSize()) {
-                items(state.sessions, key = { it.key }) { session ->
-                    val title = session.title.ifEmpty { stringResource(R.string.chat_untitled) }
-                    val replying = session.key in state.running
-                    ListItem(
-                        headlineContent = { Text(title, maxLines = titleLines(), overflow = TextOverflow.Ellipsis) },
-                        supportingContent = if (replying) {
-                            { Text(stringResource(R.string.chat_replying)) }
-                        } else {
-                            null
-                        },
-                        modifier = Modifier.clickable(onClickLabel = stringResource(R.string.chat_open)) { onOpen(session) },
-                    )
-                    HorizontalDivider()
-                }
+                items(state.sessions, key = { it.key }) { ChatRow(it, it.key in state.running, agents, now, onOpen) }
             }
         }
     }
+}
+
+/** The title says what a chat is about; under it, who it is with unless that is Super Agent, and when it moved. */
+@Composable
+private fun ChatRow(session: ChatSessionSummary, isReplying: Boolean, agents: ChatStore.Agents, now: Instant, onOpen: (AppRoute) -> Unit) {
+    val route = AppRoute.Chat(session.key)
+    val details = listOfNotNull(
+        (ChatAgent.of(session.agentKey, agents) as? ChatAgent.Named)?.name,
+        if (isReplying) stringResource(R.string.chat_replying) else wireInstantOrNull(session.updatedAt)?.let { relativeTime(it, now) },
+    ).joinToString(" · ")
+    ListItem(
+        headlineContent = {
+            Text(session.title.ifEmpty { stringResource(R.string.chat_untitled) }, maxLines = titleLines(), overflow = TextOverflow.Ellipsis)
+        },
+        supportingContent = if (details.isEmpty()) null else ({ Text(details) }),
+        colors = openRowColors(route),
+        modifier = Modifier.opens(route, stringResource(R.string.chat_open), onOpen),
+    )
+    HorizontalDivider()
 }

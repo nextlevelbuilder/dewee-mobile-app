@@ -51,6 +51,7 @@ import com.nextlevelbuilder.dewee.core.MarkdownInline
 import com.nextlevelbuilder.dewee.more.WebLinks
 import com.nextlevelbuilder.dewee.ui.copyText
 import com.nextlevelbuilder.dewee.ui.openSafeLink
+import com.nextlevelbuilder.dewee.ui.outdented
 
 /** Asked once per workspace, before anything the person typed or picked leaves the device. */
 @Composable
@@ -71,7 +72,7 @@ fun ConsentDialog(
                 Text(stringResource(R.string.chat_consent_body))
                 if (mentionsFiles) Text(stringResource(R.string.chat_consent_files))
                 Text(stringResource(R.string.chat_consent_change))
-                TextButton(onClick = { openSafeLink(uriHandler, WebLinks.PRIVACY) }) { Text(stringResource(R.string.chat_consent_privacy)) }
+                TextButton(onClick = { openSafeLink(uriHandler, WebLinks.PRIVACY) }, modifier = Modifier.outdented()) { Text(stringResource(R.string.chat_consent_privacy)) }
             }
         },
         confirmButton = {
@@ -145,7 +146,7 @@ fun AgentChoice(
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.chat_to_agent, chosenName), style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = { open = true }) { Text(stringResource(R.string.chat_change_agent)) }
+        TextButton(onClick = { open = true }, modifier = Modifier.outdented()) { Text(stringResource(R.string.chat_change_agent)) }
     }
     if (!open) return
     AlertDialog(

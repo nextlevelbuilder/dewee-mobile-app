@@ -52,6 +52,7 @@
     <string name="agent_missing_body">It was removed, or you don\'t have access to it.</string>
     <string name="agent_super">Super Agent of this workspace</string>
     <string name="agent_status">Status: %1$s</string>
+    <string name="agent_status_active">active</string>
     <string name="agent_key">Key: %1$s</string>
     <string name="agent_start_chat">Start a chat</string>
 
@@ -89,7 +90,9 @@
     <string name="approval_folder_default">The agent\'s workspace</string>
     <string name="approval_requested_by">Requested by</string>
     <string name="approval_you">You</string>
-    <string name="approval_person">A person</string>
+    <string name="approval_agent_for_you">%1$s, for you</string>
+    <string name="approval_agent_for_other">%1$s, for another person</string>
+    <string name="approval_person">Another person</string>
     <string name="approval_requester_unknown">Not stated</string>
     <string name="approval_rule">Why it asks</string>
     <string name="approval_agent_reason">Agent\'s reason</string>
@@ -160,7 +163,6 @@
     <string name="approval_hash">Command hash</string>
     <string name="approval_agent_id">Agent ID</string>
     <string name="approval_risk_external_send">Sends outside the workspace</string>
-    <string name="approval_risk_other">Needs your review</string>
     <string name="approval_risk_class">Risk class</string>
     <string name="approval_workflow_id">Workflow ID</string>
     <string name="approval_run_id">Run ID</string>
@@ -176,7 +178,7 @@
     <string name="case_risk_high">High</string>
     <string name="case_risk_critical">Critical</string>
     <string name="case_risk_unknown">Not known, so review it with care</string>
-    <string name="case_deadline">Answer by</string>
+    <string name="case_deadline">Deadline</string>
     <string name="case_read_only">Dewee asked other people to decide this. You can only read it.</string>
     <string name="case_choice_title">Choose where the agent asked</string>
     <string name="case_choice_body">This question has set options, and this app can\'t send one yet. Pick one in the conversation where the agent asked it.</string>

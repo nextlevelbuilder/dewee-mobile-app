@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -20,6 +21,7 @@ import com.nextlevelbuilder.dewee.more.Diagnostics
 import com.nextlevelbuilder.dewee.more.WebLinks
 import com.nextlevelbuilder.dewee.ui.CopyButton
 import com.nextlevelbuilder.dewee.ui.copyText
+import com.nextlevelbuilder.dewee.ui.outdented
 import com.nextlevelbuilder.dewee.workspace.LoadState
 import com.nextlevelbuilder.dewee.workspace.loadStateOf
 
@@ -47,7 +49,7 @@ fun SupportScreen(graph: AppGraph, onBack: () -> Unit) {
             Supporting(stringResource(R.string.more_diagnostics_body))
             SelectionContainer { Text(diagnostics) }
             val label = stringResource(R.string.more_diagnostics_copy)
-            CopyButton(label) { copyText(context, label, diagnostics) }
+            CopyButton(label, Modifier.outdented()) { copyText(context, label, diagnostics) }
         }
     }
 }

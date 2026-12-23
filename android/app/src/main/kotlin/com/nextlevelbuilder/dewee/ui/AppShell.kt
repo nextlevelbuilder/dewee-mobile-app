@@ -83,8 +83,9 @@ fun AppShell(graph: AppGraph, width: WindowWidthSizeClass) {
                 FailureBanner(
                     message = stringResource(if (state.workspaces.isEmpty()) R.string.workspace_lost_all else R.string.workspace_lost, name),
                     requestId = null,
-                    actionLabel = stringResource(R.string.chat_dismiss),
-                    onAction = graph.workspaces::dismissLostWorkspace,
+                    actionLabel = null,
+                    onAction = null,
+                    onDismiss = graph.workspaces::dismissLostWorkspace,
                 )
             }
             Panes(graph, state, place, twoPanes = showsTwoPanes(width))
@@ -185,7 +186,9 @@ private fun Panes(graph: AppGraph, state: ShellState, place: ShellNavigator.Plac
             val pane = if (route == null) Modifier.weight(1f) else Modifier.width(LIST_PANE_DP.dp)
             // A list keeps its scroll position while a screen is open on it, but never across workspaces.
             saved.SaveableStateProvider("${place.tab}:${open?.session?.workspaceId}") {
-                Column(pane.fillMaxHeight()) { TabRoot(graph, place.tab, state) }
+                CompositionLocalProvider(LocalOpenRow provides if (twoPanes) place.listedRoute else null) {
+                    Column(pane.fillMaxHeight()) { TabRoot(graph, place.tab, state) }
+                }
             }
         }
         if (route is AccountRoute) {

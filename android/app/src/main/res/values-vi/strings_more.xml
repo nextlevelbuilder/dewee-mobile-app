@@ -265,7 +265,7 @@
     <string name="more_privacy_body">Những gì được gửi đến mô hình AI, và lựa chọn của bạn</string>
     <string name="more_privacy_policy">Chính sách quyền riêng tư</string>
     <string name="more_ai_title">AI và tin nhắn của bạn</string>
-    <string name="more_ai_body">Để trả lời, Dewee gửi những gì bạn gõ trong trò chuyện đến mô hình AI mà không gian làm việc của bạn dùng. Tin nhắn có thể chứa thông tin cá nhân, như tên hoặc thông tin khách hàng. Tin nhắn được lưu trong lịch sử trò chuyện của không gian làm việc.</string>
+    <string name="more_ai_body">Để trả lời, Dewee gửi những gì bạn gõ trong trò chuyện đến mô hình AI mà không gian làm việc của bạn dùng. Mô hình đó có thể do một công ty khác vận hành. Tin nhắn có thể chứa thông tin cá nhân, như tên hoặc thông tin khách hàng. Tin nhắn được lưu trong lịch sử trò chuyện của không gian làm việc.</string>
     <string name="more_ai_allow">Cho phép AI đọc tin nhắn của tôi trong %1$s</string>
     <string name="more_ai_no_workspace">Lựa chọn cho từng không gian làm việc sẽ hiện ở đây sau khi tải xong danh sách.</string>
     <string name="more_ai_note">Khi tắt, không có gì bạn gõ được gửi đi; Dewee sẽ hỏi lại trước tin nhắn tiếp theo. Tin nhắn đã gửi vẫn còn trong không gian làm việc.</string>

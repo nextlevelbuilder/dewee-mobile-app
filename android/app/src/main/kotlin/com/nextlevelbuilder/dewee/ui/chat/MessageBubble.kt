@@ -1,7 +1,6 @@
 package com.nextlevelbuilder.dewee.ui.chat
 
 import android.text.format.Formatter
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +40,8 @@ import com.nextlevelbuilder.dewee.ui.calloutName
 import com.nextlevelbuilder.dewee.ui.copyText
 import com.nextlevelbuilder.dewee.ui.hasSpoiler
 import com.nextlevelbuilder.dewee.ui.markdownLinks
+import com.nextlevelbuilder.dewee.ui.outdented
+import com.nextlevelbuilder.dewee.ui.outdentedEnd
 
 /** What a message can do beside being read. */
 class MessageActions(
@@ -117,7 +118,7 @@ fun MessageBubble(
             val context = LocalContext.current
             val copyLabel = stringResource(R.string.chat_copy)
             val reportLabel = stringResource(R.string.chat_report_answer)
-            FlowRow {
+            FlowRow(Modifier.outdented()) {
                 if (hasWords) {
                     TextButton(onClick = { copyText(context, copyLabel, MarkdownBlock.plainText(text)) }) { Text(copyLabel) }
                     TextButton(onClick = { actions.onQuote(message) }) { Text(stringResource(R.string.chat_quote)) }
@@ -148,7 +149,7 @@ private fun UserText(message: ChatMessage, text: String, status: String?, action
             modifier = Modifier.padding(12.dp).clearAndSetSemantics {},
         )
     }
-    FlowRow {
+    FlowRow(Modifier.outdentedEnd()) {
         TextButton(onClick = { copyText(context, copyLabel, text) }) { Text(copyLabel) }
         // A message that did not go out, or may not have, can come back to the composer, so it is not quoted.
         if (message.delivery != ChatMessage.Delivery.NOT_CONFIRMED && message.delivery != ChatMessage.Delivery.NOT_SENT) {
@@ -206,7 +207,8 @@ private fun AgentText(text: String, agentName: String, status: String?, actions:
 private fun FileCard(name: String, size: Long?, content: (@Composable () -> Unit)? = null) {
     val context = LocalContext.current
     OutlinedCard(Modifier.padding(top = 4.dp).widthIn(max = BUBBLE_WIDTH)) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        // The buttons bring their own room at the bottom.
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = if (content == null) 8.dp else 0.dp)) {
             Text(name, style = MaterialTheme.typography.bodyMedium)
             if (size != null) {
                 Text(
@@ -215,7 +217,7 @@ private fun FileCard(name: String, size: Long?, content: (@Composable () -> Unit
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (content != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+            if (content != null) FlowRow { content() }
         }
     }
 }
@@ -224,7 +226,7 @@ private fun FileCard(name: String, size: Long?, content: (@Composable () -> Unit
 @Composable
 private fun FileButton(label: Int, fileName: String, onClick: () -> Unit) {
     val text = stringResource(label)
-    TextButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = "$text: $fileName" }) { Text(text) }
+    TextButton(onClick = onClick, modifier = Modifier.outdented().semantics { contentDescription = "$text: $fileName" }) { Text(text) }
 }
 
 private val BUBBLE_WIDTH = 560.dp

@@ -80,11 +80,12 @@ private fun Feature(flag: WorkspaceFeatureFlag, ignoreOverrides: Boolean, canCha
         if (canChange) {
             // The marked choice is the server's. It moves only when the server confirmed a change.
             Choices(
-                listOf(
-                    null to stringResource(R.string.more_feature_follow),
-                    true to stringResource(R.string.more_feature_on),
-                    false to stringResource(R.string.more_feature_off),
-                ),
+                buildList {
+                    add(null to stringResource(R.string.more_feature_follow))
+                    // Turning on what the server keeps off changes nothing, so it is only shown when it is the current choice.
+                    if (!flag.cappedBySystem || flag.override == true) add(true to stringResource(R.string.more_feature_on))
+                    add(false to stringResource(R.string.more_feature_off))
+                },
                 flag.override,
                 onSelect = onChoose,
             )

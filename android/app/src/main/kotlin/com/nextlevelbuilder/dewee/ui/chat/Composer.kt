@@ -11,15 +11,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -44,7 +47,8 @@ import com.nextlevelbuilder.dewee.chat.AttachmentProblem
 import com.nextlevelbuilder.dewee.chat.ChatConversation
 import com.nextlevelbuilder.dewee.chat.StagedFile
 import com.nextlevelbuilder.dewee.core.ChatFiles
-import com.nextlevelbuilder.dewee.ui.stacksPairs
+import com.nextlevelbuilder.dewee.ui.menuBorder
+import com.nextlevelbuilder.dewee.ui.outdented
 import kotlinx.coroutines.launch
 
 @Composable
@@ -63,31 +67,33 @@ fun Composer(conversation: ChatConversation, state: ChatConversation.State, canA
                 modifier = Modifier.padding(horizontal = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        val message = @Composable { modifier: Modifier ->
+        // The buttons are pictures with a name, so the words keep the width at every text size.
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (canAttach) AttachButton(conversation, enabled = state.files.size < ChatFiles.MAX_UPLOADS_PER_MESSAGE)
             OutlinedTextField(
                 value = state.draft,
                 onValueChange = conversation::updateDraft,
                 label = { Text(stringResource(R.string.chat_message_label)) },
                 maxLines = 6,
-                modifier = modifier,
+                modifier = Modifier.weight(1f),
             )
-        }
-        // With large text the buttons would leave the words no room, so they go under them.
-        val stacks = stacksPairs()
-        if (stacks) message(Modifier.fillMaxWidth())
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (canAttach) AttachButton(conversation, enabled = state.files.size < ChatFiles.MAX_UPLOADS_PER_MESSAGE)
-            if (stacks) Spacer(Modifier.weight(1f)) else message(Modifier.weight(1f))
             if (state.isRunning) {
-                Button(onClick = conversation::stop, enabled = state.phase != ChatConversation.Phase.STOPPING) {
-                    Text(stringResource(if (state.phase == ChatConversation.Phase.STOPPING) R.string.chat_stopping else R.string.chat_stop))
+                val isStopping = state.phase == ChatConversation.Phase.STOPPING
+                FilledIconButton(onClick = conversation::stop, enabled = !isStopping, modifier = Modifier.besideField()) {
+                    val label = stringResource(if (isStopping) R.string.chat_stopping else R.string.chat_stop)
+                    Icon(painterResource(R.drawable.ic_stop), contentDescription = label)
                 }
             } else {
-                Button(onClick = conversation::send, enabled = state.canSend) { Text(stringResource(R.string.chat_send)) }
+                FilledIconButton(onClick = conversation::send, enabled = state.canSend, modifier = Modifier.besideField()) {
+                    Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.chat_send))
+                }
             }
         }
     }
 }
+
+/** Level with the last line of the text field, with a full touch target. */
+private fun Modifier.besideField(): Modifier = padding(bottom = 4.dp).size(48.dp)
 
 /** The system's own pickers: the app sees only what the person picks, and needs no permission. */
 @Composable
@@ -104,8 +110,10 @@ private fun AttachButton(conversation: ChatConversation, enabled: Boolean) {
     )
     val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), onPicked)
     Box {
-        TextButton(onClick = { open = true }, enabled = enabled) { Text(stringResource(R.string.chat_attach)) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        IconButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.besideField()) {
+            Icon(painterResource(R.drawable.ic_attach), contentDescription = stringResource(R.string.chat_attach))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, border = menuBorder()) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_attach_photos)) },
                 onClick = {
@@ -165,8 +173,14 @@ private fun StagedFileRow(file: StagedFile, conversation: ChatConversation) {
                 color = if (problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            if (problem?.canRetry == true) StagedButton(R.string.action_retry, file.name) { conversation.retryFile(file.id) }
-            StagedButton(R.string.chat_file_remove, file.name) { conversation.removeFile(file.id) }
+            if (problem == null) StagedButton(R.string.chat_file_remove, file.name) { conversation.removeFile(file.id) }
+        }
+        // A reason takes its own lines, so what can be done about it starts at their edge.
+        if (problem != null) {
+            FlowRow(Modifier.outdented()) {
+                if (problem.canRetry) StagedButton(R.string.action_retry, file.name) { conversation.retryFile(file.id) }
+                StagedButton(R.string.chat_file_remove, file.name) { conversation.removeFile(file.id) }
+            }
         }
     }
 }

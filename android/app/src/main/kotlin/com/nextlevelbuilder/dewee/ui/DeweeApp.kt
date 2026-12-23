@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,6 +21,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,39 +65,48 @@ private fun SignInScreen(graph: AppGraph, reason: SignOutReason) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_launcher_monochrome),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(144.dp),
+        )
         Text(
             text = stringResource(R.string.signin_title),
             style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
         if (reason == SignOutReason.REVOKED) {
-            Text(stringResource(R.string.signed_out_revoked), color = MaterialTheme.colorScheme.error)
+            Text(stringResource(R.string.signed_out_revoked), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         }
         Text(
-            text = stringResource(R.string.signin_body),
+            text = stringResource(R.string.signin_about),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 480.dp),
         )
-        Text(
-            text = when (server) {
-                is LoadState.Content -> stringResource(R.string.server_ok)
-                LoadState.Loading -> stringResource(R.string.server_checking)
-                else -> stringResource(R.string.server_unreachable)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        notice?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+        if (server !is LoadState.Content && server != LoadState.Loading) {
+            Text(stringResource(R.string.server_unreachable), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+        }
+        notice?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
         if (graph.oauthConfig.isConfigured) {
             Button(onClick = { graph.startSignIn(CustomTabsBrowserLauncher(context), (server as? LoadState.Content)?.value?.supports) }) {
                 Text(stringResource(R.string.signin_button))
             }
+            Text(
+                text = stringResource(R.string.signin_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 480.dp),
+            )
         } else {
             // A build without a client id or https redirect says so instead of a button that cannot work.
             Text(
                 text = stringResource(R.string.signin_unavailable),
                 style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 480.dp),
             )
         }

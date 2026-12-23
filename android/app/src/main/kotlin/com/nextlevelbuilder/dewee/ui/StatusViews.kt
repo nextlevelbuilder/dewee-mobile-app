@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -20,7 +21,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -203,7 +203,7 @@ fun DetailHeader(title: String, onBack: () -> Unit, backLabel: String = stringRe
     HorizontalDivider()
 }
 
-/** One sentence, the request id to copy, and at most one next action. */
+/** One sentence, the request id to copy, at most one next action, and a cross to put it away. */
 @Composable
 fun FailureBanner(
     message: String,
@@ -215,10 +215,22 @@ fun FailureBanner(
     val context = LocalContext.current
     Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                if (onDismiss != null) {
+                    // Its touch area reaches into the banner's margin, so the cross ends where the text would.
+                    IconButton(onClick = onDismiss, modifier = Modifier.offset(x = 12.dp, y = (-12).dp)) {
+                        Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.chat_dismiss))
+                    }
+                }
+            }
             // With large text the button to copy it is enough; the screen behind needs the room.
             if (requestId != null && !stacksPairs()) {
                 SelectionContainer {
@@ -227,12 +239,14 @@ fun FailureBanner(
             }
             val quiet = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                if (actionLabel != null && onAction != null) Button(onClick = onAction) { Text(actionLabel) }
+                val hasAction = actionLabel != null && onAction != null
+                if (hasAction) Button(onClick = onAction) { Text(actionLabel) }
                 if (requestId != null) {
                     val label = stringResource(R.string.chat_copy_request_id)
-                    key(requestId) { CopyButton(label, quiet) { copyText(context, label, requestId) } }
+                    // Beside the button it keeps its place; on a line of its own its text lines up with the message.
+                    val alignment = if (hasAction && !stacksPairs()) Modifier else Modifier.outdented()
+                    key(requestId) { CopyButton(label, alignment, quiet) { copyText(context, label, requestId) } }
                 }
-                if (onDismiss != null) TextButton(onClick = onDismiss, colors = quiet) { Text(stringResource(R.string.chat_dismiss)) }
             }
         }
     }

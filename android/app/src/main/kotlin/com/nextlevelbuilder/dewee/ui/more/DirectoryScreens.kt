@@ -16,6 +16,7 @@ import com.nextlevelbuilder.dewee.core.Connector
 import com.nextlevelbuilder.dewee.core.ConnectorList
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.ui.LiveReadView
+import com.nextlevelbuilder.dewee.ui.work.agentStatusText
 import com.nextlevelbuilder.dewee.workspace.LiveRead
 
 /** Every agent this member may chat with. */
@@ -27,7 +28,7 @@ fun AgentsScreen(agents: LiveRead<AgentList>, onOpen: (AppRoute) -> Unit, onBack
                 items(list.agents.distinctBy { it.key }, key = { it.key }) { agent ->
                     val body = when {
                         agent.isSuper -> stringResource(R.string.agent_super)
-                        agent.status.isNotBlank() -> stringResource(R.string.agent_status, agent.status)
+                        agent.status.isNotBlank() -> agentStatusText(agent.status)
                         else -> null
                     }
                     MoreRow(agent.name.ifBlank { agent.key }, body) { onOpen(AppRoute.Agent(agent.key)) }

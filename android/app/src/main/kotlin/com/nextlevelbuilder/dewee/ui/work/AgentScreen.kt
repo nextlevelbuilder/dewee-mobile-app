@@ -47,7 +47,7 @@ fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: Strin
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (agent.isSuper) Text(stringResource(R.string.agent_super), style = MaterialTheme.typography.bodyLarge)
-                if (agent.status.isNotBlank()) Text(stringResource(R.string.agent_status, agent.status), style = MaterialTheme.typography.bodyLarge)
+                if (agent.status.isNotBlank()) Text(agentStatusText(agent.status), style = MaterialTheme.typography.bodyLarge)
                 val chat = AppRoute.NewChat(agentKey = agent.key)
                 if (chat.isValid) Button(onClick = { onOpen(chat) }) { Text(stringResource(R.string.agent_start_chat)) }
                 SelectionContainer {
@@ -61,3 +61,8 @@ fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: Strin
         }
     }
 }
+
+/** The server names the state in its own words. The usual one is translated; any other is shown as it was reported. */
+@Composable
+internal fun agentStatusText(status: String): String =
+    stringResource(R.string.agent_status, if (status == "active") stringResource(R.string.agent_status_active) else status)

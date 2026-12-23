@@ -93,7 +93,8 @@ private fun TeamTaskContent(features: WorkspaceFeatures, teamId: String, task: T
             }
         }
         if (changed) Notice(stringResource(R.string.decision_changed))
-        task.ownerAgentKey?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.task_agent, agentName(rememberAgents(features), it))) }
+        val agents = rememberAgents(features)
+        task.ownerAgentKey?.let { knownAgentName(agents, it) }?.let { Text(stringResource(R.string.task_agent, it)) }
         if (task.status == TeamTaskStatus.IN_PROGRESS) Fact(R.string.task_step, task.progressStep.orEmpty())
         SelectionContainer { Fact(R.string.team_task_description, task.description.orEmpty()) }
         if (!task.result.isNullOrBlank()) {
