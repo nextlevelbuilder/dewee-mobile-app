@@ -56,6 +56,7 @@ private struct TaskStopSection: View {
     let review: TaskStopReview
     let availability: StopAvailability
     let now: Date
+    @Environment(AppModel.self) private var model
     @State private var confirms = false
 
     var body: some View {
@@ -63,7 +64,7 @@ private struct TaskStopSection: View {
         case .hidden:
             EmptyView()
         case .closed(let state):
-            Section { ExplanationRow(text: Self.reason(state)) }
+            Section { ExplanationRow(text: reason(state)) }
         case .offered:
             Section {
                 DecisionButton(title: "Stop task", isEnabled: review.mayAnswer(.stop, at: now), role: .destructive) {
@@ -79,8 +80,10 @@ private struct TaskStopSection: View {
         }
     }
 
-    private static func reason(_ state: CapabilityState) -> LocalizedStringResource {
+    private func reason(_ state: CapabilityState) -> LocalizedStringResource {
         switch state {
+        case .scopeRequired where model.asksAtSignIn(.workspaceControls):
+            "Stopping tasks needs another permission. Sign out and sign in again to allow it on your device."
         case .scopeRequired:
             "Stopping tasks isn't included in this sign-in. You can stop it in Dewee on the web."
         case .off:

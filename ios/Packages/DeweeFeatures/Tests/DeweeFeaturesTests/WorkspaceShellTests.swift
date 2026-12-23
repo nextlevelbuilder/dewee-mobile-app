@@ -258,6 +258,17 @@ final class WorkspaceShellTests: XCTestCase {
         XCTAssertEqual(answer, true)
     }
 
+    func testEachCapabilitiesAnswerIsReportedOnceItCounts() async throws {
+        var heard: [CapabilityState] = []
+        let shell = WorkspaceShell(
+            relay: try relay(transport), tokens: SyntheticTokens(), scopes: scopes, defaults: defaults,
+            onCapabilities: { heard.append($0.featureFlags.state) })
+        await shell.load()
+        capabilities("ws1", work: "on", flags: "scope_required")
+        await shell.refresh()
+        XCTAssertEqual(heard, [.unsupported, .scopeRequired])
+    }
+
     func testFeatureFlagsAreReadOnceWhereOffered() async throws {
         capabilities("ws1", work: "on", flags: "on")
         transport.set("/feature-flags", try XCTUnwrap(JSONSerialization.jsonObject(

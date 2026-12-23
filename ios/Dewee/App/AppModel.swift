@@ -60,6 +60,7 @@ final class AppModel {
     private let session: AuthSession?
     private let drafts: ChatDraftStore
     private let defaults: UserDefaults
+    private let workspaceControls: KnownWorkspaceControls
 
     init(
         client: RelayClient?, signInFlow: SignInFlow?, session: AuthSession?,
@@ -75,6 +76,7 @@ final class AppModel {
         let host = client?.configuration.baseURL.host
         serverHost = host
         consent = AIConsentStore(server: host ?? "", defaults: defaults)
+        workspaceControls = KnownWorkspaceControls(server: host ?? "", defaults: defaults)
         if client == nil { server = .misconfigured }
         if let session {
             Task { [weak self] in
@@ -152,7 +154,7 @@ final class AppModel {
         guard case .ready(let meta, .available) = server, let signInFlow, let session else { return }
         signInPhase = .inProgress
         do {
-            let grant = try await signInFlow.run(meta: meta)
+            let grant = try await signInFlow.run(meta: meta, scopes: signInScopes(for: meta))
             try await session.signIn(with: grant)
             setSignedIn(true)
             sessionNotice = nil
@@ -162,6 +164,18 @@ final class AppModel {
         } catch {
             signInPhase = .failed(message: Self.signInFailureMessage(for: error), requestID: (error as? RelayError)?.requestID)
         }
+    }
+
+    private func signInScopes(for meta: RelayMeta) -> [SignInScope] {
+        SignInScopes.request(
+            offersSearch: meta.supports.workspaceSearch, offersWorkspaceControls: workspaceControls.isKnown)
+    }
+
+    /// Whether signing in again would ask for `scope`, so that a screen never sends the person through
+    /// a sign-in that cannot help. While the server check has no answer, it is assumed to.
+    func asksAtSignIn(_ scope: SignInScope) -> Bool {
+        guard case .ready(let meta, _) = server else { return true }
+        return signInScopes(for: meta).contains(scope)
     }
 
     /// One plain sentence for a failed sign-in. The server refuses a mobile sign-in at the authorize
@@ -213,7 +227,8 @@ final class AppModel {
             if shell == nil, let client, let session {
                 shell = WorkspaceShell(
                     relay: client, tokens: session, scopes: scopes, defaults: defaults,
-                    onAccountChange: { [weak self] in self?.removePersonalData() })
+                    onAccountChange: { [weak self] in self?.removePersonalData() },
+                    onCapabilities: { [weak self] in self?.workspaceControls.note($0) })
             }
         } else {
             shell?.close()

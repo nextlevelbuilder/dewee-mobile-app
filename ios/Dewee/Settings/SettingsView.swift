@@ -130,11 +130,12 @@ struct SettingsView: View {
 /// The screens the open workspace offers this person. What is off, refused or unknown is left out.
 private struct WorkspaceEntries: View {
     let context: WorkspaceContext
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         let entries = MoreEntry.offered(in: context)
-        let isPartial = MoreEntry.needsWiderSignIn(in: context)
-        if !entries.isEmpty || isPartial {
+        let missing = MoreEntry.needingWiderSignIn(in: context)
+        if !entries.isEmpty || !missing.isEmpty {
             Section {
                 ForEach(entries) { entry in
                     NavigationLink(value: MoreRoute.entry(entry)) {
@@ -145,7 +146,9 @@ private struct WorkspaceEntries: View {
             } header: {
                 Text("In this workspace")
             } footer: {
-                if isPartial {
+                if missing.contains(where: { model.asksAtSignIn($0.scope) }) {
+                    Text("Some features need another permission. Sign out and sign in again to allow them on your device.")
+                } else if !missing.isEmpty {
                     Text("Some features aren't included in this sign-in. You can use them in Dewee on the web.")
                 }
             }

@@ -29,9 +29,10 @@ final class MoreRulesTests: XCTestCase {
     }
 
     func testANarrowSignInIsToldApartFromAFeatureThatIsOff() throws {
-        XCTAssertTrue(MoreEntry.needsWiderSignIn(in: try context(["usage": .scopeRequired])))
-        XCTAssertFalse(MoreEntry.needsWiderSignIn(in: try context(["usage": .off, "devices": .forbidden])))
-        XCTAssertFalse(MoreEntry.needsWiderSignIn(in: try context([:], role: .member, flags: .scopeRequired)))
+        XCTAssertEqual(MoreEntry.needingWiderSignIn(in: try context(["usage": .scopeRequired])), [.usage])
+        XCTAssertEqual(MoreEntry.needingWiderSignIn(in: try context(["usage": .off, "devices": .forbidden])), [])
+        XCTAssertEqual(MoreEntry.needingWiderSignIn(in: try context([:], role: .member, flags: .scopeRequired)), [])
+        XCTAssertEqual(MoreEntry.needingWiderSignIn(in: try context([:], role: .owner, flags: .scopeRequired)).map(\.scope), [.workspaceControls])
     }
 
     func testPlainLineRemovesWhatHidesOrBreaksText() {

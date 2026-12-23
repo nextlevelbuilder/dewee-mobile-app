@@ -32,6 +32,7 @@ extension MoreEntry {
 /// can change while the screen is open, and starts over in another workspace.
 struct MoreEntryScreen: View {
     let entry: MoreEntry
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         WorkspaceGate(tab: .more) { open in
@@ -46,8 +47,7 @@ struct MoreEntryScreen: View {
         if state.isUsable {
             content(open)
         } else {
-            // Agents come with chat; the other entries need permissions the sign-in does not ask for.
-            CapabilityUnavailableView(state: state, isAskedAtSignIn: entry == .agents)
+            CapabilityUnavailableView(state: state, isAskedAtSignIn: model.asksAtSignIn(entry.scope))
         }
     }
 

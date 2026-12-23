@@ -4401,6 +4401,16 @@
         }
       }
     },
+    "Some features need another permission. Sign out and sign in again to allow them on your device.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một số tính năng cần thêm quyền. Hãy đăng xuất rồi đăng nhập lại để cho phép trên thiết bị của bạn."
+          }
+        }
+      }
+    },
     "Some requests aren't shown here. See all of them in Dewee on the web.": {
       "localizations": {
         "vi": {
@@ -4687,6 +4697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lần đăng nhập này chưa bao gồm quyền dừng công việc. Bạn có thể dừng công việc trong Dewee trên web."
+          }
+        }
+      }
+    },
+    "Stopping tasks needs another permission. Sign out and sign in again to allow it on your device.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần thêm quyền để dừng công việc. Hãy đăng xuất rồi đăng nhập lại để cho phép trên thiết bị của bạn."
           }
         }
       }
