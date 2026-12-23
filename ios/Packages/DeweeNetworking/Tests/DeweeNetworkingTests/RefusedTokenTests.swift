@@ -57,13 +57,13 @@ final class RefusedTokenTests: XCTestCase {
         let transport = RecordingTransport([refused, .failure(URLError(.timedOut))])
         do {
             _ = try await makeClient(transport).stopTask(
-                workspaceID: "ws1", taskID: "11111111-1111-4111-8111-111111111111", idempotencyKey: "key-12345678",
+                workspaceID: "ws1", taskID: "11111111-1111-4111-8111-111111111111", idempotencyKey: "key-1",
                 tokens: RenewingTokens(first: "dfa_old", fresh: ["dfa_new"]))
             XCTFail("expected a timeout")
         } catch {
             XCTAssertEqual((error as? RelayError)?.kind, .offline, "the repeated write has an unknown outcome and is not sent again")
         }
-        XCTAssertEqual(header("Idempotency-Key", transport), ["key-12345678", "key-12345678"])
+        XCTAssertEqual(header("Idempotency-Key", transport), ["key-1", "key-1"])
         XCTAssertEqual(transport.requests[0].httpBody, transport.requests[1].httpBody)
     }
 
