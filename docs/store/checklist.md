@@ -11,6 +11,8 @@
 - [x] Android targets API 37; Play asks for 36 or later
 - [x] Listing text in English and Vietnamese, review notes, questionnaire answers, screenshot plan
 - [x] Support and privacy pages answer (`https://dewee.sh/contact`, `https://dewee.sh/privacy`)
+- [x] Google Play screenshots in English and Vietnamese for phone, 7-inch and 10-inch tablet, drawn from the real
+      Android screens with made-up content; count, size and format checked by `tools/check_store_files.py`
 - [x] Manual workflow that builds unsigned release files and runs the checks
 
 ## Must be true before submitting
@@ -18,14 +20,20 @@
 - [ ] Every feature the listing names works in the final binary on a physical device: chat, the approvals inbox,
       tasks, usage and account deletion. Remove the paragraph of any that does not
 - [ ] The app lets a person report an offensive AI answer to the developer without leaving the app.
-      [Play requires it](https://support.google.com/googleplay/android-developer/answer/13985936) of chat apps
+      [Play requires it](https://support.google.com/googleplay/android-developer/answer/13985936) of chat apps.
+      Android has "Report this answer" under every answer, which shows the report, copies it and opens the public
+      support page in the browser, where the person pastes it. Nothing is sent from inside the app, because the server
+      has no address for reports. Decide whether that is enough, or add one
 - [ ] The minified Android release signs in, streams a chat and restores a session on a device. The build proves
       that R8 finds every class it needs, not that the app runs
 - [ ] The question before the first message says clearly who receives the message, third-party AI included
-      ([guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/#data-use-and-sharing))
-- [ ] The paths in `review-notes.txt` match the final screens
+      ([guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/#data-use-and-sharing)). Android says that the text goes to the AI model the workspace uses,
+      that another company may run it, and that files go the same way. It cannot name the company, because the server
+      does not tell the app
+- [ ] The paths in `review-notes.txt` match the final iOS screens. They match Android's
 - [ ] `tools/check_store_files.py` passes on the release commit
-- [ ] Screenshots taken from the release binary
+- [ ] App Store screenshots taken from the release binary
+- [ ] The Play screenshots compared with the release binary on a device ([how they are made](screenshots.md))
 
 ## Only the owner can do
 
@@ -47,7 +55,8 @@
 - [ ] The privacy policy describes the mobile app: account data, messages, attachments, AI providers, deletion. It
       does not mention the app today
 - [ ] A public web page to request account deletion without the app. Play requires it, because sign-in can create an
-      account. None exists today
+      account. Both the Android sign-in screen and its Delete account screen link to `https://dewee.sh/delete-account`,
+      which answered 404 on 2026-12-23. Publish it before submitting, or the app opens an error page
 - [ ] The production server publishes the mobile sign-in clients, and its association files name this app: Team ID and
       bundle ID for iOS; for Android the **app signing** certificate from Play Console, not the upload or staging key
 - [ ] A review workspace with sample data that keeps working during review, and an account whose sign-in does not

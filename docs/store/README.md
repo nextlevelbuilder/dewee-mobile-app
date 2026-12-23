@@ -8,12 +8,13 @@ uploads or submits; those steps are the owner's ([release gates](../RELEASE.md),
 | [`listing/`](listing) | One text file per store field, English and Vietnamese, ready to paste |
 | [`review-notes.txt`](review-notes.txt) | App Review notes and Play app-access instructions, without credentials |
 | [`answers.md`](answers.md) | Categories, age rating, App Privacy, Data safety, export compliance |
-| [`screenshots.md`](screenshots.md) | Shots, order and exact sizes |
+| [`screenshots.md`](screenshots.md) | Shots, order, exact sizes and how to take them |
+| [`screenshots/play/`](screenshots/play) | Google Play screenshots, by language and device |
 | [`checklist.md`](checklist.md) | What is done and what only the owner can do |
 | [`graphics/`](graphics) | Play icon and feature graphic; the source brand mark |
 
-`python3 docs/store/tools/check_store_files.py` checks field lengths, avoided claims, image sizes, and that the
-iOS privacy manifest names exactly the required-reason APIs the Swift source uses. Run it after every change here
+`python3 docs/store/tools/check_store_files.py` checks field lengths, avoided claims, the size, number and format of
+images, and that the iOS privacy manifest names exactly the required-reason APIs the Swift source uses. Run it after every change here
 and after adding a feature. `python3 docs/store/tools/render_icons.py` renders every icon from the brand mark.
 
 ## Building a release

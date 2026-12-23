@@ -1,7 +1,7 @@
 # Screenshots
 
-Taken from the release binary signed in to the review workspace, whose names and content are made up for the
-purpose. No real customer, person or email address, and no feature that is off in that build. Apple asks for the
+The iOS shots are taken from the release binary signed in to the review workspace; the Android shots are drawn from
+the app's own screens by a test. Names and content are made up for the purpose. No real customer, person or email address, and no feature that is off in that build. Apple asks for the
 app in use, not a title or sign-in screen (guideline 2.3.3).
 
 ## Shots
@@ -17,8 +17,17 @@ Each in English and Vietnamese, in this order. The first three carry the listing
 | 5 | Usage | Usage and limits, read only |
 | 6 | Chats, dark appearance | The answer as it is written |
 
-Android marks the approval screen secure, so the system blanks it in screenshots. Leave shot 3 out on Android; do
-not turn the protection off to take it. If the inbox list is protected too, use shots 1, 4, 5 and 6.
+Android marks the inbox and every request in it secure, so the system blanks them in screenshots. Do not turn the
+protection off to take one. Google Play gets these shots instead, in [`screenshots/play/`](screenshots/play):
+
+| File | Screen | Phone | Tablets |
+|---|---|---|---|
+| `1-answer` | A finished answer with a list, a table and a file | yes | yes |
+| `2-tasks` | Tasks in different states; on the 10-inch tablet with one of them open | yes | yes |
+| `3-steps` | The steps of a running task | yes | yes |
+| `4-usage` | Usage and limits, read only | yes | yes |
+| `5-permission` | The question before the first message | yes | no |
+| `6-replying-dark` | An answer as it is written, dark appearance | yes | yes |
 
 ## Sizes
 
@@ -30,7 +39,8 @@ PNG or JPEG without transparency. Do not scale a shot from another size.
 | App Store, iPhone with Dynamic Island, large display | 1320 x 2868 (also accepted: 1290 x 2796, 1260 x 2736) | 1 to 10, sharper on large phones |
 | App Store, iPad 13-inch | 2064 x 2752 (also accepted: 2048 x 2732) | 1 to 10, required because the app runs on iPad |
 | Google Play, phone | 1080 x 1920 | 2 to 8; take at least 4 |
-| Google Play, 7-inch and 10-inch tablet | 1440 x 2560 | 4 to 8 each |
+| Google Play, 7-inch tablet | 1440 x 2560 | 4 to 8 |
+| Google Play, 10-inch tablet | 2560 x 1440 (landscape) | 4 to 8 |
 | Google Play, icon | 512 x 512 | [`graphics/play-icon-512.png`](graphics/play-icon-512.png) |
 | Google Play, feature graphic | 1024 x 500 | [`graphics/play-feature-1024x500.png`](graphics/play-feature-1024x500.png) |
 
@@ -41,5 +51,14 @@ with the iOS 27.1 SDK or later.
 
 - iOS: boot the matching simulator, `xcrun simctl status_bar booted override --time 9:41 --batteryState charged
   --batteryLevel 100`, then `xcrun simctl io booted screenshot shot.png`. Remove transparency before uploading.
-- Android: an emulator with the exact size, system UI demo mode on, then `adb exec-out screencap -p > shot.png`.
+- Android: the test below runs the app on the JVM at the exact sizes and writes all shots of both languages. Take
+  them again after any change to these screens, from `android/`:
+
+  ```sh
+  ./gradlew :app:testDebugUnitTest --tests '*StoreScreenshotTest*' \
+    -Pdewee.storeScreenshotDir="$PWD/../docs/store/screenshots/play"
+  ```
+
+  They hold the app alone, without status bar or keyboard. Compare them with the release binary on a device before
+  uploading.
 - Read every image at full size before uploading: no email address, token, host name or real workspace.

@@ -228,7 +228,7 @@ val robolectricImage = tasks.register<Sync>("robolectricImage") {
     from(robolectricAndroid)
     into(layout.buildDirectory.dir("robolectric-image"))
 }
-val screenshotDir = providers.gradleProperty("dewee.screenshotDir")
+val screenshotDirs = listOf("dewee.screenshotDir", "dewee.storeScreenshotDir").associateWith { providers.gradleProperty(it) }
 tasks.withType<Test>().configureEach {
     dependsOn(robolectricImage)
     // Android 16 and later images need Java 21; the app itself is still compiled for 17.
@@ -237,5 +237,5 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricImage.get().destinationDir.absolutePath)
     // Where the screens are written as images for a person to look at; nothing is written without it.
-    screenshotDir.orNull?.let { systemProperty("dewee.screenshotDir", it) }
+    screenshotDirs.forEach { (name, dir) -> dir.orNull?.let { systemProperty(name, it) } }
 }

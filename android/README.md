@@ -148,6 +148,8 @@ text size, and tablet in English. They are for review and are never committed. W
 the same test still runs every scene in all four looks, writes nothing, and fails on text that is cut
 off or left untranslated and on buttons that are unnamed or too small to hit.
 
+`StoreScreenshotTest` takes the Google Play screenshots in the same way; [how and when](../docs/store/screenshots.md).
+
 ### Release
 
 A release needs the real relay and the redirect on the same host:
