@@ -40,11 +40,31 @@ and `run_id`. Drafts are written through on every change to `noBackupFilesDir/ch
 they survive process death, and are removed whenever the sign-in ends.
 
 A turn whose outcome is unknown (the stream dropped, `chat.error` with `turn_accepted`, or a request
-that may have left the device) is never resent. Retry reads the chat's history again: if it holds
-more of the person's messages than before the turn, the turn landed; otherwise the text goes back
-into the composer. A new chat that never received its session key cannot be read back, so it points
+that may have left the device, including any 5xx) is never resent. Coming back to the chat, or Retry,
+first asks the relay whether a run is still going (`capabilities.supports.session_run_status`). While
+one is, the outcome stays open. Then the history is read again: if it holds more of the person's
+messages than before the turn, the turn landed; otherwise the text goes back into the composer. A new chat that never received its session key cannot be read back, so it points
 to the chat list instead. Each turn carries a token, so a superseded run or a late history read
 cannot end or trim the next turn. Unit tests for this logic are in `app/src/test/.../chat/`.
+
+History cursors are opaque: they are only sent back and compared for equality. Reading ends when the
+next cursor stops moving; a chat longer than one load says so and reads on when asked.
+
+- **Consent.** Nothing the person writes or picks is sent before they agree. `AiConsentStore` keeps
+  the answer per server and workspace, and signing out removes it.
+- **Attachments** use the system photo and document pickers, so the app asks for no storage
+  permission. At most 10 files of 10 MB each go with a message (`ChatAttachments`).
+- **Delivered files** open only from a relay file path, through the relay, into
+  `cacheDir/chat-files`. That folder is the only path the `FileProvider` shares, and only one file at
+  a time, read-only. A type that could run something can only be saved. Closing the workspace or
+  signing out empties the folder.
+- **Links.** Only `http` and `https` open. A link whose words name another site first shows where it
+  really goes.
+- **Suggestions** (`ChatSuggestion`) are fixed texts chosen by local rules. They fill the composer and
+  never send.
+- **Report this answer** is on every agent answer. The relay has no feedback route, so the person
+  sees the exact text, chooses what it includes, and the app copies it and opens the public contact
+  page. Nothing is sent by the app.
 
 ## Build
 
