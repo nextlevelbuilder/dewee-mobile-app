@@ -3,6 +3,7 @@ import DeweeCore
 import DeweeNetworking
 import DeweeTestSupport
 import Foundation
+import Observation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -229,6 +230,54 @@ final class ChatStoreTests: XCTestCase {
         chat.draft = "follow-up"
         XCTAssertEqual(drafts.draft(for: ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: chat.sessionKey!)), "follow-up")
         chat.shutdown()
+    }
+
+    func testANewChatOpenedFromTheListBeforeItWasNamedStaysOneChat() async throws {
+        let transport = ControlledTransport()
+        let drafts = ChatDraftStore(fileURL: nil)
+        let key = "agent:super-agent:app:direct:usr_synthetic_0001-n1"
+        let named = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: key)
+        drafts.setSentTurns([SentTurn(text: "Returned", messagesBefore: 0, standing: .notSent)], for: named, draft: "There")
+        transport.reply("/meta", json: """
+            {"contract_version":"2026-12-16","sign_in":{"authorize_path":"/a"},"supports":{"chat_attachments":true}}
+            """)
+        let store = try await readyStore(transport, drafts: drafts)
+        try await eventually("the offers") { store.takesAttachments }
+        let chat = try XCTUnwrap(store.newConversation())
+        chat.draft = "Hello"
+        chat.send()
+        try await eventually("stream") { transport.openedStreams == 1 }
+        chat.draft = "Typed here"
+
+        // The list shows the chat already, and a row holds the id its link leads to.
+        let fromList = store.conversation(sessionKey: key)
+        let route = fromList.id
+        fromList.draft = "Typed there"
+        fromList.attach([ChatDraftAttachment(fileName: "a.txt", mimeType: "text/plain", data: Data("a".utf8))])
+        let redrawn = expectation(description: "a screen that shows the other one is drawn again")
+        withObservationTracking { _ = store.conversation(id: route) } onChange: { redrawn.fulfill() }
+
+        try transport.reply("/sessions", fixture: "fixtures/http/sessions-ok.json")
+        transport.feed(0, Self.frame("chat.started", #"{"run_id":"run_n","session_key":"\#(key)","agent_key":"super-agent"}"#))
+        try await eventually("session key") { chat.sessionKey != nil }
+
+        await fulfillment(of: [redrawn], timeout: 1)
+        XCTAssertTrue(store.conversation(sessionKey: key) === chat, "the one that follows the reply opens")
+        XCTAssertTrue(store.conversation(id: route) === chat, "a link made before leads to it")
+        XCTAssertTrue(store.conversation(id: chat.id) === chat)
+        XCTAssertEqual(chat.draft, "Typed here\n\nTyped there")
+        XCTAssertEqual(chat.attachments.map(\.fileName), ["a.txt"])
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["Returned"])
+        XCTAssertEqual(drafts.draft(for: named), "Typed here\n\nTyped there")
+        XCTAssertEqual(drafts.sentTurns(for: named).map(\.text), ["Returned", "Hello"])
+        XCTAssertTrue(chat.isRunning)
+        XCTAssertFalse(transport.isCancelled(0))
+        XCTAssertEqual(transport.requests(to: "chat/abort").count, 0, "nothing is stopped")
+
+        fromList.draft = "Late"
+        chat.draft += "!"
+        XCTAssertEqual(drafts.draft(for: named), "Typed here\n\nTyped there!", "the other one writes over nothing")
+        store.close()
     }
 
     // MARK: Retry

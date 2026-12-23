@@ -74,6 +74,8 @@ public final class ChatConversation: Identifiable {
 
     /// Called once a new chat receives its session key, so the list can show it.
     @ObservationIgnored var onSessionStarted: (@MainActor (ChatConversation) -> Void)?
+    /// Called with a new chat's session key before anything of the chat is kept under it.
+    @ObservationIgnored var onSessionNaming: (@MainActor (ChatConversation, String) -> Void)?
     /// Called when a reply finished or stopped, so the list can refresh titles and times.
     @ObservationIgnored var onTurnEnded: (@MainActor (ChatConversation) -> Void)?
 
@@ -822,14 +824,24 @@ public final class ChatConversation: Identifiable {
     }
 
     private func adopt(sessionKey key: String) {
+        onSessionNaming?(self, key)
         sessionKey = key
         let keyed = ChatDraftStore.key(workspaceID: workspaceID, chat: key)
         // The slot is this chat's own, so the draft and the sent messages move with it, after any that
         // are kept under that key already.
         services.drafts.moveDraft(from: draftKey, to: keyed)
         turns = services.drafts.sentTurns(for: keyed)
+        draftText = services.drafts.draft(for: keyed)
         draftKey = keyed
         onSessionStarted?(self)
+    }
+
+    /// Another conversation of the same chat ends. Its files come here; its text and sent messages are
+    /// in the draft store already.
+    func takeOver(_ other: ChatConversation) {
+        attachmentProblems += tray.add(other.tray.takeAll())
+        turnFiles.merge(other.turnFiles) { mine, _ in mine }
+        other.shutdown()
     }
 
     private func finishTurn(_ token: Int) async {

@@ -112,6 +112,21 @@ final class ChatDraftStoreTests: XCTestCase {
         XCTAssertEqual(store.sentTurns(for: named), [], "a rule about a chat covers its sent message")
     }
 
+    func testAMoveReplacesNoDraft() {
+        let pending = ChatDraftStore.key(workspaceID: "ws1", chat: "new-1")
+        let named = ChatDraftStore.key(workspaceID: "ws1", chat: "session-1")
+        let store = ChatDraftStore(fileURL: file)
+        store.setDraft("There", for: named)
+        store.moveDraft(from: pending, to: named)
+        XCTAssertEqual(store.draft(for: named), "There")
+        store.setDraft("Here", for: pending)
+        store.moveDraft(from: pending, to: named)
+        XCTAssertEqual(ChatDraftStore(fileURL: file).draft(for: named), "Here\n\nThere")
+        store.setDraft("Here\n\nThere", for: pending)
+        store.moveDraft(from: pending, to: named)
+        XCTAssertEqual(store.draft(for: named), "Here\n\nThere", "the same text is kept once")
+    }
+
     func testEverySentMessageIsKeptInOrder() {
         let slot = ChatDraftStore.key(workspaceID: "ws1", chat: "session-a")
         let other = ChatDraftStore.key(workspaceID: "ws1", chat: "session-b")

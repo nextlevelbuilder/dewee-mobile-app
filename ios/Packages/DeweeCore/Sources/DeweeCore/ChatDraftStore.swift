@@ -138,12 +138,16 @@ public final class ChatDraftStore: @unchecked Sendable {
     }
 
     /// Moves a draft and the sent messages to a new key (a new chat that just received its session key).
+    /// What that key holds already stays: the moved draft goes above it, the moved messages after it.
     public func moveDraft(from old: String, to new: String) {
         locked {
             let draft = drafts.removeValue(forKey: old)
             let moved = turns(for: old)
             drafts[Self.turnKey(old)] = nil
-            if let draft { drafts[new] = draft }
+            if let draft {
+                let there = drafts[new].flatMap { $0 == draft ? nil : $0 }
+                drafts[new] = [draft, there].compactMap { $0 }.joined(separator: "\n\n")
+            }
             let changed = !moved.isEmpty && put(turns(for: new) + moved, for: new)
             if draft != nil || changed { persist() }
         }
