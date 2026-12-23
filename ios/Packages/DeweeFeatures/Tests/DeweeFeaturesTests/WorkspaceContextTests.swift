@@ -63,7 +63,7 @@ final class WorkspaceContextTests: XCTestCase {
         try await context.whileCurrent {
             try await $0.relay.approve(
                 workspaceID: $0.workspaceID, approvalID: "ap-1", commandHash: "sha256:abc", reason: nil,
-                confirmUnknownOutcome: false, idempotencyKey: "key-12345678", tokens: $0.tokens)
+                confirmUnknownOutcome: false, idempotencyKey: "key-1", tokens: $0.tokens)
         }
     }
 
@@ -71,7 +71,7 @@ final class WorkspaceContextTests: XCTestCase {
         let relay = Relay(body: ["approval": WorkSamples.approval(["status": "approved"])])
         let answer = try await approve(try context(relay, scope: Scope()))
         XCTAssertEqual(DecisionOutcome(.approve, answer: try XCTUnwrap(answer)), .resolved)
-        XCTAssertEqual(relay.requests.first?.value(forHTTPHeaderField: "Idempotency-Key"), "key-12345678")
+        XCTAssertEqual(relay.requests.first?.value(forHTTPHeaderField: "Idempotency-Key"), "key-1")
     }
 
     func testAnswerAfterLeavingTheWorkspaceIsDropped() async throws {
@@ -97,7 +97,7 @@ final class WorkspaceContextTests: XCTestCase {
                 workspaceID: $0.workspaceID, approvalID: "ap-1", scope: .mine, tokens: $0.tokens)
             return try await $0.relay.approve(
                 workspaceID: $0.workspaceID, approvalID: live.id, commandHash: live.commandHash, reason: nil,
-                confirmUnknownOutcome: false, idempotencyKey: "key-12345678", tokens: $0.tokens)
+                confirmUnknownOutcome: false, idempotencyKey: "key-1", tokens: $0.tokens)
         }
         XCTAssertNil(answer)
         XCTAssertEqual(relay.requests.map(\.httpMethod), ["GET"])
