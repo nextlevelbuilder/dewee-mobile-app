@@ -3,6 +3,7 @@ package com.nextlevelbuilder.dewee.core
 import java.io.File
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Reads the shared golden suite (`tests/conformance/index.json`) in place; the build passes its
@@ -23,17 +24,36 @@ object ConformanceSuite {
     }
 
     @Serializable
-    private data class Index(val synthetic: Boolean, val fixtures: List<Entry>)
+    private data class Index(
+        val synthetic: Boolean,
+        val fixtures: List<Entry>,
+        @SerialName("relay_fixtures") val relayFixtures: List<Entry>,
+        @SerialName("upstream_fixtures") val upstreamFixtures: List<Entry>,
+    )
+
+    /** An upstream fixture wraps the answer in `body`. */
+    @Serializable
+    private data class Upstream(val body: JsonObject)
 
     val dir: File by lazy {
         File(requireNotNull(System.getProperty("dewee.conformanceDir")) { "dewee.conformanceDir is not set" })
     }
 
-    val entries: List<Entry> by lazy {
-        val index = RelayJson.json.decodeFromString(Index.serializer(), File(dir, "index.json").readText())
-        check(index.synthetic) { "The golden suite must be marked synthetic." }
-        index.fixtures
+    private val index: Index by lazy {
+        RelayJson.json.decodeFromString(Index.serializer(), File(dir, "index.json").readText())
+            .also { check(it.synthetic) { "The golden suite must be marked synthetic." } }
     }
+
+    /** Sign-in, workspace and chat answers. */
+    val entries: List<Entry> by lazy { index.fixtures }
+
+    /** Answers of the inbox, work, account and other workspace routes. */
+    val relayEntries: List<Entry> by lazy { index.relayFixtures }
+
+    /** Copies of the fixtures the relay itself publishes; read them with [readUpstream]. */
+    val upstreamEntries: List<Entry> by lazy { index.upstreamFixtures }
+
+    fun readUpstream(entry: Entry): JsonObject = RelayJson.json.decodeFromString(Upstream.serializer(), read(entry)).body
 
     fun read(entry: Entry): String = File(dir, entry.file).readText()
 

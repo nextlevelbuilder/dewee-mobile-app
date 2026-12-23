@@ -72,4 +72,12 @@ final class SSEParserTests: XCTestCase {
             XCTAssertEqual(error as? SSEParser.ParserError, .lineTooLong)
         }
     }
+
+    func testAnEventOfEndlessDataLinesIsRefused() {
+        var parser = SSEParser()
+        let line = Data("data: ".utf8) + Data(repeating: 0x61, count: 1 << 19) + Data("\n".utf8)
+        XCTAssertThrowsError(try (0..<16).forEach { _ in _ = try parser.feed(line) }) { error in
+            XCTAssertEqual(error as? SSEParser.ParserError, .eventTooLong)
+        }
+    }
 }

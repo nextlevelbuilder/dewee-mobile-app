@@ -1,0 +1,23 @@
+{
+  "agents": [
+    {
+      "key": "super-agent",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Trợ lý chính",
+      "status": "active",
+      "model": "synthetic-model",
+      "provider": "synthetic-provider",
+      "is_super": true
+    },
+    {
+      "key": "assistant",
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Assistant",
+      "status": "active",
+      "model": "synthetic-model",
+      "provider": "synthetic-provider",
+      "is_super": false
+    }
+  ],
+  "super_agent_key": "super-agent"
+}

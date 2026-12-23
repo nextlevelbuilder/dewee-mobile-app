@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "interaction_conflict",
+    "message": "This case was already decided.",
+    "details": {
+      "reason": "already_resolved"
+    }
+  }
+}

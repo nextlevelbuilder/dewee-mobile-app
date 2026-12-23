@@ -1,0 +1,45 @@
+{
+  "grace_days": 30,
+  "pending": {
+    "id": "00000000-0000-4000-8000-000000000051",
+    "status": "pending",
+    "requested_at": "2026-12-19T00:00:00Z",
+    "scheduled_for": "2027-01-18T00:00:00Z",
+    "cancelled_at": null,
+    "source": "client:dewee-ios"
+  },
+  "blocked": false,
+  "confirm_workspace_ids": [
+    "wsp_synthetic_0001"
+  ],
+  "step_up_methods": [
+    "email_code",
+    "password"
+  ],
+  "workspaces": [
+    {
+      "id": "wsp_synthetic_0001",
+      "name": "Cá nhân",
+      "role": "owner",
+      "member_count": 1,
+      "other_owner_count": 0,
+      "subscription_status": null,
+      "outcome": "close"
+    },
+    {
+      "id": "wsp_synthetic_0002",
+      "name": "Shared",
+      "role": "member",
+      "member_count": 4,
+      "other_owner_count": 1,
+      "subscription_status": null,
+      "outcome": "leave"
+    }
+  ],
+  "retention": {
+    "sign_out": "Synthetic text.",
+    "account_data": "Synthetic text.",
+    "closed_workspaces": "Synthetic text.",
+    "audit_and_billing_records": "Synthetic text."
+  }
+}

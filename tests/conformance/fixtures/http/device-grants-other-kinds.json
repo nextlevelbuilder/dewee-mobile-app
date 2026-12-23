@@ -1,0 +1,34 @@
+{
+  "grants": [
+    {
+      "kind": "desktop",
+      "id": "00000000-0000-4000-8000-000000000092",
+      "device_id": "00000000-0000-4000-8000-000000000082",
+      "expires_at": "2026-12-20T00:00:00Z",
+      "state": "active",
+      "scope_summary": "See and control the whole screen",
+      "mode": {
+        "access": "control",
+        "presence": "foreground"
+      },
+      "resource": "desktop:00000000-0000-4000-8000-000000000082",
+      "actions": [
+        "screen.capture",
+        "pointer.click"
+      ],
+      "session_id": "session_synthetic_0001",
+      "agent": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Trợ lý"
+      }
+    },
+    {
+      "kind": "future",
+      "id": "00000000-0000-4000-8000-000000000093",
+      "device_id": "00000000-0000-4000-8000-000000000082",
+      "expires_at": "2026-12-20T00:00:00Z",
+      "state": "active",
+      "scope_summary": "Access on this device"
+    }
+  ]
+}

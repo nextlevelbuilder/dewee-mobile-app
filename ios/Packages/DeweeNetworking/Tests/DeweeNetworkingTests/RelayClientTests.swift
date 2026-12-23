@@ -2,11 +2,14 @@ import DeweeCore
 @testable import DeweeNetworking
 import DeweeTestSupport
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 final class RelayClientTests: XCTestCase {
     private let base = URL(string: "https://relay.staging.example.invalid/api/client/v1")!
 
-    private func makeClient(_ transport: RecordingTransport) throws -> RelayClient {
+    private func makeClient(_ transport: HTTPTransport) throws -> RelayClient {
         RelayClient(configuration: try RelayConfiguration(baseURL: base, clientID: ""), transport: transport)
     }
 
@@ -183,5 +186,59 @@ final class RelayClientTests: XCTestCase {
         } catch let error as RelayError {
             XCTAssertEqual(error.status, 403)
         }
+    }
+    func testAChatRefusalWithAnEndlessBodyIsReadOnlyToItsBound() async throws {
+        let transport = OpenEndedTransport(status: 503, chunk: Data(repeating: 0x20, count: 1024))
+        do {
+            _ = try await makeClient(transport).chatStream(workspaceID: "ws", body: ["m": "x"], tokens: StaticTokens(token: "t"))
+            XCTFail("expected an error")
+        } catch let error as RelayError {
+            XCTAssertEqual(error.status, 503)
+        }
+        XCTAssertEqual(transport.chunksRead, 64)
+    }
+
+    func testACancelledChatCallIsNotReportedAsARefusal() async throws {
+        let transport = OpenEndedTransport(status: 403, chunk: nil)
+        let client = try makeClient(transport)
+        let call = Task {
+            try await client.chatStream(workspaceID: "ws", body: ["m": "x"], tokens: StaticTokens(token: "t"))
+        }
+        while transport.chunksRead == 0 { await Task.yield() }
+        call.cancel()
+        do {
+            _ = try await call.value
+            XCTFail("expected a cancellation")
+        } catch { XCTAssertTrue(error is CancellationError, "\(error)") }
+    }
+}
+
+/// Answers a stream whose body never ends: `chunk` again and again, or silence.
+private final class OpenEndedTransport: HTTPTransport, @unchecked Sendable {
+    // @unchecked: `reads` is guarded by `lock`.
+    private let lock = NSLock()
+    private var reads = 0
+    private let status: Int
+    private let chunk: Data?
+
+    init(status: Int, chunk: Data?) {
+        self.status = status
+        self.chunk = chunk
+    }
+
+    var chunksRead: Int { lock.withLock { reads } }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) { throw URLError(.unsupportedURL) }
+
+    func stream(_ request: URLRequest) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>) {
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: [:])!
+        return (response, AsyncThrowingStream {
+            let count = self.lock.withLock { self.reads += 1; return self.reads }
+            // A reader that never stops fails here instead of hanging the suite.
+            if count > 10_000 { return nil }
+            if let chunk = self.chunk { return chunk }
+            try await Task.sleep(nanoseconds: 60_000_000_000)
+            return nil
+        })
     }
 }

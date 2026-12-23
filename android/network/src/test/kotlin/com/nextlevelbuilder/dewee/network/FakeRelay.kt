@@ -2,6 +2,7 @@ package com.nextlevelbuilder.dewee.network
 
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import okhttp3.Headers.Companion.toHeaders
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -9,6 +10,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 
@@ -18,6 +20,7 @@ class FakeRelay : Interceptor {
 
     sealed interface Answer {
         data class Body(val status: Int, val text: String, val contentType: String = "application/json") : Answer
+        class Bytes(val bytes: ByteArray, val headers: Map<String, String>, val announcesLength: Boolean = true) : Answer
         data class Fail(val error: IOException) : Answer
     }
 
@@ -43,6 +46,14 @@ class FakeRelay : Interceptor {
                 .code(answer.status)
                 .message("fake")
                 .body(answer.text.toResponseBody(answer.contentType.toMediaType()))
+                .build()
+            is Answer.Bytes -> Response.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("fake")
+                .headers(answer.headers.toHeaders())
+                .body(Buffer().write(answer.bytes).asResponseBody(null, if (answer.announcesLength) answer.bytes.size.toLong() else -1))
                 .build()
         }
     }

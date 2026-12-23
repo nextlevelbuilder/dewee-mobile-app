@@ -1,0 +1,35 @@
+{
+  "flags": [
+    {
+      "id": "synthetic.feature",
+      "group": "synthetic",
+      "scope": "tenant",
+      "description": "A synthetic feature.",
+      "risk_note": "",
+      "effective": true,
+      "override": null,
+      "source": "system",
+      "killed": false,
+      "system_effective": true,
+      "capped_by_system": false,
+      "parents": [],
+      "blocked_by": []
+    },
+    {
+      "id": "synthetic.killed",
+      "group": "synthetic",
+      "scope": "tenant",
+      "description": "A synthetic feature.",
+      "risk_note": "",
+      "effective": false,
+      "override": true,
+      "source": "kill",
+      "killed": true,
+      "system_effective": true,
+      "capped_by_system": false,
+      "parents": [],
+      "blocked_by": []
+    }
+  ],
+  "ignore_overrides": false
+}

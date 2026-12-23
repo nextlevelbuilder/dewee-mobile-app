@@ -1,0 +1,1 @@
+Trò chuyện với agent, đọc rõ việc agent xin làm, rồi duyệt hoặc từ chối ngay trên điện thoại.

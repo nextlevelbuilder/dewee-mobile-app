@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "requests_today": 4,
+  "input_tokens_today": 1200,
+  "output_tokens_today": 300,
+  "cost_today": 0.25,
+  "unique_users_today": 1,
+  "entries": [
+    {
+      "ref": "00000000-0000-4000-8000-000000000062",
+      "hour": {
+        "used": 1,
+        "limit": 20
+      },
+      "day": {
+        "used": 4,
+        "limit": 100
+      },
+      "week": {
+        "used": 9,
+        "limit": 500
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "policies": [
+    {
+      "id": "00000000-0000-4000-8000-000000000061",
+      "agent_id": null,
+      "provider_id": null,
+      "provider_type": null,
+      "model_id": null,
+      "run_origin": null,
+      "window": "day",
+      "max_tokens": 100000,
+      "max_cost_micros": null,
+      "source": "workspace",
+      "enabled": true,
+      "priority": 0,
+      "created_at": "2026-12-01T00:00:00Z",
+      "updated_at": "2026-12-01T00:00:00Z"
+    }
+  ],
+  "utilization": [
+    {
+      "policy_id": "00000000-0000-4000-8000-000000000061",
+      "window_start": "2026-12-19T00:00:00Z",
+      "window_end": "2026-12-20T00:00:00Z",
+      "used_tokens": 1500,
+      "reserved_tokens": 0,
+      "used_cost_micros": 250000,
+      "reserved_cost_micros": 0
+    }
+  ]
+}

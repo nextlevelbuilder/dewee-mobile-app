@@ -1,5 +1,8 @@
 import DeweeNetworking
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Test transport that records requests and answers from a script. Not shipped in the app.
 final class RecordingTransport: HTTPTransport, @unchecked Sendable {

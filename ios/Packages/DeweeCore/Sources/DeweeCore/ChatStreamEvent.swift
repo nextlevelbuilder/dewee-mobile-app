@@ -85,6 +85,30 @@ public enum ChatStreamEvent: Equatable, Sendable {
     }
 }
 
+/// A stream event with the files a finished reply delivered. Files travel beside the event, so a
+/// screen that only shows text keeps working with the event alone.
+public struct ChatStreamUpdate: Equatable, Sendable {
+    public let event: ChatStreamEvent
+    public let files: [ChatFileRef]
+
+    public init(event: ChatStreamEvent, files: [ChatFileRef] = []) {
+        self.event = event
+        self.files = files
+    }
+
+    public init(frame: SSEFrame) {
+        event = ChatStreamEvent(frame: frame)
+        guard case .messageCompleted = event,
+              let body = try? JSONDecoder().decode(MediaPayload.self, from: Data(frame.data.utf8)) else {
+            files = []
+            return
+        }
+        files = Array((body.media ?? ReadableList([])).items.prefix(ChatFileSafety.maxFilesPerReply))
+    }
+
+    private struct MediaPayload: Decodable { let media: ReadableList<ChatFileRef>? }
+}
+
 /// `chat.error` payload. `turnAccepted` means the outcome is unknown and the turn must be
 /// reconciled, never blindly resent.
 public struct ChatStreamFailure: Decodable, Equatable, Sendable {

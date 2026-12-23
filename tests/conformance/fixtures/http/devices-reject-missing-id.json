@@ -1,0 +1,12 @@
+{
+  "devices": [
+    {
+      "kind": "browser",
+      "name": "Trình duyệt",
+      "platform": "linux",
+      "broker_version": null,
+      "last_seen_at": "2026-12-19T00:00:00Z",
+      "state": "online"
+    }
+  ]
+}

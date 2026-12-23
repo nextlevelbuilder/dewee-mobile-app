@@ -1,0 +1,57 @@
+{
+  "from": "2026-12-18T00:00:00Z",
+  "to": "2026-12-19T00:00:00Z",
+  "currency": "USD",
+  "cost_provenance": {
+    "status": "estimated",
+    "currency": "USD"
+  },
+  "breakdown_group_by": "agent",
+  "data_through": "2026-12-19T00:00:00Z",
+  "total_input_tokens": 1200,
+  "total_output_tokens": 300,
+  "total_cache_read_tokens": 0,
+  "total_cache_create_tokens": 0,
+  "total_thinking_tokens": 0,
+  "total_requests": 4,
+  "total_llm_calls": 5,
+  "total_tool_calls": 2,
+  "total_errors": 0,
+  "avg_duration_ms": 900,
+  "avg_ttft_ms": 200,
+  "ttft_count": 4,
+  "series": [
+    {
+      "input_tokens": 1200,
+      "output_tokens": 300,
+      "cache_read_tokens": 0,
+      "cache_create_tokens": 0,
+      "total_cost": 0.25,
+      "request_count": 4,
+      "llm_call_count": 5,
+      "tool_call_count": 2,
+      "error_count": 0,
+      "avg_duration_ms": 900,
+      "bucket_time": "2026-12-18T00:00:00Z",
+      "thinking_tokens": 0,
+      "unique_users": 1,
+      "avg_ttft_ms": 200,
+      "ttft_count": 4
+    }
+  ],
+  "breakdown": [
+    {
+      "input_tokens": 1200,
+      "output_tokens": 300,
+      "cache_read_tokens": 0,
+      "cache_create_tokens": 0,
+      "total_cost": 0.25,
+      "request_count": 4,
+      "llm_call_count": 5,
+      "tool_call_count": 2,
+      "error_count": 0,
+      "avg_duration_ms": 900,
+      "key": "assistant"
+    }
+  ]
+}

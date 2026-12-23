@@ -1,0 +1,11 @@
+{
+  "schema": "ChatStreamFrame",
+  "valid": true,
+  "description": "Terminal error frame.",
+  "body": {
+    "event": "chat.error",
+    "data": {
+      "message": "The run failed."
+    }
+  }
+}

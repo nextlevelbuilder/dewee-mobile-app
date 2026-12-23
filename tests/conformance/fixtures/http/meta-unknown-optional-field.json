@@ -9,6 +9,7 @@
     "runs_continue_after_disconnect": false,
     "chat_attachments": false,
     "chat_files": false,
+    "workspace_search": false,
     "future_feature": true
   },
   "console_origin": "https://console.synthetic.example",

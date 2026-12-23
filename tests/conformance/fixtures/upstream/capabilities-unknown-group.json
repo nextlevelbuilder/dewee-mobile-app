@@ -1,0 +1,54 @@
+{
+  "schema": "Capabilities",
+  "valid": true,
+  "description": "An unknown capability group is ignored (forward compatible).",
+  "body": {
+    "contract_version": "2026-12-15",
+    "computer_use": {
+      "state": "off",
+      "reason": "client_unavailable"
+    },
+    "features": {
+      "chat": {
+        "state": "on",
+        "children": {
+          "run_status": {
+            "state": "on"
+          },
+          "attachments": {
+            "state": "off",
+            "reason": "client_unavailable"
+          },
+          "files": {
+            "state": "unsupported",
+            "reason": "unsupported"
+          }
+        }
+      },
+      "work": {
+        "state": "scope_required",
+        "reason": "scope_required"
+      },
+      "usage": {
+        "state": "forbidden",
+        "reason": "forbidden"
+      },
+      "knowledge": {
+        "state": "off",
+        "reason": "client_unavailable"
+      },
+      "activity": {
+        "state": "on"
+      },
+      "connectors": {
+        "state": "on"
+      },
+      "devices": {
+        "state": "on"
+      },
+      "future_group": {
+        "state": "on"
+      }
+    }
+  }
+}

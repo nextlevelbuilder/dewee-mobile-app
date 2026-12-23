@@ -1,0 +1,15 @@
+{
+  "tasks": [
+    {
+      "subject": "Báo cáo tuần",
+      "status": "running",
+      "display_state": "running",
+      "agent_key": "assistant",
+      "progress_percent": 40,
+      "progress_step": "Collecting data",
+      "created_at": "2026-12-19T00:00:00Z",
+      "updated_at": "2026-12-19T00:02:00Z"
+    }
+  ],
+  "has_more": false
+}

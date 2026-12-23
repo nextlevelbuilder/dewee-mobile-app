@@ -1,0 +1,14 @@
+{
+  "schema": "TokenResponse",
+  "valid": false,
+  "description": "A token response is a closed set; an unknown field is refused.",
+  "body": {
+    "access_token": "dfa_synthetic-access-token-not-real",
+    "token_type": "Bearer",
+    "expires_in": 900,
+    "refresh_token": "dfr_synthetic-refresh-token-not-real",
+    "refresh_expires_in": 2592000,
+    "scope": "workspaces chat",
+    "id_token": "synthetic"
+  }
+}

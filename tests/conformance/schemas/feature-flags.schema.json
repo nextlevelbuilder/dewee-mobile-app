@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/feature-flags.schema.json",
+  "title": "GET /api/client/v1/workspaces/{id}/feature-flags (read only)",
+  "description": "Shown read only. source is open: an unknown source is shown without an explanation; effective alone says whether the feature is on.",
+  "$defs": {
+    "flags": {
+      "type": "object",
+      "required": [
+        "flags",
+        "ignore_overrides"
+      ],
+      "properties": {
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "group",
+              "description",
+              "effective",
+              "source",
+              "killed",
+              "blocked_by"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "group": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "effective": {
+                "type": "boolean"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "killed": {
+                "type": "boolean"
+              },
+              "blocked_by": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "override": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "ignore_overrides": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

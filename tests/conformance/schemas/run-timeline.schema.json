@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/run-timeline.schema.json",
+  "title": "GET /api/client/v1/workspaces/{id}/runs/{run_id}/timeline",
+  "description": "What a run did, in seq order. type and status are open: an unknown value is shown as a plain step.",
+  "$defs": {
+    "timeline": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "items",
+        "has_more"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "seq",
+              "type",
+              "created_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "seq": {
+                "type": "number"
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "tool_name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "has_more": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

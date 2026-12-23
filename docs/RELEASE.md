@@ -1,5 +1,9 @@
 # Release gates
 
+The listing, questionnaire answers, screenshot plan, release build commands and the checklist of owner steps are in
+[Store files](store/README.md). The manual `Release candidate` workflow builds unsigned release files; it never signs,
+uploads or submits.
+
 ## iOS 1.0 only · [#29](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/29)
 
 Before the full M5 pilot, apply the iOS portions of OG-0, OG-1 (Cloud OAuth and verified callback) and OG-2. Do not require Android, self-hosted, APNs or M3 for this smaller build.
@@ -27,7 +31,7 @@ Verify current Apple App Store Review Guidelines and Google Play policies at M0 
 4. **Account deletion (App Store 5.1.1(v) & Google Play):**
    - **V1 (M5):** Restricts sign-in to existing entitled accounts (no in-app account creation) so account creation is not exposed prematurely; confirm reviewer guidance and provide demo test credentials.
    - **V2 (M6 — Hard Blocker):** Opening in-app signup/account creation **mandates** an in-app account deletion flow before M6 release.
-5. **Privacy & permissions:** Complete Apple `PrivacyInfo.xcprivacy` (Privacy Manifest), Google Play Data Safety form, explicit permission purpose strings (only for enabled capabilities), and opt-in redacted diagnostics.
+5. **Privacy & permissions:** Keep `ios/Dewee/Resources/PrivacyInfo.xcprivacy` and the drafted [store answers](store/answers.md) true for the shipped binary, add permission purpose strings only for enabled capabilities, and keep diagnostics opt-in and redacted.
 
 ## CI, verification & rollback discipline
 

@@ -1,0 +1,38 @@
+{
+  "sections": [
+    {
+      "scope": "future",
+      "status": "future",
+      "total": 1,
+      "total_capped": false,
+      "results": [
+        {
+          "id": "00000000-0000-4000-8000-000000000071",
+          "kind": "future",
+          "title": [
+            {
+              "text": "Báo cáo ",
+              "match": false
+            },
+            {
+              "text": "tuần",
+              "match": true
+            }
+          ],
+          "snippet": [
+            {
+              "text": "Synthetic snippet",
+              "match": false
+            }
+          ],
+          "updated_at": "2026-12-19T00:00:00Z",
+          "open": {
+            "path": "reports/weekly.md",
+            "scope": "workspace",
+            "doc_type": "note"
+          }
+        }
+      ]
+    }
+  ]
+}

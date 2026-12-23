@@ -1,6 +1,9 @@
 @testable import DeweeAuth
 import DeweeNetworking
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// In-memory `TokenStore` for tests only.
 final class MemoryTokenStore: TokenStore, @unchecked Sendable {

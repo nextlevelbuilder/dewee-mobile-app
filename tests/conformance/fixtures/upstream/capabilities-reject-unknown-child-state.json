@@ -1,0 +1,43 @@
+{
+  "schema": "Capabilities",
+  "valid": false,
+  "description": "An unknown child state fails closed.",
+  "body": {
+    "contract_version": "2026-12-15",
+    "computer_use": {
+      "state": "off",
+      "reason": "client_unavailable"
+    },
+    "features": {
+      "chat": {
+        "state": "on",
+        "children": {
+          "attachments": {
+            "state": "enabled"
+          }
+        }
+      },
+      "work": {
+        "state": "scope_required",
+        "reason": "scope_required"
+      },
+      "usage": {
+        "state": "forbidden",
+        "reason": "forbidden"
+      },
+      "knowledge": {
+        "state": "off",
+        "reason": "client_unavailable"
+      },
+      "activity": {
+        "state": "on"
+      },
+      "connectors": {
+        "state": "on"
+      },
+      "devices": {
+        "state": "on"
+      }
+    }
+  }
+}

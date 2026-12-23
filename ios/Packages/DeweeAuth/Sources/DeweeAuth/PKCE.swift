@@ -1,3 +1,6 @@
+// The hash and the system random source come from Apple frameworks. Elsewhere this package builds
+// without sign-in rather than with a substitute.
+#if canImport(CryptoKit) && canImport(Security)
 import CryptoKit
 import Foundation
 import Security
@@ -45,3 +48,4 @@ public struct PKCE: Equatable, Sendable {
             .replacingOccurrences(of: "=", with: "")
     }
 }
+#endif

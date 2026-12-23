@@ -1,0 +1,32 @@
+{
+  "approval": {
+    "id": "apr_synthetic_0001",
+    "external_id": "ext_synthetic_0001",
+    "approval_type": "exec_shell",
+    "agent_id": "00000000-0000-4000-8000-000000000001",
+    "session_key": "agent:assistant:app:direct:usr_synthetic_0001-a1",
+    "requester_user_id": "usr_synthetic_0002",
+    "command_summary": "Xuất báo cáo tuần",
+    "command": "report export --week 51",
+    "command_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+    "risk_class": "shell_exec",
+    "working_directory": "/workspace",
+    "matched_rule": "",
+    "request_reason": "Weekly report requested in chat",
+    "expected_effects": "Writes one file",
+    "status": "approved",
+    "display_state": "approved",
+    "resolver_user_id": "usr_synthetic_0001",
+    "decision_reason": "",
+    "execution_outcome": "",
+    "created_at": 1797638400,
+    "updated_at": 1797638460,
+    "resolved_at": 1797638460,
+    "executed_at": 0,
+    "expires_at": 1797642000,
+    "expired": false,
+    "actionable": false,
+    "approve_allowed": false,
+    "evidence": {}
+  }
+}

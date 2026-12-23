@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/session-status.schema.json",
+  "title": "GET /api/client/v1/workspaces/{id}/sessions/{key}/status",
+  "description": "Whether a run is still live after its stream was lost.",
+  "$defs": {
+    "status": {
+      "type": "object",
+      "required": [
+        "running",
+        "run_id"
+      ],
+      "properties": {
+        "running": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

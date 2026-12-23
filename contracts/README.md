@@ -26,29 +26,37 @@ fork of an upstream schema. See [docs/CONTRACTS.md](../docs/CONTRACTS.md).
 
 The Gateway publishes the client relay as OpenAPI 3.1
 ([dewee#4257](https://github.com/nextlevelbuilder/dewee/issues/4257)). `dewee-client-relay-v1` is
-`pinned` to contract version `2026-12-15`:
+`pinned` to contract version `2026-12-16`:
 
 | Field | Value |
 |---|---|
 | Path | `apps/dewee-app/contracts/client-api/v1/openapi.json` (with its upstream `manifest.json`) |
-| Commit | `b018bb2cb07f7de2c801ba748c0c2c951e9eac47` (`nextlevelbuilder/dewee` `dev`) |
-| Digest | `sha256:edb75c1c46dacb40a88b1cf5490d72e5af1f099769d199e7db5f7d95fc5d025c`, equal to the upstream manifest entry |
-| URL | [openapi.json at b018bb2](https://github.com/nextlevelbuilder/dewee/blob/b018bb2cb07f7de2c801ba748c0c2c951e9eac47/apps/dewee-app/contracts/client-api/v1/openapi.json) |
+| Commit | `807df9f881d4fe76dcc203e340bf85bb08dc987f` (`nextlevelbuilder/dewee` `dev`) |
+| Digest | `sha256:76493d25d0ce22efe63b2e4b62f9e3ecdd83def6af07020d5781ff3282f2b72e`, equal to the upstream manifest entry |
+| URL | [openapi.json at 807df9f](https://github.com/nextlevelbuilder/dewee/blob/807df9f881d4fe76dcc203e340bf85bb08dc987f/apps/dewee-app/contracts/client-api/v1/openapi.json) (private repository) |
 
 To check a new upstream revision, export the file from that commit and compare its SHA-256 with
 `schema_digest` (`git show <commit>:<path> | sha256sum`).
 
-Every fixture in `tests/conformance/` was checked against the matching component of this schema.
-The fixtures that drifted were brought in line. The remaining differences are client rules
-stricter or more tolerant than the schema, tracked in
-[#46](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/46). The schemas under
-`tests/conformance/schemas/` are still the provisional fixture checks modelled from upstream
-commit `da9126b`; they are not contract authority. Still open:
+Every fixture in `tests/conformance/` names its component of this schema. The Gateway repository is
+private, so CI checks the fixtures only against the client checks in `tests/conformance/schemas/`,
+which are not contract authority. The check against the published document is an optional argument of
+the validator, run locally by someone with access:
 
-1. Pin the generators (candidates: `swift-openapi-generator`, OpenAPI Generator for Kotlin with
-   `kotlinx.serialization`) with their versions and configs, and switch `status` to `published`.
-2. Replace the provisional schemas with the published ones, or validate the fixtures against the
-   pinned schema in CI, and keep the golden fixtures passing.
+```sh
+python3 tests/conformance/tools/validate_conformance.py --openapi <path to the exported openapi.json>
+```
+
+It refuses a file whose digest is not the pinned one. Where a client rule is deliberately stricter or
+more tolerant than the schema, the entry in `tests/conformance/index.json` says so in `divergence`,
+and an unlabelled difference fails. See
+[tests/conformance/README.md](../tests/conformance/README.md#check-against-the-published-schema).
+
+To repin: update the commit, digest, version and URL in `manifest.json`, mirror the upstream golden
+files again when they changed, run the check above, then write the fixture digest.
+
+Still open: pin the generators (candidates: `swift-openapi-generator`, OpenAPI Generator for Kotlin
+with `kotlinx.serialization`) with their versions and configs, and switch `status` to `published`.
 
 ## Updating the fixture digest
 

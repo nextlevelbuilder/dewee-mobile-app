@@ -1,0 +1,18 @@
+// Release builds and archives (TestFlight and the App Store).
+//
+// This file sets no server. Archiving stops with an error (check-release-config.sh) until the owner
+// supplies one in an untracked `Config/Release.local.xcconfig`. The relay and the redirect must be
+// on the same host, and that host's apple-app-site-association must name this app:
+//
+//   DEWEE_OAUTH_REDIRECT_HOST = <host>
+//   DEWEE_RELAY_BASE_URL = https:/$()/$(DEWEE_OAUTH_REDIRECT_HOST)/api/client/v1
+//
+// `Local.xcconfig` is not read here, so a debug override never reaches an archive by accident.
+// Which host a store build talks to, production included, is the owner's decision; never commit it.
+//
+// DEWEE_ALLOW_PLACEHOLDER_RELAY = YES lets an unsigned archive that only checks the build keep the
+// placeholder. Pass it on the xcodebuild command line; such an archive cannot reach any server.
+
+#include "Base.xcconfig"
+DEWEE_ALLOW_PLACEHOLDER_RELAY = NO
+#include? "Release.local.xcconfig"

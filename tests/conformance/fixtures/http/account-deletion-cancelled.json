@@ -1,0 +1,10 @@
+{
+  "request": {
+    "id": "00000000-0000-4000-8000-000000000051",
+    "status": "cancelled",
+    "requested_at": "2026-12-19T00:00:00Z",
+    "scheduled_for": "2027-01-18T00:00:00Z",
+    "cancelled_at": "2026-12-20T00:00:00Z",
+    "source": "client:dewee-ios"
+  }
+}

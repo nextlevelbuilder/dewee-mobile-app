@@ -12,8 +12,12 @@ public struct SSEParser: Sendable {
     /// Upper bound for one line, so a hostile or broken stream cannot grow memory without limit.
     public static let maximumLineBytes = 1 << 20
 
+    /// Upper bound for the data of one event, which may span any number of lines.
+    public static let maximumEventBytes = 4 << 20
+
     public enum ParserError: Error, Equatable {
         case lineTooLong
+        case eventTooLong
     }
 
     private var lineBuffer: [UInt8] = []
@@ -35,7 +39,7 @@ public struct SSEParser: Sendable {
                 lastWasCR = false // second half of CRLF, line already ended at CR
             case 0x0A, 0x0D:
                 lastWasCR = byte == 0x0D
-                if let frame = endLine() { frames.append(frame) }
+                if let frame = try endLine() { frames.append(frame) }
             default:
                 lastWasCR = false
                 guard lineBuffer.count < Self.maximumLineBytes else { throw ParserError.lineTooLong }
@@ -45,7 +49,7 @@ public struct SSEParser: Sendable {
         return frames
     }
 
-    private mutating func endLine() -> SSEFrame? {
+    private mutating func endLine() throws -> SSEFrame? {
         var bytes = lineBuffer[...]
         lineBuffer.removeAll(keepingCapacity: true)
         if isFirstLine {
@@ -53,10 +57,10 @@ public struct SSEParser: Sendable {
             if bytes.starts(with: [0xEF, 0xBB, 0xBF]) { bytes = bytes.dropFirst(3) }
         }
         let line = String(decoding: bytes, as: UTF8.self)
-        return process(line)
+        return try process(line)
     }
 
-    private mutating func process(_ line: String) -> SSEFrame? {
+    private mutating func process(_ line: String) throws -> SSEFrame? {
         if line.isEmpty { return dispatch() }
         if line.hasPrefix(":") { return nil }
 
@@ -75,6 +79,7 @@ public struct SSEParser: Sendable {
         case "event":
             eventType = String(value)
         case "data":
+            guard dataBuffer.utf8.count + value.utf8.count < Self.maximumEventBytes else { throw ParserError.eventTooLong }
             dataBuffer += value
             dataBuffer += "\n"
             hasData = true

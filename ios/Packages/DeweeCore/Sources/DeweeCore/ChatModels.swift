@@ -68,19 +68,29 @@ public struct ChatHistoryMessage: Equatable, Sendable {
     public let role: Role
     public let content: String
     public let createdAt: String
+    /// Files the agent delivered with this reply.
+    public let files: [ChatFileRef]
+    /// Files the person attached to this message, for display only.
+    public let attachments: [ChatAttachment]
 
-    public init(id: String, role: Role, content: String, createdAt: String) {
+    public init(
+        id: String, role: Role, content: String, createdAt: String,
+        files: [ChatFileRef] = [], attachments: [ChatAttachment] = []
+    ) {
         self.id = id
         self.role = role
         self.content = content
         self.createdAt = createdAt
+        self.files = files
+        self.attachments = attachments
     }
 }
 
 /// One page of a chat's history, read forward from `cursor`.
 ///
-/// Decoding follows `chat-history.schema.json` exactly, as Android does: cursors are decimal
-/// strings, and a message of a role this app does not know refuses the whole page (fail closed).
+/// Decoding follows `chat-history.schema.json` exactly, as Android does: a cursor is an opaque
+/// bounded string that is only ever sent back, and a message of a role this app does not know
+/// refuses the whole page (fail closed). A file entry that cannot be read is left out alone.
 public struct ChatHistoryPage: Decodable, Equatable, Sendable {
     public let sessionKey: String
     public let cursor: String
@@ -112,16 +122,16 @@ public struct ChatHistoryPage: Decodable, Equatable, Sendable {
         messages = try container.decode([RawMessage].self, forKey: .messages).map(\.message)
     }
 
-    /// True for the schema's cursor form: one to nine decimal digits.
+    /// True for a cursor the schema allows. What it means is the server's business.
     public static func isCursor(_ value: String) -> Bool {
-        (1...9).contains(value.count) && value.allSatisfy { ("0"..."9").contains($0) }
+        value.unicodeScalars.count <= 512
     }
 
     private static func decodeCursor(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) throws -> String {
         let value = try container.decode(String.self, forKey: key)
         guard isCursor(value) else {
             throw DecodingError.dataCorruptedError(
-                forKey: key, in: container, debugDescription: "\(key.stringValue) is not a decimal string"
+                forKey: key, in: container, debugDescription: "\(key.stringValue) is too long"
             )
         }
         return value
@@ -131,8 +141,9 @@ public struct ChatHistoryPage: Decodable, Equatable, Sendable {
         let message: ChatHistoryMessage
 
         enum CodingKeys: String, CodingKey {
-            case id, role, content
+            case id, role, content, attachments
             case createdAt = "created_at"
+            case mediaRefs = "media_refs"
         }
 
         init(from decoder: Decoder) throws {
@@ -147,10 +158,14 @@ public struct ChatHistoryPage: Decodable, Equatable, Sendable {
                     forKey: .role, in: container, debugDescription: "role '\(raw)' is not known"
                 )
             }
+            let files = role == .assistant ? container.readable(ReadableList<ChatFileRef>.self, .mediaRefs)?.items : nil
+            let attachments = role == .user ? container.readable(ReadableList<ChatAttachment>.self, .attachments)?.items : nil
             message = ChatHistoryMessage(
                 id: id, role: role,
                 content: try container.decode(String.self, forKey: .content),
-                createdAt: try container.decode(String.self, forKey: .createdAt)
+                createdAt: try container.decode(String.self, forKey: .createdAt),
+                files: Array((files ?? []).prefix(ChatFileSafety.maxFilesPerReply)),
+                attachments: Array((attachments ?? []).prefix(ChatFileSafety.maxFilesPerReply))
             )
         }
     }
@@ -167,25 +182,48 @@ public struct ChatAbortResult: Decodable, Equatable, Sendable {
 }
 
 /// Body of `POST /workspaces/{id}/chat/stream`. The relay rejects unknown keys, so only the
-/// documented ones are sent; `session_key` is omitted to start a new chat.
+/// documented ones are sent; `session_key` is omitted to start a new chat, `agent_key` to use the
+/// chat's own agent, and `media` when nothing is attached.
 public struct ChatTurnRequest: Encodable, Equatable, Sendable {
     public let message: String
     public let sessionKey: String?
+    public let agentKey: String?
+    public let media: [ChatMediaUpload]
 
     enum CodingKeys: String, CodingKey {
-        case message
+        case message, media
         case sessionKey = "session_key"
+        case agentKey = "agent_key"
     }
 
-    public init(message: String, sessionKey: String?) {
+    public init(message: String, sessionKey: String?, agentKey: String? = nil, media: [ChatMediaUpload] = []) {
         self.message = message
         self.sessionKey = sessionKey
+        self.agentKey = agentKey
+        self.media = media
+    }
+
+    /// Whether the relay would take this message: a well-formed agent key, and at most ten
+    /// uploads that fit their bounds.
+    public var isSendable: Bool {
+        media.count <= ChatFileSafety.maxFilesPerMessage && media.allSatisfy(\.isSendable)
+            && (agentKey.map(Self.isAgentKey) ?? true)
+    }
+
+    /// Lowercase letters, digits, `_` and `-`, at most 64, starting with a letter or digit.
+    public static func isAgentKey(_ key: String) -> Bool {
+        let bytes = Array(key.utf8)
+        func isLetterOrDigit(_ byte: UInt8) -> Bool { (0x61...0x7A).contains(byte) || (0x30...0x39).contains(byte) }
+        guard (1...64).contains(bytes.count), isLetterOrDigit(bytes[0]) else { return false }
+        return bytes.allSatisfy { isLetterOrDigit($0) || $0 == 0x5F || $0 == 0x2D }
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(message, forKey: .message)
         try container.encodeIfPresent(sessionKey, forKey: .sessionKey)
+        try container.encodeIfPresent(agentKey, forKey: .agentKey)
+        if !media.isEmpty { try container.encode(media, forKey: .media) }
     }
 }
 
@@ -218,21 +256,41 @@ public struct ChatHistoryRequest: Encodable, Equatable, Sendable {
 public struct ChatAbortRequest: Encodable, Equatable, Sendable {
     public let sessionKey: String
     public let runID: String?
+    public let agentKey: String?
 
     enum CodingKeys: String, CodingKey {
         case sessionKey = "session_key"
         case runID = "run_id"
+        case agentKey = "agent_key"
     }
 
-    public init(sessionKey: String, runID: String?) {
+    public init(sessionKey: String, runID: String?, agentKey: String? = nil) {
         self.sessionKey = sessionKey
         self.runID = runID
+        self.agentKey = agentKey
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(sessionKey, forKey: .sessionKey)
         try container.encodeIfPresent(runID, forKey: .runID)
+        try container.encodeIfPresent(agentKey, forKey: .agentKey)
+    }
+}
+
+/// Answer of `GET /workspaces/{id}/sessions/{key}/status`: whether the chat is being worked on now.
+public struct ChatSessionStatus: Decodable, Equatable, Sendable {
+    public let running: Bool
+    public let runID: String?
+
+    enum CodingKeys: String, CodingKey {
+        case running
+        case runID = "run_id"
+    }
+
+    public init(running: Bool, runID: String?) {
+        self.running = running
+        self.runID = runID
     }
 }
 

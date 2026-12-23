@@ -1,0 +1,12 @@
+{
+  "schema": "AuthExchangeRequest",
+  "valid": true,
+  "description": "The iOS app exchanges its code with PKCE.",
+  "body": {
+    "grant_type": "authorization_code",
+    "code": "dfc_synthetic-code",
+    "code_verifier": "synthetic-verifier-0123456789-0123456789-01234",
+    "redirect_uri": "https://staging.app.dewee.sh/oauth/client/ios/callback",
+    "client_id": "dewee-ios"
+  }
+}

@@ -6,10 +6,10 @@
       "status": "pinned",
       "upstream_repo": "nextlevelbuilder/dewee",
       "upstream_path": "apps/dewee-app/contracts/client-api/v1/openapi.json",
-      "upstream_commit": "b018bb2cb07f7de2c801ba748c0c2c951e9eac47",
-      "schema_digest": "sha256:edb75c1c46dacb40a88b1cf5490d72e5af1f099769d199e7db5f7d95fc5d025c",
-      "contract_version": "2026-12-15",
-      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/b018bb2cb07f7de2c801ba748c0c2c951e9eac47/apps/dewee-app/contracts/client-api/v1/openapi.json",
+      "upstream_commit": "807df9f881d4fe76dcc203e340bf85bb08dc987f",
+      "schema_digest": "sha256:76493d25d0ce22efe63b2e4b62f9e3ecdd83def6af07020d5781ff3282f2b72e",
+      "contract_version": "2026-12-16",
+      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/807df9f881d4fe76dcc203e340bf85bb08dc987f/apps/dewee-app/contracts/client-api/v1/openapi.json",
       "tracking_issue": "nextlevelbuilder/dewee-mobile-app#46",
       "modeled_from": {
         "commit": "da9126bd51154c37e95c55d7a9915e9be36bfbbe",
@@ -26,6 +26,6 @@
   ],
   "golden_fixtures": {
     "path": "tests/conformance",
-    "digest": "sha256:8681e791fdf8f107316e997cb10ea50b44834f1d0d8b18a89e5be6e16e389db0"
+    "digest": "sha256:c7f75b2f44ded7cfa4d5e899b9a6f6a94131b73984f303f1ea7fd8c93c774bcc"
   }
 }

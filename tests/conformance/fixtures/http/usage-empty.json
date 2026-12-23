@@ -1,0 +1,26 @@
+{
+  "from": "2026-12-18T00:00:00Z",
+  "to": "2026-12-19T00:00:00Z",
+  "currency": "USD",
+  "cost_provenance": {
+    "status": "estimated",
+    "currency": "USD"
+  },
+  "breakdown_group_by": "agent",
+  "data_through": null,
+  "total_input_tokens": 0,
+  "total_output_tokens": 0,
+  "total_cache_read_tokens": 0,
+  "total_cache_create_tokens": 0,
+  "total_thinking_tokens": 0,
+  "total_cost": 0,
+  "total_requests": 0,
+  "total_llm_calls": 0,
+  "total_tool_calls": 0,
+  "total_errors": 0,
+  "avg_duration_ms": 0,
+  "avg_ttft_ms": 0,
+  "ttft_count": 0,
+  "series": [],
+  "breakdown": []
+}

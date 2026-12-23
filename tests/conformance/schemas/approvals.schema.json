@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/approvals.schema.json",
+  "title": "Workspace approvals",
+  "description": "Fields a decision screen depends on. status is open: a value the app does not know is shown as not decidable. A decision is offered only when actionable is true, and approve only when approve_allowed is true as well; command_hash goes back unchanged with the decision; only a workflow approval (approval_type workflow_node or workflow_publish) may have an empty one, and any other approval without a hash is shown as not decidable. Times are epoch seconds, 0 when not set.",
+  "$defs": {
+    "approval": {
+      "type": "object",
+      "required": [
+        "id",
+        "approval_type",
+        "requester_user_id",
+        "command_summary",
+        "command",
+        "command_hash",
+        "risk_class",
+        "request_reason",
+        "expected_effects",
+        "status",
+        "display_state",
+        "created_at",
+        "resolved_at",
+        "expires_at",
+        "expired",
+        "actionable",
+        "approve_allowed"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command_summary": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "command_hash": {
+          "type": "string"
+        },
+        "risk_class": {
+          "type": "string"
+        },
+        "request_reason": {
+          "type": "string"
+        },
+        "expected_effects": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "display_state": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "number"
+        },
+        "resolved_at": {
+          "type": "number"
+        },
+        "expires_at": {
+          "type": "number"
+        },
+        "expired": {
+          "type": "boolean"
+        },
+        "actionable": {
+          "type": "boolean"
+        },
+        "approve_allowed": {
+          "type": "boolean"
+        },
+        "approve_blocked_reason": {
+          "type": "string"
+        },
+        "approval_type": {
+          "type": "string"
+        },
+        "requester_user_id": {
+          "type": "string"
+        }
+      }
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "approvals",
+        "total"
+      ],
+      "properties": {
+        "approvals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/approval"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "approval"
+      ],
+      "properties": {
+        "approval": {
+          "$ref": "#/$defs/approval"
+        }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "required": [
+        "error",
+        "approval"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message": {
+              "type": "string"
+            },
+            "details": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "approval": {
+          "type": "object",
+          "required": [
+            "id",
+            "status",
+            "display_state",
+            "expired",
+            "actionable",
+            "resolved_at"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1
+            },
+            "display_state": {
+              "type": "string"
+            },
+            "expired": {
+              "type": "boolean"
+            },
+            "actionable": {
+              "type": "boolean"
+            },
+            "resolved_at": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  }
+}

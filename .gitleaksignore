@@ -1,0 +1,4 @@
+# Findings checked by hand. One line per finding, so the rules stay strict for everything else.
+# Both are a made-up idempotency key in a test, since replaced; the old commit stays in history.
+b559a58d459d855c66ab2045e5bd1acf9515df2b:ios/Packages/DeweeFeatures/Tests/DeweeFeaturesTests/WorkspaceContextTests.swift:generic-api-key:66
+b559a58d459d855c66ab2045e5bd1acf9515df2b:ios/Packages/DeweeFeatures/Tests/DeweeFeaturesTests/WorkspaceContextTests.swift:generic-api-key:100

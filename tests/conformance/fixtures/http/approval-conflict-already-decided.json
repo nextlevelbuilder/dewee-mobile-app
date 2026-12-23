@@ -1,0 +1,17 @@
+{
+  "error": {
+    "code": "approval_conflict",
+    "message": "This approval was already decided.",
+    "details": {
+      "reason": "already_decided"
+    }
+  },
+  "approval": {
+    "id": "apr_synthetic_0001",
+    "status": "denied",
+    "display_state": "denied",
+    "expired": false,
+    "actionable": false,
+    "resolved_at": 1797638430
+  }
+}

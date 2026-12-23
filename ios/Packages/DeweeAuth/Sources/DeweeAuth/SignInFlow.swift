@@ -70,6 +70,7 @@ public struct SignInFlow: Sendable {
         return .available(redirectURI: redirect)
     }
 
+    #if canImport(CryptoKit) && canImport(Security)
     /// The authorize URL for `pkce` and `state`, on the relay's origin at the advertised path.
     public func authorizeURL(meta: RelayMeta, redirectURI: URL, pkce: PKCE, state: String) throws -> URL {
         let path = meta.signIn.authorizePath
@@ -90,6 +91,7 @@ public struct SignInFlow: Sendable {
         guard let url = components.url else { throw SignInError.unavailable }
         return url
     }
+    #endif
 
     /// Extracts the code from `callback`, checking it is our redirect and our `state`.
     /// Compares without an early exit, so timing does not reveal how much of `state` matched.
@@ -126,6 +128,7 @@ public struct SignInFlow: Sendable {
         return code
     }
 
+    #if canImport(CryptoKit) && canImport(Security)
     /// Runs the whole flow and returns the tokens to hand to `AuthSession.signIn(with:)`.
     public func run(meta: RelayMeta) async throws -> TokenGrant {
         guard case .available(let redirect) = availability else { throw SignInError.unavailable }
@@ -136,4 +139,5 @@ public struct SignInFlow: Sendable {
         let code = try Self.authorizationCode(from: callback, redirectURI: redirect, expectedState: state)
         return try await endpoint.exchange(code: code, verifier: pkce.verifier, redirectURI: redirect.absoluteString)
     }
+    #endif
 }

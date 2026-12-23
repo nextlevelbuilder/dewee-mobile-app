@@ -1,0 +1,27 @@
+{
+  "tasks": [
+    {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "subject": "Báo cáo tuần",
+      "status": "running",
+      "display_state": "running",
+      "agent_key": "assistant",
+      "progress_percent": 40,
+      "progress_step": "Collecting data",
+      "created_at": "2026-12-19T00:00:00Z",
+      "updated_at": "2026-12-19T00:02:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000022",
+      "subject": "Báo cáo tuần",
+      "status": "completed",
+      "display_state": "completed",
+      "agent_key": "assistant",
+      "progress_percent": 100,
+      "created_at": "2026-12-19T00:00:00Z",
+      "updated_at": "2026-12-19T00:02:00Z",
+      "completed_at": "2026-12-19T00:09:00Z"
+    }
+  ],
+  "has_more": false
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": true,
+  "description": "A replayed refresh token ends the whole sign-in.",
+  "body": {
+    "error": {
+      "code": "token_revoked",
+      "message": "The refresh token was already used; sign in again."
+    }
+  }
+}

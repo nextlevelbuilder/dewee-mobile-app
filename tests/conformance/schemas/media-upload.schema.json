@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/media-upload.schema.json",
+  "title": "POST /api/client/v1/workspaces/{id}/chat/media (HTTP 201)",
+  "description": "path is an opaque reference sent back unchanged in the chat turn; the apps never parse or show it.",
+  "$defs": {
+    "upload": {
+      "type": "object",
+      "required": [
+        "path",
+        "filename",
+        "mime_type"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "filename": {
+          "type": "string"
+        },
+        "mime_type": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

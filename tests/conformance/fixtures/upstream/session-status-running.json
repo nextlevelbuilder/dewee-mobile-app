@@ -1,0 +1,9 @@
+{
+  "schema": "SessionStatus",
+  "valid": true,
+  "description": "A run still live after its stream was lost.",
+  "body": {
+    "running": true,
+    "run_id": "run-synthetic-1"
+  }
+}

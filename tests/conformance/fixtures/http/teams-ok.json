@@ -1,0 +1,13 @@
+{
+  "teams": [
+    {
+      "id": "00000000-0000-4000-8000-000000000031",
+      "name": "Đội báo cáo",
+      "description": "",
+      "status": "active",
+      "lead_agent_key": "assistant",
+      "member_count": 3,
+      "updated_at": "2026-12-19T00:00:00Z"
+    }
+  ]
+}

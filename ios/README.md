@@ -66,9 +66,8 @@ authorize step with `temporarily_unavailable` while `first_party_clients_mobile`
 exchange answers `invalid_client` on a release that does not know the client; both read as one
 plain sentence.
 
-- iOS 17.0 to 17.3: `ASWebAuthenticationSession` cannot return to an https callback before 17.4, so
-  the app asks for an iOS update instead of falling back to a custom scheme the relay refuses. The
-  deployment target stays 17.0.
+- The app needs iOS 17.4: `ASWebAuthenticationSession` cannot return to an https callback before
+  that, and the relay refuses a custom scheme. The deployment target is 17.4.
 - End-to-end sign-in needs a signed build: the Universal Link only opens the app when the server's
   `apple-app-site-association` names the app (`BX6AY8FKFQ.com.nextlevelbuilder.dewee`; the team is
   `DEVELOPMENT_TEAM` in `project.yml`). The relay must also be on `staging.app.dewee.sh`, set in `Config/Local.xcconfig`.

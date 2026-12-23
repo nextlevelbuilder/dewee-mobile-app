@@ -1,0 +1,8 @@
+// Debug builds (run and test). Put the staging relay in an untracked `Config/Local.xcconfig`:
+//
+//   DEWEE_RELAY_BASE_URL = https:/$()/staging.app.dewee.sh/api/client/v1
+//
+// Never point a debug build at production (owner decision).
+
+#include "Base.xcconfig"
+#include? "Local.xcconfig"

@@ -3,5 +3,12 @@
   "sign_in": {
     "authorize_path": "/oauth/client/authorize"
   },
+  "supports": {
+    "session_run_status": true,
+    "runs_continue_after_disconnect": false,
+    "chat_attachments": true,
+    "chat_files": false,
+    "workspace_search": false
+  },
   "console_origin": "http://localhost:8080"
 }

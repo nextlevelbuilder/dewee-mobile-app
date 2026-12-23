@@ -1,0 +1,13 @@
+{
+  "schema": "TokenResponse",
+  "valid": true,
+  "description": "Authorization code exchanged for a token pair.",
+  "body": {
+    "access_token": "dfa_synthetic-access-token-not-real",
+    "token_type": "Bearer",
+    "expires_in": 900,
+    "refresh_token": "dfr_synthetic-refresh-token-not-real",
+    "refresh_expires_in": 2592000,
+    "scope": "workspaces chat"
+  }
+}

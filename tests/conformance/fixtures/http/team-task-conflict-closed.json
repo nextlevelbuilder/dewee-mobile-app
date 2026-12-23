@@ -1,0 +1,25 @@
+{
+  "error": {
+    "code": "action_closed",
+    "message": "The task is no longer waiting for this review.",
+    "details": {
+      "reason": "state_changed",
+      "task": {
+        "id": "00000000-0000-4000-8000-000000000041",
+        "number": 1,
+        "identifier": "T-1",
+        "subject": "Review the draft",
+        "description": "Check the totals.",
+        "status": "completed",
+        "priority": 1,
+        "owner_agent_key": "assistant",
+        "result": "Draft ready",
+        "progress_percent": 100,
+        "comment_count": 0,
+        "attachment_count": 0,
+        "created_at": "2026-12-19T00:00:00Z",
+        "updated_at": "2026-12-19T00:04:00Z"
+      }
+    }
+  }
+}

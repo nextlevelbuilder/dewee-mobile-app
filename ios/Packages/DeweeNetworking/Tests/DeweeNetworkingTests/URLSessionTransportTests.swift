@@ -2,6 +2,9 @@ import DeweeCore
 import DeweeNetworking
 import DeweeTestSupport
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Serves canned bodies to a real `URLSession`, so `URLSessionTransport` runs its actual code path.
 final class StubURLProtocol: URLProtocol {
@@ -85,5 +88,68 @@ final class URLSessionTransportTests: XCTestCase {
         } catch let error as RelayError {
             XCTAssertTrue(error.isOffline, "\(error)")
         }
+    }
+}
+
+extension URLSessionTransportTests {
+    func testABoundedReadStopsPastItsLimit() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let transport = URLSessionTransport(session: URLSession(configuration: configuration))
+        StubURLProtocol.set("/bounded", .init(status: 200, body: Data(repeating: 0x61, count: 64)))
+        let request = URLRequest(url: URL(string: "https://relay.stub.invalid/bounded")!)
+        let whole = try await transport.send(request, maxBytes: 64)
+        XCTAssertEqual(whole.0.count, 64)
+        do {
+            _ = try await transport.send(request, maxBytes: 63)
+            XCTFail("expected a refusal")
+        } catch { XCTAssertTrue(error is ResponseTooLargeError) }
+    }
+}
+
+extension URLSessionTransportTests {
+    private func request(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.httpBody = Data("synthetic-body".utf8)
+        request.setValue("Bearer dfa_SYNTHETIC", forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    func testARedirectIsHandedBackAndNothingReachesItsTarget() async throws {
+        let target = try LoopbackServer { _ in "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}" }
+        defer { target.stop() }
+        let origin = try LoopbackServer { _ in
+            "HTTP/1.1 307 Temporary Redirect\r\nLocation: \(target.url.absoluteString)\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        }
+        defer { origin.stop() }
+        let transport = URLSessionTransport()
+
+        let whole = try await transport.send(request(origin.url))
+        XCTAssertEqual(whole.1.statusCode, 307)
+        let bounded = try await transport.send(request(origin.url), maxBytes: 1024)
+        XCTAssertEqual(bounded.1.statusCode, 307)
+        let (head, _) = try await transport.stream(request(origin.url))
+        XCTAssertEqual(head.statusCode, 307)
+
+        XCTAssertEqual(origin.requestCount, 3)
+        XCTAssertEqual(target.requestCount, 0)
+    }
+
+    func testACallCancelledBeforeItStartsEnds() async throws {
+        let server = try LoopbackServer { _ in "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}" }
+        defer { server.stop() }
+        let request = request(server.url)
+        let ended = expectation(description: "the cancelled call ends")
+        let task = Task {
+            while !Task.isCancelled { await Task.yield() }
+            do {
+                _ = try await URLSessionTransport().send(request, maxBytes: 1024)
+                XCTFail("expected a cancellation")
+            } catch {}
+            ended.fulfill()
+        }
+        task.cancel()
+        await fulfillment(of: [ended], timeout: 10)
     }
 }

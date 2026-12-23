@@ -10,14 +10,20 @@ Checks:
   * every schema uses only supported keywords and resolvable local $refs;
   * every fixture under fixtures/ is listed exactly once in index.json, and back;
   * "accept" fixtures validate and "reject" fixtures fail (fail-closed cases);
+  * "relay_fixtures" (routes the platform loaders adopt one by one) and "upstream_fixtures"
+    (verbatim Gateway golden files, pinned by SHA-256) follow the same rules;
   * SSE fixtures parse into frames, known events validate against
     $defs/<event>, unknown events are skipped, and the stream ends with a
     terminal frame;
   * contracts/manifest.json matches contracts/manifest.schema.json, every source meets
-    the rules of its status, and its fixture digest matches the canonical digest of the suite.
+    the rules of its status, and its fixture digest matches the canonical digest of the suite;
+  * with --openapi PATH, the file is the pinned revision (SHA-256 and version) and every fixture
+    that names an OpenAPI component gets the answer its entry records. An entry whose client
+    expectation differs from the published schema must say why in "divergence".
 
 Usage:
   python3 tests/conformance/tools/validate_conformance.py           # check
+  python3 tests/conformance/tools/validate_conformance.py --openapi PATH
   python3 tests/conformance/tools/validate_conformance.py --write-digest
 """
 from __future__ import annotations
@@ -39,9 +45,20 @@ MANIFEST_SCHEMA = REPO_ROOT / "contracts" / "manifest.schema.json"
 ANNOTATIONS = {"$schema", "$id", "title", "description", "$comment", "examples"}
 ASSERTIONS = {
     "type", "properties", "required", "additionalProperties", "items", "enum", "const",
-    "pattern", "minLength", "minimum", "maximum", "minItems", "$ref", "$defs",
+    "pattern", "minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems", "$ref", "$defs",
 }
 SUPPORTED_KEYWORDS = ANNOTATIONS | ASSERTIONS
+# Only the published OpenAPI document may use these; the suite's own schemas stay simpler.
+# discriminator only names which oneOf branch applies, so it asserts nothing by itself.
+OPENAPI_KEYWORDS = SUPPORTED_KEYWORDS | {"oneOf", "anyOf", "format", "discriminator"}
+FORMATS = {
+    "uuid": re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"),
+    "date-time": re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})"),
+    "email": re.compile(r"[^@\s]+@[^@\s]+"),
+    "uri": re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:\S+"),
+    "binary": re.compile(r".*", re.DOTALL),
+}
+FIXTURE_LISTS = ("fixtures", "relay_fixtures", "upstream_fixtures")
 TERMINAL_EVENTS = {"message.completed", "chat.error", "chat.stopped"}
 
 
@@ -80,25 +97,30 @@ def _resolve(ref: str, root: dict) -> dict:
     return node
 
 
-def check_schema(schema: Any, root: dict, where: str = "#") -> None:
+def check_schema(schema: Any, root: dict, where: str = "#", allowed: set[str] = SUPPORTED_KEYWORDS) -> None:
     """Raise SchemaError when a schema uses keywords or refs this validator cannot enforce."""
     if isinstance(schema, bool):
         return
     if not isinstance(schema, dict):
         raise SchemaError(f"{where}: schema must be an object or boolean")
-    unknown = set(schema) - SUPPORTED_KEYWORDS
+    unknown = set(schema) - allowed
     if unknown:
         raise SchemaError(f"{where}: unsupported keyword(s) {sorted(unknown)}")
     if "$ref" in schema:
         _resolve(schema["$ref"], root)
     if "pattern" in schema:
         re.compile(schema["pattern"])
+    if "format" in schema and schema["format"] not in FORMATS:
+        raise SchemaError(f"{where}: unsupported format {schema['format']!r}")
     for key in ("properties", "$defs"):
         for name, sub in schema.get(key, {}).items():
-            check_schema(sub, root, f"{where}/{key}/{name}")
+            check_schema(sub, root, f"{where}/{key}/{name}", allowed)
+    for key in ("oneOf", "anyOf"):
+        for i, sub in enumerate(schema.get(key, [])):
+            check_schema(sub, root, f"{where}/{key}/{i}", allowed)
     for key in ("additionalProperties", "items"):
         if key in schema:
-            check_schema(schema[key], root, f"{where}/{key}")
+            check_schema(schema[key], root, f"{where}/{key}", allowed)
 
 
 def validate(schema: Any, value: Any, root: dict, path: str = "$") -> list[str]:
@@ -118,9 +140,18 @@ def validate(schema: Any, value: Any, root: dict, path: str = "$") -> list[str]:
         errors.append(f"{path}: expected const {schema['const']!r}")
     if "enum" in schema and value not in schema["enum"]:
         errors.append(f"{path}: {value!r} is not one of {schema['enum']}")
+    for key in ("oneOf", "anyOf"):
+        if key in schema:
+            matched = sum(not validate(sub, value, root, path) for sub in schema[key])
+            if matched == 0 or (key == "oneOf" and matched > 1):
+                errors.append(f"{path}: matches {matched} of the {len(schema[key])} {key} schemas")
     if isinstance(value, str):
+        if "format" in schema and not FORMATS[schema["format"]].fullmatch(value):
+            errors.append(f"{path}: is not a {schema['format']}")
         if "minLength" in schema and len(value) < schema["minLength"]:
             errors.append(f"{path}: shorter than {schema['minLength']}")
+        if "maxLength" in schema and len(value) > schema["maxLength"]:
+            errors.append(f"{path}: longer than {schema['maxLength']}")
         if "pattern" in schema and not re.search(schema["pattern"], value):
             errors.append(f"{path}: does not match {schema['pattern']!r}")
     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -131,6 +162,8 @@ def validate(schema: Any, value: Any, root: dict, path: str = "$") -> list[str]:
     if isinstance(value, list):
         if "minItems" in schema and len(value) < schema["minItems"]:
             errors.append(f"{path}: fewer than {schema['minItems']} items")
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            errors.append(f"{path}: more than {schema['maxItems']} items")
         if "items" in schema:
             for i, item in enumerate(value):
                 errors += validate(schema["items"], item, root, f"{path}[{i}]")
@@ -197,6 +230,14 @@ def validate_stream(schema: dict, text: str) -> list[str]:
     return errors
 
 
+def validate_frame(schema: dict, event: str, payload: Any) -> list[str]:
+    """Validate one parsed frame, as a published fixture carries it; unknown events are skipped."""
+    defs = schema.get("$defs", {})
+    if event not in defs or "." not in event:
+        return []
+    return validate(defs[event], payload, schema, f"frame ({event})")
+
+
 def load_json(path: Path) -> Any:
     with path.open(encoding="utf-8") as handle:
         return json.load(handle)
@@ -236,35 +277,49 @@ def check_suite(suite: Path = SUITE_DIR) -> list[str]:
     index = load_json(suite / "index.json")
     if index.get("synthetic") is not True:
         problems.append("index.json: fixtures must be declared synthetic")
-    listed = [entry["file"] for entry in index.get("fixtures", [])]
+    entries = all_entries(index)
+    listed = [entry["file"] for entry in entries]
     on_disk = sorted(p.relative_to(suite).as_posix() for p in (suite / "fixtures").rglob("*") if p.is_file())
     for rel in sorted(set(on_disk) - set(listed)):
         problems.append(f"{rel}: fixture is not listed in index.json")
     for rel in sorted({r for r in listed if listed.count(r) > 1}):
         problems.append(f"{rel}: listed more than once in index.json")
 
-    for entry in index.get("fixtures", []):
+    for entry in entries:
         rel, expect = entry["file"], entry.get("expect")
         if expect not in {"accept", "reject"}:
             problems.append(f"{rel}: expect must be accept or reject")
             continue
         if not entry.get("case"):
             problems.append(f"{rel}: missing case description")
-        schema = schemas.get(entry.get("schema", ""))
+        problems += [f"{rel}: {p}" for p in divergence_problems(entry)]
+        name, _, fragment = entry.get("schema", "").partition("#")
+        root = schemas.get(name)
         path = suite / rel
-        if schema is None:
+        if root is None:
             problems.append(f"{rel}: unknown or invalid schema {entry.get('schema')!r}")
             continue
         if not path.is_file():
             problems.append(f"{rel}: listed but missing")
             continue
-        if path.suffix == ".sse":
-            errors = validate_stream(schema, path.read_text(encoding="utf-8"))
-        else:
-            try:
-                errors = validate(schema, load_json(path), schema)
-            except json.JSONDecodeError as exc:
-                errors = [f"not JSON ({exc.msg})"]
+        try:
+            schema = _resolve("#" + fragment, root) if fragment else root
+            if path.suffix == ".sse":
+                errors = validate_stream(root, path.read_text(encoding="utf-8"))
+            else:
+                body = load_json(path)
+                if "upstream_sha256" in entry:
+                    problems += [f"{rel}: {p}" for p in upstream_problems(entry, path, body)]
+                    body = body["body"]
+                if entry.get("component") == "ChatStreamFrame":
+                    errors = validate_frame(root, body["event"], body["data"])
+                else:
+                    errors = validate(schema, body, root)
+        except json.JSONDecodeError as exc:
+            errors = [f"not JSON ({exc.msg})"]
+        except (SchemaError, KeyError, TypeError) as exc:
+            problems.append(f"{rel}: cannot be checked: {exc}")
+            continue
         if expect == "accept" and errors:
             problems.append(f"{rel}: expected accept, got: " + "; ".join(errors))
         if expect == "reject":
@@ -276,6 +331,140 @@ def check_suite(suite: Path = SUITE_DIR) -> list[str]:
             elif not any(error.startswith(locator) for error in errors):
                 problems.append(f"{rel}: rejected for the wrong reason; expected {locator!r}, got: " + "; ".join(errors))
     return problems
+
+
+def all_entries(index: dict) -> list[dict]:
+    return [entry for name in FIXTURE_LISTS for entry in index.get(name, [])]
+
+
+def published_expect(entry: dict) -> str:
+    """What the published schema says about the fixture: `published`, or the client expectation."""
+    return entry.get("published", entry["expect"])
+
+
+def divergence_problems(entry: dict) -> list[str]:
+    """A client expectation that differs from the published schema is labelled with its reason."""
+    differs = published_expect(entry) != entry["expect"]
+    if differs and not entry.get("divergence"):
+        return ["the published schema disagrees, so the entry needs a divergence reason"]
+    if not differs and "divergence" in entry:
+        return ["divergence is set, but the published schema agrees"]
+    if "published" in entry and not entry.get("component"):
+        return ["published needs the OpenAPI component it speaks for"]
+    return []
+
+
+def upstream_problems(entry: dict, path: Path, wrapper: Any) -> list[str]:
+    """A mirrored Gateway fixture is byte-identical to upstream and indexed as upstream labels it."""
+    digest = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    problems = []
+    if entry["upstream_sha256"] != digest:
+        problems.append("differs from the pinned upstream file")
+    if wrapper.get("schema") != entry.get("component"):
+        problems.append(f"upstream names component {wrapper.get('schema')!r}")
+    if wrapper.get("valid") is not (published_expect(entry) == "accept"):
+        problems.append("upstream labels its validity differently")
+    return problems
+
+
+def route_key(route: str) -> str:
+    return re.sub(r"\{[^}]*\}", "{}", route)
+
+
+def served_components(operation: dict, status: int | None, doc: dict) -> set[str]:
+    """Components an operation sends with a status. Without one: its success answers and its request body."""
+    bodies = [r for code, r in operation.get("responses", {}).items()
+              if (code == str(status) if status else code.startswith("2"))]
+    if status is None:
+        bodies.append(operation.get("requestBody", {}))
+    names: set[str] = set()
+    for body in bodies:
+        body = _resolve(body["$ref"], doc) if "$ref" in body else body
+        for media, content in body.get("content", {}).items():
+            if media == "text/event-stream":
+                # A stream is published as text; its frame component is the one told apart by event name.
+                names |= {name for name, schema in doc["components"]["schemas"].items()
+                          if schema.get("discriminator", {}).get("propertyName") == "event"}
+            elif "$ref" in content.get("schema", {}):
+                names.add(content["schema"]["$ref"].rsplit("/", 1)[-1])
+    return names
+
+
+def route_problems(route: str, component: str, operations: dict[str, dict], doc: dict) -> list[str]:
+    """The route is published and answers (or takes) this component with this status."""
+    match = re.fullmatch(r"(.*?)(?: \(HTTP (\d+)\))?", route)
+    name, status = match[1], int(match[2]) if match[2] else None
+    if not re.match(r"[A-Z]+ /", name):
+        # Any relay route: only the shared error answers can be meant.
+        answers = doc["components"].get("responses", {}).values()
+        shared = {n for body in answers for n in served_components({"responses": {"200": body}}, None, doc)}
+        return [] if component in shared else [f"{component} is not a shared answer of the relay"]
+    operation = operations.get(route_key(name))
+    if operation is None:
+        return [f"route {name!r} is not published"]
+    if component not in served_components(operation, status, doc):
+        return [f"route {route!r} does not publish {component}"]
+    return []
+
+
+def check_openapi(path: Path, suite: Path = SUITE_DIR, manifest: Path = MANIFEST) -> tuple[list[str], int]:
+    """Check fixtures against the pinned OpenAPI document. Returns (problems, fixtures checked)."""
+    source = next(s for s in load_json(manifest)["sources"] if s["name"] == "dewee-client-relay-v1")
+    digest = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != source["schema_digest"]:
+        return [f"{path.name}: digest is {digest}, contracts/manifest.json pins {source['schema_digest']}"], 0
+    doc = load_json(path)
+    problems: list[str] = []
+    if doc["info"]["version"] != source["contract_version"]:
+        problems.append(f"{path.name}: version {doc['info']['version']} is not {source['contract_version']}")
+    components = doc["components"]["schemas"]
+    base = doc["servers"][0]["url"]
+    operations = {
+        route_key(f"{method.upper()} {base}{url}"): operation
+        for url, item in doc["paths"].items() for method, operation in item.items() if isinstance(operation, dict)
+    }
+    checked = 0
+    for entry in all_entries(load_json(suite / "index.json")):
+        rel, name = entry["file"], entry.get("component")
+        if name is None:
+            problems.append(f"{rel}: names no OpenAPI component")
+            continue
+        if name not in components:
+            problems.append(f"{rel}: no OpenAPI component {name!r}")
+            continue
+        problems += [f"{rel}: {p}" for p in route_problems(entry["route"], name, operations, doc)]
+        checked += 1
+        try:
+            check_schema(components[name], doc, f"#/components/schemas/{name}", OPENAPI_KEYWORDS)
+            errors = openapi_errors(components[name], name, suite / rel, doc, "upstream_sha256" in entry)
+        except SchemaError as exc:
+            problems.append(f"{rel}: {name}: {exc}")
+            continue
+        expected = published_expect(entry)
+        if expected == "accept" and errors:
+            problems.append(f"{rel}: the published {name} refuses it: " + "; ".join(errors))
+        if expected == "reject" and not errors:
+            problems.append(f"{rel}: the published {name} accepts it; label the entry")
+    return problems, checked
+
+
+def openapi_errors(schema: dict, name: str, path: Path, doc: dict, wrapped: bool) -> list[str]:
+    if path.suffix != ".sse":
+        body = load_json(path)
+        return validate(schema, body["body"] if wrapped else body, doc)
+    # One component describes one frame; whether a stream ends properly is a client rule.
+    events = {_resolve(b["$ref"], doc)["properties"]["event"]["const"] for b in schema["oneOf"]}
+    errors: list[str] = []
+    for index, frame in enumerate(parse_sse(path.read_text(encoding="utf-8"))):
+        if frame.event not in events:
+            continue
+        try:
+            data = json.loads(frame.data) if frame.data else {}
+        except json.JSONDecodeError as exc:
+            errors.append(f"frame {index} ({frame.event}): data is not JSON ({exc.msg})")
+            continue
+        errors += validate(schema, {"event": frame.event, "data": data}, doc, f"frame {index}")
+    return errors
 
 
 PIN_FIELDS = ("upstream_path", "upstream_commit", "schema_digest", "contract_version", "schema_url")
@@ -327,9 +516,15 @@ def check_manifest(digest: str) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--write-digest", action="store_true", help="record the current suite digest in contracts/manifest.json")
+    parser.add_argument("--openapi", type=Path, metavar="PATH",
+                        help="also check the fixtures against a local copy of the pinned OpenAPI document")
     args = parser.parse_args(argv)
 
     problems = check_suite()
+    checked = 0
+    if args.openapi:
+        found, checked = check_openapi(args.openapi)
+        problems += found
     digest = suite_digest()
     if args.write_digest and not problems:
         manifest = load_json(MANIFEST)
@@ -340,8 +535,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL {problem}")
     if problems:
         return 1
-    count = len(load_json(SUITE_DIR / "index.json")["fixtures"])
-    print(f"OK {count} fixtures, digest {digest}")
+    entries = all_entries(load_json(SUITE_DIR / "index.json"))
+    print(f"OK {len(entries)} fixtures, digest {digest}")
+    if args.openapi:
+        diverging = [entry for entry in entries if "divergence" in entry]
+        print(f"OK {checked} fixtures against the published schema, {len(diverging)} labelled divergences:")
+        for entry in diverging:
+            print(f"  {entry['file']}: client {entry['expect']}, published {published_expect(entry)}: {entry['divergence']}")
     return 0
 
 

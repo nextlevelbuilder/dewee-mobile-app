@@ -1,14 +1,43 @@
 import Foundation
 
-/// One membership from `GET /api/client/v1/workspaces`. Field names are unconfirmed until the relay
-/// publishes its schema (dewee#4257); only `id` is required.
+/// What a member may do in a workspace. Used only to choose what to show: the relay checks again.
+public enum WorkspaceRole: String, WireEnum, CaseIterable {
+    case owner, admin, operatorRole = "operator", member, viewer
+    case unknown
+}
+
+/// Whether a workspace can be worked in. Only `active` can.
+public enum WorkspaceStatus: String, WireEnum, CaseIterable {
+    case active, suspended
+    case notReady = "not_ready"
+    case unknown
+
+    public var isUsable: Bool { self == .active }
+}
+
+/// One membership from `GET /workspaces`. A role or status that is missing or not known to this
+/// app reads as `unknown`, which grants nothing.
 public struct Workspace: Decodable, Equatable, Identifiable, Sendable {
     public let id: String
     public let name: String?
+    public let role: WorkspaceRole
+    public let status: WorkspaceStatus
 
-    public init(id: String, name: String?) {
+    enum CodingKeys: String, CodingKey { case id, name, role, status }
+
+    public init(id: String, name: String?, role: WorkspaceRole = .unknown, status: WorkspaceStatus = .unknown) {
         self.id = id
         self.name = name
+        self.role = role
+        self.status = status
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decodeIfPresent(String.self, forKey: .name)
+        role = container.readable(WorkspaceRole.self, .role) ?? .unknown
+        status = container.readable(WorkspaceStatus.self, .status) ?? .unknown
     }
 }
 
@@ -43,6 +72,18 @@ public enum CapabilityState: Equatable, Sendable {
         }
     }
 
+    /// The reasons a server gives are a closed set, so an `on` that carries any other reason is not
+    /// trusted.
+    init(rawValue: String, reason: String?) {
+        let known: Set<String> = ["unsupported", "client_unavailable", "scope_required", "forbidden"]
+        let state = CapabilityState(rawValue: rawValue)
+        if state == .on, let reason, !known.contains(reason) {
+            self = .unknown(rawValue)
+        } else {
+            self = state
+        }
+    }
+
     public var isUsable: Bool { self == .on }
 }
 
@@ -66,8 +107,8 @@ public struct FeatureCapability: Decodable, Equatable, Sendable {
 
         public init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            state = CapabilityState(rawValue: try container.decode(String.self, forKey: .state))
             reason = try? container.decodeIfPresent(String.self, forKey: .reason)
+            state = CapabilityState(rawValue: try container.decode(String.self, forKey: .state), reason: reason)
         }
     }
 
@@ -81,9 +122,15 @@ public struct FeatureCapability: Decodable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        state = CapabilityState(rawValue: try container.decode(String.self, forKey: .state))
         reason = try? container.decodeIfPresent(String.self, forKey: .reason)
-        children = (try? container.decodeIfPresent([String: ChildCapability].self, forKey: .children)) ?? [:]
+        state = CapabilityState(rawValue: try container.decode(String.self, forKey: .state), reason: reason)
+        // A child that cannot be read is left out, so it is unavailable without hiding its siblings.
+        children = (container.readable([String: JSONValue].self, .children) ?? [:]).compactMapValues { child in
+            let reason = child["reason"]?.stringValue
+            return child["state"]?.stringValue.map {
+                ChildCapability(state: CapabilityState(rawValue: $0, reason: reason), reason: reason)
+            }
+        }
     }
 
     /// A child's state; unreported means `.unsupported`, and nothing is usable while the group is not `on`.
@@ -93,22 +140,62 @@ public struct FeatureCapability: Decodable, Equatable, Sendable {
     }
 }
 
+/// Names of the feature groups this app reads.
+public enum CapabilityGroup: String, CaseIterable, Sendable {
+    case chat, work, usage, knowledge, activity, connectors, devices, search, agents, sources
+}
+
+/// Answer of `GET /workspaces/{id}/capabilities`. Advisory: every route checks again.
 public struct WorkspaceCapabilities: Decodable, Equatable, Sendable {
     public let contractVersion: String
     public let features: [String: FeatureCapability]
+    /// Running tools on a paired computer. Unreported is `.unsupported`.
+    public let computerUse: FeatureCapability.ChildCapability
+    /// Changing the workspace's feature flags. Unreported is `.unsupported`.
+    public let featureFlags: FeatureCapability.ChildCapability
 
     enum CodingKeys: String, CodingKey {
         case contractVersion = "contract_version"
         case features
+        case computerUse = "computer_use"
+        case featureFlags = "feature_flags"
     }
 
-    public init(contractVersion: String, features: [String: FeatureCapability]) {
+    public init(
+        contractVersion: String, features: [String: FeatureCapability],
+        computerUse: FeatureCapability.ChildCapability = .init(state: .unsupported),
+        featureFlags: FeatureCapability.ChildCapability = .init(state: .unsupported)
+    ) {
         self.contractVersion = contractVersion
         self.features = features
+        self.computerUse = computerUse
+        self.featureFlags = featureFlags
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        contractVersion = try container.decode(String.self, forKey: .contractVersion)
+        // A group this app cannot read is left out, which makes it unsupported and hides nothing else.
+        features = try container.decode([String: ReadableFeature].self, forKey: .features).compactMapValues(\.value)
+        let unsupported = FeatureCapability.ChildCapability(state: .unsupported)
+        computerUse = container.readable(FeatureCapability.ChildCapability.self, .computerUse) ?? unsupported
+        featureFlags = container.readable(FeatureCapability.ChildCapability.self, .featureFlags) ?? unsupported
+    }
+
+    private struct ReadableFeature: Decodable {
+        let value: FeatureCapability?
+        init(from decoder: Decoder) throws { value = try? FeatureCapability(from: decoder) }
     }
 
     /// The group's state; a group the server did not report is `.unsupported`.
     public func state(of group: String) -> CapabilityState {
         features[group]?.state ?? .unsupported
+    }
+
+    public func state(of group: CapabilityGroup) -> CapabilityState { state(of: group.rawValue) }
+
+    /// A part of a group; unreported is `.unsupported`, and nothing is usable while the group is not.
+    public func state(of group: CapabilityGroup, child: String) -> CapabilityState {
+        features[group.rawValue]?.state(ofChild: child) ?? .unsupported
     }
 }

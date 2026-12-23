@@ -2,6 +2,9 @@
 import DeweeNetworking
 import DeweeTestSupport
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Scripted transport for the token routes. Test-only.
 private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
