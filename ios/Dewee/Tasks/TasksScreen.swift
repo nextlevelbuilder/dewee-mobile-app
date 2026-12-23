@@ -2,8 +2,37 @@ import DeweeCore
 import DeweeFeatures
 import SwiftUI
 
-/// The person's own tasks, page by page.
+/// The person's own tasks and, for roles that manage teams, what the teams work on.
 struct TasksScreen: View {
+    let open: OpenWorkspace
+    @State private var showsTeams = false
+
+    var body: some View {
+        if open.context.teamTasksClosed == .forbidden {
+            own
+        } else {
+            VStack(spacing: 0) {
+                Picker("Whose tasks", selection: $showsTeams) {
+                    Text("Mine").tag(false)
+                    Text("Teams").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                if showsTeams {
+                    TeamTasksList(store: open.store { TeamTasksStore($0) })
+                } else {
+                    own
+                }
+            }
+        }
+    }
+
+    private var own: some View { OwnTasksList(store: open.store { TasksStore($0) }) }
+}
+
+/// The person's own tasks, page by page.
+private struct OwnTasksList: View {
     let store: TasksStore
 
     var body: some View {
@@ -46,16 +75,7 @@ struct TasksScreen: View {
                     NavigationLink(value: AppRoute.task(id: task.id)) { TaskRow(task: task) }
                 }
                 if store.hasMore {
-                    Button {
-                        Task { await store.loadMore() }
-                    } label: {
-                        HStack(spacing: 8) {
-                            Text("Show more")
-                            if store.isLoadingMore { ProgressView() }
-                        }
-                        .frame(minHeight: 44)
-                    }
-                    .disabled(store.isLoadingMore)
+                    ShowMoreButton(isLoading: store.isLoadingMore) { Task { await store.loadMore() } }
                 }
             } footer: {
                 if store.hasUnreadable {
@@ -67,6 +87,22 @@ struct TasksScreen: View {
 
     private func refresh() {
         Task { await store.refresh() }
+    }
+}
+
+struct ShowMoreButton: View {
+    let isLoading: Bool
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text("Show more")
+                if isLoading { ProgressView() }
+            }
+            .frame(minHeight: 44)
+        }
+        .disabled(isLoading)
     }
 }
 
@@ -91,60 +127,6 @@ private struct TaskRow: View {
         }
         .frame(minHeight: theme.minimumTouchTarget, alignment: .leading)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// One task as the server reports it now.
-struct TaskScreen: View {
-    let id: String
-    let open: OpenWorkspace
-
-    var body: some View {
-        LiveReadView(open: open, read: LiveRead<WorkTask>.task(id, in: open.context)) { task in
-            Section {
-                Text(task.displaySubject)
-                    .font(.headline)
-                    .textSelection(.enabled)
-                Label(task.state.label, systemImage: task.state.systemImage)
-            }
-            if task.state == .running { TaskProgress(task: task) }
-            TaskDates(task: task)
-        }
-        .navigationTitle("Task")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-private struct TaskProgress: View {
-    let task: WorkTask
-
-    var body: some View {
-        Section("Progress") {
-            ProgressView(value: Double(task.progressPercent), total: 100) {
-                Text(Double(task.progressPercent) / 100, format: .percent)
-            }
-            if let step = task.progressStep {
-                Text(verbatim: step)
-            }
-        }
-    }
-}
-
-private struct TaskDates: View {
-    let task: WorkTask
-
-    var body: some View {
-        Section {
-            if let date = task.createdAt { row("Started", date) }
-            if let date = task.updatedAt { row("Last update", date) }
-            if let date = task.completedAt { row("Finished", date) }
-        }
-    }
-
-    private func row(_ title: LocalizedStringKey, _ date: Date) -> some View {
-        LabeledContent(title) {
-            Text(date, format: .dateTime.day().month().hour().minute())
-        }
     }
 }
 

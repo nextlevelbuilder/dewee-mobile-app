@@ -7,6 +7,12 @@ struct InboxScreen: View {
     let store: InboxStore
 
     var body: some View {
+        state.toolbar {
+            ToolbarItem(placement: .topBarTrailing) { decided }
+        }
+    }
+
+    @ViewBuilder private var state: some View {
         switch store.phase {
         case .loading:
             // The shell reads the Inbox as soon as the workspace opens, for its badge.
@@ -40,17 +46,13 @@ struct InboxScreen: View {
                     Section { StaleNotice(failure: failure, retry: refresh) }
                 }
                 if !mine.isEmpty {
-                    Section {
-                        ForEach(mine) { InboxRow(item: $0) }
-                    } header: {
-                        Text("Needs you")
-                    } footer: {
-                        Text("Answer these in Dewee on the web or desktop.")
+                    Section("Needs you (\(mine.count))") {
+                        ForEach(mine) { InboxLink(item: $0) }
                     }
                 }
                 if !others.isEmpty {
                     Section("Waiting on others") {
-                        ForEach(others) { InboxRow(item: $0) }
+                        ForEach(others) { InboxLink(item: $0) }
                     }
                 }
                 if store.hasUnlisted {
@@ -63,8 +65,23 @@ struct InboxScreen: View {
         }
     }
 
+    private var decided: some View {
+        NavigationLink(value: WorkRoute.decidedApprovals) {
+            Label("Recently decided", systemImage: "clock.arrow.circlepath")
+                .frame(minWidth: 44, minHeight: 44)
+        }
+    }
+
     private func refresh() {
         Task { await store.refresh() }
+    }
+}
+
+private struct InboxLink: View {
+    let item: InboxItem
+
+    var body: some View {
+        NavigationLink(value: WorkRoute(item)) { InboxRow(item: item) }
     }
 }
 

@@ -135,6 +135,7 @@ private struct ShellStack: View {
                     }
                 }
                 .navigationDestination(for: AppRoute.self) { RouteScreen(route: $0) }
+                .navigationDestination(for: WorkRoute.self) { WorkRouteScreen(route: $0) }
                 .navigationDestination(for: ChatRoute.self) { OpenChatScreen(route: $0) }
         }
     }
@@ -156,7 +157,7 @@ private struct TabRoot: View {
             }
         case .tasks:
             WorkspaceGate(tab: tab) { open in
-                TasksScreen(store: open.store { TasksStore($0) })
+                TasksScreen(open: open)
             }
         case .more:
             SettingsView()
