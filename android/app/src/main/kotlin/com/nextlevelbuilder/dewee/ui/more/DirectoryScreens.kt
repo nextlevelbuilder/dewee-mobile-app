@@ -1,0 +1,91 @@
+package com.nextlevelbuilder.dewee.ui.more
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.core.AgentList
+import com.nextlevelbuilder.dewee.core.Connector
+import com.nextlevelbuilder.dewee.core.ConnectorList
+import com.nextlevelbuilder.dewee.navigation.AppRoute
+import com.nextlevelbuilder.dewee.ui.LiveReadView
+import com.nextlevelbuilder.dewee.workspace.LiveRead
+
+/** Every agent this member may chat with. */
+@Composable
+fun AgentsScreen(agents: LiveRead<AgentList>, onOpen: (AppRoute) -> Unit, onBack: () -> Unit) {
+    MoreDetail(stringResource(R.string.more_agents), onBack) {
+        LiveReadView(agents, stringResource(R.string.more_agents_empty_title), stringResource(R.string.more_agents_empty_body)) { list ->
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(list.agents.distinctBy { it.key }, key = { it.key }) { agent ->
+                    val body = when {
+                        agent.isSuper -> stringResource(R.string.agent_super)
+                        agent.status.isNotBlank() -> stringResource(R.string.agent_status, agent.status)
+                        else -> null
+                    }
+                    MoreRow(agent.name.ifBlank { agent.key }, body) { onOpen(AppRoute.Agent(agent.key)) }
+                }
+            }
+        }
+    }
+}
+
+/** The services an admin connected for the agents. Read only: connecting and repairing one happens elsewhere. */
+@Composable
+fun ConnectorsScreen(connectors: LiveRead<ConnectorList>, onBack: () -> Unit) {
+    MoreDetail(stringResource(R.string.more_connectors), onBack) {
+        LiveReadView(connectors, stringResource(R.string.more_connectors_empty_title), stringResource(R.string.more_connectors_empty_body)) { list ->
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(list.connectors.rows.distinctBy { it.id }, key = { it.id }) { ConnectorRow(it) }
+                item(key = "notes") {
+                    val unreadable = list.connectors.unreadable
+                    if (unreadable > 0) Note(pluralStringResource(R.plurals.more_connectors_unreadable, unreadable, unreadable))
+                    if (list.truncated) Note(stringResource(R.string.more_connectors_truncated))
+                    Note(stringResource(R.string.more_connectors_note))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Note(text: String) = Supporting(text, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
+@Composable
+private fun ConnectorRow(connector: Connector) {
+    val kind = when (connector.kind) {
+        "mcp" -> stringResource(R.string.more_connector_mcp, connector.transport)
+        "channel" -> stringResource(R.string.more_connector_channel, connector.transport)
+        else -> connector.transport
+    }
+    val lines = listOfNotNull(
+        stringResource(R.string.more_connector_line, kind, stringResource(connectorStatus(connector))),
+        stringResource(R.string.more_connector_reconnect).takeIf { connector.needsReconnect },
+        connector.lastErrorCode?.let { stringResource(R.string.more_connector_error, it) },
+    )
+    MoreRow(connector.name, lines.joinToString("\n"))
+}
+
+/** A status this build does not know is said to be unknown; it is never shown as connected. */
+@StringRes
+internal fun connectorStatus(connector: Connector): Int = when {
+    !connector.enabled -> R.string.more_connector_disabled
+    else -> when (connector.status) {
+        "connected" -> R.string.more_connector_connected
+        "enabled" -> R.string.more_connector_enabled
+        "pending" -> R.string.more_connector_pending
+        "authorization_required" -> R.string.more_connector_sign_in
+        "reauthorization_required" -> R.string.more_connector_sign_in_again
+        "awaiting_consent" -> R.string.more_connector_consent
+        "inbound_unverifiable" -> R.string.more_connector_unverifiable
+        "disabled" -> R.string.more_connector_disabled
+        else -> R.string.more_connector_unknown
+    }
+}

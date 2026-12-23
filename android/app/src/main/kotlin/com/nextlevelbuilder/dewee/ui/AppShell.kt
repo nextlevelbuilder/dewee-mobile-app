@@ -38,8 +38,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.AppGraph
 import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.core.CapabilityGroup
+import com.nextlevelbuilder.dewee.navigation.AccountRoute
 import com.nextlevelbuilder.dewee.navigation.AppRoute
+import com.nextlevelbuilder.dewee.navigation.MoreRoute
 import com.nextlevelbuilder.dewee.navigation.ShellNavigator
+import com.nextlevelbuilder.dewee.ui.more.AccountRouteContent
+import com.nextlevelbuilder.dewee.ui.more.MoreRouteContent
 import com.nextlevelbuilder.dewee.ui.more.MoreScreen
 import com.nextlevelbuilder.dewee.ui.theme.LocalAttentionColors
 import com.nextlevelbuilder.dewee.ui.work.AgentScreen
@@ -60,7 +64,8 @@ fun AppShell(graph: AppGraph, width: WindowWidthSizeClass) {
     val place by graph.navigator.place.collectAsStateWithLifecycle()
     LaunchedEffect(state.access) { graph.workspaces.ensureLoaded() }
     val open = state.access as? OpenWorkspace
-    BackHandler(enabled = place.tab != ShellTab.CHATS || (open != null && place.route != null)) { graph.navigator.back() }
+    val showsRoute = place.route != null && (open != null || place.route is AccountRoute)
+    BackHandler(enabled = place.tab != ShellTab.CHATS || showsRoute) { graph.navigator.back() }
 
     val waiting = open?.let { waitingInInbox(it) } ?: 0
     val body: @Composable (Modifier) -> Unit = { modifier ->
@@ -144,7 +149,8 @@ private fun TabIcon(tab: ShellTab, waiting: Int) {
 @Composable
 private fun Panes(graph: AppGraph, state: ShellState, place: ShellNavigator.Place, twoPanes: Boolean) {
     val open = state.access as? OpenWorkspace
-    val route = place.route.takeIf { open != null }
+    // A screen about the account opens even while no workspace does.
+    val route = place.route.takeIf { open != null || it is AccountRoute }
     val saved = rememberSaveableStateHolder()
     Row(Modifier.fillMaxSize()) {
         if (route == null || twoPanes) {
@@ -154,10 +160,13 @@ private fun Panes(graph: AppGraph, state: ShellState, place: ShellNavigator.Plac
                 Column(pane.fillMaxHeight()) { TabRoot(graph, place.tab, state) }
             }
         }
-        if (open != null && route != null) {
+        if (route is AccountRoute) {
+            if (twoPanes) VerticalDivider()
+            Column(Modifier.weight(1f).fillMaxHeight()) { AccountRouteContent(graph, state, route) }
+        } else if (open != null && route != null) {
             if (twoPanes) VerticalDivider()
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                key(open.session) { RouteContent(graph.navigator, open, route) }
+                key(open.session) { RouteContent(graph, open, route) }
             }
         }
     }
@@ -168,7 +177,7 @@ private fun Panes(graph: AppGraph, state: ShellState, place: ShellNavigator.Plac
 private fun TabRoot(graph: AppGraph, tab: ShellTab, state: ShellState) {
     if (tab == ShellTab.MORE) {
         // Always reachable: signing out and changing workspace must work whatever else does not.
-        MoreScreen(state, graph.workspaces::select, graph.workspaces::refresh, graph::signOut)
+        MoreScreen(graph, state)
         return
     }
     TabHeader(tab, state.selected, state.workspaces, graph.workspaces::select)
@@ -209,10 +218,11 @@ private fun OpenTab(graph: AppGraph, tab: ShellTab, open: OpenWorkspace) {
 
 /** Draws every [AppRoute]; the one place that maps a route to its screen. */
 @Composable
-private fun RouteContent(navigator: ShellNavigator, open: OpenWorkspace, route: AppRoute) {
+private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute) {
+    val navigator = graph.navigator
     val access by open.session.access.collectAsStateWithLifecycle()
     val back: () -> Unit = { navigator.back() }
-    val closed = gate(route.capability, access.capabilities)
+    val closed = routeGate(route, access.capabilities)
     if (closed != null) {
         DetailHeader(title = "", onBack = back)
         UnavailableMessage(closed)
@@ -223,6 +233,8 @@ private fun RouteContent(navigator: ShellNavigator, open: OpenWorkspace, route: 
         is AppRoute.Chat, is AppRoute.NewChat -> ChatRoute(features.chats, route, navigator)
         is AppRoute.Run -> key(route) { RunScreen(open.session, features.relay, route.runId, back) }
         is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, back) }
+        is MoreRoute -> MoreRouteContent(graph, open.session, features, route)
+        is AccountRoute -> Unit // Drawn by AccountRouteContent, with or without a workspace.
     }
 }
 

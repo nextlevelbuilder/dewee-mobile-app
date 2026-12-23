@@ -14,8 +14,14 @@ import com.nextlevelbuilder.dewee.auth.SessionState
 import com.nextlevelbuilder.dewee.auth.SessionManager
 import com.nextlevelbuilder.dewee.auth.SignInCallback
 import com.nextlevelbuilder.dewee.auth.SignInFlow
+import com.nextlevelbuilder.dewee.auth.SignInScopes
+import com.nextlevelbuilder.dewee.chat.AiConsentStore
 import com.nextlevelbuilder.dewee.chat.ChatStore
+import com.nextlevelbuilder.dewee.chat.ConsentStorage
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
+import com.nextlevelbuilder.dewee.core.FeatureStatus
+import com.nextlevelbuilder.dewee.core.RelaySupports
+import com.nextlevelbuilder.dewee.more.AccountDeletionStore
 import com.nextlevelbuilder.dewee.network.RelayAuthApi
 import com.nextlevelbuilder.dewee.network.RelayClient
 import com.nextlevelbuilder.dewee.network.RelayError
@@ -60,6 +66,24 @@ class AppGraph(context: Context) {
 
     private val drafts = ChatDraftStore(File(context.noBackupFilesDir, "chat-drafts.json"))
 
+    /** Whether messages may go to the workspace's AI model; asked before the first one, changed in settings. */
+    val aiConsent = AiConsentStore(BuildConfig.RELAY_BASE_URL.toHttpUrl().host, SharedPreferencesConsentStorage(context))
+
+    private val notice = MutableStateFlow<Int?>(null)
+
+    /** A one-line explanation for the sign-in screen, and for More when signing in again did not work. */
+    val signInNotice: StateFlow<Int?> = notice.asStateFlow()
+
+    val accountDeletion = AccountDeletionStore(relay, appScope) {
+        signOut()
+        notice.value = R.string.signin_deletion_scheduled
+    }
+
+    /** The server this build talks to, for the person and for support. */
+    val serverHost: String = transport.baseUrl.host
+
+    private val knownServers = KnownServerPreference(context, serverHost)
+
     val navigator = ShellNavigator()
 
     /** The account, its workspaces and the open one with its feature stores. */
@@ -70,6 +94,7 @@ class AppGraph(context: Context) {
         parent = appScope,
     ) { opened ->
         navigator.enterWorkspace(opened.workspaceId)
+        if (opened.access.value.capabilities.featureFlags != FeatureStatus.ABSENT) knownServers.offersWorkspaceControls = true
         WorkspaceFeatures(opened, relay, drafts)
     }
 
@@ -93,6 +118,8 @@ class AppGraph(context: Context) {
         workspaces.reset()
         navigator.reset()
         ChatStore.removeAllDrafts(drafts)
+        aiConsent.removeAll()
+        accountDeletion.reset()
     }
 
     fun signOut() {
@@ -111,14 +138,11 @@ class AppGraph(context: Context) {
 
     private val signInFlow = SignInFlow(oauthConfig)
     private val pending = PendingSignInSlot()
-    private val notice = MutableStateFlow<Int?>(null)
-
-    /** A one-line explanation for the sign-in screen after a failed or refused attempt. */
-    val signInNotice: StateFlow<Int?> = notice.asStateFlow()
-
-    fun startSignIn(launcher: BrowserLauncher) {
+    /** [supports] is what the server says it serves; null while it has not answered, which asks for less. */
+    fun startSignIn(launcher: BrowserLauncher, supports: RelaySupports?) {
         notice.value = null
-        pending.put(signInFlow.start(launcher = launcher))
+        val scopes = SignInScopes.request(supports?.workspaceSearch == true, knownServers.offersWorkspaceControls)
+        pending.put(signInFlow.start(scopes, launcher))
     }
 
     /**
@@ -168,4 +192,29 @@ private class SharedPreferencesWorkspacePreference(context: Context) : Workspace
     private companion object {
         const val KEY = "selectedWorkspaceId"
     }
+}
+
+private class SharedPreferencesConsentStorage(context: Context) : ConsentStorage {
+    private val preferences = context.getSharedPreferences("dewee.ai-consent", Context.MODE_PRIVATE)
+
+    override fun read(): Set<String> = preferences.getStringSet(KEY, emptySet()).orEmpty().toSet()
+
+    override fun write(keys: Set<String>) {
+        preferences.edit { putStringSet(KEY, keys) }
+    }
+
+    private companion object {
+        const val KEY = "allowed"
+    }
+}
+
+/** What this server was seen to know. It says nothing about the person, so it outlives a sign-in. */
+private class KnownServerPreference(context: Context, private val host: String) {
+    private val preferences = context.getSharedPreferences("dewee.server", Context.MODE_PRIVATE)
+
+    var offersWorkspaceControls: Boolean
+        get() = preferences.getBoolean("workspaceControls:$host", false)
+        set(value) {
+            preferences.edit { putBoolean("workspaceControls:$host", value) }
+        }
 }

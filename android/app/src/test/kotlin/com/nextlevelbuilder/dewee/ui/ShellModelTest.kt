@@ -52,9 +52,9 @@ class ShellModelTest {
     fun aRouteNeedsItsOwnCapability() {
         assertEquals(CapabilityGroup.CHAT, AppRoute.Chat("s").capability)
         assertEquals(CapabilityGroup.WORK, AppRoute.Run("r").capability)
-        assertEquals(CapabilityGroup.AGENTS, AppRoute.Agent("a").capability)
-        assertNull(gate(AppRoute.Chat("s").capability, capabilities))
-        assertEquals(FeatureState.SCOPE_REQUIRED, gate(AppRoute.Run("r").capability, capabilities))
+        assertEquals(CapabilityGroup.CHAT, AppRoute.Agent("a").capability)
+        assertNull(routeGate(AppRoute.Chat("s"), capabilities))
+        assertEquals(FeatureState.SCOPE_REQUIRED, routeGate(AppRoute.Run("r"), capabilities))
     }
 
     @Test

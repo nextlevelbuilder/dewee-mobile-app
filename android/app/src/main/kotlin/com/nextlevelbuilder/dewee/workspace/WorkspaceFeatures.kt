@@ -2,6 +2,7 @@ package com.nextlevelbuilder.dewee.workspace
 
 import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
+import com.nextlevelbuilder.dewee.more.MoreStores
 import com.nextlevelbuilder.dewee.network.RelayClient
 import com.nextlevelbuilder.dewee.work.InboxStore
 import com.nextlevelbuilder.dewee.work.TasksStore
@@ -22,6 +23,7 @@ class WorkspaceFeatures(
     val chats = ChatStore(session.workspaceId, relay, drafts, session.scope)
     val inbox = InboxStore(session, relay)
     val tasks = TasksStore(session, relay)
+    val more = MoreStores(session, relay, relay)
 
     init {
         session.onRefresh { chats.onForeground() }

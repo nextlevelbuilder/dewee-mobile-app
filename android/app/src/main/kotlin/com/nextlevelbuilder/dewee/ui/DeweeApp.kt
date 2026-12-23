@@ -30,6 +30,7 @@ import com.nextlevelbuilder.dewee.auth.CustomTabsBrowserLauncher
 import com.nextlevelbuilder.dewee.auth.SessionState
 import com.nextlevelbuilder.dewee.auth.SignOutReason
 import com.nextlevelbuilder.dewee.core.RelayMeta
+import com.nextlevelbuilder.dewee.ui.more.SignedOutLinks
 import com.nextlevelbuilder.dewee.workspace.LoadState
 import com.nextlevelbuilder.dewee.workspace.loadStateOf
 
@@ -84,7 +85,7 @@ private fun SignInScreen(graph: AppGraph, reason: SignOutReason) {
         )
         notice?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
         if (graph.oauthConfig.isConfigured) {
-            Button(onClick = { graph.startSignIn(CustomTabsBrowserLauncher(context)) }) {
+            Button(onClick = { graph.startSignIn(CustomTabsBrowserLauncher(context), (server as? LoadState.Content)?.value?.supports) }) {
                 Text(stringResource(R.string.signin_button))
             }
         } else {
@@ -95,5 +96,6 @@ private fun SignInScreen(graph: AppGraph, reason: SignOutReason) {
                 modifier = Modifier.widthIn(max = 480.dp),
             )
         }
+        SignedOutLinks()
     }
 }
