@@ -39,6 +39,9 @@ class FakeChatRelay : ChatRelay {
     var heldHistoryReads = 0
         private set
 
+    /** Where the last answered history page ended. */
+    private var historyEnd: String? = null
+
     val openedStreams: Int get() = streams.size
 
     fun reply(route: String, value: Any) {
@@ -104,7 +107,12 @@ class FakeChatRelay : ChatRelay {
             heldHistoryReads += 1
             gate.await()
         }
-        return next(HISTORY)
+        // Like the relay: reading on from the end of a history answers an empty page that stays there.
+        val cursor = request.cursor
+        if (replies[HISTORY].isNullOrEmpty() && cursor != null && cursor == historyEnd) {
+            return ChatHistoryPage("s", cursor, cursor, reset = false, messages = emptyList())
+        }
+        return next<ChatHistoryPage>(HISTORY).also { historyEnd = it.nextCursor }
     }
 
     override suspend fun chatAbort(workspaceId: String, request: ChatAbortRequest): ChatAbortResult {

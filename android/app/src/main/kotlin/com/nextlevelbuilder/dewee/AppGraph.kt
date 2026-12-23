@@ -14,7 +14,10 @@ import com.nextlevelbuilder.dewee.auth.SessionState
 import com.nextlevelbuilder.dewee.auth.SessionManager
 import com.nextlevelbuilder.dewee.auth.SignInCallback
 import com.nextlevelbuilder.dewee.auth.SignInFlow
+import com.nextlevelbuilder.dewee.chat.AiConsentStore
+import com.nextlevelbuilder.dewee.chat.ChatFileCache
 import com.nextlevelbuilder.dewee.chat.ChatStore
+import com.nextlevelbuilder.dewee.chat.ConsentStorage
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.network.RelayAuthApi
 import com.nextlevelbuilder.dewee.network.RelayClient
@@ -60,6 +63,12 @@ class AppGraph(context: Context) {
 
     private val drafts = ChatDraftStore(File(context.noBackupFilesDir, "chat-drafts.json"))
 
+    /** Whether messages may go to the workspace's AI model; asked before the first one, changed in settings. */
+    val aiConsent = AiConsentStore(BuildConfig.RELAY_BASE_URL.toHttpUrl().host, SharedPreferencesConsentStorage(context))
+
+    /** Files a previous run of the app left behind are of no use to this one. */
+    private val chatFiles = ChatFileCache(File(context.cacheDir, "chat-files")).also { it.clear() }
+
     val navigator = ShellNavigator()
 
     /** The account, its workspaces and the open one with its feature stores. */
@@ -70,7 +79,7 @@ class AppGraph(context: Context) {
         parent = appScope,
     ) { opened ->
         navigator.enterWorkspace(opened.workspaceId)
-        WorkspaceFeatures(opened, relay, drafts)
+        WorkspaceFeatures(opened, relay, drafts, aiConsent, chatFiles)
     }
 
     init {
@@ -93,6 +102,8 @@ class AppGraph(context: Context) {
         workspaces.reset()
         navigator.reset()
         ChatStore.removeAllDrafts(drafts)
+        aiConsent.removeAll()
+        chatFiles.clear()
     }
 
     fun signOut() {
@@ -153,6 +164,21 @@ class AppGraph(context: Context) {
             SignInCallback.Rejected -> R.string.signin_rejected
         }
         notice.value = outcome
+    }
+}
+
+private class SharedPreferencesConsentStorage(context: Context) : ConsentStorage {
+    private val preferences = context.getSharedPreferences("dewee.ai-consent", Context.MODE_PRIVATE)
+
+    // Copied, because the set SharedPreferences returns must not be kept.
+    override fun read(): Set<String> = preferences.getStringSet(KEY, null).orEmpty().toSet()
+
+    override fun write(keys: Set<String>) {
+        preferences.edit { putStringSet(KEY, keys) }
+    }
+
+    private companion object {
+        const val KEY = "allowed"
     }
 }
 
