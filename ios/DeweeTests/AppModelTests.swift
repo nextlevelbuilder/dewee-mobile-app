@@ -35,16 +35,23 @@ private final class StubTokenStore: TokenStore, @unchecked Sendable {
     struct ReadFailed: Error {}
     private let lock = NSLock()
     private var stored: Credentials?
-    private let failLoad: Bool
+    private var failLoad: Bool
 
     init(_ initial: Credentials?, failLoad: Bool = false) {
         stored = initial
         self.failLoad = failLoad
     }
 
+    var failsReads: Bool {
+        get { lock.withLock { failLoad } }
+        set { lock.withLock { failLoad = newValue } }
+    }
+
     func load() throws -> Credentials? {
-        if failLoad { throw ReadFailed() }
-        return lock.withLock { stored }
+        try lock.withLock {
+            if failLoad { throw ReadFailed() }
+            return stored
+        }
     }
     func save(_ credentials: Credentials) throws { lock.withLock { stored = credentials } }
     func clear() throws { lock.withLock { stored = nil } }
@@ -57,6 +64,20 @@ private struct RevokingEndpoint: TokenEndpoint {
         throw RelayError.server(status: 401, code: "token_revoked", message: "", retryAfterSeconds: nil, requestID: "req-revoked")
     }
     func revoke(token: String) async throws {}
+}
+
+/// Holds every revoke until it is released, like a slow network. Test-only.
+private actor SlowRevokeEndpoint: TokenEndpoint {
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    var revokes: Int { waiting.count }
+
+    func exchange(code: String, verifier: String, redirectURI: String) async throws -> TokenGrant { throw URLError(.unsupportedURL) }
+    func refresh(refreshToken: String) async throws -> TokenGrant { throw URLError(.unsupportedURL) }
+    func revoke(token: String) async throws { await withCheckedContinuation { waiting.append($0) } }
+    func release() {
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
 }
 
 private struct NeverAuthenticator: WebAuthenticator {
@@ -131,6 +152,48 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(model.shell)
         XCTAssertEqual(drafts.draft(for: named), "")
         XCTAssertFalse(model.consent.isAllowed(workspaceID: "ws_synthetic_0001"), "the next account is asked again")
+    }
+
+    func testASlowRevokeNeverEndsTheNextSignIn() async throws {
+        let drafts = ChatDraftStore(fileURL: nil)
+        let key = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "new-1")
+        let valid = Credentials(accessToken: "dfa_SYNTHETIC", refreshToken: "dfr_SYNTHETIC", accessTokenExpiresAt: Date().addingTimeInterval(3600), scope: "workspaces chat")
+        let endpoint = SlowRevokeEndpoint()
+        let session = AuthSession(store: StubTokenStore(valid), endpoint: endpoint)
+        let model = try model(try metaOK, session: session, drafts: drafts)
+        await model.start()
+        let signOut = Task { await model.signOut() }
+        for _ in 0..<200 where await endpoint.revokes == 0 || model.isSignedIn { try await Task.sleep(nanoseconds: 5_000_000) }
+        XCTAssertFalse(model.isSignedIn, "signing out never waits for the network")
+
+        let grant = try JSONDecoder().decode(TokenGrant.self, from: ConformanceFixtures.data("fixtures/http/auth-exchange-ok.json"))
+        try await session.signIn(with: grant)
+        for _ in 0..<200 where !model.isSignedIn { try await Task.sleep(nanoseconds: 5_000_000) }
+        let shell = try XCTUnwrap(model.shell)
+        drafts.setDraft("written after the new sign-in", for: key)
+        await endpoint.release()
+        await signOut.value
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertTrue(model.isSignedIn)
+        XCTAssertTrue(model.shell === shell)
+        XCTAssertEqual(drafts.draft(for: key), "written after the new sign-in")
+    }
+
+    func testASecondWindowNeverRestartsTheApp() async throws {
+        let valid = Credentials(accessToken: "dfa_SYNTHETIC", refreshToken: "dfr_SYNTHETIC", accessTokenExpiresAt: Date().addingTimeInterval(3600), scope: "workspaces chat")
+        let store = StubTokenStore(valid)
+        let drafts = ChatDraftStore(fileURL: nil)
+        let key = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "new-1")
+        let model = try model(try metaOK, session: AuthSession(store: store, endpoint: RevokingEndpoint()), drafts: drafts)
+        await model.start()
+        let shell = try XCTUnwrap(model.shell)
+        drafts.setDraft("unsent", for: key)
+        store.failsReads = true // the device was locked meanwhile
+        await model.start()
+        XCTAssertTrue(model.isSignedIn)
+        XCTAssertTrue(model.shell === shell)
+        XCTAssertNil(model.sessionNotice)
+        XCTAssertEqual(drafts.draft(for: key), "unsent")
     }
 
     func testAccountDeletionBelongsToOneSignIn() async throws {

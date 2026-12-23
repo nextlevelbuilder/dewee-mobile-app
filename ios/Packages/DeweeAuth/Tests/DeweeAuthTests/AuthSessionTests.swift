@@ -73,6 +73,36 @@ final class AuthSessionTests: XCTestCase {
         XCTAssertEqual(calls, 1)
     }
 
+    func testRestoringAgainNeverBringsBackASpentToken() async throws {
+        let clock = TestClock()
+        let store = FlakyTokenStore(expiredCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        let session = AuthSession(store: store, endpoint: relay, now: { clock.now })
+        try await session.restore()
+        _ = try await session.accessToken()
+        XCTAssertEqual(store.current?.refreshToken, "dfr_initial", "the store still holds the spent token")
+
+        let restored = try await session.restore()
+        XCTAssertTrue(restored)
+        let token = try await session.accessToken()
+        XCTAssertEqual(token, "dfa_access_1")
+        let calls = await relay.refreshCalls
+        XCTAssertEqual(calls, 1, "the spent token is a replay that would end the sign-in")
+    }
+
+    func testRestoringAfterSignOutStaysSignedOut() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(expiredCredentials(clock: clock))
+        let session = try await makeSession(store: store, relay: RotatingRelay(initialRefreshToken: "dfr_initial"), clock: clock)
+        await session.signOut()
+        // A Keychain that refused the delete still holds the old item.
+        try store.save(expiredCredentials(clock: clock))
+        let restored = try await session.restore()
+        XCTAssertFalse(restored)
+        let state = await session.state
+        XCTAssertEqual(state, .signedOut(.userSignedOut))
+    }
+
     func testSequentialRefreshesRotate() async throws {
         let clock = TestClock()
         let store = MemoryTokenStore(expiredCredentials(clock: clock))

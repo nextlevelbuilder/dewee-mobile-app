@@ -80,6 +80,8 @@ final class AppModel {
             Task { [weak self] in
                 for await state in session.stateUpdates {
                     guard let self else { return }
+                    // Only the latest state counts: a sign-out read late must not end a newer sign-in.
+                    guard await session.state == state else { continue }
                     await self.apply(state)
                 }
             }
@@ -92,13 +94,14 @@ final class AppModel {
         case .signedIn:
             setSignedIn(true)
         case .signedOut(let reason):
-            await scopes.end()
             setSignedIn(false)
+            await scopes.end()
             if reason == .sessionEnded { sessionNotice = .sessionEnded }
         }
     }
 
-    /// Restores a stored sign-in, then checks the server.
+    /// Restores a stored sign-in, then checks the server. Every window calls this; one that opens
+    /// later changes nothing that is already known.
     func start() async {
         if let session {
             do {
@@ -109,6 +112,7 @@ final class AppModel {
                 sessionNotice = .storedSignInUnreadable
             }
         }
+        if case .ready = server { return }
         await refreshServer()
     }
 
@@ -173,11 +177,14 @@ final class AppModel {
         }
     }
 
+    /// Leaves the signed-in state at once; the server is told last. Nothing may follow that call:
+    /// it can take long, and somebody may have signed in again by the time it returns.
     func signOut() async {
         guard let session else { return }
-        await session.signOut()
+        let revoke = await session.signOutLocally()
         setSignedIn(false)
         await scopes.end()
+        _ = await revoke()
     }
 
     /// The Chats store of the open workspace, kept with it; its streams stop when it closes.

@@ -20,7 +20,11 @@ struct PrivacyCover: UIViewRepresentable {
 /// An empty view that knows which scene it is in and covers that scene.
 final class PrivacyCoverAnchor: UIView {
     var isCoverEnabled = false {
-        didSet { if !isCoverEnabled { uncover() } }
+        didSet {
+            guard isCoverEnabled else { return uncover() }
+            // Turned on while the app is already leaving the screen: that notification is gone.
+            if let observedScene, observedScene.activationState != .foregroundActive { coverScene() }
+        }
     }
 
     private var cover: UIWindow?
@@ -41,7 +45,9 @@ final class PrivacyCoverAnchor: UIView {
             self, selector: #selector(sceneDidActivate), name: UIScene.didActivateNotification, object: observedScene)
     }
 
-    @objc private func sceneWillDeactivate() {
+    @objc private func sceneWillDeactivate() { coverScene() }
+
+    private func coverScene() {
         guard isCoverEnabled, cover == nil, let observedScene else { return }
         let window = UIWindow(windowScene: observedScene)
         window.windowLevel = .alert + 1
