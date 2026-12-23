@@ -30,6 +30,16 @@ class ArrivedTurnsTest {
     }
 
     @Test
+    fun messageTheGatewayShortenedDidArrive() {
+        val notice = "\n\n[System: Message was truncated from 40000 to 32000 characters due to size limit. Please ask the user to send shorter messages.]"
+        val long = "Một hai ba ".repeat(3000)
+        assertEquals(setOf("a"), arrived(listOf(long.take(20_001) + notice), turn("a", long)))
+        assertEquals("a letter cut in half", setOf("a"), arrived(listOf(long.take(20_001) + "\uFFFD" + notice), turn("a", long)))
+        assertEquals("other words", emptySet<String>(), arrived(listOf("Bốn " + long.take(20_001) + notice), turn("a", long)))
+        assertEquals("without the notice it is another message", emptySet<String>(), arrived(listOf(long.take(20_001)), turn("a", long)))
+    }
+
+    @Test
     fun settledMessageTakesItsOwnStoredOneFirst() {
         assertEquals(setOf("b"), arrived(listOf("Hi"), turn("a", "Hi"), turn("b", "Hi", settled = true)))
     }

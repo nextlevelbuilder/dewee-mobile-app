@@ -6,6 +6,9 @@ import java.text.Normalizer
 object ArrivedTurns {
     private val WHITESPACE = Regex("\\s+")
 
+    /** What the Gateway writes after the part it kept of a message above its size limit; half a letter may stand before it. */
+    private val SHORTENED = Regex("\uFFFD*\\s*\\[System: Message was truncated from \\d+ to \\d+ characters[^\\]]*\\]$")
+
     /**
      * The ids of the [turns] (in the order they were sent) that are among [stored], the person's
      * messages in the chat's history, oldest first.
@@ -27,13 +30,19 @@ object ArrivedTurns {
             } else {
                 turn.messagesBefore
             }
-            val index = (from until messages.size).firstOrNull { it !in taken.values && messages[it] == words } ?: return
+            val index = (from until messages.size).firstOrNull { it !in taken.values && isSame(messages[it], words) } ?: return
             taken[turn.id] = index
         }
 
         turns.filter { it.settled }.asReversed().forEach(::take)
         turns.filterNot { it.settled }.asReversed().forEach(::take)
         return taken.keys
+    }
+
+    private fun isSame(stored: String, words: String): Boolean {
+        if (stored == words) return true
+        val notice = SHORTENED.find(stored) ?: return false
+        return notice.range.first > 0 && words.startsWith(stored.substring(0, notice.range.first))
     }
 
     /** Spacing, line ends, accent composition and a file link's token are not part of the words. */
