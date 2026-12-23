@@ -1,138 +1,31 @@
-@testable import Dewee
+@testable import DeweeFeatures
 import DeweeCore
-import DeweeFeatures
 import DeweeNetworking
 import DeweeTestSupport
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import XCTest
-
-/// Test transport: JSON replies are queued per route, and every chat stream stays open until the
-/// test feeds or finishes it, so two chats can be replying at the same time. Records requests and
-/// which streams their consumer cancelled. Test-only.
-final class ControlledTransport: HTTPTransport, @unchecked Sendable {
-    // @unchecked: all mutable state is guarded by `lock`.
-    private let lock = NSLock()
-    private var replies: [String: [(Int, Data)]] = [:]
-    private var recorded: [URLRequest] = []
-    private var continuations: [AsyncThrowingStream<Data, Error>.Continuation] = []
-    private var cancelledStreams: Set<Int> = []
-    private var streamFailures: [Error] = []
-    private var heldRoutes: Set<String> = []
-    private var heldRequests: [CheckedContinuation<Void, Never>] = []
-
-    /// Queues an answer for the next request whose path ends with `route` (for example `chat/history`).
-    func reply(_ route: String, status: Int = 200, fixture: String) throws {
-        let data = try ConformanceFixtures.data(fixture)
-        lock.withLock { replies[route, default: []].append((status, data)) }
-    }
-
-    func reply(_ route: String, status: Int = 200, json: String) {
-        lock.withLock { replies[route, default: []].append((status, Data(json.utf8))) }
-    }
-
-    /// Makes the next stream request fail before any response (for example offline).
-    func failNextStream(_ error: Error) {
-        lock.withLock { streamFailures.append(error) }
-    }
-
-    /// Holds every request to `route` until `release()`, to order a late answer after other work.
-    func hold(_ route: String) {
-        lock.withLock { _ = heldRoutes.insert(route) }
-    }
-
-    var heldCount: Int { lock.withLock { heldRequests.count } }
-
-    func release() {
-        let waiting: [CheckedContinuation<Void, Never>] = lock.withLock {
-            heldRoutes.removeAll()
-            defer { heldRequests.removeAll() }
-            return heldRequests
-        }
-        waiting.forEach { $0.resume() }
-    }
-
-    var requests: [URLRequest] { lock.withLock { recorded } }
-    var openedStreams: Int { lock.withLock { continuations.count } }
-    func isCancelled(_ stream: Int) -> Bool { lock.withLock { cancelledStreams.contains(stream) } }
-
-    func requests(to route: String) -> [URLRequest] {
-        requests.filter { $0.url?.path.hasSuffix(route) == true }
-    }
-
-    /// Feeds raw SSE text to the `index`th opened stream.
-    func feed(_ index: Int, _ text: String) {
-        let continuation = lock.withLock { continuations[index] }
-        continuation.yield(Data(text.utf8))
-    }
-
-    func finish(_ index: Int) {
-        let continuation = lock.withLock { continuations[index] }
-        continuation.finish()
-    }
-
-    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        let path = request.url?.path ?? ""
-        let held = lock.withLock { heldRoutes.contains { path.hasSuffix($0) } }
-        if held {
-            await withCheckedContinuation { continuation in
-                lock.withLock { heldRequests.append(continuation) }
-            }
-        }
-        let reply: (Int, Data)? = lock.withLock {
-            recorded.append(request)
-            let path = request.url?.path ?? ""
-            guard let route = replies.keys.filter({ path.hasSuffix($0) }).max(by: { $0.count < $1.count }),
-                  var queue = replies[route], !queue.isEmpty else { return nil }
-            let first = queue.removeFirst()
-            replies[route] = queue
-            return first
-        }
-        guard let reply else { throw URLError(.badServerResponse) }
-        return (reply.1, HTTPURLResponse(url: request.url!, statusCode: reply.0, httpVersion: "HTTP/1.1", headerFields: nil)!)
-    }
-
-    func stream(_ request: URLRequest) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>) {
-        let failure: Error? = lock.withLock {
-            recorded.append(request)
-            return streamFailures.isEmpty ? nil : streamFailures.removeFirst()
-        }
-        if let failure { throw failure }
-        var captured: AsyncThrowingStream<Data, Error>.Continuation!
-        let stream = AsyncThrowingStream<Data, Error> { captured = $0 }
-        let index: Int = lock.withLock {
-            continuations.append(captured)
-            return continuations.count - 1
-        }
-        captured.onTermination = { [weak self] termination in
-            guard let self, case .cancelled = termination else { return }
-            self.lock.withLock { _ = self.cancelledStreams.insert(index) }
-        }
-        return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!, stream)
-    }
-}
 
 @MainActor
 final class ChatStoreTests: XCTestCase {
     private let base = URL(string: "https://relay.staging.example.invalid/api/client/v1")!
-    private var defaults: UserDefaults!
-
-    override func setUp() async throws {
-        defaults = UserDefaults(suiteName: "chat-store-tests-\(UUID().uuidString)")
-    }
+    private let clock = ChatClock()
 
     /// The person already agreed to AI processing in both synthetic workspaces, unless a test says otherwise.
-    private func consent(allowing workspaces: [String] = ["ws_synthetic_0001", "ws_synthetic_0002"]) -> AIConsentStore {
-        let consent = AIConsentStore(server: "relay.staging.example.invalid", defaults: defaults)
-        workspaces.forEach { consent.setAllowed(true, workspaceID: $0) }
-        return consent
+    private func consent(allowing workspaces: [String] = ["ws_synthetic_0001", "ws_synthetic_0002"]) -> ConsentAnswers {
+        ConsentAnswers(allowing: workspaces)
     }
 
     private func store(
-        _ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), consent: AIConsentStore? = nil,
+        _ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), consent: ConsentAnswers? = nil,
         chat: CapabilityState? = .on
     ) throws -> ChatStore {
         let client = RelayClient(configuration: try RelayConfiguration(baseURL: base, clientID: "dewee-ios"), transport: transport)
         return ChatStore(
-            context: context(client, role: .owner, chat: chat), client: client, drafts: drafts, consent: consent ?? self.consent())
+            context: context(client, role: .owner, chat: chat), client: client, drafts: drafts, consent: consent ?? self.consent(),
+            now: { [clock] in clock.now }, sleep: { [clock] in try await clock.sleep($0) })
     }
 
     private func context(_ client: RelayClient, role: WorkspaceRole, chat: CapabilityState?) -> WorkspaceContext {
@@ -140,11 +33,11 @@ final class ChatStoreTests: XCTestCase {
             workspaceID: "ws_synthetic_0001", userID: "usr_synthetic_0001", role: role,
             capabilities: WorkspaceCapabilities(
                 contractVersion: "2026-12-15", features: chat.map { ["chat": .init(state: $0)] } ?? [:]),
-            relay: client, tokens: StaticTokens(), isCurrent: { true })
+            relay: client, tokens: ChatTestTokens(), isCurrent: { true })
     }
 
     private func readyStore(
-        _ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), consent: AIConsentStore? = nil
+        _ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), consent: ConsentAnswers? = nil
     ) async throws -> ChatStore {
         try transport.reply("/sessions", fixture: "fixtures/http/sessions-ok.json")
         let store = try store(transport, drafts: drafts, consent: consent)
@@ -396,8 +289,13 @@ final class ChatStoreTests: XCTestCase {
         chat.draft = "Again"
         chat.send()
         try await eventually("failure") { chat.failure != nil }
-        XCTAssertEqual(chat.failure, ChatFailure(kind: .rateLimited, recovery: .resend("Again"), requestID: "req-429"))
+        XCTAssertEqual(chat.failure, ChatFailure(kind: .rateLimited, recovery: .resend("Again"), requestID: "req-429", retryAfterSeconds: 30))
+        XCTAssertEqual(chat.retryDate, clock.now.addingTimeInterval(30))
 
+        chat.retry()
+        XCTAssertNotNil(chat.failure, "the server asked to wait, so nothing is sent before that")
+        XCTAssertEqual(transport.openedStreams, 0)
+        clock.advance(30)
         chat.retry()
         try await eventually("resent") { transport.openedStreams == 1 }
         XCTAssertNil(chat.failure)
@@ -432,7 +330,7 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertTrue(chat.historyLoaded)
         XCTAssertEqual(chat.transcript.messages.map(\.id), ["m0", "m201"])
         let calls = transport.requests(to: "chat/history")
-        XCTAssertEqual(calls.count, 2, "a full page is followed; a short page is the end")
+        XCTAssertEqual(calls.count, 3, "read on until the position no longer moves")
         XCTAssertNil(try body(calls[0])["cursor"])
         XCTAssertEqual(try body(calls[1])["cursor"] as? String, "200")
         XCTAssertEqual(try body(calls[0])["limit"] as? Int, 200)
@@ -607,7 +505,7 @@ final class ChatStoreTests: XCTestCase {
         transport.release()
         _ = await screenRead.value
         try await eventually("decided on a fresh read") {
-            transport.requests(to: "chat/history").count == 3 && chat.phase == .idle && chat.transcript.messages.count == 2
+            transport.requests(to: "chat/history").count == 4 && chat.phase == .idle && chat.transcript.messages.count == 2
         }
         XCTAssertNil(chat.failure)
         XCTAssertEqual(chat.draft, "", "the stale read must not hand back a turn that landed")
@@ -711,6 +609,9 @@ final class ChatStoreTests: XCTestCase {
             .server(status: 502, code: "bad_gateway", message: "", retryAfterSeconds: nil, requestID: "req-502"),
             .server(status: 503, code: "runtime_unavailable", message: "", retryAfterSeconds: nil, requestID: "req-503"),
             .unexpectedStatus(status: 504, requestID: "req-504"),
+            .server(status: 500, code: "internal", message: "", retryAfterSeconds: nil, requestID: "req-500"),
+            .unexpectedStatus(status: 408, requestID: "req-408"),
+            .decoding(requestID: "req-shape"),
         ]
         for error in errors {
             let chat = try await failedOpen(error, text: "Proxy answered")
@@ -724,7 +625,6 @@ final class ChatStoreTests: XCTestCase {
     func testOtherRejectionsOnStreamOpenAreStillResent() async throws {
         let errors: [RelayError] = [
             .server(status: 400, code: "invalid_request", message: "", retryAfterSeconds: nil, requestID: "req-400"),
-            .server(status: 500, code: "internal", message: "", retryAfterSeconds: nil, requestID: "req-500"),
             .unexpectedStatus(status: 409, requestID: "req-409"),
         ]
         for error in errors {
@@ -734,7 +634,7 @@ final class ChatStoreTests: XCTestCase {
         let limited = try await failedOpen(
             RelayError.server(status: 429, code: "rate_limited", message: "", retryAfterSeconds: 30, requestID: "req-429"), text: "Later"
         )
-        XCTAssertEqual(limited.failure, ChatFailure(kind: .rateLimited, recovery: .resend("Later"), requestID: "req-429"))
+        XCTAssertEqual(limited.failure, ChatFailure(kind: .rateLimited, recovery: .resend("Later"), requestID: "req-429", retryAfterSeconds: 30))
     }
 
     func testMessageFromAnotherDeviceIsNotTakenForTheDroppedTurn() async throws {
@@ -985,22 +885,6 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertEqual(chat.draft, "Again", "the text waits in the composer; sending asks again")
     }
 
-    func testConsentAnswersAreKeptPerServerAndForgottenTogether() {
-        let staging = AIConsentStore(server: "staging.example.invalid", defaults: defaults)
-        staging.setAllowed(true, workspaceID: "ws_a")
-        let other = AIConsentStore(server: "other.example.invalid", defaults: defaults)
-        XCTAssertFalse(other.isAllowed(workspaceID: "ws_a"), "the same workspace id on another server is not the same workspace")
-        other.setAllowed(true, workspaceID: "ws_b")
-
-        let relaunched = AIConsentStore(server: "staging.example.invalid", defaults: defaults)
-        XCTAssertTrue(relaunched.isAllowed(workspaceID: "ws_a"), "the answer survives relaunch")
-        XCTAssertFalse(relaunched.isAllowed(workspaceID: "ws_b"))
-
-        relaunched.removeAll()
-        XCTAssertFalse(AIConsentStore(server: "staging.example.invalid", defaults: defaults).isAllowed(workspaceID: "ws_a"))
-        XCTAssertFalse(AIConsentStore(server: "other.example.invalid", defaults: defaults).isAllowed(workspaceID: "ws_b"))
-    }
-
     func testSignOutRemovesEveryDraft() {
         let drafts = ChatDraftStore(fileURL: nil)
         let named = ChatDraftStore.key(workspaceID: "ws", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
@@ -1011,8 +895,4 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertEqual(drafts.draft(for: named), "")
         XCTAssertEqual(drafts.draft(for: unsent), "")
     }
-}
-
-private struct StaticTokens: AccessTokenProviding {
-    func accessToken() async throws -> String { "dfa_SYNTHETIC_chat" }
 }

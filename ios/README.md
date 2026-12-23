@@ -12,8 +12,8 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 | `Packages/DeweeCore` | Wire models (meta, workspaces, capabilities, error envelope, chat stream events, sessions, chat history, abort), design tokens, the chat transcript reducer, the Markdown/code-fence splitter and the per-chat draft store. Tolerant of unknown fields; unknown capability states fail closed. `DeweeTestSupport` loads `tests/conformance/`. |
 | `Packages/DeweeNetworking` | `RelayClient` over `URLSession` (ephemeral, no cache), `X-Request-Id` + W3C `traceparent` on every call, typed `RelayError` with request id, byte-level SSE parser. |
 | `Packages/DeweeAuth` | PKCE S256, `ASWebAuthenticationSession` (https callback, iOS 17.4+), Keychain store (`AfterFirstUnlockThisDeviceOnly`, no sync), single-flight refresh `AuthSession`, revoke on sign-out, `SessionScope`. |
-| `Packages/DeweeFeatures` | Everything between the relay client and the views, compiled and tested on Linux too. `Shell/`: `WorkspaceShell` (account, workspaces, the open one), `OpenWorkspace` (one `WorkspaceContext`, feature flags and the feature stores that live and end with it), routes, `LiveRead`. `Inbox/` and `Tasks/`: the stores of those tabs. |
-| `Dewee/` | App: four tabs, Chats, Inbox, Tasks and More, as a tab bar or a `NavigationSplitView` at regular width, EN/VI String Catalog, empty/offline/error states. `Shell/`: tabs and navigation, `WorkspaceGate` (every state before a workspace is usable, and one sentence for a feature that is not on), the privacy cover shown while the app is inactive. `Inbox/`, `Tasks/`: what needs an answer, own tasks, one task, one run. `Settings/`, shown in More: account (person, server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support, and the AI consent prompt. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, streaming Markdown/code, history, stop, retry, per-chat drafts. |
+| `Packages/DeweeFeatures` | Everything between the relay client and the views, compiled and tested on Linux too. `Shell/`: `WorkspaceShell` (account, workspaces, the open one), `OpenWorkspace` (one `WorkspaceContext`, feature flags and the feature stores that live and end with it), routes, `LiveRead`. `Inbox/` and `Tasks/`: the stores of those tabs. `Chat/`: the chats store, one conversation, attachments, delivered files, run status, Markdown, suggestions and the answer report. |
+| `Dewee/` | App: four tabs, Chats, Inbox, Tasks and More, as a tab bar or a `NavigationSplitView` at regular width, EN/VI String Catalog, empty/offline/error states. `Shell/`: tabs and navigation, `WorkspaceGate` (every state before a workspace is usable, and one sentence for a feature that is not on), the privacy cover shown while the app is inactive. `Inbox/`, `Tasks/`: what needs an answer, own tasks, one task, one run. `Settings/`, shown in More: account (person, server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support, and the AI consent prompt. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, agent choice, photos and files, delivered files in Quick Look, Markdown, history, stop, retry, per-chat drafts, "Report this answer". |
 | `DeweeTests/` | Hosted unit tests: server states, bundled config, tokens, Vietnamese catalog, Keychain round trip, navigation between tabs, chat gating, independent chats (stop B while A replies), retry and reconcile. |
 
 Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` (copied with identical
@@ -45,6 +45,19 @@ is the latest, so a finished turn never ends or trims the next one. Drafts are k
 Application Support with complete file protection, and every draft is removed when a signed-in session ends,
 including one the server ended (not when a stored sign-in cannot be read yet).
 
+Coming back to the foreground, and every retry, first reads the run's status and the history, so a
+reply finished elsewhere appears and an accepted turn is never sent twice. History cursors are opaque:
+the app sends one back unchanged and never reads meaning into it.
+
+Photos and files come from the system pickers, so no permission is asked. They are read into memory,
+uploaded only on Send and only after the AI consent, at most 10 per message and 10 MB each. A file an
+agent delivered is fetched through the relay each time it is opened, shown in Quick Look only when its
+type is passive (pictures, PDF, plain text), and its copy is removed when it is closed.
+
+"Report this answer" is on every agent answer. The relay has no feedback route, so the app shows the
+exact text, with nothing from the chat in it unless the person adds it, then copies it and opens the
+support page or hands it to the share sheet. Suggestions follow fixed local rules; no model is called.
+
 ## Shell
 
 `WorkspaceShell` reads the account, the workspaces and the open workspace's capabilities once and
@@ -58,7 +71,7 @@ until the person signs out and in again.
 ## AI consent
 
 Before the first message in a workspace leaves the device, one screen explains in plain words that
-what the person types is sent to the AI model their workspace uses. "Allow and send" sends the
+what the person types and the files they add are sent to the AI model their workspace uses. "Allow and send" sends the
 message already written; "Not now" keeps it in the composer and sends nothing. The answer is kept
 per workspace and server, can be changed in More under Privacy and AI, and is removed with the
 drafts when the sign-in ends, so the next account on the device is asked again. The account id
