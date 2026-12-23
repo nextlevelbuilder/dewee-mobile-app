@@ -110,6 +110,8 @@ public final class ChatConversation: Identifiable {
     private var turns: [SentTurn] = []
     /// The message sent last from here; the failure shown is about it.
     @ObservationIgnored private var lastTurnID: String?
+    /// Messages another conversation of this chat sent, maybe after the one being answered here.
+    @ObservationIgnored private var takenTurnIDs: Set<String> = []
     /// Something sent before the app or the workspace was closed is not decided; nothing is sent before.
     private var awaitsEarlier = false
     /// The files of those messages, by message, in memory only, so they can be handed back with the text.
@@ -835,7 +837,9 @@ public final class ChatConversation: Identifiable {
         // The slot is this chat's own, so the draft and the sent messages move with it, after any that
         // are kept under that key already.
         services.drafts.moveDraft(from: draftKey, to: keyed)
+        let own = Set(turns.map(\.id))
         turns = services.drafts.sentTurns(for: keyed)
+        takenTurnIDs = Set(turns.map(\.id)).subtracting(own)
         draftText = services.drafts.draft(for: keyed)
         draftKey = keyed
         onSessionStarted?(self)
@@ -862,7 +866,12 @@ public final class ChatConversation: Identifiable {
         let read = (try? await followHistory(for: token)) ?? false
         // This turn was answered after the ones before it: once history holds it, it would hold them too.
         guard read, token == turn, let answered, Self.historyHolds(answered, in: transcript) else { return }
-        giveBackUndecided()
+        if turns.contains(where: { $0.standing == .undecided && takenTurnIDs.contains($0.id) }) {
+            // One taken over from another conversation may have been sent later and be replied to now.
+            await decideEarlierTurns()
+        } else {
+            giveBackUndecided()
+        }
     }
 
     private func end(with failure: ChatFailure, mayHaveLanded: Bool) {

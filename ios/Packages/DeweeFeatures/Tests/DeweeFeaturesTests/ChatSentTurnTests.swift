@@ -644,6 +644,39 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         XCTAssertEqual(kept, [])
     }
 
+    func testAMessageSentFromTheListedCopyOfANewChatWaitsForItsOwnReply() async throws {
+        let store = try await chatStore(runStatus: true)
+        let chat = try XCTUnwrap(store.newConversation())
+        try await send("Hello", in: chat)
+        let fromList = store.conversation(sessionKey: sessionKey)
+        transport.reply("chat/history", json: Self.empty)
+        transport.reply("/status", json: #"{"running":false}"#)
+        await fromList.open()
+        try await until("asked") { self.transport.requests(to: "/status").count == 1 }
+        try await send("Second", in: fromList)
+        transport.feed(0, Self.frame("chat.started", #"{"run_id":"run_1","session_key":"\#(sessionKey)","agent_key":"super-agent"}"#))
+        try await until("the key") { chat.sessionKey != nil }
+
+        transport.reply("/status", json: #"{"running":true,"run_id":"run_2"}"#)
+        transport.reply("chat/history", json: Self.history([("m0", "user", "Hello"), ("m1", "assistant", "Reply")]))
+        transport.feed(0, Self.frame(
+            "message.completed", #"{"message":{"role":"assistant","content":"Reply","created_at":"2026-12-15T00:00:00Z"}}"#))
+        try await until("the reply to the second") { chat.phase == .following || !chat.draft.isEmpty }
+        XCTAssertEqual(chat.draft, "", "it is being answered, so it is not offered for a second send")
+
+        transport.reply("/status", json: #"{"running":false}"#)
+        transport.reply("chat/history", json: Self.history([
+            ("m0", "user", "Hello"), ("m1", "assistant", "Reply"), ("m2", "user", "Second"), ("m3", "assistant", "Reply"),
+        ]))
+        try await until("the wait") { self.clock.waits.count == 1 }
+        clock.tick()
+        try await until("decided") { chat.phase == .idle && chat.transcript.messages.count == 4 }
+        let slot = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: sessionKey)
+        XCTAssertEqual(drafts.sentTurns(for: slot), [])
+        XCTAssertEqual(chat.draft, "")
+        store.close()
+    }
+
     func testANewChatThatHoldsAMessageIsFoundAgainWithoutARelaunch() async throws {
         let store = try await chatStore()
         let chat = try XCTUnwrap(store.newConversation())
