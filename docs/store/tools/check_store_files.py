@@ -141,9 +141,53 @@ def privacy_manifest() -> None:
         problems.append(f"PrivacyInfo.xcprivacy: {category} is declared but not used in the source")
 
 
+# App Store: 1 to 10 for each device in one of the sizes Apple takes upright; this listing uses 4 to 6.
+APP_STORE_SHOTS = {
+    "iphone-6.9": ((1320, 2868), (1290, 2796), (1260, 2736)),
+    "ipad-13": ((2064, 2752), (2048, 2732)),
+}
+
+
+def png_chunks(data: bytes) -> set:
+    names, at = set(), 8
+    while at + 8 <= len(data):
+        length, name = struct.unpack(">I4s", data[at:at + 8])
+        names.add(name.decode("ascii", "replace"))
+        at += length + 12
+    return names
+
+
+def app_store_screenshots() -> None:
+    root = STORE / "screenshots/app-store"
+    expected = {f"{locale}/{device}" for locale in LOCALES for device in APP_STORE_SHOTS}
+    found = {str(p.parent.relative_to(root)) for p in root.rglob("*") if p.is_file()}
+    check(found <= expected, f"screenshots/app-store: files in unexpected folders {sorted(found - expected)}")
+    for device, sizes in APP_STORE_SHOTS.items():
+        names, used = {}, set()
+        for locale in LOCALES:
+            folder = f"screenshots/app-store/{locale}/{device}"
+            shots = sorted(p for p in (STORE / folder).glob("*") if p.is_file())
+            names[locale] = [p.name for p in shots]
+            check(4 <= len(shots) <= 6, f"{folder}: {len(shots)} files, expected 4 to 6")
+            for shot in shots:
+                label, data = f"{folder}/{shot.name}", shot.read_bytes()
+                if data[:8] != b"\x89PNG\r\n\x1a\n" or len(data) < 33:
+                    problems.append(f"{label}: not a PNG")
+                    continue
+                width, height, depth, color = struct.unpack(">IIBB", data[16:26])
+                used.add((width, height))
+                rows.append(f"{label.removeprefix('screenshots/'):48} {width} x {height}, {len(data)} bytes")
+                check((width, height) in sizes, f"{label}: {width} x {height} is not a size Apple takes for {device}")
+                check(depth == 8 and color == 2, f"{label}: not 8-bit RGB without alpha")
+                check("tRNS" not in png_chunks(data), f"{label}: has a transparent color")
+        check(len(used) <= 1, f"screenshots/app-store: {device} shots have different sizes")
+        check(len({tuple(n) for n in names.values()}) == 1, f"screenshots/app-store: {device} shots differ between languages")
+
+
 listing()
 graphics()
 privacy_manifest()
+app_store_screenshots()
 print("\n".join(rows))
 if problems:
     print("\n" + "\n".join(f"error: {p}" for p in problems), file=sys.stderr)
