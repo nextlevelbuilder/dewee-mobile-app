@@ -25,7 +25,8 @@ final class ShellNavigator {
         paths[tab, default: NavigationPath()].append(value)
     }
 
-    /// Leaves every screen of a workspace that closed. More holds nothing of a workspace.
+    /// Leaves every screen of a workspace that closed. The screens under
+    /// More check the open workspace themselves, so account and help stay where they are.
     func leaveWorkspace() {
         paths = paths.filter { $0.key == .more }
     }
