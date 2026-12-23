@@ -1,8 +1,10 @@
+import DeweeFeatures
 import SwiftUI
 import UIKit
 
 /// Help: the server's state and the details support asks for, ready to copy, plus the support
-/// page when the build has one. The copied details hold no message text, token or personal data.
+/// page when the build has one. The details are shown before they are copied, and hold no message
+/// text, token or personal data.
 struct SupportView: View {
     @Environment(AppModel.self) private var model
     @State private var copied = false
@@ -20,8 +22,13 @@ struct SupportView: View {
             }
             Section {
                 LabeledContent("App version", value: Self.appVersion)
+                Text(verbatim: diagnostics.text)
+                    .font(.footnote.monospaced())
+                    .textSelection(.enabled)
+                    .accessibilityLabel(Text("Details for support"))
+                    .accessibilityValue(Text(verbatim: diagnostics.text))
                 Button {
-                    UIPasteboard.general.string = details
+                    UIPasteboard.general.string = diagnostics.text
                     copied = true
                 } label: {
                     copied ? Text("Copied") : Text("Copy details for support")
@@ -47,13 +54,40 @@ struct SupportView: View {
         return "\(version) (\(build))"
     }
 
-    /// Plain, non-localized lines so support reads the same text in any language.
-    private var details: String {
-        var lines = ["Dewee iOS \(Self.appVersion)", "iOS \(UIDevice.current.systemVersion)"]
-        if let host = model.serverHost { lines.append("Server: \(host)") }
-        if case .ready(let meta, _) = model.server { lines.append("Contract: \(meta.contractVersion)") }
-        lines.append("Signed in: \(model.isSignedIn ? "yes" : "no")")
-        return lines.joined(separator: "\n")
+    private var diagnostics: DiagnosticsText {
+        let context = model.shell?.open?.context
+        var contractVersion: String?
+        if case .ready(let meta, _) = model.server { contractVersion = meta.contractVersion }
+        return DiagnosticsText(
+            appVersion: Self.appVersion, systemVersion: "iOS \(UIDevice.current.systemVersion)",
+            deviceClass: UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone",
+            language: Bundle.main.preferredLocalizations.first ?? "en", serverHost: model.serverHost,
+            serverStatus: statusWord, contractVersion: contractVersion, isSignedIn: model.isSignedIn,
+            role: context?.role, capabilities: context?.capabilities, lastRequestID: lastRequestID)
+    }
+
+    /// The failed request this app knows of at the moment, if any.
+    private var lastRequestID: String? {
+        if case .failed(let failure) = model.shell?.phase, let id = failure.requestID { return id }
+        if let id = model.shell?.staleFailure?.requestID { return id }
+        switch model.server {
+        case .offline(let id), .noClientAPI(let id): return id
+        case .failed(_, let id): return id
+        case .checking, .misconfigured, .ready: return nil
+        }
+    }
+
+    /// Not translated, so support reads the same word in any language.
+    private var statusWord: String {
+        switch model.server {
+        case .checking: "checking"
+        case .misconfigured: "misconfigured"
+        case .offline: "offline"
+        case .noClientAPI: "no client API"
+        case .failed(let code, _): "failed (\(code ?? "no code"))"
+        case .ready(_, .available): "ready"
+        case .ready(_, .notConfigured): "ready, sign-in not set up"
+        }
     }
 
     private var statusText: LocalizedStringKey {
@@ -65,7 +99,6 @@ struct SupportView: View {
         case .failed: "Unavailable"
         case .ready(_, .available): "Ready"
         case .ready(_, .notConfigured): "Sign-in not set up in this build"
-        case .ready(_, .systemUpdateRequired): "Needs iOS 17.4 or later"
         }
     }
 }

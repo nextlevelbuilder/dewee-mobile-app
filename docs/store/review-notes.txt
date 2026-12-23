@@ -9,17 +9,17 @@ WALKTHROUGH
 2. Chats: type a question and send it. Before the first message leaves the device, the app says that an AI model will read it and asks for permission. Tap "Allow and send". "Not now" sends nothing and keeps the text. The answer appears as it is written.
 3. Inbox: open the waiting request. It shows the full action and who asked. Approve needs a permitted role; Deny asks for a reason. The review workspace holds sample requests that affect only sample data.
 4. Tasks: open a sample task to see its state and details.
-5. More: view usage and limits (read only), and change the AI permission in Settings.
-6. Account deletion: More, then account settings, then delete account. The app shows what will be removed and asks for an emailed code or the account password before it sends the request. The request signs the account out everywhere. To cancel it during the waiting period, sign in again and open the same screen. Please do so, or the account stops working for further review.
+5. More, then Privacy and AI: change the AI permission of the workspace. If More lists Usage under "In this workspace", it shows usage and limits (read only).
+6. Account deletion: More, then Delete account. The app shows what will be removed and asks for an emailed code or the account password before it sends the request. The request signs the account out everywhere. To cancel it during the waiting period, sign in again and open the same screen. Please do so, or the account stops working for further review.
 
 AI
-Messages go to the AI provider the workspace owner configured. The app asks for permission before the first message in each workspace, and the user can withdraw it in Settings.
+Messages go to the AI provider the workspace owner configured. The app asks for permission before the first message in each workspace, and the user can withdraw it in More, under Privacy and AI.
 
 PAYMENTS
 The app sells nothing, unlocks nothing by payment, and contains no price, purchase button or link to buy. Usage and limits are shown read only.
 
 PERMISSIONS
-The app asks for no device permission. Attachments use the system photo and document pickers, which give access only to the items the user picks.
+The app needs no device permission. Attachments use the system photo and document pickers, which give access only to the items the user picks. On iPhone and iPad, "Save Image" in the preview of a chat file asks to add that picture to Photos; the app cannot read the photo library.
 
 ENCRYPTION
 The app uses only the encryption in the operating system (HTTPS and secure storage).

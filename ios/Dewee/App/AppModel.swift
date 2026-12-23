@@ -1,5 +1,6 @@
 import DeweeAuth
 import DeweeCore
+import DeweeFeatures
 import DeweeNetworking
 import Foundation
 import Observation
@@ -40,8 +41,9 @@ final class AppModel {
     private(set) var server: ServerStatus = .checking
     private(set) var signInPhase: SignInPhase = .idle
     private(set) var isSignedIn = false
-    /// The Chats section while signed in; dropped (and its streams stopped) on sign-out.
-    private(set) var chat: ChatStore?
+    /// The account, its workspaces and the open one while signed in; closed, with every feature
+    /// store in it, on sign-out.
+    private(set) var shell: WorkspaceShell?
     private(set) var sessionNotice: SessionNotice?
     /// Scoped work (workspace data, streams) is stamped from here; every sign-out or server-ended
     /// session ends the scope so late results from the old sign-in are dropped.
@@ -78,6 +80,8 @@ final class AppModel {
             Task { [weak self] in
                 for await state in session.stateUpdates {
                     guard let self else { return }
+                    // Only the latest state counts: a sign-out read late must not end a newer sign-in.
+                    guard await session.state == state else { continue }
                     await self.apply(state)
                 }
             }
@@ -90,13 +94,14 @@ final class AppModel {
         case .signedIn:
             setSignedIn(true)
         case .signedOut(let reason):
-            await scopes.end()
             setSignedIn(false)
+            await scopes.end()
             if reason == .sessionEnded { sessionNotice = .sessionEnded }
         }
     }
 
-    /// Restores a stored sign-in, then checks the server.
+    /// Restores a stored sign-in, then checks the server. Every window calls this; one that opens
+    /// later changes nothing that is already known.
     func start() async {
         if let session {
             do {
@@ -107,6 +112,7 @@ final class AppModel {
                 sessionNotice = .storedSignInUnreadable
             }
         }
+        if case .ready = server { return }
         await refreshServer()
     }
 
@@ -171,14 +177,32 @@ final class AppModel {
         }
     }
 
+    /// Leaves the signed-in state at once; the server is told last. Nothing may follow that call:
+    /// it can take long, and somebody may have signed in again by the time it returns.
     func signOut() async {
         guard let session else { return }
-        await session.signOut()
+        let revoke = await session.signOutLocally()
         setSignedIn(false)
         await scopes.end()
+        _ = await revoke()
     }
 
-    /// Creates the Chats store on sign-in and ends it, with every open stream, on sign-out.
+    /// The Chats store of the open workspace, kept with it; its streams stop when it closes.
+    func chat(in open: OpenWorkspace) -> ChatStore? {
+        guard let client else { return nil }
+        return open.store { ChatStore(context: $0, client: client, drafts: drafts, consent: consent) }
+    }
+
+    /// Deleting the account of this sign-in, or nil while signed out. It works without any workspace,
+    /// so it is not one of the open workspace's stores.
+    func accountDeletion() -> AccountDeletionStore? {
+        guard let client, let session, let shell else { return nil }
+        return AccountDeletionStore(relay: client, tokens: session) { @MainActor [weak self, weak shell] in
+            shell != nil && self?.shell === shell
+        }
+    }
+
+    /// Creates the workspace shell on sign-in and closes it, with every open stream, on sign-out.
     /// Drafts are wiped only when a signed-in session actually ends (the person's own sign-out
     /// or one the server ended), never when a stored sign-in merely could not be read yet
     /// (for example the Keychain before first unlock): the same person is still signed in.
@@ -186,17 +210,26 @@ final class AppModel {
         let sessionEnded = isSignedIn && !signedIn
         isSignedIn = signedIn
         if signedIn {
-            if chat == nil, let client, let session {
-                chat = ChatStore(client: client, tokens: session, drafts: drafts, consent: consent, defaults: defaults)
+            if shell == nil, let client, let session {
+                shell = WorkspaceShell(
+                    relay: client, tokens: session, scopes: scopes, defaults: defaults,
+                    onAccountChange: { [weak self] in self?.removePersonalData() })
             }
         } else {
-            chat?.shutdown()
-            chat = nil
+            shell?.close()
+            shell = nil
             if sessionEnded {
-                ChatStore.removeAllDrafts(drafts)
-                consent.removeAll()
+                removePersonalData()
+                WorkspaceShell.forget(defaults)
             }
         }
+    }
+
+    /// What one person left on this device. Removed when their sign-in ends, and when the server
+    /// reports that the sign-in belongs to someone else than the last one did.
+    private func removePersonalData() {
+        ChatStore.removeAllDrafts(drafts)
+        consent.removeAll()
     }
 }
 
@@ -214,8 +247,7 @@ extension AppModel {
             clientID: configuration.clientID,
             redirectURI: redirect,
             authenticator: SystemWebAuthenticator(),
-            endpoint: endpoint,
-            supportsHTTPSCallback: SystemWebAuthenticator.supportsHTTPSCallback
+            endpoint: endpoint
         )
         let session = AuthSession(store: KeychainTokenStore(), endpoint: endpoint)
         let drafts = ChatDraftStore(fileURL: ChatDraftStore.defaultFileURL())

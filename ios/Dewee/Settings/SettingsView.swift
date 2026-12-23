@@ -1,8 +1,31 @@
 import DeweeCore
+import DeweeFeatures
 import SwiftUI
 import UIKit
 
-/// Account, privacy, help and app settings. Shows only entries that work today.
+/// A screen under More. Opened by value, so it stays open when the window changes between the tab
+/// bar and the sidebar.
+enum MoreRoute: Hashable {
+    case privacy, support, about, deleteAccount
+    case entry(MoreEntry)
+}
+
+struct MoreRouteScreen: View {
+    let route: MoreRoute
+
+    var body: some View {
+        switch route {
+        case .privacy: PrivacyView()
+        case .support: SupportView()
+        case .about: AboutScreen()
+        case .deleteAccount: AccountDeletionScreen()
+        case .entry(let entry): MoreEntryScreen(entry: entry)
+        }
+    }
+}
+
+/// The More tab: account and workspaces, what the open workspace offers,
+/// privacy, help and app settings. Shows only entries that work today.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingSignOut = false
@@ -11,12 +34,13 @@ struct SettingsView: View {
         List {
             if model.isSignedIn {
                 accountSection
+                if let open = model.shell?.open {
+                    WorkspaceEntries(context: open.context)
+                }
             }
             Section {
                 if model.isSignedIn {
-                    NavigationLink {
-                        PrivacyView()
-                    } label: {
+                    NavigationLink(value: MoreRoute.privacy) {
                         Label("Privacy and AI", systemImage: "hand.raised")
                     }
                     .frame(minHeight: 44)
@@ -26,9 +50,7 @@ struct SettingsView: View {
                     }
                     .frame(minHeight: 44)
                 }
-                NavigationLink {
-                    SupportView()
-                } label: {
+                NavigationLink(value: MoreRoute.support) {
                     Label("Help and support", systemImage: "questionmark.circle")
                 }
                 .frame(minHeight: 44)
@@ -40,14 +62,22 @@ struct SettingsView: View {
                     }
                 }
                 .frame(minHeight: 44)
+                NavigationLink(value: MoreRoute.about) {
+                    Label("About Dewee", systemImage: "info.circle")
+                }
+                .frame(minHeight: 44)
             }
-            if model.isSignedIn {
-                Section {
+            Section {
+                if model.isSignedIn {
                     Button("Sign out", role: .destructive) {
                         confirmingSignOut = true
                     }
                     .frame(minHeight: 44)
                 }
+                NavigationLink(value: MoreRoute.deleteAccount) {
+                    Label("Delete account", systemImage: "person.crop.circle.badge.minus")
+                }
+                .frame(minHeight: 44)
             }
         }
         .confirmationDialog(signOutTitle, isPresented: $confirmingSignOut, titleVisibility: .visible) {
@@ -67,26 +97,82 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var accountSection: some View {
-        Section {
-            LabeledContent("Signed in to", value: model.serverHost ?? "Dewee")
-            if let chat = model.chat, !chat.workspaces.isEmpty {
-                ForEach(chat.workspaces) { workspace in
-                    LabeledContent {
-                        if workspace.id == chat.workspace?.id {
-                            Text("In use")
-                        }
-                    } label: {
-                        Text(workspace.name ?? String(localized: "Unnamed workspace"))
+        Section("Account") {
+            if let account = model.shell?.account {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let name = account.displayName, !name.isEmpty {
+                        Text(verbatim: name).font(.body.weight(.medium))
                     }
-                    .accessibilityElement(children: .combine)
+                    if !account.email.isEmpty {
+                        Text(verbatim: account.email).font(.subheadline).foregroundStyle(.secondary)
+                    }
                 }
+                .accessibilityElement(children: .combine)
             }
-        } header: {
-            Text("Account")
-        } footer: {
-            if let chat = model.chat, !chat.workspaces.isEmpty {
+            LabeledContent("Signed in to", value: model.serverHost ?? "Dewee")
+        }
+        if let shell = model.shell, !shell.workspaces.isEmpty {
+            Section {
+                ForEach(shell.workspaces) { workspace in
+                    WorkspaceRow(workspace: workspace, isChosen: workspace.id == shell.workspace?.id) {
+                        Task { await shell.select(workspace.id) }
+                    }
+                }
+            } header: {
+                Text("Workspaces")
+            } footer: {
                 Text("Workspaces you belong to on this server.")
             }
         }
+    }
+}
+
+/// The screens the open workspace offers this person. What is off, refused or unknown is left out.
+private struct WorkspaceEntries: View {
+    let context: WorkspaceContext
+
+    var body: some View {
+        let entries = MoreEntry.offered(in: context)
+        let isPartial = MoreEntry.needsWiderSignIn(in: context)
+        if !entries.isEmpty || isPartial {
+            Section {
+                ForEach(entries) { entry in
+                    NavigationLink(value: MoreRoute.entry(entry)) {
+                        Label(entry.title, systemImage: entry.systemImage)
+                    }
+                    .frame(minHeight: 44)
+                }
+            } header: {
+                Text("In this workspace")
+            } footer: {
+                if isPartial {
+                    Text("Some features aren't included in this sign-in. You can use them in Dewee on the web.")
+                }
+            }
+        }
+    }
+}
+
+/// One workspace with the person's role; choosing it switches to it.
+private struct WorkspaceRow: View {
+    let workspace: Workspace
+    let isChosen: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            LabeledContent {
+                if isChosen {
+                    Label("In use", systemImage: "checkmark")
+                }
+            } label: {
+                Text(workspace.displayName).foregroundStyle(.primary)
+                Text(workspace.status.isUsable ? workspace.role.label : workspace.status.label)
+            }
+        }
+        .frame(minHeight: 44)
+        .disabled(isChosen)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }

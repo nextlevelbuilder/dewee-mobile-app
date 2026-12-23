@@ -40,14 +40,12 @@ final class SignInFlowTests: XCTestCase {
     }
 
     private func flow(
-        clientID: String = "dewee-ios", redirectURI: String? = nil, authenticator: ScriptedAuthenticator? = nil,
-        supportsHTTPSCallback: Bool = true
+        clientID: String = "dewee-ios", redirectURI: String? = nil, authenticator: ScriptedAuthenticator? = nil
     ) -> SignInFlow {
         SignInFlow(
             relayBaseURL: base, clientID: clientID, redirectURI: redirectURI ?? redirect,
             authenticator: authenticator ?? ScriptedAuthenticator { _ in URL(string: "https://unused.invalid")! },
-            endpoint: RotatingRelay(initialRefreshToken: "dfr_initial"),
-            supportsHTTPSCallback: supportsHTTPSCallback
+            endpoint: RotatingRelay(initialRefreshToken: "dfr_initial")
         )
     }
 
@@ -56,11 +54,6 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertEqual(flow(clientID: "").availability, .notConfigured)
         XCTAssertEqual(flow(redirectURI: "").availability, .notConfigured)
         XCTAssertEqual(flow(redirectURI: "dewee://callback").availability, .notConfigured, "no custom-scheme fallback")
-    }
-
-    func testOSWithoutHTTPSCallbackNeedsASystemUpdate() {
-        XCTAssertEqual(flow(supportsHTTPSCallback: false).availability, .systemUpdateRequired)
-        XCTAssertEqual(flow(clientID: "", supportsHTTPSCallback: false).availability, .notConfigured)
     }
 
     #if canImport(CryptoKit) && canImport(Security)
@@ -85,6 +78,7 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertEqual(query["response_type"], "code")
         XCTAssertEqual(query["redirect_uri"], redirect)
         XCTAssertEqual(query["state"], "st")
+        XCTAssertEqual(query["scope"], "workspaces chat work")
         XCTAssertNil(query["code_verifier"], "the verifier never leaves the device before the exchange")
     }
     #endif
@@ -155,6 +149,9 @@ final class SessionScopeTests: XCTestCase {
         XCTAssertFalse(stale)
         let again = await controller.activate(accountID: "acct", workspaceID: "ws_b")
         XCTAssertNotEqual(second, again, "re-entering the same workspace still starts a new generation")
+        await controller.end(second)
+        let survives = await controller.isCurrent(again)
+        XCTAssertTrue(survives, "ending an old scope leaves the newer one alone")
         await controller.end()
         let ended = await controller.isCurrent(again)
         XCTAssertFalse(ended)

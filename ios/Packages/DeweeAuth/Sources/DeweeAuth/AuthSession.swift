@@ -71,9 +71,14 @@ public actor AuthSession: AccessTokenProviding {
 
     deinit { stateContinuation.finish() }
 
-    /// Loads a stored sign-in at launch. Returns whether one exists.
+    /// Loads a stored sign-in at launch. Returns whether the person is signed in.
+    ///
+    /// Only the first sign-in of this process can come from the store. Once one is held, or a sign-in
+    /// or sign-out happened, memory is ahead of the store: it may still hold a spent refresh token
+    /// (its save was refused) or an ended sign-in (its delete was), and neither may come back.
     @discardableResult
     public func restore() throws -> Bool {
+        guard credentials == nil, generation == 0 else { return credentials != nil }
         credentials = try store.load()
         state = credentials == nil ? .signedOut(nil) : .signedIn
         return credentials != nil
@@ -144,15 +149,21 @@ public actor AuthSession: AccessTokenProviding {
     /// Signs out locally at once, then asks the relay to revoke the sign-in (best effort: a failed
     /// revoke never keeps the person signed in). Returns whether the relay confirmed.
     @discardableResult
-    public func signOut() async -> Bool {
+    public func signOut() async -> Bool { await signOutLocally()() }
+
+    /// Signs out on this device only and returns the call that asks the relay to revoke that sign-in,
+    /// so a caller can finish its own sign-out before a network answer that may take long.
+    public func signOutLocally() -> @Sendable () async -> Bool {
         let refreshToken = credentials?.refreshToken
         endSession(reason: .userSignedOut)
-        guard let refreshToken else { return false }
-        do {
-            try await endpoint.revoke(token: refreshToken)
-            return true
-        } catch {
-            return false
+        guard let refreshToken else { return { false } }
+        return { [endpoint] in
+            do {
+                try await endpoint.revoke(token: refreshToken)
+                return true
+            } catch {
+                return false
+            }
         }
     }
 

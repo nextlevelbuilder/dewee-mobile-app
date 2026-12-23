@@ -62,8 +62,16 @@ public protocol TasksRelay: Sendable {
     ) async throws -> TeamTask
 }
 
+/// What opening a workspace asks of the relay: who is signed in, where they belong, what is offered.
+public protocol ShellRelay: Sendable {
+    func me(tokens: AccessTokenProviding) async throws -> AccountIdentity
+    func workspaces(tokens: AccessTokenProviding) async throws -> WorkspaceList
+    func capabilities(workspaceID: String, tokens: AccessTokenProviding) async throws -> WorkspaceCapabilities
+    func featureFlags(workspaceID: String, tokens: AccessTokenProviding) async throws -> WorkspaceFeatureFlagList
+}
+
 /// The relay as feature stores see it, so a store runs against `RelayClient` in the app and a
 /// scripted relay in tests. A new feature adds its own small protocol here.
-public typealias WorkspaceRelay = InboxRelay & TasksRelay
+public typealias WorkspaceRelay = InboxRelay & TasksRelay & MoreRelay
 
-extension RelayClient: InboxRelay, TasksRelay {}
+extension RelayClient: ShellRelay, InboxRelay, TasksRelay {}

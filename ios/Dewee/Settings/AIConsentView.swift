@@ -11,7 +11,7 @@ struct AIConsentView: View {
     @Environment(\.theme) private var theme
 
     static var explanation: LocalizedStringKey {
-        "To reply, Dewee sends what you type in chat to the AI model your workspace uses. Your messages can include personal details, such as names or customer information. They are kept in your workspace's chat history."
+        "To reply, Dewee sends what you type in chat and the files you add to the AI model your workspace uses. They can include personal details, such as names or customer information. Both are kept in your workspace's chat history."
     }
 
     var body: some View {
@@ -34,7 +34,7 @@ struct AIConsentView: View {
                     .font(.body)
                     .foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("You can change this at any time in Settings, under Privacy and AI.")
+                Text("You can change this at any time in More, under Privacy and AI.")
                     .font(.body)
                     .foregroundStyle(theme.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)

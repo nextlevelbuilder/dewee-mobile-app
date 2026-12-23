@@ -3,13 +3,14 @@ import PackageDescription
 
 let package = Package(
     name: "DeweeFeatures",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS("17.4"), .macOS(.v14)],
     products: [
         .library(name: "DeweeFeatures", targets: ["DeweeFeatures"]),
     ],
     dependencies: [
         .package(path: "../DeweeCore"),
         .package(path: "../DeweeNetworking"),
+        .package(path: "../DeweeAuth"),
     ],
     targets: [
         .target(
@@ -17,6 +18,7 @@ let package = Package(
             dependencies: [
                 .product(name: "DeweeCore", package: "DeweeCore"),
                 .product(name: "DeweeNetworking", package: "DeweeNetworking"),
+                .product(name: "DeweeAuth", package: "DeweeAuth"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),

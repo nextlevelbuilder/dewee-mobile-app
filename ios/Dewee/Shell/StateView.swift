@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// Designed empty, offline and error state: icon, title, plain explanation, at most one action,
 /// and an optional request id a person can copy for support.
@@ -58,13 +57,7 @@ struct RequestIDLabel: View {
                 .font(.footnote.monospaced())
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
-            Button {
-                UIPasteboard.general.string = requestID
-            } label: {
-                Label("Copy", systemImage: "doc.on.doc").labelStyle(.iconOnly)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel(Text("Copy request ID"))
+            CopyButton(title: "Copy request ID", text: requestID)
         }
     }
 }

@@ -73,6 +73,9 @@ targets:
         DeweeSupportURL: $(DEWEE_SUPPORT_URL)
         DeweePrivacyURL: $(DEWEE_PRIVACY_URL)
         ITSAppUsesNonExemptEncryption: false
+        # The preview of a file from a chat offers "Save Image"; iOS ends an app that has no reason to show.
+        # The Vietnamese text is in Dewee/Resources/InfoPlist.xcstrings.
+        NSPhotoLibraryAddUsageDescription: Dewee adds a picture to your photos only when you choose to save it.
         UILaunchScreen:
           UIColorName: LaunchBackground
         UIApplicationSceneManifest:
