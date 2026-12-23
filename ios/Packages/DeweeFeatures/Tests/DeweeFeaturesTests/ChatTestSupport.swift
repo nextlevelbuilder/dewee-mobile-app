@@ -234,7 +234,7 @@ class ChatRuleTestCase: XCTestCase {
         return chat
     }
 
-    func until(_ what: String, _ condition: () -> Bool) async throws {
+    @nonobjc func until(_ what: String, _ condition: () -> Bool) async throws {
         let deadline = Date().addingTimeInterval(3)
         while !condition() {
             if Date() > deadline { return XCTFail("timed out waiting for \(what)") }

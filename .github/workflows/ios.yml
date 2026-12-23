@@ -45,16 +45,16 @@ jobs:
           done
 
       - name: Install XcodeGen
-        if: hashFiles('ios/project.yml') != ''
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         run: brew install xcodegen && xcodegen --version
 
       - name: Generate Xcode project
-        if: hashFiles('ios/project.yml') != ''
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         working-directory: ios
         run: xcodegen generate --spec project.yml
 
       - name: Pick an iPhone simulator
-        if: hashFiles('ios/project.yml') != ''
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         id: sim
         run: |
           xcrun simctl list devices available
@@ -66,7 +66,7 @@ jobs:
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
       - name: Build app for a generic iOS device (unsigned)
-        if: hashFiles('ios/project.yml') != ''
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         working-directory: ios
         run: |
           mkdir -p build
@@ -83,7 +83,7 @@ jobs:
           exit "$status"
 
       - name: Build and test app on simulator
-        if: hashFiles('ios/project.yml') != ''
+        if: ${{ !cancelled() && hashFiles('ios/project.yml') != '' }}
         working-directory: ios
         run: |
           mkdir -p build
