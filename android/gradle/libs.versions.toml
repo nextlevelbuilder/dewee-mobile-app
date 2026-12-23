@@ -10,6 +10,10 @@ lifecycle = "2.11.1"
 coreKtx = "1.19.1"
 browser = "1.10.0"
 junit = "4.13.2"
+robolectric = "4.18.1"
+# The Android 17 image this Robolectric release runs tests on; raise the two together.
+robolectricAndroid = "17-robolectric-16653203-i7"
+roborazzi = "1.82.0"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -26,6 +30,10 @@ androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-ru
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 junit = { module = "junit:junit", version.ref = "junit" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+robolectric-android = { module = "org.robolectric:android-all-instrumented", version.ref = "robolectricAndroid" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -111,6 +111,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // Robolectric draws the real screens with the app's own resources.
+        unitTests.isIncludeAndroidResources = true
+    }
+
     lint {
         abortOnError = true
         warningsAsErrors = false
@@ -194,6 +199,11 @@ tasks.configureEach {
     }
 }
 
+val robolectricAndroid = configurations.create("robolectricAndroid") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
 dependencies {
     implementation(project(":auth"))
     implementation(platform(libs.androidx.compose.bom))
@@ -205,4 +215,27 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    robolectricAndroid(libs.robolectric.android)
+}
+
+// Robolectric would download the Android image it runs on while the tests run. Resolving it here
+// keeps it behind Gradle's repositories and cache, and the tests themselves off the network.
+val robolectricImage = tasks.register<Sync>("robolectricImage") {
+    from(robolectricAndroid)
+    into(layout.buildDirectory.dir("robolectric-image"))
+}
+val screenshotDir = providers.gradleProperty("dewee.screenshotDir")
+tasks.withType<Test>().configureEach {
+    dependsOn(robolectricImage)
+    // Android 16 and later images need Java 21; the app itself is still compiled for 17.
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    maxHeapSize = "2g"
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricImage.get().destinationDir.absolutePath)
+    // Where the screens are written as images for a person to look at; nothing is written without it.
+    screenshotDir.orNull?.let { systemProperty("dewee.screenshotDir", it) }
 }

@@ -32,7 +32,9 @@ scope first, and an answer that arrives later is dropped, so nothing crosses wor
 The app switcher never shows the app's content. Screens that show approvals call `SecureScreen()`,
 which also blocks screenshots. Views that several areas use, such as the one `ConfirmDialog`, are in
 `ui/SharedViews.kt`. Strings are in one file per area (`strings_chat.xml`,
-`strings_work.xml`, `strings_more.xml`), in English and Vietnamese.
+`strings_work.xml`, `strings_more.xml`), in English and Vietnamese. `res/xml/locales_config.xml` lists
+the same languages, so Android offers them for this app alone. Dates, times and amounts use
+`appLocale()`, the language whose words are on the screen, never the device's own.
 
 ## Inbox and Tasks
 
@@ -119,7 +121,8 @@ pages for privacy, support and account deletion. Stores are in `more/`, screens 
 
 ## Build
 
-You need JDK 17. The wrapper downloads Gradle 9.6.0 and checks its SHA-256.
+You need JDK 17 for the build and JDK 21 for the app's unit tests, which Gradle finds by itself when
+both are installed. The wrapper downloads Gradle 9.6.0 and checks its SHA-256.
 
 ```sh
 cd android
@@ -128,6 +131,22 @@ cd android
 
 `.github/workflows/android.yml` runs the same commands on `ubuntu-latest`. Unit tests read the
 shared fixtures in `tests/conformance/` and `shared/tokens/dewee-tokens.json` in place.
+
+### Screen tests
+
+`app/src/test/.../screens/` runs the real app on the JVM with Robolectric. `FakeServer` answers the
+app's own HTTP client from `SampleWorkspace`, whose content is invented, so nothing leaves the process.
+`ScreenRobot` reads and taps what a person would, and `Scene` names each state worth checking. A new
+screen gets a scene, a test of what it does, and a look at how it is drawn:
+
+```sh
+./gradlew :app:testDebugUnitTest --tests '*ScreenRenderTest*' -Pdewee.screenshotDir=/tmp/dewee-screens
+```
+
+This writes every scene as images: phone in light English, dark Vietnamese and Vietnamese at double
+text size, and tablet in English. They are for review and are never committed. Without the property
+the same test still runs every scene in all four looks, writes nothing, and fails on text that is cut
+off or left untranslated and on buttons that are unnamed or too small to hit.
 
 ### Release
 

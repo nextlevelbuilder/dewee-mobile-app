@@ -1,0 +1,148 @@
+package com.nextlevelbuilder.dewee.screens
+
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import com.nextlevelbuilder.dewee.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChatScreensTest : ScreenTest() {
+    @Test
+    fun nothingTypedIsSentBeforeThePersonAgrees() {
+        show(Scene.AI_CONSENT)
+        with {
+            sees(R.string.chat_consent_workspace, sample.home)
+            assertTrue(server.sent("POST chat/stream").isEmpty())
+        }
+    }
+
+    @Test
+    fun decliningSendsNothingAndKeepsTheText() {
+        show(Scene.AI_CONSENT)
+        with {
+            tap(R.string.chat_consent_not_now)
+            sees(question)
+            assertTrue(server.sent("POST chat/stream").isEmpty())
+            assertFalse(graph.aiConsent.isAllowed(SampleWorkspace.HOME))
+        }
+    }
+
+    @Test
+    fun agreeingSendsTheMessageOnceAndIsNotAskedAgain() {
+        robot.sample.answerWith(robot.server, "Both can deliver in week 2.")
+        show(Scene.AI_CONSENT)
+        with {
+            tap(R.string.chat_consent_allow_send)
+            sees("Both can deliver in week 2.")
+            assertEquals(question, server.sent("POST chat/stream").single().text("message"))
+            send("Thanks")
+            waitFor("the second message") { server.sent("POST chat/stream").size == 2 }
+            doesNotSee(R.string.chat_consent_title)
+        }
+    }
+
+    @Test
+    fun chatListNamesEveryChatAndOpensTheChosenOne() {
+        show(Scene.CHATS)
+        with {
+            sample.titles.filter { it.isNotEmpty() }.forEach { sees(it) }
+            tapRow(sample.titles.first())
+            sees(sample.lastWordsOfAnswer)
+            assertEquals(sample.chat, server.sent("POST chat/history").first().text("session_key"))
+        }
+    }
+
+    @Test
+    fun answerIsShownFormattedAndNotAsSource() {
+        show(Scene.CONVERSATION)
+        with {
+            sees("Week 51 in short")
+            sees("Oak shelf")
+            sees("Friday's figures are not final yet.")
+            sees(sample.reportFile)
+            listOf("## ", "**12%**", "| ---", "[!WARNING]", "](https").forEach { doesNotSee(it) }
+        }
+    }
+
+    @Test
+    fun replyInProgressCanBeStopped() {
+        show(Scene.REPLYING)
+        with {
+            tap(R.string.chat_stop)
+            waitFor("the stop") { server.sent("POST chat/abort").size == 1 }
+        }
+    }
+
+    @Test
+    fun refusedFileKeepsTheMessageBackUntilItIsRemoved() {
+        show(Scene.ATTACHMENTS)
+        with {
+            sees(R.string.chat_files_blocked)
+            button(R.string.chat_send).assertIsNotEnabled()
+            assertEquals(2, server.sent("POST chat/media").size)
+            assertTrue(server.sent("POST chat/stream").isEmpty())
+        }
+    }
+
+    @Test
+    fun messageThatNeverLeftSaysNotSentAndGoesOutOnRequest() {
+        show(Scene.SEND_FAILED)
+        with {
+            sees(R.string.chat_not_sent)
+            doesNotSee(R.string.chat_not_confirmed)
+            assertEquals(1, server.sent("POST chat/stream").size)
+            sample.answerWith(server, "Both can deliver in week 2.")
+            tap(R.string.chat_retry_send)
+            sees("Both can deliver in week 2.")
+            doesNotSee(R.string.chat_not_sent)
+            assertEquals(listOf(question, question), server.sent("POST chat/stream").map { it.text("message") })
+        }
+    }
+
+    @Test
+    fun messageWithUnknownOutcomeIsCheckedAndNeverSentAgainByItself() {
+        show(Scene.SEND_UNCONFIRMED)
+        with {
+            sees(R.string.chat_not_confirmed)
+            assertFalse(hasButton(R.string.chat_retry_send))
+            val readsBefore = server.sent("POST chat/history").size
+            tap(R.string.chat_retry_check)
+            waitFor("a read of the chat") { server.sent("POST chat/history").size > readsBefore }
+            assertEquals(1, server.sent("POST chat/stream").size)
+        }
+    }
+
+    @Test
+    fun switchingTheWorkspaceShowsNothingOfTheOneBefore() {
+        show(Scene.WORKSPACE_MENU)
+        with {
+            tapRow(sample.other)
+            sees(R.string.workspace_switch, sample.other)
+            waitFor("the chats of the other workspace") { server.sent("GET sessions").any { it.workspaceId == SampleWorkspace.OTHER } }
+            sample.titles.filter { it.isNotEmpty() }.forEach { doesNotSee(it) }
+        }
+    }
+
+    @Test
+    fun withoutAConnectionTheAppSaysSoAndTriesAgainOnRequest() {
+        show(Scene.OFFLINE)
+        with {
+            sees(R.string.state_offline_body)
+            server.isOffline = false
+            tap(R.string.action_retry)
+            sees(sample.titles.first())
+        }
+    }
+
+    @Test
+    fun emptyMessageCannotBeSent() {
+        show(Scene.CONVERSATION)
+        with {
+            button(R.string.chat_send).assertIsNotEnabled()
+            type(R.string.chat_message_label, question)
+            button(R.string.chat_send).assertIsEnabled()
+        }
+    }
+}

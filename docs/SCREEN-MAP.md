@@ -42,7 +42,7 @@ Every screen of the Android app and where it opens. Routes are in `navigation/Ap
 
 | Artboard | Android screen | Opens from | Needs | What it leaves out |
 |---|---|---|---|---|
-| `Main`, `SignIn` | Sign-in | No sign-in | None | Self-hosted server (`Server`, `ServerSignIn`), language toggle: the app follows the device language |
+| `Main`, `SignIn` | Sign-in | No sign-in | None | Self-hosted server (`Server`, `ServerSignIn`), language toggle: the app follows the device language, or the one chosen for it in Android's settings |
 | `Workspace` | Workspace list in More | More | An account | Creating a workspace, partner invites |
 | `Chats` | Chats tab | Tab | `chat` | Rooms and DMs ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)) |
 | `AgentChat`, `Composer` | `Chat`, `NewChat`; dialogs for AI data consent, links that name another site, reporting an answer; opening or saving a delivered file | Chats, a task, an approval, an agent | `chat` | Voice to draft, slash commands, thumbs up or down (the relay has no feedback route) |
