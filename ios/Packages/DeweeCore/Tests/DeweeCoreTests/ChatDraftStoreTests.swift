@@ -162,6 +162,19 @@ final class ChatDraftStoreTests: XCTestCase {
         }
     }
 
+    func testAListWithoutCommonStartsStillLoads() throws {
+        let key = ChatDraftStore.key(workspaceID: "ws1", chat: "session-1")
+        let list = #"[{"id":"a","text":"First","messagesBefore":2,"sameTextSent":1,"standing":"undecided"},{"id":"b","text":"Second","messagesBefore":2,"sameTextSent":0,"standing":"notSent"}]"#
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONEncoder().encode([key: "Typed", key + "\u{1F}sent": list]).write(to: file)
+        let store = ChatDraftStore(fileURL: file)
+        XCTAssertEqual(store.draft(for: key), "Typed")
+        XCTAssertEqual(store.sentTurns(for: key), [
+            SentTurn(id: "a", text: "First", messagesBefore: 2, sameTextSent: 1),
+            SentTurn(id: "b", text: "Second", messagesBefore: 2, standing: .notSent),
+        ])
+    }
+
     func testAStandingOfALaterBuildIsLeftToHistory() throws {
         let saved = #"{"id":"a","text":"Kept","messagesBefore":0,"standing":"later"}"#
         XCTAssertEqual(try JSONDecoder().decode(SentTurn.self, from: Data(saved.utf8)).standing, .undecided)
