@@ -133,6 +133,20 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(model.consent.isAllowed(workspaceID: "ws_synthetic_0001"), "the next account is asked again")
     }
 
+    func testAccountDeletionBelongsToOneSignIn() async throws {
+        let valid = Credentials(accessToken: "dfa_SYNTHETIC", refreshToken: "dfr_SYNTHETIC", accessTokenExpiresAt: Date().addingTimeInterval(3600), scope: "workspaces chat")
+        let session = AuthSession(store: StubTokenStore(valid), endpoint: RevokingEndpoint())
+        let model = try model(try metaOK, session: session)
+        XCTAssertNil(model.accountDeletion(), "nobody is signed in yet")
+        await model.start()
+        let deletion = try XCTUnwrap(model.accountDeletion())
+        await model.signOut()
+        XCTAssertNil(model.accountDeletion())
+        await deletion.refresh()
+        guard case .failed(let failure) = deletion.phase else { return XCTFail("expected a refusal, got \(deletion.phase)") }
+        XCTAssertEqual(failure.kind, .signedOut, "a store of an ended sign-in reads nothing")
+    }
+
     func testServerHostNamesTheAccountsServer() throws {
         let model = try model(try metaOK)
         XCTAssertEqual(model.serverHost, base.host)
@@ -285,6 +299,8 @@ final class AppResourceTests: XCTestCase {
         XCTAssertEqual(vi.localizedString(forKey: "Chats", value: nil, table: nil), "Trò chuyện")
         XCTAssertEqual(vi.localizedString(forKey: "Inbox", value: nil, table: nil), "Hộp thư")
         XCTAssertEqual(vi.localizedString(forKey: "Allow and send", value: nil, table: nil), "Cho phép và gửi")
+        XCTAssertEqual(vi.localizedString(forKey: "Delete account", value: nil, table: nil), "Xóa tài khoản")
+        XCTAssertEqual(vi.localizedString(forKey: "Devices", value: nil, table: nil), "Thiết bị")
     }
 }
 

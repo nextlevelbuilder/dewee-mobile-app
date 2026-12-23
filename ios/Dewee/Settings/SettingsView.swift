@@ -3,7 +3,8 @@ import DeweeFeatures
 import SwiftUI
 import UIKit
 
-/// The More tab: account and workspaces, privacy, help and app settings. Shows only entries that work today.
+/// The More tab: account and workspaces, what the open workspace offers,
+/// privacy, help and app settings. Shows only entries that work today.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingSignOut = false
@@ -12,6 +13,9 @@ struct SettingsView: View {
         List {
             if model.isSignedIn {
                 accountSection
+                if let open = model.shell?.open {
+                    WorkspaceEntries(context: open.context)
+                }
             }
             Section {
                 if model.isSignedIn {
@@ -41,14 +45,26 @@ struct SettingsView: View {
                     }
                 }
                 .frame(minHeight: 44)
+                NavigationLink {
+                    AboutScreen()
+                } label: {
+                    Label("About Dewee", systemImage: "info.circle")
+                }
+                .frame(minHeight: 44)
             }
-            if model.isSignedIn {
-                Section {
+            Section {
+                if model.isSignedIn {
                     Button("Sign out", role: .destructive) {
                         confirmingSignOut = true
                     }
                     .frame(minHeight: 44)
                 }
+                NavigationLink {
+                    AccountDeletionScreen()
+                } label: {
+                    Label("Delete account", systemImage: "person.crop.circle.badge.minus")
+                }
+                .frame(minHeight: 44)
             }
         }
         .confirmationDialog(signOutTitle, isPresented: $confirmingSignOut, titleVisibility: .visible) {
@@ -93,6 +109,34 @@ struct SettingsView: View {
                 Text("Workspaces")
             } footer: {
                 Text("Workspaces you belong to on this server.")
+            }
+        }
+    }
+}
+
+/// The screens the open workspace offers this person. What is off, refused or unknown is left out.
+private struct WorkspaceEntries: View {
+    let context: WorkspaceContext
+
+    var body: some View {
+        let entries = MoreEntry.offered(in: context)
+        let isPartial = MoreEntry.needsWiderSignIn(in: context)
+        if !entries.isEmpty || isPartial {
+            Section {
+                ForEach(entries) { entry in
+                    NavigationLink {
+                        MoreEntryScreen(entry: entry)
+                    } label: {
+                        Label(entry.title, systemImage: entry.systemImage)
+                    }
+                    .frame(minHeight: 44)
+                }
+            } header: {
+                Text("In this workspace")
+            } footer: {
+                if isPartial {
+                    Text("Some features aren't included in this sign-in. You can use them in Dewee on the web.")
+                }
             }
         }
     }

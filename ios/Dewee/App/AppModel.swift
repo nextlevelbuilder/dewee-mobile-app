@@ -186,6 +186,15 @@ final class AppModel {
         return open.store { ChatStore(context: $0, client: client, drafts: drafts, consent: consent) }
     }
 
+    /// Deleting the account of this sign-in, or nil while signed out. It works without any workspace,
+    /// so it is not one of the open workspace's stores.
+    func accountDeletion() -> AccountDeletionStore? {
+        guard let client, let session, let shell else { return nil }
+        return AccountDeletionStore(relay: client, tokens: session) { @MainActor [weak self, weak shell] in
+            shell != nil && self?.shell === shell
+        }
+    }
+
     /// Creates the workspace shell on sign-in and closes it, with every open stream, on sign-out.
     /// Drafts are wiped only when a signed-in session actually ends (the person's own sign-out
     /// or one the server ended), never when a stored sign-in merely could not be read yet

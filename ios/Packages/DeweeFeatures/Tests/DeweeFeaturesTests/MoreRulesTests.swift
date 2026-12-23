@@ -37,6 +37,8 @@ final class MoreRulesTests: XCTestCase {
     func testPlainLineRemovesWhatHidesOrBreaksText() {
         XCTAssertEqual("a\u{202E}b\nc\u{200B}\t".plainLine, "ab c")
         XCTAssertEqual("Tiếng Việt".plainLine, "Tiếng Việt")
+        // Pieces that are joined again keep the spaces between them.
+        XCTAssertEqual(["báo ", "cáo\u{202E}", " quý"].map(\.withoutHiddenCharacters).joined(), "báo cáo quý")
     }
 
     func testDiagnosticsHoldOnlyTheNamedFacts() throws {
