@@ -31,6 +31,13 @@ public struct WorkspaceContext: Sendable {
         isStillCurrent = isCurrent
     }
 
+    /// The same person in the same workspace after their role or the workspace's features changed.
+    func updated(role: WorkspaceRole, capabilities: WorkspaceCapabilities) -> WorkspaceContext {
+        WorkspaceContext(
+            workspaceID: workspaceID, userID: userID, role: role, capabilities: capabilities, relay: relay,
+            tokens: tokens, isCurrent: isStillCurrent)
+    }
+
     /// Runs `work` and returns its result, or nil when the person signed out or switched workspace
     /// before it finished. A late failure is dropped the same way, so nothing of an earlier
     /// workspace reaches the screen of the next one.
