@@ -207,6 +207,9 @@ class ChatConversation(
     /** True for a new chat nothing was sent from yet. */
     val isUnstartedNewChat: Boolean get() = sessionKey == null && transcript.messages.isEmpty() && !isRunning
 
+    /** True for a new chat that still holds a message: it is in no list, so its words are nowhere else. */
+    val isNewChatWithKeptMessages: Boolean get() = sessionKey == null && turns.isNotEmpty() && !isRunning
+
     private fun snapshot() = State(
         sessionKey, title, transcript.messages, phase, failure, historyLoaded, draftText,
         agentKey, attachments.files, attachments.leftOut, consentRequest, runsElsewhere, activity,
@@ -295,6 +298,20 @@ class ChatConversation(
         forgetSettled()
         saveTurns()
         if (turns.none { it.id == id } && files.isNotEmpty()) attachments.putBack(files, mayBeUsed)
+    }
+
+    /**
+     * The person closed the notice about the latest message or stopped its unnamed chat. What history
+     * can't decide is theirs again; an undecided one stays marked in the chat until history was read.
+     */
+    private fun handOverLatest() {
+        val latest = turns.firstOrNull { it.id == currentTurnId } ?: return
+        if (latest.neverLeft) {
+            giveBack(latest.id)
+        } else if (latest.unnamed) {
+            dropBubble(latest.id)
+            currentTurnId = null
+        }
     }
 
     /** Puts a returned message into the composer, in front of what is typed there. It never sends. */
@@ -708,15 +725,15 @@ class ChatConversation(
                     }
                     is ChatStreamEvent.Failed -> {
                         transcript.endTurn(stopped = false)
-                        end(ChatFailure.from(event, text, handle.requestId))
+                        end(ChatFailure.from(event, text, handle.requestId), mayHaveLanded = event.turnAccepted)
                     }
                     ChatStreamEvent.Stopped -> {
-                        transcript.endTurn(stopped = true)
-                        end(ChatFailure(ChatFailure.Kind.ACCESS_ENDED, ChatFailure.Recovery.None, handle.requestId))
+                        transcript.endTurn(stopped = true, confirmed = false)
+                        end(ChatFailure(ChatFailure.Kind.ACCESS_ENDED, ChatFailure.Recovery.None, handle.requestId), mayHaveLanded = true)
                     }
                     is ChatStreamEvent.Violation -> {
                         transcript.endTurn(stopped = false)
-                        end(ChatFailure(ChatFailure.Kind.UNKNOWN_OUTCOME, ChatFailure.Recovery.Reconcile(text), handle.requestId))
+                        end(ChatFailure(ChatFailure.Kind.UNKNOWN_OUTCOME, ChatFailure.Recovery.Reconcile(text), handle.requestId), mayHaveLanded = true)
                     }
                     is ChatStreamEvent.Thinking -> show(Activity.THINKING)
                     is ChatStreamEvent.ToolCall -> show(Activity.USING_TOOLS)
@@ -726,7 +743,7 @@ class ChatConversation(
             if (token == turn && phase == Phase.STREAMING) {
                 // The events ended without a terminal frame the client could read.
                 transcript.endTurn(stopped = false)
-                end(ChatFailure(ChatFailure.Kind.UNKNOWN_OUTCOME, ChatFailure.Recovery.Reconcile(text), handle.requestId))
+                end(ChatFailure(ChatFailure.Kind.UNKNOWN_OUTCOME, ChatFailure.Recovery.Reconcile(text), handle.requestId), mayHaveLanded = true)
             }
         } catch (e: CancellationException) {
             throw e
@@ -736,15 +753,13 @@ class ChatConversation(
             val refusal = if (opened) null else refusalOf(e, files, chosenAgent)
             if (refusal != null) {
                 // Refused before anything ran or was stored: the person has it back to change or send later.
-                currentTurnId?.let {
-                    if (refusal == ChatFailure.Kind.FILES_USED) turnFiles.remove(it)
-                    giveBack(it)
-                }
-                end(ChatFailure(refusal, ChatFailure.Recovery.None, (e as? RelayError)?.requestId))
+                if (refusal == ChatFailure.Kind.FILES_USED) currentTurnId?.let(turnFiles::remove)
+                end(ChatFailure(refusal, ChatFailure.Recovery.None, (e as? RelayError)?.requestId), mayHaveLanded = false)
                 if (refusal == ChatFailure.Kind.RUN_IN_PROGRESS) watchRun()
                 return
             }
-            end(ChatFailure.from(e, text, mayHaveLanded = opened || mayHaveReachedServer(e)))
+            val mayHaveLanded = opened || mayHaveReachedServer(e)
+            end(ChatFailure.from(e, text, mayHaveLanded), mayHaveLanded)
         }
     }
 
@@ -807,15 +822,16 @@ class ChatConversation(
         if (token == turn) decideOpenTurns()
     }
 
-    private fun end(outcome: ChatFailure) {
+    /** The turn ended without an answer. A message that [mayHaveLanded] is kept until history decides. */
+    private fun end(outcome: ChatFailure, mayHaveLanded: Boolean) {
         failure = outcome
-        when (outcome.recovery) {
-            is ChatFailure.Recovery.Resend -> currentTurnId?.let { id ->
+        currentTurnId?.let { id ->
+            if (outcome.recovery is ChatFailure.Recovery.Resend) {
                 changeTurn(id) { it.copy(neverLeft = true) }
                 saveTurns()
+            } else if (!mayHaveLanded && outcome.recovery !is ChatFailure.Recovery.Reconcile) {
+                giveBack(id)
             }
-            is ChatFailure.Recovery.Reconcile -> Unit // Kept until history decides.
-            else -> settle(currentTurnId)
         }
         phase = Phase.IDLE
         streamJob = null
@@ -833,17 +849,21 @@ class ChatConversation(
         val key = sessionKey
         val run = if (elsewhere) elsewhereRunId else runId
         stoppedRunId = run
-        // The person ended this turn; the undecided ones keep their copies until history was read.
-        if (!elsewhere) settle(currentTurnId)
         val token = turn
         streamJob?.cancel()
         streamJob = null
-        transcript.endTurn(stopped = true)
+        if (!elsewhere) {
+            // It may have been stopped before the chat had it, so its copy stays until history was read.
+            transcript.endTurn(stopped = true, confirmed = false)
+            // A chat that was never named has no history to read.
+            if (key == null) handOverLatest()
+        }
         publish()
         scope.launch { confirmStop(key, run, token) }
     }
 
     private suspend fun confirmStop(key: String?, run: String?, token: Int) {
+        var isStopped = false
         try {
             // A new chat stopped before `chat.started` has no session yet: closing the stream is
             // the stop (the relay aborts a run whose client went away before it started).
@@ -864,11 +884,6 @@ class ChatConversation(
                 runsElsewhere = false
             }
             elsewhereRunId = null
-            if (undecidedTurns.isNotEmpty()) {
-                phase = Phase.IDLE
-                decide(undecidedRequestId, token)
-                return
-            }
             try {
                 followHistory(token)
             } catch (e: CancellationException) {
@@ -876,6 +891,7 @@ class ChatConversation(
             } catch (e: Exception) {
                 // The stop is confirmed; the stopped reply stays as shown.
             }
+            isStopped = true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -887,6 +903,8 @@ class ChatConversation(
             // An unconfirmed stop leaves the run going, as far as anyone knows.
             if (runsElsewhere && !isShutDown) watchRun()
         }
+        // The person can write on from here, so nothing after this may touch the phase of a newer turn.
+        if (isStopped && token == turn) decideOpenTurns()
     }
 
     // Retry
@@ -991,16 +1009,15 @@ class ChatConversation(
     }
 
     fun dismissFailure() {
-        // Letting go of an undecided message lets go of its copy; it stays marked in the chat.
-        when {
-            failure?.recovery is ChatFailure.Recovery.Reconcile -> settle(undecidedTurns.lastOrNull()?.id ?: currentTurnId)
-            failure?.recovery is ChatFailure.Recovery.Resend || failure?.kind == ChatFailure.Kind.CHECK_CHATS -> settle(currentTurnId)
-        }
+        val closed = failure?.recovery ?: return
         failure = null
-        waitsForEarlierTurns = waitsForEarlierTurns && undecidedTurns.isNotEmpty()
+        handOverLatest()
+        // The person writes on; what is undecided stays marked in the chat until history is read next.
+        if (closed is ChatFailure.Recovery.Reconcile) waitsForEarlierTurns = false
         publish()
-        // The banner spoke for the latest one only; the others are looked up by themselves.
-        if (undecidedTurns.isNotEmpty() && phase == Phase.IDLE) scope.launch { decideOpenTurns() }
+        // The notice was about the message sent last; those before it are looked up now.
+        val looksUp = closed is ChatFailure.Recovery.Resend || closed == ChatFailure.Recovery.None
+        if (looksUp && undecidedTurns.isNotEmpty() && phase == Phase.IDLE) scope.launch { decideOpenTurns() }
     }
 
     /** Ends this conversation's work (workspace switch, sign-out). The relay aborts a run whose client went away. */

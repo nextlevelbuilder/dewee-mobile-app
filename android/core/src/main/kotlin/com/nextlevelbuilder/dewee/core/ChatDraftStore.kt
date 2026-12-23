@@ -116,16 +116,22 @@ class ChatDraftStore(private val file: File?) {
         return drafts.put(turnKey(key), saved) != saved
     }
 
-    /** Removes drafts and sent messages alike. */
+    /** Removes drafts and sent messages alike. With none left the file goes too, also one that could not be read. */
     fun removeAll(predicate: (String) -> Boolean) = synchronized(lock) {
-        if (drafts.keys.removeAll(predicate)) persist()
+        if (drafts.keys.removeAll(predicate) || drafts.isEmpty()) persist()
     }
 
     private fun persist() {
         val target = file ?: return
+        val temporary = File(target.parentFile, "${target.name}.tmp")
+        if (drafts.isEmpty()) {
+            // Deleting needs no free space, so removed text is gone on a full device too.
+            target.delete()
+            temporary.delete()
+            return
+        }
         try {
             target.parentFile?.mkdirs()
-            val temporary = File(target.parentFile, "${target.name}.tmp")
             temporary.writeText(RelayJson.json.encodeToString(SERIALIZER, drafts.toMap()))
             try {
                 Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)

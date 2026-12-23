@@ -180,14 +180,20 @@ class ChatStore(
     fun conversation(session: ChatSessionSummary): ChatConversation = conversation(session.key, session.title)
 
     /**
-     * A new chat. The one unsent new chat is reused, so its draft is not split across copies. It goes
-     * to [agentKey] when one is named, and otherwise to whom it went before.
+     * A new chat. One that still holds a sent message comes first, as nothing else leads back to it;
+     * then the unsent one is reused, so its draft is not split across copies. It goes to [agentKey]
+     * when one is named, and otherwise to whom it went before.
      */
     fun newConversation(agentKey: String? = null): ChatConversation? {
         if (state.value.access != Access.Ready) return null
-        val chat = conversations.values.firstOrNull { it.isUnstartedNewChat }
+        val chat = conversations.values.firstOrNull { it.isNewChatWithKeptMessages }
+            ?: conversations.values.firstOrNull { it.isUnstartedNewChat }
             ?: register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools))
-        if (agentKey != null) chat.chooseAgent(agentKey)
+        if (agentKey != null) {
+            // A message still shown as sent holds the agent it went to; it is handed back first.
+            if (!chat.state.value.canChooseAgent) chat.dismissFailure()
+            chat.chooseAgent(agentKey)
+        }
         return chat
     }
 

@@ -65,7 +65,11 @@ is undecided, and each is decided by itself. One that arrived is shown by histor
 back in the composer if that is empty, and otherwise above it, to copy, put into the composer or
 remove. After a relaunch or a workspace switch nothing else is sent in a chat until history has
 decided about what was left open there. A chat keeps at most 20 such messages; then sending waits and
-none is dropped. Picked files are not kept on disk: after a relaunch they are attached again.
+none is dropped. Closing the notice about a message, or stopping its reply, never drops the message:
+one the chat did not take is handed back, and any other keeps its copy until history was read. A new
+chat that was never named has no history, so its message stays above the composer until the person uses
+or removes it, and "New chat" leads back to it. Picked files are not kept on disk: after a relaunch
+they are attached again.
 
 A turn whose outcome is unknown (the stream dropped, `chat.error` with `turn_accepted`, or a request
 that may have left the device, including any 5xx) is never resent. Coming back to the chat, or

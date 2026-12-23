@@ -78,7 +78,7 @@ class ChatDraftStoreTest {
 
         store.removeAll { true }
         assertTrue(ChatDraftStore(file).sentTurns(slot).isEmpty())
-        assertFalse("nothing typed stays on disk", file.readText().let { "Same" in it || "Xin" in it })
+        assertFalse("nothing typed stays on disk", file.exists())
     }
 
     @Test
@@ -112,6 +112,17 @@ class ChatDraftStoreTest {
         file.parentFile.mkdirs()
         file.writeText("not json")
         assertEquals("", ChatDraftStore(file).draft("k"))
+    }
+
+    @Test
+    fun removingAllLeavesNoFileBehindNotEvenAnUnreadableOne() {
+        file.parentFile.mkdirs()
+        val unfinished = File(file.parentFile, "chat-drafts.json.tmp")
+        file.writeText("""{"ws\u001Fs1":"Private wor""")
+        unfinished.writeText("Private")
+        ChatDraftStore(file).removeAll { true }
+        assertFalse(file.exists())
+        assertFalse(unfinished.exists())
     }
 
     @Test

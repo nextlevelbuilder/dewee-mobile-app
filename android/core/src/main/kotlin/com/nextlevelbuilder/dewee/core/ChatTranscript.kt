@@ -119,17 +119,19 @@ class ChatTranscript {
 
     /**
      * Ends the open reply without an answer. A stopped reply keeps the text that arrived; a failed
-     * one marks the whole turn as not confirmed.
+     * one marks the whole turn as not confirmed. [confirmed] is false while the person's message may
+     * not have reached the chat.
      */
-    fun endTurn(stopped: Boolean) {
+    fun endTurn(stopped: Boolean, confirmed: Boolean = stopped) {
         val index = local.indexOfLast { it.delivery == ChatMessage.Delivery.STREAMING }
         if (index < 0) return
         val partial = local.removeAt(index)
         if (stopped) {
             if (partial.content.isNotEmpty()) local.add(index, partial.copy(delivery = ChatMessage.Delivery.STOPPED))
-            return
+        } else if (partial.content.isNotEmpty()) {
+            local += partial.copy(delivery = ChatMessage.Delivery.NOT_CONFIRMED)
         }
-        if (partial.content.isNotEmpty()) local += partial.copy(delivery = ChatMessage.Delivery.NOT_CONFIRMED)
+        if (confirmed) return
         val user = local.indexOfLast { it.role == ChatMessage.Role.USER }
         if (user >= 0) local[user] = local[user].copy(delivery = ChatMessage.Delivery.NOT_CONFIRMED)
     }

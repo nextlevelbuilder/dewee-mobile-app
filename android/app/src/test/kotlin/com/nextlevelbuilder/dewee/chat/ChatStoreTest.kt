@@ -620,6 +620,24 @@ class ChatStoreTest {
     }
 
     @Test
+    fun newChatThatHoldsAMessageIsFoundAgain() = runTest {
+        val store = readyStore()
+        val chat = requireNotNull(store.newConversation())
+        relay.failNextStream(RelayError.Network("r", IOException("synthetic"), mayHaveReachedServer = false))
+        chat.updateDraft("Offline")
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(Kind.OFFLINE, chat.now.failure?.kind)
+        chat.onHidden()
+        assertSame("its text is nowhere else", chat, store.newConversation())
+
+        assertSame(chat, store.newConversation("research"))
+        assertEquals("the message is still to be sent, so its agent can be chosen", "research", chat.now.agentKey)
+        assertEquals("Offline", chat.now.draft)
+        assertEquals(1, relay.streamTurns.size)
+    }
+
+    @Test
     fun pendingNewChatDraftSurvivesRelaunchInTheNewChatSlot() = runTest {
         val file = File(Files.createTempDirectory("chat-store").toFile(), "chat-drafts.json")
         val store = readyStore(ChatDraftStore(file))

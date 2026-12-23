@@ -17,11 +17,21 @@ class ArrivedTurnsTest {
     }
 
     @Test
-    fun shortMessageIsNotFoundInsideAnotherOnesWords() {
+    fun onlyTheSameWordsAreTheSameMessage() {
         assertEquals(setOf("b"), arrived(listOf("ok then"), turn("a", "ok"), turn("b", "ok then")))
-        assertEquals(setOf("b"), arrived(listOf("[today] ok then"), turn("a", "ok"), turn("b", "ok then")))
-        assertEquals(setOf("b"), arrived(listOf("[today] ok  then"), turn("a", "ok"), turn("b", "ok then", settled = true)))
-        assertEquals(setOf("a", "b"), arrived(listOf("[today] ok", "[today] ok then"), turn("a", "ok"), turn("b", "ok then")))
+        assertEquals("another message may hold its words", emptySet<String>(), arrived(listOf("ok, send it"), turn("a", "ok")))
+        assertEquals(setOf("a", "b"), arrived(listOf("ok", "ok then"), turn("a", "ok"), turn("b", "ok then")))
+    }
+
+    @Test
+    fun spacingLineEndsAndAccentCompositionDoNotMatter() {
+        assertEquals(setOf("a"), arrived(listOf("One\nTwo three"), turn("a", "One\r\n\r\nTwo  three ")))
+        assertEquals(setOf("a"), arrived(listOf("ch\u00E0o"), turn("a", "cha\u0300o")))
+    }
+
+    @Test
+    fun settledMessageTakesItsOwnStoredOneFirst() {
+        assertEquals(setOf("b"), arrived(listOf("Hi"), turn("a", "Hi"), turn("b", "Hi", settled = true)))
     }
 
     @Test
