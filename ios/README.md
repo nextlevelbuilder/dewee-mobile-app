@@ -8,17 +8,19 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 | Path | Role |
 |---|---|
 | `project.yml` | XcodeGen spec. The `.xcodeproj` and `Dewee/Info.plist` are generated, not committed. |
-| `Config/Base.xcconfig` | Relay base URL (placeholder `.invalid` host), the staging OAuth client `dewee-ios`, its redirect host and Universal Link redirect, and the optional https support and privacy-policy pages (empty until published; More leaves those links out). Override locally in an untracked `Config/Local.xcconfig`; never point at production. |
+| `Config/Base.xcconfig` | Settings shared by both configurations, no secrets: relay base URL (placeholder `.invalid` host), the staging OAuth client `dewee-ios`, its redirect host and Universal Link redirect, and the https support and privacy-policy pages (`https://dewee.sh/contact`, `https://dewee.sh/privacy`; More leaves out a page whose address is not https). |
+| `Config/Debug.xcconfig` | Run and test. Put the staging relay in an untracked `Config/Local.xcconfig`; never point it at production. |
+| `Config/Release.xcconfig` | Archives. Its server comes from an untracked `Config/Release.local.xcconfig`; `Local.xcconfig` is not read. |
+| `Config/check-release-config.sh` | Build phase that stops an archive whose server settings cannot work, such as a placeholder host. |
 | `Packages/DeweeCore` | Wire models (meta, workspaces, capabilities, error envelope, chat stream events, sessions, chat history, abort), design tokens, the chat transcript reducer, the Markdown/code-fence splitter and the per-chat draft store. Tolerant of unknown fields; unknown capability states fail closed. `DeweeTestSupport` loads `tests/conformance/`. |
 | `Packages/DeweeNetworking` | `RelayClient` over `URLSession` (ephemeral, no cache), `X-Request-Id` + W3C `traceparent` on every call, typed `RelayError` with request id, byte-level SSE parser. |
 | `Packages/DeweeAuth` | PKCE S256, `ASWebAuthenticationSession` (https callback, iOS 17.4+), Keychain store (`AfterFirstUnlockThisDeviceOnly`, no sync), single-flight refresh `AuthSession`, revoke on sign-out, `SessionScope`. |
-| `Packages/DeweeFeatures` | Everything between the relay client and the views, compiled and tested on Linux too. `Shell/`: `WorkspaceShell` (account, workspaces, the open one), `OpenWorkspace` (one `WorkspaceContext`, feature flags and the feature stores that live and end with it), routes, `LiveRead`. `Inbox/` and `Tasks/`: the stores of those tabs. |
-| `Dewee/` | App: four tabs, Chats, Inbox, Tasks and More, as a tab bar or a `NavigationSplitView` at regular width, EN/VI String Catalog, empty/offline/error states. `Shell/`: tabs and navigation, `WorkspaceGate` (every state before a workspace is usable, and one sentence for a feature that is not on), the privacy cover shown while the app is inactive. `Inbox/`, `Tasks/`: what needs an answer, own tasks, one task, one run. `Settings/`, shown in More: account (person, server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support, and the AI consent prompt. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, streaming Markdown/code, history, stop, retry, per-chat drafts. |
+| `Packages/DeweeFeatures` | Everything between the relay client and the views, compiled and tested on Linux too. `Shell/`: `WorkspaceShell` (account, workspaces, the open one), `OpenWorkspace` (one `WorkspaceContext`, feature flags and the feature stores that live and end with it), routes, `LiveRead`. `Inbox/` and `Tasks/`: the stores of those tabs. `More/`: which entries More offers, usage and spend caps, devices and revocation, knowledge, workspace search, connectors, feature flags, account deletion and the diagnostics text. |
+| `Dewee/` | App: four tabs, Chats, Inbox, Tasks and More, as a tab bar or a `NavigationSplitView` at regular width, EN/VI String Catalog, empty/offline/error states. `Shell/`: tabs and navigation, `WorkspaceGate` (every state before a workspace is usable, and one sentence for a feature that is not on), the privacy cover shown while the app is inactive. `Inbox/`, `Tasks/`: what needs an answer, own tasks, one task, one run. `Settings/`, the first screen of More: account (person, server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support with the details to copy, and the AI consent prompt. `More/`: search, knowledge, agents, connectors, usage, devices, workspace features, account deletion, about and licence. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, streaming Markdown/code, history, stop, retry, per-chat drafts. |
 | `DeweeTests/` | Hosted unit tests: server states, bundled config, tokens, Vietnamese catalog, Keychain round trip, navigation between tabs, chat gating, independent chats (stop B while A replies), retry and reconcile. |
 
-Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` (copied with identical
-names and content from the joint contracts lane, PR #39, which supersedes them when merged).
-Wire models are hand-written against the published relay schema (contract `2026-12-15`, pinned in
+Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` in place.
+Wire models are hand-written against the published relay schema (contract `2026-12-16`, pinned in
 `contracts/manifest.json`) until generated code replaces them; `RelayClient` is that seam.
 
 ## Build and test (macOS with Xcode 16+)
@@ -54,6 +56,20 @@ every store of the open workspace. A feature store conforms to `WorkspaceStore` 
 `open.store { ... }`; a screen opens another one with `ShellNavigator.open(_:)`. A new sign-in asks
 for the scopes `workspaces chat work`; one made before that has no `work` and says so in Inbox and Tasks
 until the person signs out and in again.
+
+## More
+
+More lists a workspace feature only while the server reports it `on`; Usage, Devices and the others
+check again when they open. Search, knowledge, connectors, usage, devices and workspace features need
+scopes that sign-in does not ask for yet (`SignInFlow`), so they stay hidden and More says that some
+features are not included in this sign-in. Usage and spend caps are read-only and link to no purchase.
+
+Revoking a device or access and changing a feature are confirmed first, and the result shown is the
+server's. A request whose answer is unclear is repeated only with the same idempotency key, or not
+at all until the live state was read. Account deletion has no idempotency key, so an unclear request
+is never sent again by itself. Deletion works without a workspace; signed out, the same screen links
+to `https://dewee.sh/delete-account`. The details in Help and support are built by `DiagnosticsText`
+from named facts only: no token, email, name, workspace name or message.
 
 ## AI consent
 
