@@ -19,6 +19,9 @@ public struct SentTurn: Codable, Equatable, Identifiable, Sendable {
     public let messagesBefore: Int
     /// How many other messages with the same text that history may also hold after those.
     public var sameTextSent: Int
+    /// For each other message with another text that history may also hold after those: how far the two
+    /// are the same from their start. One the Gateway shortened within that part could be either.
+    public var commonStarts: [Int]
     public var standing: Standing
 
     public init(
@@ -29,10 +32,11 @@ public struct SentTurn: Codable, Equatable, Identifiable, Sendable {
         self.text = text
         self.messagesBefore = messagesBefore
         self.sameTextSent = sameTextSent
+        commonStarts = []
         self.standing = standing
     }
 
-    private enum CodingKeys: String, CodingKey { case id, text, messagesBefore, sameTextSent, standing }
+    private enum CodingKeys: String, CodingKey { case id, text, messagesBefore, sameTextSent, commonStarts, standing }
     private enum EarlierKeys: String, CodingKey { case neverLeft }
 
     /// Reads the form of earlier builds as well, which kept one message without an id.
@@ -43,6 +47,7 @@ public struct SentTurn: Codable, Equatable, Identifiable, Sendable {
         messagesBefore = try values.decode(Int.self, forKey: .messagesBefore)
         id = try values.decodeIfPresent(String.self, forKey: .id) ?? "earlier"
         sameTextSent = try values.decodeIfPresent(Int.self, forKey: .sameTextSent) ?? 0
+        commonStarts = try values.decodeIfPresent([Int].self, forKey: .commonStarts) ?? []
         // A standing this build does not know proves nothing, so history decides.
         standing = try values.decodeIfPresent(String.self, forKey: .standing).map { Standing(rawValue: $0) ?? .undecided }
             ?? (neverLeft ? .notSent : .undecided)

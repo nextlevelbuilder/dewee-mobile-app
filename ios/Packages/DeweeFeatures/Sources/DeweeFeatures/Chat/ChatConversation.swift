@@ -328,13 +328,11 @@ public final class ChatConversation: Identifiable {
     }
 
     /// This message arrived: its copy goes. A stored message settles one sent message
-    /// only, so the others with the same text have to find one more in history.
+    /// only, so the others it could stand for as well have to find one more in history.
     private func settle(_ id: String) {
         guard let settled = turns.first(where: { $0.id == id }) else { return }
         forget(id)
-        for index in turns.indices where turns[index].standing == .undecided && Self.isSame(turns[index].text, settled.text) {
-            turns[index].sameTextSent += 1
-        }
+        for index in turns.indices where turns[index].standing == .undecided { turns[index].noteOther(settled.text) }
     }
 
     /// Returns a message that did not arrive to the person: into the composer when that is empty,
@@ -719,10 +717,8 @@ public final class ChatConversation: Identifiable {
         liftDecided()
         let open = Set(turns.map(\.id))
         let mine = transcript.messages.filter { $0.role == .user && !open.contains($0.id) }
-        let sent = SentTurn(
-            text: text,
-            messagesBefore: mine.filter { $0.delivery == .stored }.count,
-            sameTextSent: mine.filter { $0.delivery == .sent && Self.isSame($0.content, text) }.count)
+        var sent = SentTurn(text: text, messagesBefore: mine.filter { $0.delivery == .stored }.count)
+        for other in mine where other.delivery == .sent { sent.noteOther(other.content) }
         // Kept before anything is sent, in the same write that empties the composer. Files are not kept.
         // A new chat waiting for its session key keeps both in its own slot (its local id) until
         // `adopt` moves them under the Gateway's key.
@@ -1107,16 +1103,13 @@ public final class ChatConversation: Identifiable {
     /// Whether history holds this message: one more of its text, after those stored before it, than other
     /// messages account for.
     static func historyHolds(_ sent: SentTurn, in transcript: ChatTranscript) -> Bool {
-        transcript.messages
+        let kept = transcript.messages
             .filter { $0.role == .user && $0.delivery == .stored }
             .dropFirst(sent.messagesBefore)
-            .filter { isSame($0.content, sent.text) }
-            .count > sent.sameTextSent
-    }
-
-    /// The server may store other spacing or line ends than were typed; that is still the same message.
-    private static func isSame(_ text: String, _ other: String) -> Bool {
-        text.split(whereSeparator: \.isWhitespace) == other.split(whereSeparator: \.isWhitespace)
+            .compactMap { SentText.keptLength(of: sent.text, in: $0.content) }
+        guard let shortest = kept.min() else { return false }
+        // A shortened message stands as well for another one that differs only after the part kept.
+        return kept.count > sent.sameTextSent + sent.commonStarts.filter { $0 >= shortest }.count
     }
 
     /// Closing the failure of a message that did not go out gives the message back. Closing that of an
@@ -1165,5 +1158,17 @@ public final class ChatConversation: Identifiable {
     func update(from session: ChatSessionSummary) {
         title = session.title
         agentKey = session.agentKey
+    }
+}
+
+private extension SentTurn {
+    /// The chat also has, or will have, this other message.
+    mutating func noteOther(_ other: String) {
+        if SentText.isSame(text, other) {
+            sameTextSent += 1
+        } else {
+            let common = SentText.commonLength(text, other)
+            if common > 0 { commonStarts.append(common) }
+        }
     }
 }

@@ -580,6 +580,70 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         XCTAssertEqual(kept, [])
     }
 
+    /// What the server writes after the part it kept of a message above its size limit, as JSON text.
+    private static let notice = #"\n\n[System: Message was truncated from 40000 to 32000 characters due to size limit. Please send less.]"#
+
+    /// Whether the message was found in a chat that holds `stored`, after its outcome was unknown. One
+    /// that is not found is looked for in a second read.
+    private func arrived(_ text: String, storedAs stored: String, reads: Int = 1) async throws -> Bool {
+        let before = try await chatStore()
+        try await sendAndDrop(text, in: try await openChat(before, holding: []))
+        before.close()
+        let store = try await chatStore()
+        let messages = [("m0", "user", stored), ("m1", "assistant", "Reply")]
+        for _ in 1..<reads { transport.reply("chat/history", json: Self.history(messages)) }
+        let chat = try await openChat(store, holding: messages)
+        XCTAssertEqual(kept, [])
+        XCTAssertNil(chat.failure)
+        defer {
+            chat.draft = ""
+            store.close()
+        }
+        if chat.draft.isEmpty { return true }
+        XCTAssertEqual(chat.draft, text, "it comes back whole")
+        return false
+    }
+
+    func testAMessageTheServerShortenedDidArrive() async throws {
+        let long = String(repeating: "Một hai ba ", count: 300) + "hết"
+        let part = String(long.prefix(2001))
+        let whole = try await arrived(long, storedAs: part + Self.notice)
+        XCTAssertTrue(whole)
+        let halfLetter = try await arrived(long, storedAs: part + "\u{FFFD}\u{FFFD}" + Self.notice)
+        XCTAssertTrue(halfLetter, "a letter cut in half")
+        // The first letter with an accent of its own code point, cut before the accent.
+        let loose = long.decomposedStringWithCanonicalMapping
+        let bare = String(String.UnicodeScalarView(loose.unicodeScalars.prefix(2)))
+        let accent = try await arrived(loose, storedAs: bare + Self.notice)
+        XCTAssertTrue(accent, "a letter cut from its accent")
+    }
+
+    func testOnlyTheSentTextWithTheNoticeCountsAsShortened() async throws {
+        let long = String(repeating: "Một hai ba ", count: 300) + "hết"
+        let part = String(long.prefix(2001))
+        for (stored, why) in [
+            ("Bốn " + part + Self.notice, "other words"),
+            (part, "no notice"),
+            (part + Self.notice + " And more", "the notice is not the end"),
+            (part + #"\n\n[System: Something else.]"#, "another notice"),
+            (Self.notice, "nothing was kept"),
+        ] {
+            let found = try await arrived(long, storedAs: stored, reads: 2)
+            XCTAssertFalse(found, why)
+        }
+    }
+
+    func testOneShortenedMessageStandsForOneSentMessage() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        let start = String(repeating: "word ", count: 300)
+        try await sendAndDrop(start + "first end", in: chat)
+        try await send(start + "second end", in: chat)
+        try await answer(in: chat, holding: [("m0", "user", start + Self.notice), ("m1", "assistant", "Reply")])
+        XCTAssertEqual(chat.draft, start + "first end", "the stored one is the answered one")
+        XCTAssertEqual(kept, [])
+    }
+
     func testANewChatThatHoldsAMessageIsFoundAgainWithoutARelaunch() async throws {
         let store = try await chatStore()
         let chat = try XCTUnwrap(store.newConversation())

@@ -49,7 +49,8 @@ including one the server ended (not when a stored sign-in cannot be read yet).
 
 A message leaves the composer and enters the same file as a sent turn in one write, and stays there
 until its outcome is known, whatever is sent after it. Each one is decided by itself: history settles
-those it holds, one stored message for one sent message, and the others come back, into the composer
+those it holds, one stored message for one sent message (one the Gateway cut at its size limit counts
+when the sent text starts with the part it kept), and the others come back, into the composer
 when that is empty and otherwise above it with Copy, "Use this message" and Remove. The app never sends
 one again. After a relaunch or a workspace switch nothing is sent in that chat until the undecided ones
 are looked up. A first message whose chat was never named cannot be looked up, so it stays above the
