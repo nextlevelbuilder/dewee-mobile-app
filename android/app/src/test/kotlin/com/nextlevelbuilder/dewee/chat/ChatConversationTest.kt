@@ -548,6 +548,141 @@ class ChatConversationTest {
         assertTrue(chat.now.files.isEmpty())
     }
 
+    // Relaunch and workspace switch
+
+    @Test
+    fun messageThatNeverLeftIsBackInTheComposerAfterARelaunch() = runTest {
+        val chat = loadedChat()
+        relay.failNextStream(RelayError.Network("r", IOException("synthetic"), mayHaveReachedServer = false))
+        chat.updateDraft("Unsent")
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(Kind.OFFLINE, chat.now.failure?.kind)
+        chat.updateDraft("Next")
+        chat.shutdown()
+
+        assertEquals("Unsent\n\nNext", chat().now.draft)
+        assertEquals("the message is given back once", "Unsent\n\nNext", chat().now.draft)
+        assertEquals(1, relay.streamTurns.size)
+    }
+
+    @Test
+    fun messageOfUnknownOutcomeIsDecidedByHistoryAfterARelaunch() = runTest {
+        val before = loadedChat("user" to "Same", "assistant" to "Answer")
+        before.updateDraft("Same")
+        before.send()
+        advanceUntilIdle()
+        before.shutdown()
+
+        val lost = chat()
+        lost.updateDraft("Next")
+        assertFalse("the earlier message is not decided yet", lost.now.canSend)
+        repeat(2) { wholeHistory("user" to "Same", "assistant" to "Answer") }
+        lost.onShown()
+        advanceUntilIdle()
+        assertEquals("Same\n\nNext", lost.now.draft)
+        assertTrue(lost.now.canSend)
+        assertNull(lost.now.failure)
+        assertEquals("nothing is sent again by itself", 1, relay.streamTurns.size)
+    }
+
+    @Test
+    fun messageThatLandedIsNotOfferedAgainAfterARelaunch() = runTest {
+        val before = loadedChat("user" to "Before")
+        sendAndDrop(before, "Landed")
+        before.shutdown()
+        val chat = chat()
+        wholeHistory("user" to "Before", "user" to "Landed", "assistant" to "Reply")
+        chat.onShown()
+        advanceUntilIdle()
+        assertEquals("", chat.now.draft)
+        assertNull(chat.now.failure)
+        assertEquals(listOf("Before", "Landed", "Reply"), chat.now.messages.map { it.content })
+        chat.shutdown()
+        assertNull(drafts.sentTurn(ChatDraftStore.key(WS, KEY)))
+    }
+
+    @Test
+    fun undecidedMessageStaysVisibleWhileTheServerCannotSay() = runTest {
+        val before = loadedChat()
+        sendAndDrop(before, "Maybe")
+        before.shutdown()
+        val chat = chat()
+        wholeHistory("user" to "Older")
+        files.statuses = mutableListOf(Result.failure(RelayError.Network("r", IOException("synthetic"))))
+        chat.onShown()
+        advanceUntilIdle()
+        assertEquals(Recovery.Reconcile("Maybe"), chat.now.failure?.recovery)
+        assertEquals(ChatMessage.Delivery.NOT_CONFIRMED, chat.now.messages.last().delivery)
+        assertEquals("Maybe", chat.now.messages.last().content)
+        chat.dismissFailure()
+        chat.updateDraft("Next")
+        assertTrue("the person let it go", chat.now.canSend)
+    }
+
+    @Test
+    fun newChatThatWasNeverNamedSendsThePersonToTheListAfterARelaunch() = runTest {
+        val before = chat(key = null)
+        before.updateDraft("First words")
+        before.send()
+        advanceUntilIdle()
+        before.shutdown()
+        val chat = chat(key = null)
+        assertEquals(Kind.CHECK_CHATS, chat.now.failure?.kind)
+        assertEquals("", chat.now.draft)
+        assertEquals(listOf("First words"), chat.now.messages.map { it.content })
+        assertTrue("it is told once", chat(key = null).isUnstartedNewChat)
+    }
+
+    @Test
+    fun answeredStoppedOrSignedOutTurnsLeaveNothingBehind() = runTest {
+        val key = ChatDraftStore.key(WS, KEY)
+        val chat = loadedChat()
+        chat.updateDraft("Answered")
+        chat.send()
+        advanceUntilIdle()
+        assertEquals("Answered", drafts.sentTurn(key)?.text)
+        relay.feed(0, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
+        relay.feed(0, ChatStreamEvent.Completed("Reply"))
+        advanceUntilIdle()
+        assertNull(drafts.sentTurn(key))
+
+        chat.updateDraft("Stopped")
+        chat.send()
+        advanceUntilIdle()
+        relay.reply(ABORT, ChatAbortResult(true))
+        chat.stop()
+        assertNull(drafts.sentTurn(key))
+        advanceUntilIdle()
+
+        chat.updateDraft("Private")
+        chat.send()
+        advanceUntilIdle()
+        chat.shutdown()
+        ChatStore.removeAllDrafts(drafts)
+        advanceUntilIdle()
+        assertNull(drafts.sentTurn(key))
+        assertEquals("", chat().now.draft)
+    }
+
+    @Test
+    fun stoppingAgainNamesTheSameRun() = runTest {
+        val chat = loadedChat()
+        chat.updateDraft("Long")
+        chat.send()
+        advanceUntilIdle()
+        relay.feed(0, ChatStreamEvent.Started("run_1", KEY, "super-agent"))
+        advanceUntilIdle()
+        relay.fail(ABORT, RelayError.Network("r", IOException("synthetic")))
+        chat.stop()
+        advanceUntilIdle()
+        assertEquals(Kind.STOP_UNCONFIRMED, chat.now.failure?.kind)
+        relay.reply(ABORT, ChatAbortResult(true))
+        chat.retry()
+        advanceUntilIdle()
+        assertEquals(List(2) { ChatAbortRequest(KEY, "run_1") }, relay.abortRequests)
+    }
+
     // Composer help
 
     @Test

@@ -59,6 +59,11 @@ when its screen is left and two chats can reply at once; stopping one aborts onl
 and `run_id`. Drafts are written through on every change to `noBackupFilesDir/chat-drafts.json`, so
 they survive process death, and are removed whenever the sign-in ends.
 
+A message leaves the composer and enters the same file as a sent turn in one write, and stays there
+until its outcome is known. After a relaunch or a workspace switch, one that never left the device is
+back in the composer; any other is decided from history as below, and nothing else is sent in that
+chat until then. Picked files are not kept: they are attached again.
+
 A turn whose outcome is unknown (the stream dropped, `chat.error` with `turn_accepted`, or a request
 that may have left the device, including any 5xx) is never resent. Coming back to the chat, or
 Retry, first asks the relay whether a run is still going

@@ -87,6 +87,19 @@ class ShellNavigatorTest {
     }
 
     @Test
+    fun thePersonsOwnScreensStayWhenAWorkspaceOpens() {
+        navigator.open(AccountRoute.AccountDeletion, ShellTab.MORE)
+        navigator.enterWorkspace("ws_a")
+        assertEquals(AccountRoute.AccountDeletion, route)
+        navigator.open(chat, ShellTab.CHATS)
+        navigator.select(ShellTab.MORE)
+        navigator.enterWorkspace("ws_b")
+        assertEquals(AccountRoute.AccountDeletion, route)
+        navigator.select(ShellTab.CHATS)
+        assertNull(route)
+    }
+
+    @Test
     fun aSavedPlaceComesBackOnlyInItsOwnWorkspace() {
         navigator.enterWorkspace("ws_a")
         navigator.open(chat)

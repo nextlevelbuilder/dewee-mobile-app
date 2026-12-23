@@ -12,8 +12,8 @@ import kotlinx.serialization.json.Json
  * Where the person is: the tab, and the screens opened on each tab. One navigator serves the whole
  * app, so any screen, search result or deep link opens a route the same way.
  *
- * The screens belong to one workspace: [enterWorkspace] drops them when another one opens, and
- * [reset] when the account ends. The place survives rotation, and process death through [save] and
+ * The screens belong to one workspace, except [AccountRoute]s: [enterWorkspace] drops them when
+ * another one opens, and [reset] drops everything when the account ends. The place survives rotation, and process death through [save] and
  * [restore]. Called on the main thread only.
  */
 class ShellNavigator {
@@ -66,12 +66,15 @@ class ShellNavigator {
         mutablePlace.update { now -> now.copy(stacks = now.stacks.mapValues { (_, stack) -> stack.map { if (it == old) new else it } }) }
     }
 
-    /** The screens of another workspace are dropped; the tab stays. */
+    /**
+     * The screens of another workspace are dropped; the tab stays, and so do the person's own
+     * screens, which can be open before any workspace is.
+     */
     fun enterWorkspace(workspaceId: String) {
         val now = place.value
         mutablePlace.value = when (now.workspaceId) {
             workspaceId -> now
-            else -> Place(tab = now.tab, workspaceId = workspaceId)
+            else -> Place(now.tab, now.stacks.mapValues { (_, stack) -> stack.filter { it is AccountRoute } }, workspaceId)
         }
     }
 

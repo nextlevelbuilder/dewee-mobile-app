@@ -6,6 +6,7 @@ import com.nextlevelbuilder.dewee.core.ChatHistoryPage
 import com.nextlevelbuilder.dewee.core.ChatMessage
 import com.nextlevelbuilder.dewee.core.ChatStreamEvent
 import com.nextlevelbuilder.dewee.core.ChatTranscript
+import com.nextlevelbuilder.dewee.core.SentTurn
 import com.nextlevelbuilder.dewee.network.ChatAbortRequest
 import com.nextlevelbuilder.dewee.network.ChatHistoryRequest
 import com.nextlevelbuilder.dewee.network.ChatRelay
@@ -32,6 +33,10 @@ import kotlinx.coroutines.sync.withLock
  * replying leaves A untouched, and stopping B cancels and aborts only B's run (by B's own
  * `session_key` and `run_id`). The stream runs in [scope], which outlives any screen, because the
  * relay may abort a run when its client disconnects: leaving the screen must not stop the reply.
+ *
+ * A message being sent is kept in [drafts] until its outcome is known, so a relaunch or a workspace
+ * switch meanwhile loses nothing: the next conversation of the same chat gives it back, or lets
+ * history decide about it. It never sends it again by itself.
  *
  * Nothing the person typed or picked leaves the device before they agreed to it once in this
  * workspace ([AiConsentStore]), whatever led to the send: the button, a retry or a picked file.
@@ -72,10 +77,12 @@ class ChatConversation(
         /** A reply is running on the Gateway that this device is not following word by word. */
         val runsElsewhere: Boolean = false,
         val activity: Activity = Activity.STARTING,
+        /** A message sent before the app was closed is still to be decided from history. */
+        val earlierTurnOpen: Boolean = false,
     ) {
         /** Sending waits for the chat's history, so the outcome of a dropped turn can be decided. */
         val canSend: Boolean
-            get() = phase == Phase.IDLE && historyLoaded && !runsElsewhere && draft.isNotBlank() &&
+            get() = phase == Phase.IDLE && historyLoaded && !runsElsewhere && !earlierTurnOpen && draft.isNotBlank() &&
                 files.all { it.status is StagedFile.Status.Ready }
 
         val isRunning: Boolean get() = phase == Phase.STREAMING || phase == Phase.STOPPING || runsElsewhere
@@ -146,6 +153,19 @@ class ChatConversation(
      */
     private var userMessagesBeforeTurn = 0
 
+    /** The latest turn as [drafts] keeps it, until its outcome is known. */
+    private var sentTurn: SentTurn? = null
+
+    /** A turn an earlier run of the app left open; nothing is sent before it is decided. */
+    private var earlierTurn: SentTurn? = null
+
+    /** The run the person last asked to stop, so asking again can't stop a newer one. */
+    private var stoppedRunId: String? = null
+
+    init {
+        drafts.sentTurn(draftKey)?.let(::resumeSentTurn)
+    }
+
     private val mutableState = MutableStateFlow(snapshot())
     val state: StateFlow<State> = mutableState.asStateFlow()
 
@@ -166,12 +186,63 @@ class ChatConversation(
     private fun snapshot() = State(
         sessionKey, title, transcript.messages, phase, failure, historyLoaded, draftText,
         agentKey, attachments.files, attachments.leftOut, consentRequest, runsElsewhere, activity,
+        earlierTurnOpen = earlierTurn != null,
     )
 
     private fun publish() {
         val wasRunning = mutableState.value.isRunning
         mutableState.value = snapshot()
         if (wasRunning != isRunning) onRunningChanged?.invoke()
+    }
+
+    // A turn left open by an earlier run of the app
+
+    private fun resumeSentTurn(turn: SentTurn) {
+        sentTurn = turn
+        when {
+            turn.neverLeft -> settleTurn(draft = joined(turn.text))
+            sessionKey == null -> {
+                // Its chat was never named, so it can't be read back; the words stay readable here.
+                showUnconfirmed(turn.text)
+                failure = ChatFailure(ChatFailure.Kind.CHECK_CHATS, ChatFailure.Recovery.None, null)
+                settleTurn()
+            }
+            else -> {
+                earlierTurn = turn
+                userMessagesBeforeTurn = turn.messagesBefore
+            }
+        }
+    }
+
+    /** Decides the earlier turn once the whole chat has been read. */
+    private suspend fun decideEarlierTurn() {
+        val earlier = earlierTurn ?: return
+        if (!historyLoaded || phase != Phase.IDLE || isShutDown) return
+        if (hasLanded(earlier.text)) {
+            settleTurn()
+            publish()
+            return
+        }
+        transcript.dropUnconfirmedTurn()
+        showUnconfirmed(earlier.text)
+        publish()
+        reconcile(earlier.text, null, turn)
+    }
+
+    private fun showUnconfirmed(text: String) {
+        transcript.beginTurn(text)
+        transcript.endTurn(stopped = false)
+    }
+
+    /** The turn's outcome is known, so its copy goes; [draft] is the composer text from then on. */
+    private fun settleTurn(draft: String = draftText) {
+        if (isShutDown) return
+        val settled = sentTurn
+        sentTurn = null
+        earlierTurn = null
+        draftText = draft
+        // Another new chat may meanwhile use the slot this one was sent from.
+        if (settled != null && drafts.sentTurn(draftKey) == settled) drafts.endTurn(draftKey, draft) else drafts.setDraft(draft, draftKey)
     }
 
     // History
@@ -296,6 +367,7 @@ class ChatConversation(
                 val token = turn
                 scope.launch {
                     if (historyLoaded) continueHistory(token) else loadHistory()
+                    decideEarlierTurn()
                     if (token == turn) watchRun()
                 }
             }
@@ -444,16 +516,19 @@ class ChatConversation(
         }
         val text = draftText.trim()
         failure = null
-        updateDraft("")
+        draftText = ""
         start(text, attachments.take())
     }
 
     /** Gives a turn that did not go out back to the composer, in front of anything typed since. */
     private fun handBack(text: String, files: List<StagedFile>, mayBeUsed: Boolean) {
         if (isShutDown) return
-        updateDraft(if (draftText.isBlank()) text else "$text\n\n$draftText")
+        settleTurn(draft = joined(text))
         attachments.putBack(files, mayBeUsed)
+        publish()
     }
+
+    private fun joined(text: String) = if (draftText.isBlank()) text else "$text\n\n$draftText"
 
     private fun start(text: String, files: List<StagedFile>) {
         // A new chat waiting for its session key keeps its draft in the workspace's "new" slot,
@@ -461,6 +536,11 @@ class ChatConversation(
         userMessagesBeforeTurn = transcript.messages.count {
             it.role == ChatMessage.Role.USER && it.delivery != ChatMessage.Delivery.NOT_CONFIRMED
         }
+        // Kept before anything is sent, in the same write that empties the composer.
+        val sent = SentTurn(text, userMessagesBeforeTurn)
+        sentTurn = sent
+        earlierTurn = null
+        drafts.beginTurn(draftKey, sent, draftText)
         transcript.beginTurn(text, files.map { it.asAttachment() })
         turnFiles = files
         undecided = null
@@ -573,13 +653,21 @@ class ChatConversation(
         val keyed = ChatDraftStore.key(workspaceId, key)
         // Move only this chat's own text: the "new" slot may since hold another new chat's draft.
         if (draftText.isNotEmpty() && drafts.draft(draftKey) == draftText) drafts.setDraft("", draftKey)
+        val slot = draftKey
+        val sent = sentTurn
         draftKey = keyed
-        drafts.setDraft(draftText, keyed)
+        if (sent == null) {
+            drafts.setDraft(draftText, keyed)
+        } else {
+            drafts.beginTurn(keyed, sent, draftText)
+            if (drafts.sentTurn(slot) == sent) drafts.endTurn(slot, drafts.draft(slot))
+        }
         publish()
         onSessionStarted?.invoke(this)
     }
 
     private suspend fun finishTurn(token: Int) {
+        settleTurn()
         phase = Phase.IDLE
         streamJob = null
         publish()
@@ -598,6 +686,15 @@ class ChatConversation(
 
     private fun end(outcome: ChatFailure) {
         failure = outcome
+        when (outcome.recovery) {
+            is ChatFailure.Recovery.Resend -> sentTurn?.let {
+                val unsent = it.copy(neverLeft = true)
+                if (!isShutDown && drafts.sentTurn(draftKey) == it) drafts.beginTurn(draftKey, unsent, draftText)
+                sentTurn = unsent
+            }
+            is ChatFailure.Recovery.Reconcile -> Unit // Kept until history decides.
+            else -> settleTurn()
+        }
         phase = Phase.IDLE
         streamJob = null
         publish()
@@ -613,6 +710,9 @@ class ChatConversation(
         phase = Phase.STOPPING
         val key = sessionKey
         val run = if (elsewhere) elsewhereRunId else runId
+        stoppedRunId = run
+        // The person ended this turn; one still undecided keeps its copy until history was read.
+        if (undecided == null) settleTurn()
         val token = turn
         streamJob?.cancel()
         streamJob = null
@@ -687,14 +787,20 @@ class ChatConversation(
                 publish()
                 val key = sessionKey
                 val token = turn
-                scope.launch { confirmStop(key, null, token) }
+                scope.launch { confirmStop(key, stoppedRunId, token) }
             }
-            ChatFailure.Recovery.ReloadHistory -> scope.launch { loadHistory() }
+            ChatFailure.Recovery.ReloadHistory -> scope.launch {
+                loadHistory()
+                decideEarlierTurn()
+            }
             ChatFailure.Recovery.ContinueHistory -> {
                 failure = null
                 publish()
                 val token = turn
-                scope.launch { continueHistory(token) }
+                scope.launch {
+                    continueHistory(token)
+                    decideEarlierTurn()
+                }
             }
             ChatFailure.Recovery.None -> Unit
         }
@@ -719,6 +825,7 @@ class ChatConversation(
         if (token != turn) return
         if (sessionKey == null) {
             failure = ChatFailure(ChatFailure.Kind.CHECK_CHATS, ChatFailure.Recovery.None, requestId)
+            settleTurn()
             publish()
             onTurnEnded?.invoke(this)
             return
@@ -750,7 +857,7 @@ class ChatConversation(
         }
         val files = turnFiles
         turnFiles = emptyList()
-        if (!hasLanded(text)) handBack(text, files, mayBeUsed = true)
+        if (hasLanded(text)) settleTurn() else handBack(text, files, mayBeUsed = true)
         publish()
     }
 
@@ -768,6 +875,11 @@ class ChatConversation(
     private fun comparable(text: String) = text.split(WHITESPACE).filter { it.isNotEmpty() }.joinToString(" ")
 
     fun dismissFailure() {
+        // Letting go of an undecided message lets go of its copy; it stays marked in the chat.
+        when (failure?.recovery) {
+            is ChatFailure.Recovery.Resend, is ChatFailure.Recovery.Reconcile -> settleTurn()
+            else -> Unit
+        }
         failure = null
         publish()
     }

@@ -4,6 +4,7 @@ import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -47,6 +48,26 @@ class ChatDraftStoreTest {
         val relaunched = ChatDraftStore(file)
         assertEquals("", relaunched.draft(ChatDraftStore.key("ws", "s1")))
         assertEquals("", relaunched.draft(ChatDraftStore.key("ws2", "s2")))
+    }
+
+    @Test
+    fun sentTurnTakesTheDraftsPlaceUntilItEnds() {
+        val slot = ChatDraftStore.key("ws", ChatDraftStore.NEW_CHAT)
+        val turn = SentTurn("Xin chào", messagesBefore = 3)
+        val store = ChatDraftStore(file)
+        store.setDraft("Xin chào", slot)
+        store.beginTurn(slot, turn, draft = "")
+        assertEquals(turn, ChatDraftStore(file).sentTurn(slot))
+        assertEquals("", ChatDraftStore(file).draft(slot))
+
+        store.endTurn(slot, draft = "Xin chào")
+        assertNull(ChatDraftStore(file).sentTurn(slot))
+        assertEquals("Xin chào", ChatDraftStore(file).draft(slot))
+
+        store.beginTurn(slot, turn, draft = "")
+        store.removeAll { true }
+        assertNull(ChatDraftStore(file).sentTurn(slot))
+        assertFalse("nothing typed stays on disk", "Xin" in file.readText())
     }
 
     @Test
