@@ -82,8 +82,8 @@ final class ChatStopAgainTests: ChatRuleTestCase {
         chat.leave()
     }
 
-    func testAReplyStoppedBeforeItWasNamedKeepsTheFirstNameTheServerGives() async throws {
-        let store = try await chatStore(runStatus: true)
+    /// A reply stopped before the server named it, with the stop unconfirmed while the status said `answer`.
+    private func stopUnnamed(_ store: ChatStore, then answer: String) async throws -> ChatConversation {
         status(#"{"running":false}"#)
         let chat = try await openChat(store)
         try await until("asked") { self.transport.requests(to: "/status").count == 1 }
@@ -91,18 +91,41 @@ final class ChatStopAgainTests: ChatRuleTestCase {
         chat.send()
         try await until("stream") { self.transport.openedStreams == 1 }
         failAbort()
-        status(#"{"running":true,"run_id":"run_1"}"#)
+        status(answer)
         chat.stop()
-        try await until("unconfirmed") { chat.failure?.recovery == .stopAgain && self.clock.waits.count == 1 }
-        failAbort()
-        status(#"{"running":true,"run_id":"run_1"}"#)
+        try await until("asked after the stop") { self.clock.waits.count == 1 }
+        return chat
+    }
+
+    func testARunNamedAfterAnUnnamedStopIsNotTakenForTheStoppedOne() async throws {
+        let store = try await chatStore(runStatus: true)
+        let chat = try await stopUnnamed(store, then: #"{"running":true,"run_id":"run_2"}"#)
+        XCTAssertNil(chat.failure, "nothing proves that this is the reply that was to be stopped")
+        XCTAssertEqual(chat.phase, .following, "it is shown, with its own Stop")
         chat.retry()
-        try await until("unconfirmed again") { chat.failure?.recovery == .stopAgain && self.clock.waits.count == 2 }
+        try await settle()
+        XCTAssertEqual(try abortedRuns(), [nil])
+
+        try transport.reply("chat/abort", fixture: "fixtures/http/chat-abort-ok.json")
+        status(#"{"running":false}"#)
+        chat.stop()
+        try await until("stopped") { chat.phase == .idle }
+        XCTAssertEqual(try abortedRuns(), [nil, "run_2"], "stopping the shown reply is the person's own choice")
+        chat.leave()
+    }
+
+    func testAnUnnamedStopIsAskedAgainWithoutAName() async throws {
+        let store = try await chatStore(runStatus: true)
+        let chat = try await stopUnnamed(store, then: #"{"running":true}"#)
+        XCTAssertEqual(chat.failure?.recovery, .stopAgain)
+        failAbort()
         status(#"{"running":true,"run_id":"run_2"}"#)
-        clock.tick()
-        try await until("the newer reply") { self.clock.waits.count == 3 }
+        chat.retry()
+        try await until("a name") { self.clock.waits.count == 2 }
         XCTAssertNil(chat.failure)
-        XCTAssertEqual(try abortedRuns(), [nil, "run_1"])
+        chat.retry()
+        try await settle()
+        XCTAssertEqual(try abortedRuns(), [nil, nil])
         chat.leave()
     }
 }

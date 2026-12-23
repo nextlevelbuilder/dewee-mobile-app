@@ -117,8 +117,8 @@ public final class ChatConversation: Identifiable {
     /// Asks for the state of a run this device has no stream for.
     @ObservationIgnored private var statusTask: Task<Void, Never>?
     @ObservationIgnored private var followedRunID: String?
-    /// The run the person last asked to stop, so that asking again never stops a newer one. For a reply
-    /// stopped before it had an id, the first one the server names after that.
+    /// The run the person last asked to stop, so that asking again never names a newer one. Nil
+    /// when that reply had no id yet; an id the server names later is not proof that it is the same run.
     @ObservationIgnored private var stoppedRunID: String?
     /// The server does not answer for this chat's run; not asked again until the chat is reopened.
     @ObservationIgnored private var isStatusRefused = false
@@ -389,11 +389,9 @@ public final class ChatConversation: Identifiable {
                 let previous = followedRunID
                 followedRunID = runID ?? previous
                 phase = .following
-                if failure?.recovery == .stopAgain, let runID {
-                    if stoppedRunID == nil { stoppedRunID = runID }
-                    // Another run is going, so the one that was to be stopped is over.
-                    if stoppedRunID != runID { failure = nil }
-                }
+                // Another run is going, so the one that was to be stopped is over. When that one never had
+                // a name, nothing tells it from this one, so the run is shown with its own Stop instead.
+                if failure?.recovery == .stopAgain, let runID, stoppedRunID != runID { failure = nil }
                 if let runID, let previous, previous != runID {
                     // Another run took over, so the one before has its answer stored.
                     _ = try? await followHistory(for: token)

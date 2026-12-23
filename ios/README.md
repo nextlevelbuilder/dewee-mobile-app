@@ -51,7 +51,8 @@ A message leaves the composer and enters the same file as a sent turn in one wri
 until its outcome is known. After a relaunch or a workspace switch, one that never left the device is
 back in the composer; any other is decided from history as above, and nothing else is sent in that
 chat until then. Picked files are not kept: they are attached again. Stopping again after an
-unconfirmed stop names the run that was stopped, never a newer one.
+unconfirmed stop names the run that was stopped, never a newer one; when that run had no id yet, the
+offer goes as soon as the server names a run, which is then shown with its own Stop.
 
 Coming back to the foreground, and every retry, first reads the run's status and the history, so a
 reply finished elsewhere appears and an accepted turn is never sent twice. History cursors are opaque:
