@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.network.WorkspaceDataRelay
 import com.nextlevelbuilder.dewee.ui.DetailHeader
 import com.nextlevelbuilder.dewee.ui.LiveReadView
@@ -26,7 +28,7 @@ import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 
 /** One agent the member may use, from the workspace's live agent list. */
 @Composable
-fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: String, onBack: () -> Unit) {
+fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: String, onOpen: (AppRoute) -> Unit, onBack: () -> Unit) {
     val agents = rememberLiveRead(session, key) { relay.agents(session.workspaceId) }
     val state by agents.state.collectAsStateWithLifecycle()
     val shown = (state as? LoadState.Content)?.value?.agents?.firstOrNull { it.key == key }
@@ -46,6 +48,8 @@ fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: Strin
             ) {
                 if (agent.isSuper) Text(stringResource(R.string.agent_super), style = MaterialTheme.typography.bodyLarge)
                 if (agent.status.isNotBlank()) Text(stringResource(R.string.agent_status, agent.status), style = MaterialTheme.typography.bodyLarge)
+                val chat = AppRoute.NewChat(agentKey = agent.key)
+                if (chat.isValid) Button(onClick = { onOpen(chat) }) { Text(stringResource(R.string.agent_start_chat)) }
                 SelectionContainer {
                     Text(
                         text = stringResource(R.string.agent_key, agent.key),

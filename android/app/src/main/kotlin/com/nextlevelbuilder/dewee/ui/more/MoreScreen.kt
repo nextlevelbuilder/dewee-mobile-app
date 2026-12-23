@@ -39,6 +39,7 @@ import com.nextlevelbuilder.dewee.more.MoreEntry
 import com.nextlevelbuilder.dewee.more.moreEntries
 import com.nextlevelbuilder.dewee.navigation.AccountRoute
 import com.nextlevelbuilder.dewee.navigation.MoreRoute
+import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.FailureBanner
 import com.nextlevelbuilder.dewee.ui.problemBody
 import com.nextlevelbuilder.dewee.ui.roleLabel

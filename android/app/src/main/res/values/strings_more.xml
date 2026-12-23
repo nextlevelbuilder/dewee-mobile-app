@@ -43,7 +43,6 @@
     <string name="more_search_off">Search here is off on this server</string>
     <string name="more_search_failed">Couldn\'t search this right now</string>
     <string name="more_search_cannot_open">Can\'t be opened here</string>
-    <string name="more_search_in_tasks">You can find it in the Tasks tab</string>
 
     <string name="more_usage">Usage</string>
     <string name="more_usage_body">Spend, caps and today\'s requests</string>

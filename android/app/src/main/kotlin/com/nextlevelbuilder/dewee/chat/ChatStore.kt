@@ -179,11 +179,16 @@ class ChatStore(
 
     fun conversation(session: ChatSessionSummary): ChatConversation = conversation(session.key, session.title)
 
-    /** A new chat. The one unsent new chat is reused, so its draft is not split across copies. */
-    fun newConversation(): ChatConversation? {
+    /**
+     * A new chat. The one unsent new chat is reused, so its draft is not split across copies. It goes
+     * to [agentKey] when one is named, and otherwise to whom it went before.
+     */
+    fun newConversation(agentKey: String? = null): ChatConversation? {
         if (state.value.access != Access.Ready) return null
-        conversations.values.firstOrNull { it.isUnstartedNewChat }?.let { return it }
-        return register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools))
+        val chat = conversations.values.firstOrNull { it.isUnstartedNewChat }
+            ?: register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools))
+        if (agentKey != null) chat.chooseAgent(agentKey)
+        return chat
     }
 
     /** An open conversation by its local id. */

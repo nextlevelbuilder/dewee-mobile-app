@@ -48,10 +48,9 @@ import com.nextlevelbuilder.dewee.chat.ChatAgent
 import com.nextlevelbuilder.dewee.chat.ChatConversation
 import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.core.MarkdownInline
-import com.nextlevelbuilder.dewee.ui.copyCode
+import com.nextlevelbuilder.dewee.more.WebLinks
+import com.nextlevelbuilder.dewee.ui.copyText
 import com.nextlevelbuilder.dewee.ui.openSafeLink
-
-private const val PRIVACY_PAGE = "https://dewee.sh/privacy"
 
 /** Asked once per workspace, before anything the person typed or picked leaves the device. */
 @Composable
@@ -72,7 +71,7 @@ fun ConsentDialog(
                 Text(stringResource(R.string.chat_consent_body))
                 if (mentionsFiles) Text(stringResource(R.string.chat_consent_files))
                 Text(stringResource(R.string.chat_consent_change))
-                TextButton(onClick = { openSafeLink(uriHandler, PRIVACY_PAGE) }) { Text(stringResource(R.string.chat_consent_privacy)) }
+                TextButton(onClick = { openSafeLink(uriHandler, WebLinks.PRIVACY) }) { Text(stringResource(R.string.chat_consent_privacy)) }
             }
         },
         confirmButton = {
@@ -233,16 +232,16 @@ fun ReportDialog(answer: String, onClose: () -> Unit) {
                 Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
                     Text(preview, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
                 }
-                Text(stringResource(R.string.chat_report_how, AnswerReport.SUPPORT_PAGE), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.chat_report_how, WebLinks.SUPPORT), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             Button(
                 enabled = report.isReady,
                 onClick = {
-                    copyCode(context, heading, preview)
+                    copyText(context, heading, preview)
                     // Without a browser the dialog stays: it names the page, and the report is copied.
-                    if (openSafeLink(uriHandler, AnswerReport.SUPPORT_PAGE)) onClose()
+                    if (openSafeLink(uriHandler, WebLinks.SUPPORT)) onClose()
                 },
             ) { Text(stringResource(R.string.chat_report_send)) }
         },

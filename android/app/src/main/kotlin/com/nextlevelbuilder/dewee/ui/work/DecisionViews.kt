@@ -1,7 +1,5 @@
 package com.nextlevelbuilder.dewee.ui.work
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,16 +25,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -45,11 +35,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.core.DecisionOutcome
 import com.nextlevelbuilder.dewee.ui.FailureBanner
+import com.nextlevelbuilder.dewee.ui.stacksPairs
 import com.nextlevelbuilder.dewee.work.Attempt
 
 /** The body of a detail screen: scrolls as one, clear of the keyboard. */
@@ -60,19 +49,6 @@ internal fun DetailBody(content: @Composable ColumnScope.() -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         content = content,
     )
-}
-
-/** One fact with its name, read by TalkBack as one item. Nothing is cut short. */
-@Composable
-internal fun Fact(@StringRes label: Int, value: String, modifier: Modifier = Modifier) = Fact(stringResource(label), value, modifier)
-
-@Composable
-internal fun Fact(label: String, value: String, modifier: Modifier = Modifier) {
-    if (value.isBlank()) return
-    Column(modifier.semantics(mergeDescendants = true) {}) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
-    }
 }
 
 /** Text that runs or is judged exactly as it stands: whole, selectable and in a fixed width. */
@@ -162,7 +138,7 @@ internal fun DecisionButtons(
             ) { Text(stringResource(deny)) }
         }
     }
-    if (LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE) {
+    if (stacksPairs()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) { buttons(Modifier.fillMaxWidth()) }
     } else {
         FlowRow(
@@ -170,57 +146,6 @@ internal fun DecisionButtons(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) { buttons(Modifier) }
     }
-}
-
-/**
- * The last look before a decision is sent. [exact] repeats what is decided, whole. Only a tap on
- * the button confirms; the dialog is as closed to capture as the screen under it.
- */
-@Composable
-internal fun ConfirmDialog(
-    title: String,
-    body: String,
-    confirm: String,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
-    exact: String? = null,
-    destructive: Boolean = false,
-    secure: Boolean = false,
-    canConfirm: Boolean = true,
-    input: (@Composable ColumnScope.() -> Unit)? = null,
-) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        properties = DialogProperties(
-            dismissOnClickOutside = false,
-            securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
-        ),
-        title = { Text(title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(body)
-                if (!exact.isNullOrBlank()) {
-                    Text(exact, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
-                }
-                input?.invoke(this)
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = canConfirm,
-                colors = if (destructive) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
-            ) { Text(confirm) }
-        },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.decision_cancel)) } },
-    )
 }
 
 /** A reason or answer of at most [max] characters, with [suggestions] to start from. */
@@ -253,28 +178,3 @@ internal fun DecisionTextField(
         )
     }
 }
-
-/** Ids to copy into a support request, folded away until asked for. */
-@Composable
-internal fun TechnicalDetails(vararg details: Pair<Int, String?>) {
-    val shown = details.filter { !it.second.isNullOrBlank() }
-    if (shown.isEmpty()) return
-    var open by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { open = !open }) {
-            Text(stringResource(if (open) R.string.decision_technical_hide else R.string.decision_technical_show))
-        }
-        if (open) {
-            shown.forEach { (label, value) ->
-                val name = stringResource(label)
-                Fact(name, value.orEmpty())
-                TextButton(onClick = {
-                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(name, value))
-                }) { Text(stringResource(R.string.decision_copy, name)) }
-            }
-        }
-    }
-}
-
-private const val STACK_AT_FONT_SCALE = 1.5f

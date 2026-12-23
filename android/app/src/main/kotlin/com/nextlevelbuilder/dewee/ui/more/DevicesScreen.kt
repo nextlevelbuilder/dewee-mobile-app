@@ -37,7 +37,10 @@ import com.nextlevelbuilder.dewee.more.canBeRevoked
 import com.nextlevelbuilder.dewee.more.describedAccess
 import com.nextlevelbuilder.dewee.more.isGoneAfterUnknown
 import com.nextlevelbuilder.dewee.more.toWriteResult
+import com.nextlevelbuilder.dewee.ui.ConfirmDialog
+import com.nextlevelbuilder.dewee.ui.DialogNote
 import com.nextlevelbuilder.dewee.ui.LiveReadView
+import com.nextlevelbuilder.dewee.ui.TechnicalDetails
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberNow
 

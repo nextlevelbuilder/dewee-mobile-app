@@ -129,15 +129,14 @@ private fun LazyListScope.section(section: SearchSection, store: SearchStore, is
 
 @Composable
 private fun HitRow(hit: SearchHit, onOpen: (AppRoute) -> Unit) {
-    val target = hit.target
-    val route = target?.route
+    val route = hit.target?.route
     val open: (() -> Unit)? = route?.let { { onOpen(it) } }
     Column {
         MoreRowText(highlighted(hit.title), highlighted(hit.snippet).takeIf { it.isNotBlank() }, open)
         if (route == null) {
             // A kind this build has no screen for is named as such instead of being a dead row.
             Supporting(
-                stringResource(if (target == null) R.string.more_search_cannot_open else R.string.more_search_in_tasks),
+                stringResource(R.string.more_search_cannot_open),
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
         }

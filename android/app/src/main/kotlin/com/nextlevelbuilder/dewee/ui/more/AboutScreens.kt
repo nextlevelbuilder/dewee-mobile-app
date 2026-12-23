@@ -17,7 +17,8 @@ import com.nextlevelbuilder.dewee.auth.SessionState
 import com.nextlevelbuilder.dewee.core.RelayMeta
 import com.nextlevelbuilder.dewee.more.Diagnostics
 import com.nextlevelbuilder.dewee.more.WebLinks
-import com.nextlevelbuilder.dewee.ui.copyCode
+import com.nextlevelbuilder.dewee.ui.CopyButton
+import com.nextlevelbuilder.dewee.ui.copyText
 import com.nextlevelbuilder.dewee.workspace.LoadState
 import com.nextlevelbuilder.dewee.workspace.loadStateOf
 
@@ -45,7 +46,7 @@ fun SupportScreen(graph: AppGraph, onBack: () -> Unit) {
             Supporting(stringResource(R.string.more_diagnostics_body))
             SelectionContainer { Text(diagnostics) }
             val label = stringResource(R.string.more_diagnostics_copy)
-            CopyButton(label) { copyCode(context, label, diagnostics) }
+            CopyButton(label) { copyText(context, label, diagnostics) }
         }
     }
 }

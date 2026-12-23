@@ -38,7 +38,7 @@ import com.nextlevelbuilder.dewee.core.MarkdownBlock
 import com.nextlevelbuilder.dewee.core.MarkdownCallout
 import com.nextlevelbuilder.dewee.ui.MarkdownText
 import com.nextlevelbuilder.dewee.ui.calloutName
-import com.nextlevelbuilder.dewee.ui.copyCode
+import com.nextlevelbuilder.dewee.ui.copyText
 import com.nextlevelbuilder.dewee.ui.hasSpoiler
 import com.nextlevelbuilder.dewee.ui.markdownLinks
 
@@ -118,7 +118,7 @@ fun MessageBubble(
             val reportLabel = stringResource(R.string.chat_report_answer)
             FlowRow {
                 if (hasWords) {
-                    TextButton(onClick = { copyCode(context, copyLabel, MarkdownBlock.plainText(text)) }) { Text(copyLabel) }
+                    TextButton(onClick = { copyText(context, copyLabel, MarkdownBlock.plainText(text)) }) { Text(copyLabel) }
                     TextButton(onClick = { actions.onQuote(message) }) { Text(stringResource(R.string.chat_quote)) }
                 }
                 TextButton(onClick = { actions.onReport(message) }) { Text(reportLabel) }
@@ -148,7 +148,7 @@ private fun UserText(message: ChatMessage, text: String, status: String?, action
         )
     }
     FlowRow {
-        TextButton(onClick = { copyCode(context, copyLabel, text) }) { Text(copyLabel) }
+        TextButton(onClick = { copyText(context, copyLabel, text) }) { Text(copyLabel) }
         // A message of unknown outcome may come back to the composer by itself, so it is not quoted.
         if (message.delivery != ChatMessage.Delivery.NOT_CONFIRMED) {
             TextButton(onClick = { actions.onQuote(message) }) { Text(quoteLabel) }
@@ -181,7 +181,7 @@ private fun AgentText(text: String, agentName: String, status: String?, actions:
         codes.forEach { code ->
             add(
                 CustomAccessibilityAction(code.language?.let { "$copyCodeLabel: $it" } ?: copyCodeLabel) {
-                    copyCode(context, copyCodeLabel, code.code)
+                    copyText(context, copyCodeLabel, code.code)
                     true
                 },
             )

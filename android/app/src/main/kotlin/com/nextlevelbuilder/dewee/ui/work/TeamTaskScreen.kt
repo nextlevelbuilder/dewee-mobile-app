@@ -23,8 +23,11 @@ import com.nextlevelbuilder.dewee.core.TeamReviews
 import com.nextlevelbuilder.dewee.core.TeamTask
 import com.nextlevelbuilder.dewee.core.TeamTaskStatus
 import com.nextlevelbuilder.dewee.core.wireInstantOrNull
+import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.DetailHeader
+import com.nextlevelbuilder.dewee.ui.Fact
 import com.nextlevelbuilder.dewee.ui.LiveReadView
+import com.nextlevelbuilder.dewee.ui.TechnicalDetails
 import com.nextlevelbuilder.dewee.ui.UnavailableMessage
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
@@ -123,21 +126,23 @@ private fun ConfirmReview(confirm: ReviewConfirm, name: String, onCancel: () -> 
     if (confirm.approve) {
         ConfirmDialog(
             title = stringResource(R.string.team_approve_title),
-            body = stringResource(R.string.team_approve_body, name),
-            confirm = stringResource(R.string.team_approve_button),
+            paragraphs = listOf(stringResource(R.string.team_approve_body, name)),
+            confirmLabel = stringResource(R.string.team_approve_button),
             onConfirm = { onDecide("") },
-            onCancel = onCancel,
+            dismissLabel = stringResource(R.string.decision_cancel),
+            onDismiss = onCancel,
+            isDestructive = false,
         )
         return
     }
     var reason by rememberSaveable(confirm.read.id) { mutableStateOf("") }
     ConfirmDialog(
         title = stringResource(R.string.team_reject_title),
-        body = stringResource(R.string.team_reject_body, name),
-        confirm = stringResource(R.string.team_reject_button),
+        paragraphs = listOf(stringResource(R.string.team_reject_body, name)),
+        confirmLabel = stringResource(R.string.team_reject_button),
         onConfirm = { onDecide(reason) },
-        onCancel = onCancel,
-        destructive = true,
+        dismissLabel = stringResource(R.string.decision_cancel),
+        onDismiss = onCancel,
         canConfirm = reason.isBlank() || TeamReviews.isReason(reason.trim()),
     ) {
         DecisionTextField(reason, { reason = it }, label = stringResource(R.string.team_reject_reason), max = TeamReviews.REASON_MAX)

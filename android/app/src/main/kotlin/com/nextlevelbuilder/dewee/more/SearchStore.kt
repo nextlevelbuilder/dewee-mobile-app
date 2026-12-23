@@ -57,10 +57,11 @@ class SearchStore(private val session: WorkspaceSession, private val relay: Work
     }
 }
 
-/** The screen a result opens, or null when it is only reached from its own tab. */
-val SearchTarget.route: AppRoute?
+/** The screen a result opens. */
+val SearchTarget.route: AppRoute
     get() = when (this) {
         is SearchTarget.Document -> MoreRoute.Document(id)
         is SearchTarget.Agent -> AppRoute.Agent(key)
-        is SearchTarget.Task, is SearchTarget.TeamTask -> null
+        is SearchTarget.Task -> AppRoute.Task(id)
+        is SearchTarget.TeamTask -> AppRoute.TeamTask(teamId, id)
     }

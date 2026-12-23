@@ -242,7 +242,7 @@ private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute, 
         AppRoute.DecidedApprovals -> DecidedApprovalsScreen(features.inbox, onOpen = { navigator.open(it) }, back)
         is AppRoute.Task -> key(route) { TaskScreen(features, route.id, navigator) }
         is AppRoute.TeamTask -> key(route) { TeamTaskScreen(features, route.teamId, route.id, back) }
-        is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, back) }
+        is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, onOpen = { navigator.open(it) }, back) }
         is MoreRoute -> MoreRouteContent(graph, open.session, features, route)
         is AccountRoute -> Unit // Drawn by AccountRouteContent, with or without a workspace.
     }

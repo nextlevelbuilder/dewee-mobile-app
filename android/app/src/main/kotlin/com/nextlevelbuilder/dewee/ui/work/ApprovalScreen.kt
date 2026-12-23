@@ -28,9 +28,12 @@ import com.nextlevelbuilder.dewee.core.DecisionOutcome
 import com.nextlevelbuilder.dewee.core.actionabilityAt
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.navigation.ShellNavigator
+import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.DetailHeader
+import com.nextlevelbuilder.dewee.ui.Fact
 import com.nextlevelbuilder.dewee.ui.LiveReadView
 import com.nextlevelbuilder.dewee.ui.SecureScreen
+import com.nextlevelbuilder.dewee.ui.TechnicalDetails
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
 import com.nextlevelbuilder.dewee.ui.rememberNow
@@ -195,31 +198,37 @@ private fun ConfirmApproval(confirm: ApprovalConfirm, requester: String, onCance
     if (confirm.approve) {
         ConfirmDialog(
             title = stringResource(R.string.approval_confirm_title),
-            body = when {
-                approval.isWorkflowPublish -> stringResource(R.string.approval_confirm_publish)
-                approval.isWorkflow -> stringResource(R.string.approval_confirm_step)
-                else -> stringResource(R.string.approval_confirm_body, requester)
-            },
-            confirm = stringResource(if (approval.isWorkflow) R.string.approval_confirm_button_workflow else R.string.approval_confirm_button),
+            paragraphs = listOf(
+                when {
+                    approval.isWorkflowPublish -> stringResource(R.string.approval_confirm_publish)
+                    approval.isWorkflow -> stringResource(R.string.approval_confirm_step)
+                    else -> stringResource(R.string.approval_confirm_body, requester)
+                },
+            ),
+            confirmLabel = stringResource(if (approval.isWorkflow) R.string.approval_confirm_button_workflow else R.string.approval_confirm_button),
             onConfirm = { onDecide("") },
-            onCancel = onCancel,
+            dismissLabel = stringResource(R.string.decision_cancel),
+            onDismiss = onCancel,
             exact = exact,
             secure = true,
+            isDestructive = false,
         )
         return
     }
     ConfirmDialog(
         title = stringResource(R.string.approval_deny_title),
-        body = when {
-            approval.isWorkflowPublish -> stringResource(R.string.approval_deny_body_publish)
-            approval.isWorkflow -> stringResource(R.string.approval_deny_body_step)
-            else -> stringResource(R.string.approval_deny_body, requester)
-        },
-        confirm = stringResource(R.string.approval_deny_button),
+        paragraphs = listOf(
+            when {
+                approval.isWorkflowPublish -> stringResource(R.string.approval_deny_body_publish)
+                approval.isWorkflow -> stringResource(R.string.approval_deny_body_step)
+                else -> stringResource(R.string.approval_deny_body, requester)
+            },
+        ),
+        confirmLabel = stringResource(R.string.approval_deny_button),
         onConfirm = { onDecide(reason) },
-        onCancel = onCancel,
+        dismissLabel = stringResource(R.string.decision_cancel),
+        onDismiss = onCancel,
         exact = exact,
-        destructive = true,
         secure = true,
         canConfirm = ApprovalDecisions.deny(approval, reason) != null,
     ) {

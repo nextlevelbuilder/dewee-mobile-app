@@ -107,6 +107,21 @@ class ChatStoreTest {
     }
 
     @Test
+    fun aChatStartedFromAnAgentGoesToThatAgentAndKeepsTheUnsentDraft() = runTest {
+        val store = readyStore()
+        val chat = store.newConversation()!!
+        chat.updateDraft("Câu hỏi")
+        assertSame(chat, store.newConversation("research"))
+        assertEquals("research", chat.now.agentKey)
+        assertEquals("Câu hỏi", chat.now.draft)
+
+        assertSame("starting one without naming an agent keeps the choice", chat, store.newConversation())
+        assertEquals("research", chat.now.agentKey)
+        store.newConversation("Not a key")
+        assertEquals("research", chat.now.agentKey)
+    }
+
+    @Test
     fun foregroundReadsAFailedListAgainAndKeepsAShownOne() = runTest {
         val store = ChatStore(WS, relay, ChatDraftStore(null), chatScope(), chatTools(WS))
         relay.fail(SESSIONS, RelayError.Network("req-offline", IOException("synthetic"), mayHaveReachedServer = false))

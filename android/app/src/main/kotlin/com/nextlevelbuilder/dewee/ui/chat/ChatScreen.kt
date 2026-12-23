@@ -119,7 +119,9 @@ fun ChatScreen(
             )
         }
         state.failure?.let { failure -> ChatFailureBanner(state, failure, conversation, onBack, onNewChat) }
-        if (state.canChooseAgent) AgentChoice(state.agentKey, agentName, agents, conversation::chooseAgent, store::loadAgents)
+        // Super Agent chosen by its own key is the same choice as naming nobody.
+        val chosen = state.agentKey.takeIf { agent != ChatAgent.Super }
+        if (state.canChooseAgent) AgentChoice(chosen, agentName, agents, conversation::chooseAgent, store::loadAgents)
         Composer(conversation, state, canAttach = supports.chatAttachments)
     }
 

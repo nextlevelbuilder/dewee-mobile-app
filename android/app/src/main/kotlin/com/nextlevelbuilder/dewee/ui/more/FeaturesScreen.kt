@@ -29,7 +29,10 @@ import com.nextlevelbuilder.dewee.more.WriteResult
 import com.nextlevelbuilder.dewee.more.isOfferedTo
 import com.nextlevelbuilder.dewee.more.limit
 import com.nextlevelbuilder.dewee.more.toWriteResult
+import com.nextlevelbuilder.dewee.ui.ConfirmDialog
+import com.nextlevelbuilder.dewee.ui.DialogNote
 import com.nextlevelbuilder.dewee.ui.LiveReadView
+import com.nextlevelbuilder.dewee.ui.TechnicalDetails
 import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 
 /**

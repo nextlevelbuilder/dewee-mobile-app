@@ -59,6 +59,12 @@ class ShellNavigatorTest {
     }
 
     @Test
+    fun aNewChatStartsWithAnAgentOnlyByARealKey() {
+        assertTrue(navigator.open(AppRoute.NewChat(agentKey = "research")))
+        assertFalse(navigator.open(AppRoute.NewChat(agentKey = "../research")))
+    }
+
+    @Test
     fun aNewChatIsRenamedWhereverItIsOpen() {
         navigator.open(AppRoute.NewChat("new-1"))
         navigator.select(ShellTab.INBOX)

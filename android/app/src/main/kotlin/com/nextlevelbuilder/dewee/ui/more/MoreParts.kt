@@ -12,49 +12,29 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.ui.DetailHeader
-import com.nextlevelbuilder.dewee.ui.copyCode
 import com.nextlevelbuilder.dewee.ui.openSafeLink
+import com.nextlevelbuilder.dewee.ui.stacksPairs
 import java.util.Locale
 
 /** The language numbers and dates are written in: the one the app is shown in. */
 @Composable
 internal fun appLocale(): Locale = LocalConfiguration.current.locales[0]
-
-/** From this text size on, pairs that sit side by side are stacked instead. */
-@Composable
-internal fun stacksPairs(): Boolean = LocalDensity.current.fontScale >= 1.5f
 
 /** A screen opened from More: its title, the way back, and what it shows. */
 @Composable
@@ -144,81 +124,4 @@ internal fun <T> Choices(options: List<Pair<T, String>>, selected: T, modifier: 
 internal fun WebLinkRow(label: String, address: String) {
     val uriHandler = LocalUriHandler.current
     MoreRow(label, address.removePrefix("https://")) { openSafeLink(uriHandler, address) }
-}
-
-/** Identifiers a person only needs for support: closed until asked for, and copied as one text. */
-@Composable
-internal fun TechnicalDetails(text: String) {
-    var isOpen by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    val label = stringResource(R.string.more_technical_details)
-    val state = stringResource(if (isOpen) R.string.more_expanded else R.string.more_collapsed)
-    Column {
-        TextButton(onClick = { isOpen = !isOpen }, modifier = Modifier.semantics { stateDescription = state }) { Text(label) }
-        if (isOpen) {
-            SelectionContainer { Supporting(text, Modifier.padding(horizontal = 12.dp)) }
-            CopyButton(stringResource(R.string.more_copy)) { copyCode(context, label, text) }
-        }
-    }
-}
-
-/** Says that it copied, because older Android versions show nothing themselves. */
-@Composable
-internal fun CopyButton(label: String, onCopy: () -> Unit) {
-    var isCopied by remember { mutableStateOf(false) }
-    TextButton(
-        onClick = {
-            onCopy()
-            isCopied = true
-        },
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    ) { Text(if (isCopied) stringResource(R.string.more_copied) else label) }
-}
-
-/** What a dialog says about an attempt, with the request id to copy when there is one. */
-internal data class DialogNote(val text: String, val requestId: String? = null)
-
-/**
- * Asks before something that cannot simply be undone. The body names what is affected. While it is
- * being sent nothing can be pressed twice; leaving the dialog does not stop what was already sent.
- */
-@Composable
-internal fun ConfirmDialog(
-    title: String,
-    paragraphs: List<String>,
-    dismissLabel: String,
-    onDismiss: () -> Unit,
-    confirmLabel: String? = null,
-    canConfirm: Boolean = true,
-    isDestructive: Boolean = true,
-    note: DialogNote? = null,
-    onConfirm: () -> Unit = {},
-) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                note?.let { Text(it.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
-                paragraphs.forEach { Text(it) }
-                note?.requestId?.let { id ->
-                    SelectionContainer { Text(stringResource(R.string.state_request_id, id), style = MaterialTheme.typography.bodySmall) }
-                    val label = stringResource(R.string.chat_copy_request_id)
-                    CopyButton(label) { copyCode(context, label, id) }
-                }
-            }
-        },
-        confirmButton = {
-            if (confirmLabel != null) {
-                TextButton(onClick = onConfirm, enabled = canConfirm) {
-                    Text(
-                        text = confirmLabel,
-                        color = if (isDestructive && canConfirm) MaterialTheme.colorScheme.error else Color.Unspecified,
-                    )
-                }
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
-    )
 }

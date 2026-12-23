@@ -150,9 +150,8 @@ class ChatRulesTest {
     }
 
     @Test
-    fun longAnswerIsCutAndTheAddressCarriesNothing() {
+    fun longAnswerIsCut() {
         assertEquals(AnswerReport.ANSWER_MAX + 1, AnswerReport.about("x".repeat(20_000)).answer.length)
-        assertEquals("https://dewee.sh/contact", AnswerReport.SUPPORT_PAGE)
     }
 
     // Picked addresses

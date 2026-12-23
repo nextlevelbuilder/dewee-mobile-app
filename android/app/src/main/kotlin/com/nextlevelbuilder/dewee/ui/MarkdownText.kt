@@ -1,8 +1,5 @@
 package com.nextlevelbuilder.dewee.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -142,7 +139,7 @@ private fun CodeBlock(block: MarkdownBlock.Code) {
                 )
                 Spacer(Modifier.weight(1f))
                 val label = stringResource(R.string.chat_copy_code)
-                TextButton(onClick = { copyCode(context, label, block.code) }) { Text(label) }
+                TextButton(onClick = { copyText(context, label, block.code) }) { Text(label) }
             }
             Text(
                 block.code,
@@ -153,10 +150,6 @@ private fun CodeBlock(block: MarkdownBlock.Code) {
             )
         }
     }
-}
-
-fun copyCode(context: Context, label: String, code: String) {
-    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, code))
 }
 
 /** Opens an `http`/`https` link in the system browser. False: not a link the app opens, or no browser. */

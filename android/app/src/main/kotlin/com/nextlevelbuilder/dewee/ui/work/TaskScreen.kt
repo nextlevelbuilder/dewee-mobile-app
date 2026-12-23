@@ -20,8 +20,11 @@ import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.core.NativeTask
 import com.nextlevelbuilder.dewee.core.wireInstantOrNull
 import com.nextlevelbuilder.dewee.navigation.ShellNavigator
+import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.DetailHeader
+import com.nextlevelbuilder.dewee.ui.Fact
 import com.nextlevelbuilder.dewee.ui.LiveReadView
+import com.nextlevelbuilder.dewee.ui.TechnicalDetails
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
 import com.nextlevelbuilder.dewee.ui.rememberNow
@@ -84,14 +87,14 @@ private fun TaskContent(features: WorkspaceFeatures, task: NativeTask, now: Inst
     if (confirming && offer == StopOffer.Offered) {
         ConfirmDialog(
             title = stringResource(R.string.task_stop_title),
-            body = stringResource(R.string.task_stop_body, name),
-            confirm = stringResource(R.string.task_stop_button),
+            paragraphs = listOf(stringResource(R.string.task_stop_body, name)),
+            confirmLabel = stringResource(R.string.task_stop_button),
             onConfirm = {
                 confirming = false
                 desk.stop(task)
             },
-            onCancel = { confirming = false },
-            destructive = true,
+            dismissLabel = stringResource(R.string.decision_cancel),
+            onDismiss = { confirming = false },
         )
     }
 }

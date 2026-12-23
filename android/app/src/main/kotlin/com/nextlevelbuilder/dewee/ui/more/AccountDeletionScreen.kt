@@ -52,6 +52,7 @@ import com.nextlevelbuilder.dewee.more.DeletionNotice
 import com.nextlevelbuilder.dewee.more.DeletionProof
 import com.nextlevelbuilder.dewee.more.WebLinks
 import com.nextlevelbuilder.dewee.more.formatMoment
+import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.FailureBanner
 import com.nextlevelbuilder.dewee.ui.LoadStateView
 import com.nextlevelbuilder.dewee.ui.SecureScreen

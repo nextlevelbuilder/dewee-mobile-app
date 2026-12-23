@@ -29,9 +29,12 @@ import com.nextlevelbuilder.dewee.core.InteractionKind
 import com.nextlevelbuilder.dewee.core.InteractionState
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.navigation.ShellNavigator
+import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.DetailHeader
+import com.nextlevelbuilder.dewee.ui.Fact
 import com.nextlevelbuilder.dewee.ui.LiveReadView
 import com.nextlevelbuilder.dewee.ui.SecureScreen
+import com.nextlevelbuilder.dewee.ui.TechnicalDetails
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
 import com.nextlevelbuilder.dewee.ui.rememberNow
@@ -203,12 +206,13 @@ private fun ConfirmCase(confirm: CaseConfirm, agent: String, onCancel: () -> Uni
     }
     ConfirmDialog(
         title = stringResource(title),
-        body = stringResource(body, agent),
-        confirm = stringResource(button),
+        paragraphs = listOf(stringResource(body, agent)),
+        confirmLabel = stringResource(button),
         onConfirm = onConfirm,
-        onCancel = onCancel,
+        dismissLabel = stringResource(R.string.decision_cancel),
+        onDismiss = onCancel,
         exact = confirm.response ?: confirmedAction(confirm.read),
-        destructive = confirm.decision == InteractionDecision.DENY,
+        isDestructive = confirm.decision == InteractionDecision.DENY,
         secure = true,
     )
 }

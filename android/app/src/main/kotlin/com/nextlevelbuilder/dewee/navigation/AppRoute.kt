@@ -28,10 +28,13 @@ sealed interface AppRoute {
     /**
      * A chat that has no session key yet. [localId] is the open conversation's id, so a chat that
      * starts while another tab is shown is found again; after a relaunch it is an unsent new chat.
+     * Without one it starts the new chat, with [agentKey] when the person came from an agent.
      */
     @Serializable
     @SerialName("new_chat")
-    data class NewChat(val localId: String) : AppRoute
+    data class NewChat(val localId: String = "", val agentKey: String? = null) : AppRoute {
+        override val isValid: Boolean get() = agentKey == null || AgentKeys.isValid(agentKey)
+    }
 
     /** What one run did, step by step. */
     @Serializable

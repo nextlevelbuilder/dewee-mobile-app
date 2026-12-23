@@ -83,9 +83,9 @@ fun ChatRoute(store: ChatStore, workspaceName: String, route: AppRoute, navigato
     }
     val back: () -> Unit = { navigator.back() }
     if (conversation == null) {
-        // After a relaunch the unsent chat is gone with its process: start a fresh one in its place.
+        // It was asked for from an agent, or the unsent chat is gone with its process: start one in its place.
         LaunchedEffect(state.access) {
-            store.newConversation()?.let { navigator.replace(route, AppRoute.NewChat(it.id)) }
+            store.newConversation((route as? AppRoute.NewChat)?.agentKey)?.let { navigator.replace(route, AppRoute.NewChat(it.id)) }
         }
         DetailHeader(stringResource(R.string.chat_new), back, stringResource(R.string.chat_back))
         ChatsScreen(store, onOpen = { navigator.replace(route, it) }, onAccessRetry = {})

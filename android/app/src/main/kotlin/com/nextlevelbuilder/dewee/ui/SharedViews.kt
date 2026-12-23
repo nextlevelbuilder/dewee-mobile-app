@@ -1,0 +1,182 @@
+package com.nextlevelbuilder.dewee.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import com.nextlevelbuilder.dewee.R
+
+/** From this text size on, pairs that sit side by side are stacked instead. */
+@Composable
+internal fun stacksPairs(): Boolean = LocalDensity.current.fontScale >= 1.5f
+
+/** One fact with its name, read by TalkBack as one item. Nothing is cut short. */
+@Composable
+internal fun Fact(@StringRes label: Int, value: String, modifier: Modifier = Modifier) = Fact(stringResource(label), value, modifier)
+
+@Composable
+internal fun Fact(label: String, value: String, modifier: Modifier = Modifier) {
+    if (value.isBlank()) return
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+fun copyText(context: Context, label: String, text: String) {
+    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, text))
+}
+
+/** Says that it copied, because older Android versions show nothing themselves. */
+@Composable
+internal fun CopyButton(label: String, onCopy: () -> Unit) {
+    var isCopied by remember { mutableStateOf(false) }
+    TextButton(
+        onClick = {
+            onCopy()
+            isCopied = true
+        },
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    ) { Text(if (isCopied) stringResource(R.string.more_copied) else label) }
+}
+
+/** Identifiers a person only needs for support: closed until asked for, and copied as one text. */
+@Composable
+internal fun TechnicalDetails(text: String) {
+    val context = LocalContext.current
+    Folded { label ->
+        SelectionContainer {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
+        CopyButton(stringResource(R.string.more_copy)) { copyText(context, label, text) }
+    }
+}
+
+/** The same for named identifiers, each copied by itself; blank ones are left out. */
+@Composable
+internal fun TechnicalDetails(vararg details: Pair<Int, String?>) {
+    val shown = details.filter { !it.second.isNullOrBlank() }
+    if (shown.isEmpty()) return
+    val context = LocalContext.current
+    Folded {
+        shown.forEach { (label, value) ->
+            val name = stringResource(label)
+            Fact(name, value.orEmpty(), Modifier.padding(horizontal = 12.dp))
+            CopyButton(stringResource(R.string.decision_copy, name)) { copyText(context, name, value.orEmpty()) }
+        }
+    }
+}
+
+@Composable
+private fun Folded(content: @Composable ColumnScope.(label: String) -> Unit) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(R.string.more_technical_details)
+    val state = stringResource(if (isOpen) R.string.more_expanded else R.string.more_collapsed)
+    Column {
+        TextButton(onClick = { isOpen = !isOpen }, modifier = Modifier.semantics { stateDescription = state }) { Text(label) }
+        if (isOpen) content(label)
+    }
+}
+
+/** What a dialog says about an attempt, with the request id to copy when there is one. */
+internal data class DialogNote(val text: String, val requestId: String? = null)
+
+/**
+ * The last look before something that cannot simply be undone. The body names what is affected and
+ * [exact] repeats what is decided, whole. Only a tap on the button confirms. While it is being sent
+ * nothing can be pressed twice; leaving the dialog does not stop what was already sent. A [secure]
+ * dialog is as closed to capture as the screen under it.
+ */
+@Composable
+internal fun ConfirmDialog(
+    title: String,
+    paragraphs: List<String>,
+    dismissLabel: String,
+    onDismiss: () -> Unit,
+    confirmLabel: String? = null,
+    canConfirm: Boolean = true,
+    isDestructive: Boolean = true,
+    note: DialogNote? = null,
+    exact: String? = null,
+    secure: Boolean = false,
+    onConfirm: () -> Unit = {},
+    input: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
+        ),
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                note?.let { Text(it.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+                paragraphs.forEach { Text(it) }
+                if (!exact.isNullOrBlank()) {
+                    Text(exact, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+                }
+                input?.invoke(this)
+                note?.requestId?.let { id ->
+                    SelectionContainer { Text(stringResource(R.string.state_request_id, id), style = MaterialTheme.typography.bodySmall) }
+                    val label = stringResource(R.string.chat_copy_request_id)
+                    CopyButton(label) { copyText(context, label, id) }
+                }
+            }
+        },
+        confirmButton = {
+            if (confirmLabel != null) {
+                Button(
+                    onClick = onConfirm,
+                    enabled = canConfirm,
+                    colors = if (isDestructive) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    },
+                ) { Text(confirmLabel) }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
+    )
+}

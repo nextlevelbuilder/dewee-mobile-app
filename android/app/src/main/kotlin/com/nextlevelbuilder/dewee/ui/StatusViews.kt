@@ -1,7 +1,5 @@
 package com.nextlevelbuilder.dewee.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -26,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -220,9 +219,7 @@ fun FailureBanner(
                 if (actionLabel != null && onAction != null) Button(onClick = onAction) { Text(actionLabel) }
                 if (requestId != null) {
                     val label = stringResource(R.string.chat_copy_request_id)
-                    TextButton(onClick = {
-                        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, requestId))
-                    }) { Text(label) }
+                    key(requestId) { CopyButton(label) { copyText(context, label, requestId) } }
                 }
                 if (onDismiss != null) TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_dismiss)) }
             }

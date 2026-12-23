@@ -24,10 +24,14 @@ scope first, and an answer that arrives later is dropped, so nothing crosses wor
   the workspace but not the account, and then reads the live state again.
 - A screen is opened with `navigator.open(AppRoute…)`. Routes hold identifiers only, are saved with
   the window, and are drawn in one place, `RouteContent` in `ui/AppShell.kt`.
+- A screen opens on the tab the person is in, so Back returns to the list, search or task it came
+  from. A task leads to its chat and run, an approval to its chat and a case to its run; search leads
+  to documents, agents, tasks and team tasks; an agent leads to a new chat with it.
 - A tab or route whose capability is not exactly `on` explains why in one sentence.
 
 The app switcher never shows the app's content. Screens that show approvals call `SecureScreen()`,
-which also blocks screenshots. Strings are in one file per area (`strings_chat.xml`,
+which also blocks screenshots. Views that several areas use, such as the one `ConfirmDialog`, are in
+`ui/SharedViews.kt`. Strings are in one file per area (`strings_chat.xml`,
 `strings_work.xml`, `strings_more.xml`), in English and Vietnamese.
 
 ## Inbox and Tasks
@@ -56,12 +60,14 @@ and `run_id`. Drafts are written through on every change to `noBackupFilesDir/ch
 they survive process death, and are removed whenever the sign-in ends.
 
 A turn whose outcome is unknown (the stream dropped, `chat.error` with `turn_accepted`, or a request
-that may have left the device, including any 5xx) is never resent. Coming back to the chat, or Retry,
-first asks the relay whether a run is still going (`capabilities.supports.session_run_status`). While
-one is, the outcome stays open. Then the history is read again: if it holds more of the person's
-messages than before the turn, the turn landed; otherwise the text goes back into the composer. A new chat that never received its session key cannot be read back, so it points
-to the chat list instead. Each turn carries a token, so a superseded run or a late history read
-cannot end or trim the next turn. Unit tests for this logic are in `app/src/test/.../chat/`.
+that may have left the device, including any 5xx) is never resent. Coming back to the chat, or
+Retry, first asks the relay whether a run is still going
+(`capabilities.supports.session_run_status`). While one is, the outcome stays open. Then the history
+is read again: if it holds more of the person's messages than before the turn, the turn landed;
+otherwise the text goes back into the composer. A new chat that never received its session key
+cannot be read back, so it points to the chat list instead. Each turn carries a token, so a
+superseded run or a late history read cannot end or trim the next turn. Unit tests for this logic
+are in `app/src/test/.../chat/`.
 
 History cursors are opaque: they are only sent back and compared for equality. Reading ends when the
 next cursor stops moving; a chat longer than one load says so and reads on when asked.

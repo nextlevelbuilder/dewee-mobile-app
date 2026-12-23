@@ -43,7 +43,6 @@
     <string name="more_search_off">Máy chủ này đang tắt tìm kiếm ở mục này</string>
     <string name="more_search_failed">Chưa tìm được trong mục này lúc này</string>
     <string name="more_search_cannot_open">Không mở được ở đây</string>
-    <string name="more_search_in_tasks">Bạn có thể tìm thấy trong thẻ Việc</string>
 
     <string name="more_usage">Mức sử dụng</string>
     <string name="more_usage_body">Chi tiêu, hạn mức và yêu cầu hôm nay</string>

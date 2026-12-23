@@ -53,6 +53,7 @@
     <string name="agent_super">Super Agent of this workspace</string>
     <string name="agent_status">Status: %1$s</string>
     <string name="agent_key">Key: %1$s</string>
+    <string name="agent_start_chat">Start a chat</string>
 
     <!-- Decisions, shared by approvals, cases, stops and reviews -->
     <string name="decision_confirming">Waiting for Dewee to confirm. Nothing counts as decided until it does.</string>
@@ -71,8 +72,6 @@
     <string name="decision_next">Next item</string>
     <string name="decision_cancel">Cancel</string>
     <string name="decision_not_yours_title">You can\'t decide this here</string>
-    <string name="decision_technical_show">Show technical details</string>
-    <string name="decision_technical_hide">Hide technical details</string>
     <string name="decision_copy">Copy: %1$s</string>
     <string name="decision_too_long">Shorten this to %1$d characters or fewer.</string>
     <string name="decision_an_agent">An agent</string>
@@ -249,7 +248,7 @@
     <string name="task_stop_done">The task is stopped.</string>
     <string name="task_stop_finished">This task had already ended before the stop arrived.</string>
     <string name="task_stop_off_role">Only an owner or admin of this workspace can stop a task here. You can ask the agent to stop in its chat.</string>
-    <string name="task_stop_off_scope">This sign-in doesn\'t include stopping tasks. You can ask the agent to stop in its chat.</string>
+    <string name="task_stop_off_scope">This sign-in doesn\'t include stopping tasks. Sign in again under More, or ask the agent to stop in its chat.</string>
     <string name="task_stop_off_unsupported">This Dewee server doesn\'t offer stopping tasks from this app yet. You can ask the agent to stop in its chat.</string>
     <string name="team_empty_title">No teams yet</string>
     <string name="team_empty_body">Teams of agents in this workspace appear here.</string>

@@ -2,7 +2,7 @@ package com.nextlevelbuilder.dewee.chat
 
 /**
  * A report about one agent answer. The app has no route that takes one, so the person sends it
- * themselves on the published support page. Everything starts left out: the answer's words go into
+ * themselves on the published support page; nothing of it is put in that page's address. Everything starts left out: the answer's words go into
  * the report only when the person switches them on, and [text] is exactly what they see first.
  */
 data class AnswerReport(
@@ -36,8 +36,6 @@ data class AnswerReport(
     ).joinToString("\n\n")
 
     companion object {
-        /** The published contact page. Nothing of the report is put in the address. */
-        const val SUPPORT_PAGE = "https://dewee.sh/contact"
         const val NOTE_MAX = 1_000
         const val ANSWER_MAX = 8_000
 

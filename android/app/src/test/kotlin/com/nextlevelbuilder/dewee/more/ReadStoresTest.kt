@@ -206,11 +206,13 @@ class ReadStoresTest {
     }
 
     @Test
-    fun aResultOpensOnlyAScreenThatExists() {
+    fun everyResultOpensItsScreenAndAnUnknownKindOpensNone() {
         val id = "00000000-0000-4000-8000-000000000071"
         assertEquals(MoreRoute.Document(id), SearchTarget.Document(id).route)
         assertEquals(AppRoute.Agent("assistant"), SearchTarget.Agent("assistant").route)
-        assertNull(SearchTarget.Task(id).route)
+        assertEquals(AppRoute.Task(id), SearchTarget.Task(id).route)
+        val team = "00000000-0000-4000-8000-000000000072"
+        assertEquals(AppRoute.TeamTask(team, id), SearchTarget.TeamTask(team, id).route)
         val unknown = fixture("search-unknown-status-and-kind.json", WorkspaceSearchResults.serializer()).shown()
         assertTrue(unknown.flatMap { it.results }.all { it.target == null })
     }
