@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/search.schema.json",
+  "title": "POST /api/client/v1/workspaces/{id}/search",
+  "description": "Sections in server order. scope, status and kind are open: a section whose status is not ok or partial shows no results, and a result of an unknown kind has no link.",
+  "$defs": {
+    "results": {
+      "type": "object",
+      "required": [
+        "sections"
+      ],
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "scope",
+              "status",
+              "total",
+              "total_capped",
+              "results"
+            ],
+            "properties": {
+              "scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total_capped": {
+                "type": "boolean"
+              },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "kind",
+                    "title",
+                    "updated_at"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "title": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "text",
+                          "match"
+                        ],
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "match": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    },
+                    "snippet": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "text",
+                          "match"
+                        ],
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "match": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "open": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "next_cursor": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

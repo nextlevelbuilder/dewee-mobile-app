@@ -1,0 +1,9 @@
+{
+  "schema": "ChatStreamFrame",
+  "valid": false,
+  "description": "An unknown frame type is not a documented frame.",
+  "body": {
+    "event": "message.teleport",
+    "data": {}
+  }
+}

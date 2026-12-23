@@ -1,0 +1,21 @@
+{
+  "grant": {
+    "kind": "browser",
+    "id": "00000000-0000-4000-8000-000000000091",
+    "device_id": "00000000-0000-4000-8000-000000000081",
+    "scope_summary": "Read one shared tab on reports.synthetic.example",
+    "expires_at": "2026-12-20T00:00:00Z",
+    "state": "revoked",
+    "agents": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Trợ lý"
+      }
+    ],
+    "access": "read",
+    "sites": [
+      "reports.synthetic.example"
+    ],
+    "tab_only": true
+  }
+}

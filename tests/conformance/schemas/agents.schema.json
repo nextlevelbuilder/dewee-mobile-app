@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/agents.schema.json",
+  "title": "GET /api/client/v1/workspaces/{id}/agents (read only)",
+  "description": "status is open: only a known active status offers a new chat.",
+  "$defs": {
+    "list": {
+      "type": "object",
+      "required": [
+        "agents",
+        "super_agent_key"
+      ],
+      "properties": {
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "id",
+              "name",
+              "status",
+              "is_super"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1
+              },
+              "is_super": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "super_agent_key": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

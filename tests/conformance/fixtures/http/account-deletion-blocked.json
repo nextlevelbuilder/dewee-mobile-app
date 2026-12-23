@@ -1,0 +1,36 @@
+{
+  "grace_days": 30,
+  "pending": null,
+  "blocked": true,
+  "confirm_workspace_ids": [],
+  "step_up_methods": [
+    "email_code",
+    "password"
+  ],
+  "workspaces": [
+    {
+      "id": "wsp_synthetic_0003",
+      "name": "Team",
+      "role": "owner",
+      "member_count": 3,
+      "other_owner_count": 0,
+      "subscription_status": null,
+      "outcome": "blocked_transfer_ownership"
+    },
+    {
+      "id": "wsp_synthetic_0004",
+      "name": "Paid",
+      "role": "owner",
+      "member_count": 1,
+      "other_owner_count": 0,
+      "subscription_status": "active",
+      "outcome": "blocked_active_subscription"
+    }
+  ],
+  "retention": {
+    "sign_out": "Synthetic text.",
+    "account_data": "Synthetic text.",
+    "closed_workspaces": "Synthetic text.",
+    "audit_and_billing_records": "Synthetic text."
+  }
+}

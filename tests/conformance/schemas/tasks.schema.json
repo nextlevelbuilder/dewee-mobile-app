@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/tasks.schema.json",
+  "title": "Background tasks, teams and team tasks",
+  "description": "The published schema leaves task and team objects open; these are the fields the apps use. status is open: a value the app does not know is shown as it is and offers no action. The relay leaves out progress_step and completed_at when they are not set; null is read the same way. A refused team task review carries the current task only when it could be read.",
+  "$defs": {
+    "task": {
+      "type": "object",
+      "required": [
+        "id",
+        "subject",
+        "status",
+        "progress_percent",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subject": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "progress_percent": {
+          "type": "number"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "display_state": {
+          "type": "string"
+        },
+        "agent_key": {
+          "type": "string"
+        },
+        "progress_step": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "usage": {
+          "type": "object",
+          "required": [
+            "input_tokens",
+            "output_tokens",
+            "total_tokens"
+          ],
+          "properties": {
+            "input_tokens": {
+              "type": "number"
+            },
+            "output_tokens": {
+              "type": "number"
+            },
+            "total_tokens": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "tasks"
+      ],
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/task"
+          }
+        },
+        "has_more": {
+          "type": "boolean"
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "task"
+      ],
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/task"
+        }
+      }
+    },
+    "team": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "lead_agent_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "member_count": {
+          "type": "number"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      }
+    },
+    "team-list": {
+      "type": "object",
+      "required": [
+        "teams"
+      ],
+      "properties": {
+        "teams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/team"
+          }
+        }
+      }
+    },
+    "team-task": {
+      "type": "object",
+      "required": [
+        "id",
+        "number",
+        "identifier",
+        "subject",
+        "status",
+        "progress_percent",
+        "updated_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "number": {
+          "type": "number"
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "progress_percent": {
+          "type": "number"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "number"
+        },
+        "owner_agent_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "progress_step": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment_count": {
+          "type": "number"
+        },
+        "attachment_count": {
+          "type": "number"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      }
+    },
+    "team-task-list": {
+      "type": "object",
+      "required": [
+        "tasks"
+      ],
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/team-task"
+          }
+        }
+      }
+    },
+    "team-task-conflict": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "details"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message": {
+              "type": "string"
+            },
+            "details": {
+              "type": "object",
+              "required": [
+                "reason"
+              ],
+              "properties": {
+                "reason": {
+                  "type": "string"
+                },
+                "task": {
+                  "$ref": "#/$defs/team-task"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

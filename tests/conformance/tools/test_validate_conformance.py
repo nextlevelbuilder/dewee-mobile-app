@@ -1,6 +1,7 @@
 """Unit tests for validate_conformance (stdlib unittest; run with `python3 -m unittest discover`)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import tempfile
@@ -96,7 +97,7 @@ class ManifestStatusTests(unittest.TestCase):
         "upstream_path": "apps/x/openapi.json",
         "upstream_commit": "0" * 40,
         "schema_digest": "sha256:" + "0" * 64,
-        "contract_version": "2026-12-15",
+        "contract_version": "2026-12-16",
         "schema_url": "https://example.invalid/openapi.json",
     }
     GENERATOR = {"name": "gen", "version": "1.0.0", "config": "gen.yaml"}
@@ -141,8 +142,8 @@ class SuiteTests(unittest.TestCase):
 
     def test_reject_fixture_that_validates_fails(self) -> None:
         suite = self._copy_suite()
-        target = suite / "fixtures" / "http" / "capabilities-reject-unknown-state.json"
-        target.write_text(json.dumps({"contract_version": "2026-12-03", "features": {"chat": {"state": "on"}}}), encoding="utf-8")
+        target = suite / "fixtures" / "http" / "chat-abort-reject-missing-aborted.json"
+        target.write_text(json.dumps({"aborted": True}), encoding="utf-8")
         self.assertTrue(any("expected reject" in p for p in vc.check_suite(suite)))
 
     def test_reject_fixture_failing_for_wrong_reason_fails(self) -> None:
@@ -181,6 +182,179 @@ class SuiteTests(unittest.TestCase):
         before = vc.suite_digest(suite)
         (suite / "fixtures" / "http" / "workspaces-empty.json").write_text('{"workspaces": [1]}', encoding="utf-8")
         self.assertNotEqual(vc.suite_digest(suite), before)
+
+    def _edit_entry(self, suite: Path, name: str, **changes: object) -> None:
+        index = json.loads((suite / "index.json").read_text(encoding="utf-8"))
+        entry = next(e for e in vc.all_entries(index) if e["file"].endswith("/" + name))
+        for key, value in changes.items():
+            entry.pop(key, None)
+            if value is not None:
+                entry[key] = value
+        (suite / "index.json").write_text(json.dumps(index), encoding="utf-8")
+
+    def test_every_list_is_checked(self) -> None:
+        for name in ("approvals-ok.json", "error-client-unavailable.json"):
+            with self.subTest(name=name):
+                suite = self._copy_suite()
+                self._edit_entry(suite, name, expect="reject", expect_error="$: anything", published="accept",
+                                 divergence="test")
+                self.assertTrue(any("expected reject" in p for p in vc.check_suite(suite)))
+
+    def test_edited_upstream_mirror_fails(self) -> None:
+        suite = self._copy_suite()
+        target = suite / "fixtures" / "upstream" / "session-status-idle.json"
+        target.write_bytes(target.read_bytes().replace(b"No run.", b"No run!"))
+        self.assertTrue(any("differs from the pinned upstream file" in p for p in vc.check_suite(suite)))
+
+    def test_upstream_mirror_survives_crlf_checkout(self) -> None:
+        suite = self._copy_suite()
+        target = suite / "fixtures" / "upstream" / "session-status-idle.json"
+        target.write_bytes(target.read_bytes().replace(b"\n", b"\r\n"))
+        self.assertEqual(vc.check_suite(suite), [])
+
+    def test_upstream_validity_cannot_be_relabelled(self) -> None:
+        suite = self._copy_suite()
+        self._edit_entry(suite, "auth-reject-extra-field.json", published=None, divergence=None)
+        self.assertTrue(any("labels its validity differently" in p for p in vc.check_suite(suite)))
+
+    def test_divergence_needs_a_reason_and_a_difference(self) -> None:
+        suite = self._copy_suite()
+        self._edit_entry(suite, "approvals-unknown-status.json", divergence=None)
+        self._edit_entry(suite, "approvals-ok.json", divergence="none")
+        problems = " ".join(vc.check_suite(suite))
+        self.assertIn("approvals-unknown-status.json: the published schema disagrees", problems)
+        self.assertIn("approvals-ok.json: divergence is set", problems)
+
+    def test_unknown_approval_status_cannot_hide_a_missing_permission_field(self) -> None:
+        suite = self._copy_suite()
+        target = suite / "fixtures" / "http" / "approvals-unknown-status.json"
+        body = json.loads(target.read_text(encoding="utf-8"))
+        del body["approvals"][0]["actionable"]
+        target.write_text(json.dumps(body), encoding="utf-8")
+        self.assertTrue(any("missing required 'actionable'" in p for p in vc.check_suite(suite)))
+
+
+class RelayShapeTests(unittest.TestCase):
+    """Shapes the Gateway really sends that a stricter client check would refuse, and the reverse."""
+
+    def _errors(self, schema: str, definition: str, body: object) -> str:
+        root = json.loads((vc.SUITE_DIR / "schemas" / schema).read_text(encoding="utf-8"))
+        return " ".join(vc.validate(root["$defs"][definition], body, root))
+
+    def _body(self, name: str) -> dict:
+        return json.loads((vc.SUITE_DIR / "fixtures" / "http" / name).read_text(encoding="utf-8"))
+
+    def test_command_execution_is_null_or_complete_but_never_missing(self) -> None:
+        body = self._body("interactions-ok.json")
+        self.assertIsNone(body["cases"][0]["command_execution"])
+        self.assertEqual(self._errors("interactions.schema.json", "list", body), "")
+        body["cases"][0]["command_execution"] = {"executed_at": ""}
+        self.assertIn("missing required 'outcome'", self._errors("interactions.schema.json", "list", body))
+        del body["cases"][0]["command_execution"]
+        self.assertIn("missing required 'command_execution'", self._errors("interactions.schema.json", "list", body))
+
+    def test_detail_checks_the_fields_of_a_listed_case_too(self) -> None:
+        body = self._body("interaction-resolve-ok.json")
+        del body["case"]["can_decide"]
+        self.assertIn("$.case: missing required 'can_decide'", self._errors("interactions.schema.json", "envelope", body))
+
+    def test_task_in_a_refused_review_is_checked(self) -> None:
+        body = self._body("team-task-conflict-closed.json")
+        del body["error"]["details"]["task"]["status"]
+        self.assertIn("missing required 'status'", self._errors("tasks.schema.json", "team-task-conflict", body))
+
+
+class OpenApiTests(unittest.TestCase):
+    """The published document is private, so these tests use a small one with the same keywords."""
+
+    DOC = {
+        "openapi": "3.1.0",
+        "info": {"version": "2026-12-16"},
+        "servers": [{"url": "/api"}],
+        "paths": {
+            "/items/{itemId}": {"get": {"responses": {
+                "200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Item"}}}},
+                "404": {"$ref": "#/components/responses/NotFound"}}}},
+            "/stream": {"post": {
+                "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Ask"}}}},
+                "responses": {"200": {"content": {"text/event-stream": {"schema": {"type": "string"}}}}}}},
+        },
+        "components": {"responses": {
+            "NotFound": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Failure"}}}},
+        }, "schemas": {
+            "Ask": {"type": "object"},
+            "Failure": {"type": "object"},
+            "Item": {"type": "object", "required": ["id", "note"], "properties": {
+                "id": {"type": "string", "format": "uuid"},
+                "note": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+                "tags": {"type": "array", "maxItems": 1}}},
+            "Frame": {"oneOf": [{"$ref": "#/components/schemas/Done"}], "discriminator": {"propertyName": "event"}},
+            "Done": {"type": "object", "properties": {"event": {"const": "a.done"}, "data": {"type": "object"}}},
+        }},
+    }
+    ITEM = {"id": "00000000-0000-4000-8000-000000000001", "note": None}
+
+    def _check(self, entry: dict, body: str, doc: dict | None = None, pin: str | None = None) -> list[str]:
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        raw = json.dumps(doc or self.DOC).encode()
+        (tmp / "openapi.json").write_bytes(raw)
+        source = {"name": "dewee-client-relay-v1", "contract_version": "2026-12-16",
+                  "schema_digest": pin or "sha256:" + hashlib.sha256(raw).hexdigest()}
+        (tmp / "manifest.json").write_text(json.dumps({"sources": [source]}), encoding="utf-8")
+        (tmp / entry["file"]).write_text(body, encoding="utf-8")
+        (tmp / "index.json").write_text(json.dumps({"fixtures": [entry]}), encoding="utf-8")
+        return vc.check_openapi(tmp / "openapi.json", tmp, tmp / "manifest.json")[0]
+
+    def _item(self, **changes: object) -> dict:
+        return {"file": "item.json", "route": "GET /api/items/{id}", "component": "Item", "expect": "accept", **changes}
+
+    def test_matching_fixture_passes(self) -> None:
+        self.assertEqual(self._check(self._item(), json.dumps(self.ITEM)), [])
+
+    def test_published_keywords_are_enforced(self) -> None:
+        for change, needle in (({"id": "x"}, "is not a uuid"), ({"note": 1}, "anyOf"), ({"tags": [1, 2]}, "more than 1")):
+            with self.subTest(change=change):
+                problems = self._check(self._item(), json.dumps({**self.ITEM, **change}))
+                self.assertIn(needle, " ".join(problems))
+
+    def test_unlabelled_client_rule_fails(self) -> None:
+        entry = self._item(expect="reject", expect_error="$")
+        self.assertIn("label the entry", " ".join(self._check(entry, json.dumps(self.ITEM))))
+        self.assertEqual(self._check({**entry, "published": "accept", "divergence": "r"}, json.dumps(self.ITEM)), [])
+
+    def test_other_revision_is_refused(self) -> None:
+        problems = self._check(self._item(), json.dumps(self.ITEM), pin="sha256:" + "0" * 64)
+        self.assertIn("pins", " ".join(problems))
+
+    def test_unknown_route_component_and_keyword_fail(self) -> None:
+        body = json.dumps(self.ITEM)
+        self.assertIn("not published", " ".join(self._check(self._item(route="GET /api/gone"), body)))
+        self.assertIn("no OpenAPI component", " ".join(self._check(self._item(component="Gone"), body)))
+        self.assertIn("names no OpenAPI", " ".join(self._check(self._item(component=None), body)))
+        doc = json.loads(json.dumps(self.DOC))
+        doc["components"]["schemas"]["Item"]["not"] = {}
+        self.assertIn("unsupported keyword(s) ['not']", " ".join(self._check(self._item(), body, doc)))
+
+    def test_component_must_belong_to_the_route_and_status(self) -> None:
+        for route, component, ok in (
+            ("GET /api/items/{id} (HTTP 404)", "Failure", True),
+            ("any relay route (HTTP 429)", "Failure", True),
+            ("POST /api/stream", "Ask", True),
+            ("GET /api/items/{id}", "Failure", False),
+            ("GET /api/items/{id} (HTTP 404)", "Item", False),
+            ("GET /api/items/{id} (HTTP 409)", "Failure", False),
+            ("POST /api/stream", "Item", False),
+            ("any relay route", "Item", False),
+        ):
+            with self.subTest(route=route, component=component):
+                problems = " ".join(self._check(self._item(route=route, component=component), json.dumps(self.ITEM)))
+                self.assertEqual("does not publish" not in problems and "not a shared" not in problems, ok, problems)
+
+    def test_stream_frames_are_checked_one_by_one(self) -> None:
+        entry = {"file": "s.sse", "route": "POST /api/stream", "component": "Frame", "expect": "accept"}
+        self.assertEqual(self._check(entry, "event: b.new\ndata: x\n\nevent: a.done\ndata: {}\n\n"), [])
+        self.assertNotEqual(self._check(entry, "event: a.done\ndata: 1\n\n"), [])
 
 
 if __name__ == "__main__":

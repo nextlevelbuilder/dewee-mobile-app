@@ -1,0 +1,10 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": false,
+  "description": "An error without a code must not be accepted.",
+  "body": {
+    "error": {
+      "message": "Something failed."
+    }
+  }
+}

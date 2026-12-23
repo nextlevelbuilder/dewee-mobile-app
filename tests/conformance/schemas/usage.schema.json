@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/usage.schema.json",
+  "title": "Usage, limits and quota (read only)",
+  "description": "The published fields the usage screens read. Costs are in the currency of the answer; limits are in micros, null when the limit is not set.",
+  "$defs": {
+    "usage": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "currency",
+        "data_through",
+        "total_input_tokens",
+        "total_output_tokens",
+        "total_cost",
+        "total_requests",
+        "total_errors",
+        "series",
+        "breakdown"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data_through": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "total_input_tokens": {
+          "type": "number"
+        },
+        "total_output_tokens": {
+          "type": "number"
+        },
+        "total_cost": {
+          "type": "number"
+        },
+        "total_requests": {
+          "type": "number"
+        },
+        "total_errors": {
+          "type": "number"
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "bucket_time",
+              "input_tokens",
+              "output_tokens",
+              "total_cost",
+              "request_count"
+            ],
+            "properties": {
+              "bucket_time": {
+                "type": "string"
+              },
+              "input_tokens": {
+                "type": "number"
+              },
+              "output_tokens": {
+                "type": "number"
+              },
+              "total_cost": {
+                "type": "number"
+              },
+              "request_count": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "breakdown": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "input_tokens",
+              "output_tokens",
+              "total_cost",
+              "request_count"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "input_tokens": {
+                "type": "number"
+              },
+              "output_tokens": {
+                "type": "number"
+              },
+              "total_cost": {
+                "type": "number"
+              },
+              "request_count": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "caps": {
+      "type": "object",
+      "required": [
+        "policies",
+        "utilization"
+      ],
+      "properties": {
+        "policies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "window",
+              "max_tokens",
+              "max_cost_micros",
+              "enabled"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "window": {
+                "type": "string"
+              },
+              "max_tokens": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "max_cost_micros": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "utilization": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "policy_id",
+              "window_start",
+              "window_end",
+              "used_tokens",
+              "used_cost_micros"
+            ],
+            "properties": {
+              "policy_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "window_start": {
+                "type": "string"
+              },
+              "window_end": {
+                "type": "string"
+              },
+              "used_tokens": {
+                "type": "number"
+              },
+              "used_cost_micros": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "quota": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "requests_today",
+        "input_tokens_today",
+        "output_tokens_today",
+        "cost_today",
+        "entries"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "requests_today": {
+          "type": "number"
+        },
+        "input_tokens_today": {
+          "type": "number"
+        },
+        "output_tokens_today": {
+          "type": "number"
+        },
+        "cost_today": {
+          "type": "number"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ref",
+              "hour",
+              "day",
+              "week"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "hour": {
+                "type": "object",
+                "required": [
+                  "used",
+                  "limit"
+                ],
+                "properties": {
+                  "used": {
+                    "type": "number"
+                  },
+                  "limit": {
+                    "type": "number"
+                  }
+                }
+              },
+              "day": {
+                "type": "object",
+                "required": [
+                  "used",
+                  "limit"
+                ],
+                "properties": {
+                  "used": {
+                    "type": "number"
+                  },
+                  "limit": {
+                    "type": "number"
+                  }
+                }
+              },
+              "week": {
+                "type": "object",
+                "required": [
+                  "used",
+                  "limit"
+                ],
+                "properties": {
+                  "used": {
+                    "type": "number"
+                  },
+                  "limit": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

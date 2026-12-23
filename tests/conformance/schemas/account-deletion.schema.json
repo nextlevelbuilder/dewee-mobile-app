@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/account-deletion.schema.json",
+  "title": "Account deletion",
+  "description": "The published schema leaves the workspace objects open; these are the fields the apps use. blocked is required, so a missing answer never reads as allowed. outcome is open: only leave and close are known to be harmless to submit, every other value is shown as blocking.",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "scheduled_for"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scheduled_for": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requested_at": {
+          "type": "string"
+        },
+        "cancelled_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "nullable-request": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "id",
+        "status",
+        "scheduled_for"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scheduled_for": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requested_at": {
+          "type": "string"
+        },
+        "cancelled_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "overview": {
+      "type": "object",
+      "required": [
+        "grace_days",
+        "pending",
+        "blocked",
+        "confirm_workspace_ids",
+        "step_up_methods",
+        "workspaces"
+      ],
+      "properties": {
+        "grace_days": {
+          "type": "number"
+        },
+        "pending": {
+          "$ref": "#/$defs/nullable-request"
+        },
+        "blocked": {
+          "type": "boolean"
+        },
+        "confirm_workspace_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "step_up_methods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "workspaces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "role",
+              "outcome"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string",
+                "minLength": 1
+              },
+              "member_count": {
+                "type": "number"
+              },
+              "other_owner_count": {
+                "type": "number"
+              },
+              "subscription_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "retention": {
+          "type": "object"
+        }
+      }
+    },
+    "code-sent": {
+      "type": "object",
+      "required": [
+        "sent",
+        "expires_at"
+      ],
+      "properties": {
+        "sent": {
+          "type": "boolean"
+        },
+        "expires_at": {
+          "type": "string"
+        }
+      }
+    },
+    "submitted": {
+      "type": "object",
+      "required": [
+        "request",
+        "signed_out_everywhere"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/request"
+        },
+        "signed_out_everywhere": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cancelled": {
+      "type": "object",
+      "required": [
+        "request"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/nullable-request"
+        }
+      }
+    }
+  }
+}

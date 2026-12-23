@@ -17,7 +17,9 @@
       "properties": {
         "session_run_status": {"type": "boolean"},
         "runs_continue_after_disconnect": {"type": "boolean"},
-        "chat_attachments": {"type": "boolean"}
+        "chat_attachments": {"type": "boolean"},
+        "chat_files": {"type": "boolean"},
+        "workspace_search": {"type": "boolean"}
       },
       "additionalProperties": {"type": "boolean"}
     },

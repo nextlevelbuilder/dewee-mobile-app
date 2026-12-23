@@ -1,0 +1,11 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": true,
+  "description": "The Gateway does not serve this client in the workspace (flag off).",
+  "body": {
+    "error": {
+      "code": "client_unavailable",
+      "message": "This app is not available for this workspace right now."
+    }
+  }
+}

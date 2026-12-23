@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "approval_conflict",
+    "message": "This approval was already decided.",
+    "details": {
+      "reason": "already_decided"
+    }
+  }
+}

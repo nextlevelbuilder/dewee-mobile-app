@@ -1,0 +1,13 @@
+{
+  "schema": "TokenResponse",
+  "valid": true,
+  "description": "Refresh rotates both tokens.",
+  "body": {
+    "access_token": "dfa_synthetic-rotated-access",
+    "token_type": "Bearer",
+    "expires_in": 900,
+    "refresh_token": "dfr_synthetic-rotated-refresh",
+    "refresh_expires_in": 2592000,
+    "scope": "workspaces chat"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "SessionStatus",
+  "valid": true,
+  "description": "No run.",
+  "body": {
+    "running": false,
+    "run_id": null
+  }
+}

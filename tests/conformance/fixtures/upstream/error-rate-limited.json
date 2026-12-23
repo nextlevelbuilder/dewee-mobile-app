@@ -1,0 +1,12 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": true,
+  "description": "Rate limited, with a retry hint.",
+  "body": {
+    "error": {
+      "code": "rate_limited",
+      "message": "Too many requests."
+    },
+    "retry_after_seconds": 30
+  }
+}

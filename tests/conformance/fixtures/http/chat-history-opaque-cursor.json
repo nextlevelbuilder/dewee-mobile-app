@@ -1,7 +1,7 @@
 {
   "session_key": "agent:super-agent:app:direct:usr_synthetic_0001-a1",
-  "cursor": "0",
-  "next_cursor": "abc",
+  "cursor": "c1.eyJwIjoxMn0_-synthetic",
+  "next_cursor": "c1.eyJwIjoyNH0_-synthetic",
   "reset": false,
   "messages": []
 }

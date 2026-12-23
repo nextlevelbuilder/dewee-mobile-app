@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "action_closed",
+    "message": "This task has used all its retries for that agent.",
+    "details": {
+      "reason": "retry_budget_exhausted"
+    }
+  }
+}

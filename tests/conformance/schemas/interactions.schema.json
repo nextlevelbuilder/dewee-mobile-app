@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/interactions.schema.json",
+  "title": "Workspace interactions",
+  "description": "Cases an agent raised for a person. kind and state are open: a value the app does not know is shown as not decidable. A decision is offered only when can_decide is true, and action_hash goes back unchanged as expected_action_hash. command_execution says whether the command of an approved exec case ran, and is null for every other case; its outcome is open and retry_redeemed means the command started and never reported a result.",
+  "$defs": {
+    "case": {
+      "type": "object",
+      "required": [
+        "id",
+        "code",
+        "kind",
+        "state",
+        "agent_name",
+        "action_hash",
+        "action_summary",
+        "action_facts",
+        "risk",
+        "deadline",
+        "decision",
+        "can_decide",
+        "can_ask_more",
+        "created_at",
+        "updated_at",
+        "command_execution"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_name": {
+          "type": "string"
+        },
+        "action_hash": {
+          "type": "string"
+        },
+        "action_summary": {
+          "type": "string"
+        },
+        "action_facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value",
+              "withheld"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "withheld": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "risk": {
+          "type": "string"
+        },
+        "deadline": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "can_decide": {
+          "type": "boolean"
+        },
+        "can_ask_more": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "command_execution": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "outcome",
+            "executed_at"
+          ],
+          "properties": {
+            "outcome": {
+              "type": "string"
+            },
+            "executed_at": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "cases"
+      ],
+      "properties": {
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/case"
+          }
+        },
+        "next_cursor": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "case"
+      ],
+      "properties": {
+        "case": {
+          "$ref": "#/$defs/detail"
+        }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "required": [
+        "error",
+        "case"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message": {
+              "type": "string"
+            },
+            "details": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "case": {
+          "$ref": "#/$defs/detail"
+        }
+      }
+    },
+    "detail": {
+      "$ref": "#/$defs/case",
+      "type": "object",
+      "required": [
+        "response",
+        "closed_reason"
+      ],
+      "properties": {
+        "response": {
+          "type": "string"
+        },
+        "closed_reason": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/auth-exchange-request.schema.json",
+  "title": "POST /api/client/v1/auth/exchange request",
+  "description": "What the apps send. The server refuses an unknown key, so the object is closed; a mobile app never holds a client_secret.",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": [
+        "grant_type",
+        "code",
+        "code_verifier",
+        "redirect_uri",
+        "client_id"
+      ],
+      "properties": {
+        "grant_type": {
+          "const": "authorization_code"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code_verifier": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._~-]{43,128}$"
+        },
+        "redirect_uri": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "client_id": {
+          "enum": [
+            "dewee-ios",
+            "dewee-android"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

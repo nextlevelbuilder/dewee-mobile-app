@@ -1,0 +1,17 @@
+{
+  "error": {
+    "code": "approval_expired",
+    "message": "This approval has expired.",
+    "details": {
+      "reason": "expired"
+    }
+  },
+  "approval": {
+    "id": "apr_synthetic_0001",
+    "status": "expired",
+    "display_state": "expired",
+    "expired": true,
+    "actionable": false,
+    "resolved_at": 0
+  }
+}

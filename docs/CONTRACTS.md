@@ -16,35 +16,45 @@ Requirements and compatibility rules, not claims about shipped route names. Upst
    digest and URL and are not copied into this repository.
 3. **Golden conformance suite:** Both iOS (`XCTest`) and Android (`JUnit`) decode, round-trip, and semantically validate the same pinned JSON fixtures in CI, including:
    - **Forward compatibility:** Unknown optional presentation fields degrade safely.
-   - **Fail-closed security:** Unknown security/scope/approval/action kinds or invalid capability fields are rejected.
+   - **Fail-closed security:** An unknown capability state or reason, approval status or interaction kind decodes, reads as not usable or not decidable, and never fails the rest of the answer. A missing permission field, an unknown `token_type` or an invalid `ui_action` is rejected.
 
 ## Client relay schema (`/api/client/v1`)
 
-The Gateway publishes the client relay as OpenAPI 3.1, contract version `2026-12-15`
-(`apps/dewee-app/contracts/client-api/v1/openapi.json` at `nextlevelbuilder/dewee@b018bb2`).
+The Gateway publishes the client relay as OpenAPI 3.1, contract version `2026-12-16`
+(`apps/dewee-app/contracts/client-api/v1/openapi.json` at `nextlevelbuilder/dewee@807df9f`).
 `contracts/manifest.json` pins its path, commit, SHA-256 digest and URL. Compatibility within v1 is
 additive: clients ignore unknown response fields, skip unknown chat stream events, and read an
 unknown capability `state` or `reason` as not usable.
 
 - **Shapes the apps rely on:** `GET /meta` always sends `supports` with `session_run_status`,
-  `runs_continue_after_disconnect`, `chat_attachments` and `chat_files`. Capabilities always send the
-  seven groups (`chat`, `work`, `usage`, `knowledge`, `activity`, `connectors`, `devices`) and
-  `computer_use`. Token responses are a closed set; access tokens are `dfa_…`, refresh tokens `dfr_…`.
+  `runs_continue_after_disconnect`, `chat_attachments`, `chat_files` and `workspace_search`.
+  Capabilities always send the seven groups (`chat`, `work`, `usage`, `knowledge`, `activity`,
+  `connectors`, `devices`) and `computer_use`; other groups (for example `search` and `agents`) are
+  optional, and a missing one reads as unsupported. Token responses are a closed set; access tokens are `dfa_…`, refresh tokens `dfr_…`.
 - **Mobile sign-in is not advertised in `/meta`.** The server decides at the authorize step and at
   the token exchange (see [AUTH-SYNC.md](AUTH-SYNC.md)). The earlier proposal of a
   `sign_in.mobile_clients` field was not adopted and is retired.
-- **Client rules that differ from the schema** are deliberate and listed in
-  [#46](https://github.com/nextlevelbuilder/dewee-mobile-app/issues/46): the decimal cursor rule
-  below, the closed `recovery_action` check in the shared stream schema, the closed `ui_action`
-  check (the schema asks clients to validate it again before rendering), and two tolerance
-  fixtures for older or partial answers.
+- **Decisions** send back what was shown: an approval its `command_hash`, an interaction its
+  `action_hash` as `expected_action_hash`. Only a workflow approval (`workflow_node`,
+  `workflow_publish`) may have an empty `command_hash`; the decision then leaves it out. Any other
+  approval without a hash cannot be decided. Approve is offered only when `actionable` and
+  `approve_allowed` are both true, and a denial needs a reason. A 409 carries the current state, which
+  the app shows instead of repeating the decision.
+- **Open objects:** the schema leaves tasks, teams, devices, grants and the workspaces of an account
+  deletion undetailed. `tests/conformance/schemas/` records the fields the apps depend on.
+- **Client rules that differ from the schema** are deliberate. Each one is labelled on its fixture
+  with `divergence` in `tests/conformance/index.json`: unknown capability, approval, interaction and
+  flag values are decoded instead of refused; `console_origin` must be a bare https origin; the closed
+  `ui_action` check (the schema asks clients to validate it again before rendering); the 512
+  character bound on cursors; required fields in open objects; and two tolerance fixtures for older or
+  partial answers. Unknown `recovery_action` values and opaque cursors follow the schema.
 
 ## Capability negotiation & store-delay compatibility
 
 Mobile app updates lag server releases due to App Store and Google Play review queues and user update behavior. Therefore:
 
-- **Bootstrap handshake (`ClientBootstrap`):** Returns `server_version`, `api_version`, `min_supported_client_version`, `recommended_client_version`, `server_mode` (`hosted | self_hosted`), `policy_version`, authorized workspaces, and a typed `CapabilityMap` (`on | off | scope_required | forbidden | unsupported`) as returned by the client relay `GET /api/client/v1/workspaces/{id}/capabilities`: `on` is usable; `off` means turned off or unavailable for this client on this server (see `reason`); `scope_required` means the user must grant a missing scope; `forbidden` means the user's role cannot use it; `unsupported` means this server does not offer it. Each non-`on` entry carries a closed `reason` (`unsupported | client_unavailable | scope_required | forbidden`), and per-feature `children` (for example `chat.attachments`) use the same states. Unknown `state` or `reason` values, including in children, fail closed and are never read as `on`; unknown capability groups are ignored. Golden fixtures live in `tests/conformance/` (added with PR #39).
-- **Chat history and sessions:** iOS and Android decode `sessions` and `chat/history` exactly as their schemas say: every documented field is required, cursors are one to nine decimal digits, and a history message whose `role` is not `user`, `assistant` or `tool` refuses the whole page (the chat shows its "history unavailable" state with retry) rather than being dropped on one platform and refused on the other. A new role is therefore an additive change that needs a client release and a schema update first. The reject fixtures in `tests/conformance/` hold both platforms to this.
+- **Bootstrap handshake (`ClientBootstrap`):** Returns `server_version`, `api_version`, `min_supported_client_version`, `recommended_client_version`, `server_mode` (`hosted | self_hosted`), `policy_version`, authorized workspaces, and a typed `CapabilityMap` (`on | off | scope_required | forbidden | unsupported`) as returned by the client relay `GET /api/client/v1/workspaces/{id}/capabilities`: `on` is usable; `off` means turned off or unavailable for this client on this server (see `reason`); `scope_required` means the user must grant a missing scope; `forbidden` means the user's role cannot use it; `unsupported` means this server does not offer it. Each non-`on` entry carries a closed `reason` (`unsupported | client_unavailable | scope_required | forbidden`), and per-feature `children` (for example `chat.attachments`) use the same states. Unknown `state` or `reason` values, including in children, decode as not usable and are never read as `on`; they do not fail the rest of the answer. Unknown capability groups are ignored. Golden fixtures live in `tests/conformance/` (added with PR #39).
+- **Chat history and sessions:** iOS and Android decode `sessions` and `chat/history` exactly as their schemas say: every documented field is required, cursors are opaque strings of at most 512 characters that go back unchanged, and a history message whose `role` is not `user`, `assistant` or `tool` refuses the whole page (the chat shows its "history unavailable" state with retry) rather than being dropped on one platform and refused on the other. A new role is therefore an additive change that needs a client release and a schema update first. The reject fixtures in `tests/conformance/` hold both platforms to this.
 - **Version gates:**
   - Below `min_supported_client_version`: fail closed with a clear native update prompt (never silently call incompatible routes).
   - Below `recommended_client_version`: show a non-blocking update banner while keeping supported features working.
@@ -67,7 +77,7 @@ Preserve existing upstream ownership rather than duplicating specs:
 | Cross-client contract coordination | [#3227](https://github.com/nextlevelbuilder/dewee/issues/3227) | M0+ |
 | Native mobile OIDC session & bootstrap | [#3228](https://github.com/nextlevelbuilder/dewee/issues/3228) | M1 |
 | Mobile OAuth clients `dewee-ios`, `dewee-android` (landed in `dev`, `3629c47`) | [#4256](https://github.com/nextlevelbuilder/dewee/issues/4256) | M1 |
-| Published client relay schema (landed in `dev`, `b018bb2`) | [#4257](https://github.com/nextlevelbuilder/dewee/issues/4257) | M0+ |
+| Published client relay schema (landed in `dev`, `807df9f`) | [#4257](https://github.com/nextlevelbuilder/dewee/issues/4257) | M0+ |
 | Super Agent / existing sessions chat | Gateway existing + `#3228` | M2a |
 | Native rooms, DM, durable event sync | [#3230](https://github.com/nextlevelbuilder/dewee/issues/3230) | M2b |
 | Scoped private attachments & scan gate | [#3234](https://github.com/nextlevelbuilder/dewee/issues/3234) | M2c (optional) |

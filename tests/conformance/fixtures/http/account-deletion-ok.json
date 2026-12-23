@@ -1,0 +1,38 @@
+{
+  "grace_days": 30,
+  "pending": null,
+  "blocked": false,
+  "confirm_workspace_ids": [
+    "wsp_synthetic_0001"
+  ],
+  "step_up_methods": [
+    "email_code",
+    "password"
+  ],
+  "workspaces": [
+    {
+      "id": "wsp_synthetic_0001",
+      "name": "Cá nhân",
+      "role": "owner",
+      "member_count": 1,
+      "other_owner_count": 0,
+      "subscription_status": null,
+      "outcome": "close"
+    },
+    {
+      "id": "wsp_synthetic_0002",
+      "name": "Shared",
+      "role": "member",
+      "member_count": 4,
+      "other_owner_count": 1,
+      "subscription_status": null,
+      "outcome": "leave"
+    }
+  ],
+  "retention": {
+    "sign_out": "Synthetic text.",
+    "account_data": "Synthetic text.",
+    "closed_workspaces": "Synthetic text.",
+    "audit_and_billing_records": "Synthetic text."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "agents": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Trợ lý chính",
+      "status": "active",
+      "model": "synthetic-model",
+      "provider": "synthetic-provider",
+      "is_super": true
+    }
+  ],
+  "super_agent_key": "super-agent"
+}

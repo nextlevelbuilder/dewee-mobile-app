@@ -1,0 +1,13 @@
+{
+  "devices": [
+    {
+      "kind": "future",
+      "id": "00000000-0000-4000-8000-000000000081",
+      "name": "Trình duyệt",
+      "platform": "linux",
+      "broker_version": null,
+      "last_seen_at": "2026-12-19T00:00:00Z",
+      "state": "future"
+    }
+  ]
+}

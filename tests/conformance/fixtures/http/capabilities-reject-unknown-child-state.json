@@ -8,6 +8,34 @@
           "state": "maybe"
         }
       }
+    },
+    "work": {
+      "state": "off",
+      "reason": "client_unavailable"
+    },
+    "usage": {
+      "state": "off",
+      "reason": "client_unavailable"
+    },
+    "knowledge": {
+      "state": "off",
+      "reason": "client_unavailable"
+    },
+    "activity": {
+      "state": "off",
+      "reason": "client_unavailable"
+    },
+    "connectors": {
+      "state": "off",
+      "reason": "client_unavailable"
+    },
+    "devices": {
+      "state": "off",
+      "reason": "client_unavailable"
     }
+  },
+  "computer_use": {
+    "state": "unsupported",
+    "reason": "unsupported"
   }
 }

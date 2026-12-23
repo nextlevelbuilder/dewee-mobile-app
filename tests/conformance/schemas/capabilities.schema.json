@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "dewee-mobile/conformance/capabilities.schema.json",
   "title": "GET /api/client/v1/workspaces/{id}/capabilities",
-  "description": "Per-group availability. state and reason are security relevant and closed: an unknown value is rejected, never treated as on. Unknown groups are tolerated; clients ignore them.",
+  "description": "Per-group availability. state and reason are security relevant: only the exact value on is usable. An unknown state or reason decodes and means not usable; it never fails the whole answer. Unknown groups are tolerated; clients ignore them.",
   "type": "object",
   "required": ["contract_version", "features"],
   "properties": {
@@ -13,8 +13,8 @@
     }
   },
   "$defs": {
-    "state": {"enum": ["unsupported", "off", "scope_required", "forbidden", "on"]},
-    "reason": {"enum": ["unsupported", "client_unavailable", "scope_required", "forbidden"]},
+    "state": {"type": "string", "description": "Known: unsupported, off, scope_required, forbidden, on. Any other value is not usable."},
+    "reason": {"type": "string", "description": "Known: unsupported, client_unavailable, scope_required, forbidden. Any other value is not usable."},
     "child": {
       "type": "object",
       "required": ["state"],

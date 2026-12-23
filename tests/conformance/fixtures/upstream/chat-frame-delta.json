@@ -1,0 +1,11 @@
+{
+  "schema": "ChatStreamFrame",
+  "valid": true,
+  "description": "One streamed text delta.",
+  "body": {
+    "event": "message.delta",
+    "data": {
+      "content": "Hello"
+    }
+  }
+}

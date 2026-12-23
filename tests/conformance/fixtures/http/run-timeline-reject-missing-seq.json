@@ -1,0 +1,12 @@
+{
+  "run_id": "run_synthetic_0001",
+  "items": [
+    {
+      "id": "evt_synthetic_1",
+      "type": "run.status",
+      "status": "started",
+      "created_at": "2026-12-19T00:00:00Z"
+    }
+  ],
+  "has_more": false
+}

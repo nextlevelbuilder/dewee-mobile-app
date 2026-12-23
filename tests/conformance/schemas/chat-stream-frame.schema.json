@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "dewee-mobile/conformance/chat-stream-frame.schema.json",
   "title": "POST /api/client/v1/workspaces/{id}/chat/stream SSE frame data",
-  "description": "Each SSE frame's `event:` name selects $defs/<event name>; its `data:` line is the JSON payload (snake_case). Frames with an event name not listed here are skipped by clients (forward compatibility). A stream must end with message.completed, chat.error or chat.stopped. ui_action is a closed envelope: an unknown kind, status, schema or field drops the card (fail closed).",
+  "description": "Each SSE frame's `event:` name selects $defs/<event name>; its `data:` line is the JSON payload (snake_case). Frames with an event name not listed here are skipped by clients (forward compatibility). A stream must end with message.completed, chat.error or chat.stopped. A delta frame without delta adds no text. chat.error is terminal with any fields: code and recovery_action may be absent, and an absent or unknown recovery_action means no special action. ui_action is a closed envelope: an unknown kind, status, schema or field drops the card (fail closed).",
   "$defs": {
     "chat.started": {
       "type": "object",
@@ -15,12 +15,10 @@
     },
     "message.delta": {
       "type": "object",
-      "required": ["delta"],
       "properties": {"delta": {"type": "string"}}
     },
     "thinking.delta": {
       "type": "object",
-      "required": ["delta"],
       "properties": {"delta": {"type": "string"}}
     },
     "tool.call.started": {
@@ -69,12 +67,9 @@
     },
     "chat.error": {
       "type": "object",
-      "required": ["code", "recovery_action"],
       "properties": {
         "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
-        "recovery_action": {
-          "enum": ["retry", "wait_and_retry", "start_new_chat", "review_provider_settings", "contact_workspace_admin", "continue_in_chat"]
-        },
+        "recovery_action": {"type": "string"},
         "retry_after_seconds": {"type": "integer", "minimum": 1, "maximum": 900},
         "turn_accepted": {"type": "boolean"}
       }
