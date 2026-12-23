@@ -307,7 +307,8 @@ public final class ChatStore: WorkspaceStore {
     /// A new chat, with one agent when `agentKey` names it. A new chat with the same agent whose
     /// draft was kept from an earlier run (relaunch, workspace switch) and that no open chat owns
     /// comes back first, with that draft, in a stable order, so no kept text is unreachable.
-    /// Otherwise the one unsent new chat is reused, so its draft is not split across copies; only
+    /// Next comes an open one whose message was not delivered or may not have been, since no list shows
+    /// it. Otherwise the one unsent new chat is reused, so its draft is not split across copies; only
     /// then is a fresh one started.
     public func newConversation(agentKey: String? = nil) -> ChatConversation? {
         guard !isClosed, access == .ready, agentKey.map(ChatTurnRequest.isAgentKey) ?? true else { return nil }
@@ -318,9 +319,11 @@ public final class ChatStore: WorkspaceStore {
                 ChatConversation.isNewChatDraftName($0) && conversations[$0] == nil
                     && ChatConversation.agentKey(ofNewChat: $0) == agentKey
             }
-        if keptID == nil,
-           let unstarted = conversations.values.first(where: { $0.isUnstartedNewChat && $0.newChatAgentKey == agentKey }) {
-            return unstarted
+        if keptID == nil {
+            let open = conversations.values.filter { $0.newChatAgentKey == agentKey }
+            if let found = open.first(where: \.isNewChatWithKeptMessages) ?? open.first(where: \.isUnstartedNewChat) {
+                return found
+            }
         }
         let conversation = ChatConversation(
             services: services, sessionKey: nil, title: "", agentKey: agentKey, localID: keptID)

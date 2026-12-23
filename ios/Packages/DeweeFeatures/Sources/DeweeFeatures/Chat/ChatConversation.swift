@@ -199,6 +199,10 @@ public final class ChatConversation: Identifiable {
         return ChatTurnRequest.isAgentKey(key) ? key : nil
     }
 
+    /// True for a new chat that holds a message nobody but this device may have. It is in no list, so
+    /// starting a new chat leads back to it.
+    var isNewChatWithKeptMessages: Bool { sessionKey == nil && !isRunning && !turns.isEmpty }
+
     /// True for a new chat nothing was sent from yet.
     public var isUnstartedNewChat: Bool { sessionKey == nil && transcript.messages.isEmpty && !isRunning }
 
@@ -323,7 +327,7 @@ public final class ChatConversation: Identifiable {
         turnFiles[id] = nil
     }
 
-    /// This message arrived, or was let go: its copy goes. A stored message settles one sent message
+    /// This message arrived: its copy goes. A stored message settles one sent message
     /// only, so the others with the same text have to find one more in history.
     private func settle(_ id: String) {
         guard let settled = turns.first(where: { $0.id == id }) else { return }
@@ -889,8 +893,12 @@ public final class ChatConversation: Identifiable {
             streamTask = nil
             flushDeltas()
             transcript.endTurn(stopped: true)
-            if let lastTurnID { settle(lastTurnID) }
-            save()
+            // It may have been stopped before the chat had it, so its copy stays until history was read.
+            // A chat that was never named has none to read.
+            if sessionKey == nil {
+                markUnnamed()
+                save()
+            }
             requestStop(of: runID)
         case .following:
             statusTask?.cancel()
@@ -911,9 +919,26 @@ public final class ChatConversation: Identifiable {
         }
     }
 
+    /// Asks again about a reply that was stopped before it had an id. An abort that names no run stops
+    /// whatever the chat runs by now, so none is sent a second time: the server is asked what runs, and a
+    /// named run is shown with its own Stop. A server that cannot say ends a reply with its stream, and
+    /// history has the outcome.
+    private func checkUnnamedStop() {
+        statusTask?.cancel()
+        statusTask = nil
+        followRunIfAny()
+        guard statusTask == nil else { return }
+        failure = nil
+        let token = turn
+        Task { [weak self] in
+            _ = try? await self?.followHistory(for: token)
+            await self?.decideEarlierTurns()
+        }
+    }
+
     private func confirmStop(sessionKey key: String?, runID run: String?, wasFollowed: Bool, token: Int) async {
-        // A new chat stopped before `chat.started` has no session yet: closing the stream is the
-        // stop (the relay aborts a run whose client went away before it started).
+        // A new chat stopped before `chat.started` has no session to name in an abort, so only its stream
+        // is closed. The server may still finish that reply; the chat then appears in the list.
         if let key {
             do {
                 _ = try await client.abortChat(
@@ -979,6 +1004,7 @@ public final class ChatConversation: Identifiable {
             let token = turn
             Task { [weak self] in await self?.reconcile(requestID: requestID, token: token) }
         case .stopAgain:
+            guard let stoppedRunID else { return checkUnnamedStop() }
             self.failure = nil
             statusTask?.cancel()
             statusTask = nil
@@ -1088,12 +1114,14 @@ public final class ChatConversation: Identifiable {
             .count > sent.sameTextSent
     }
 
+    /// The server may store other spacing or line ends than were typed; that is still the same message.
     private static func isSame(_ text: String, _ other: String) -> Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines) == other.trimmingCharacters(in: .whitespacesAndNewlines)
+        text.split(whereSeparator: \.isWhitespace) == other.split(whereSeparator: \.isWhitespace)
     }
 
     /// Closing the failure of a message that did not go out gives the message back. Closing that of an
-    /// unknown outcome lets go of its copy; it stays marked in the chat.
+    /// unknown outcome lets the person write on; the message stays kept and marked in the chat, and the
+    /// next read of the history decides it.
     public func dismissFailure() {
         let closed = failure?.recovery
         failure = nil
@@ -1102,16 +1130,17 @@ public final class ChatConversation: Identifiable {
         switch closed {
         case .resend:
             if let lastTurnID { giveBack(lastTurnID) }
+            save()
         case .reconcile:
-            if let lastUndecided { settle(lastUndecided.id) }
             awaitsEarlier = false
+            return
         case .some(.none):
             liftDecided()
-            Task { [weak self] in await self?.decideEarlierTurns() }
         case .stopAgain, .reloadHistory, nil:
             return
         }
-        save()
+        // The notice was about the message sent last; those before it are looked up now.
+        Task { [weak self] in await self?.decideEarlierTurns() }
     }
 
     /// Ends this conversation's work (workspace switch, sign-out). The relay aborts a run whose

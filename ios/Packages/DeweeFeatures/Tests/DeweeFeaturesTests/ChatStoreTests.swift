@@ -186,7 +186,7 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertTrue(store.isRunning(sessionKey: b.sessionKey!))
 
         try transport.reply("chat/abort", fixture: "fixtures/http/chat-abort-ok.json")
-        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
+        transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[{"id":"b0","role":"user","content":"Câu hỏi cho B","created_at":""}]}"#)
         b.stop()
         try await eventually("B stopped") { b.phase == .idle }
         try await eventually("B's stream closed") { transport.isCancelled(1) }

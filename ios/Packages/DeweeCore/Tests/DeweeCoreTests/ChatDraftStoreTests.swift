@@ -88,7 +88,7 @@ final class ChatDraftStoreTests: XCTestCase {
         store.setSentTurns([turn, SentTurn(text: "Xin lỗi", messagesBefore: 3, standing: .notSent)], for: slot, draft: "")
         store.removeAll { _ in true }
         XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurns(for: slot), [])
-        XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("Xin"), "nothing typed stays on disk")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "nothing typed stays on disk")
     }
 
     func testASentMessageMovesAndIsListedUnderItsChat() {
@@ -150,5 +150,34 @@ final class ChatDraftStoreTests: XCTestCase {
     func testAStandingOfALaterBuildIsLeftToHistory() throws {
         let saved = #"{"id":"a","text":"Kept","messagesBefore":0,"standing":"later"}"#
         XCTAssertEqual(try JSONDecoder().decode(SentTurn.self, from: Data(saved.utf8)).standing, .undecided)
+    }
+
+    /// Complete file protection makes the file unreadable while the device is locked. A directory in its
+    /// place fails to read in the same way.
+    func testAFileThatCannotBeReadYetIsNotWrittenOver() throws {
+        let slot = ChatDraftStore.key(workspaceID: "ws1", chat: "session-a")
+        let other = ChatDraftStore.key(workspaceID: "ws1", chat: "session-b")
+        let turn = SentTurn(text: "Kept", messagesBefore: 0)
+        ChatDraftStore(fileURL: file).setSentTurns([turn], for: slot, draft: "")
+        let aside = directory.appendingPathComponent("aside.json")
+        try FileManager.default.moveItem(at: file, to: aside)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
+
+        let store = ChatDraftStore(fileURL: file)
+        store.setDraft("Meanwhile", for: other)
+        XCTAssertEqual(store.sentTurns(for: slot), [])
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.moveItem(at: aside, to: file)
+        XCTAssertEqual(store.sentTurns(for: slot), [turn], "read as soon as it can be")
+        store.setDraft("Later", for: other)
+        XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurns(for: slot), [turn])
+        XCTAssertEqual(ChatDraftStore(fileURL: file).draft(for: other), "Later")
+    }
+
+    func testRemovingEverythingRemovesAFileThatCannotBeRead() throws {
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        let store = ChatDraftStore(fileURL: file)
+        store.removeAll { _ in true }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 }

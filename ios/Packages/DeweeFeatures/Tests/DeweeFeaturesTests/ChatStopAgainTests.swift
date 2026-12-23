@@ -114,18 +114,32 @@ final class ChatStopAgainTests: ChatRuleTestCase {
         chat.leave()
     }
 
-    func testAnUnnamedStopIsAskedAgainWithoutAName() async throws {
+    func testStoppingAnUnnamedReplyAgainOnlyAsksWhatRuns() async throws {
         let store = try await chatStore(runStatus: true)
         let chat = try await stopUnnamed(store, then: #"{"running":true}"#)
         XCTAssertEqual(chat.failure?.recovery, .stopAgain)
-        failAbort()
         status(#"{"running":true,"run_id":"run_2"}"#)
         chat.retry()
         try await until("a name") { self.clock.waits.count == 2 }
         XCTAssertNil(chat.failure)
-        chat.retry()
-        try await settle()
-        XCTAssertEqual(try abortedRuns(), [nil, nil])
+        XCTAssertEqual(chat.phase, .following)
+        XCTAssertEqual(try abortedRuns(), [nil], "an abort that names no run would stop whatever runs by now")
         chat.leave()
+    }
+
+    func testStoppingAnUnnamedReplyAgainReadsTheChatWhenTheServerCannotSay() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store)
+        chat.draft = "Long"
+        chat.send()
+        try await until("stream") { self.transport.openedStreams == 1 }
+        failAbort()
+        chat.stop()
+        try await until("unconfirmed") { chat.failure?.recovery == .stopAgain }
+        for _ in 0..<2 { transport.reply("chat/history", json: Self.empty) }
+        chat.retry()
+        try await until("handed back") { chat.draft == "Long" }
+        XCTAssertNil(chat.failure)
+        XCTAssertEqual(try abortedRuns(), [nil])
     }
 }

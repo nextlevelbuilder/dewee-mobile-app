@@ -54,9 +54,13 @@ when that is empty and otherwise above it with Copy, "Use this message" and Remo
 one again. After a relaunch or a workspace switch nothing is sent in that chat until the undecided ones
 are looked up. A first message whose chat was never named cannot be looked up, so it stays above the
 composer until the person decides. At most 20 are kept: then sending waits, writing goes on, and none is
-dropped. Picked files are kept in memory only; after a relaunch they are attached again. Stopping
-again after an unconfirmed stop names the run that was stopped, never a newer one; when that run had no
-id yet, the offer goes as soon as the server names a run, which is then shown with its own Stop.
+dropped. Picked files are kept in memory only; after a relaunch they are attached again. A stopped
+message and one whose notice was closed are kept in the same way until history was read. A draft file
+that cannot be read yet, because the device is locked, is never written over.
+
+Stopping again after an unconfirmed stop names the run that was stopped, never a newer one. When that run
+had no id yet, no second abort is sent, since one that names no run stops whatever the chat runs by then:
+the app asks what is running, and a run the server names is shown with its own Stop.
 
 Coming back to the foreground, and every retry, first reads the run's status and the history, so a
 reply finished elsewhere appears and an accepted turn is never sent twice. History cursors are opaque:

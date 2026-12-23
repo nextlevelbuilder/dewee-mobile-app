@@ -130,8 +130,9 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         XCTAssertEqual(kept.count, 1)
 
         chat.dismissFailure()
-        XCTAssertTrue(chat.canSend, "the person let it go")
-        XCTAssertEqual(kept, [])
+        XCTAssertTrue(chat.canSend, "the person writes on")
+        XCTAssertEqual(kept, ["Maybe"], "closing a notice deletes no text")
+        XCTAssertEqual(chat.transcript.messages.last?.content, "Maybe")
     }
 
     func testAReplyStillRunningAfterARelaunchDecidesWhenItEnds() async throws {
@@ -226,9 +227,11 @@ final class ChatSentTurnTests: ChatRuleTestCase {
 
         try await send("Stopped", in: chat)
         try transport.reply("chat/abort", fixture: "fixtures/http/chat-abort-ok.json")
+        transport.reply("chat/history", json: Self.history([("m0", "user", "Answered"), ("m1", "assistant", "Reply"), ("m2", "user", "Stopped")]))
         chat.stop()
-        XCTAssertEqual(kept, [])
-        try await until("stopped") { chat.phase == .idle }
+        try await until("stopped") { chat.phase == .idle && self.kept.isEmpty }
+        XCTAssertEqual(chat.draft, "")
+        XCTAssertNil(chat.failure)
 
         try await send("Private", in: chat)
         store.close()
@@ -492,5 +495,101 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         try await until("decided") { chat.draft == "Lost" }
         XCTAssertEqual(kept, [])
         XCTAssertEqual(transport.openedStreams, 2)
+    }
+
+    // MARK: Stopping, closing a notice, leaving
+
+    func testAMessageStoppedBeforeTheChatHadItComesBack() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        try await send("Too quick", in: chat)
+        try transport.reply("chat/abort", fixture: "fixtures/http/chat-abort-ok.json")
+        for _ in 0..<2 { transport.reply("chat/history", json: Self.empty) }
+        chat.stop()
+        XCTAssertEqual(kept, ["Too quick"], "until history was read nobody knows whether the chat has it")
+        try await until("handed back") { chat.phase == .idle && chat.draft == "Too quick" }
+        XCTAssertEqual(kept, [])
+        XCTAssertEqual(chat.transcript.messages, [])
+        XCTAssertEqual(transport.openedStreams, 1)
+    }
+
+    func testAnUnconfirmedStopKeepsTheMessageForTheNextRun() async throws {
+        let before = try await chatStore()
+        let chat = try await openChat(before, holding: [])
+        try await send("Stopped", in: chat)
+        transport.reply("chat/abort", status: 503, json: #"{"error":{"code":"runtime_unavailable","message":"Synthetic."}}"#)
+        chat.stop()
+        try await until("unconfirmed") { chat.failure?.kind == .stopUnconfirmed }
+        before.close()
+        XCTAssertEqual(kept, ["Stopped"])
+
+        let store = try await chatStore()
+        transport.reply("chat/history", json: Self.empty)
+        let again = try await openChat(store, holding: [])
+        XCTAssertEqual(again.draft, "Stopped")
+    }
+
+    func testAFirstMessageStoppedBeforeItsChatWasNamedIsKept() async throws {
+        let before = try await chatStore()
+        let chat = try XCTUnwrap(before.newConversation())
+        try await send("First words", in: chat)
+        chat.stop()
+        try await until("stopped") { chat.phase == .idle }
+        before.close()
+
+        let store = try await chatStore()
+        let again = try XCTUnwrap(store.newConversation())
+        XCTAssertEqual(again.waitingMessages.map(\.text), ["First words"])
+        XCTAssertEqual(again.waitingMessages.first?.standing, .unnamed)
+    }
+
+    func testAMessageWhoseNoticeWasClosedIsDecidedByTheNextRead() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        try await sendAndDrop("Lost", in: chat)
+        chat.dismissFailure()
+        XCTAssertEqual(kept, ["Lost"])
+        try await send("Asked", in: chat)
+        chat.draft = "Typing"
+        try await answer(in: chat, holding: [("m0", "user", "Asked"), ("m1", "assistant", "Reply")])
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["Lost"])
+        XCTAssertEqual(kept, ["Lost"])
+    }
+
+    func testClosingAnotherNoticeLooksUpTheMessageBefore() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        try await sendAndDrop("Dropped", in: chat)
+        transport.failNextStream(Self.notConnected)
+        chat.draft = "Offline"
+        chat.send()
+        try await until("offline") { chat.failure?.recovery == .resend("Offline") }
+        for _ in 0..<2 { transport.reply("chat/history", json: Self.empty) }
+        chat.dismissFailure()
+        try await until("looked up") { chat.waitingMessages.map(\.text) == ["Dropped"] }
+        XCTAssertEqual(chat.draft, "Offline")
+    }
+
+    func testOtherSpacingInHistoryIsStillTheSameMessage() async throws {
+        let before = try await chatStore()
+        try await sendAndDrop("One\r\n\r\nTwo  three", in: try await openChat(before, holding: []))
+        before.close()
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [("m0", "user", "One\\n\\nTwo three"), ("m1", "assistant", "Reply")])
+        XCTAssertEqual(chat.draft, "")
+        XCTAssertEqual(kept, [])
+    }
+
+    func testANewChatThatHoldsAMessageIsFoundAgainWithoutARelaunch() async throws {
+        let store = try await chatStore()
+        let chat = try XCTUnwrap(store.newConversation())
+        transport.failNextStream(Self.notConnected)
+        chat.draft = "Offline"
+        chat.send()
+        try await until("offline") { chat.failure?.recovery == .resend("Offline") }
+        chat.leave()
+        XCTAssertTrue(try XCTUnwrap(store.newConversation()) === chat, "its text is nowhere else")
+        chat.dismissFailure()
+        XCTAssertEqual(chat.draft, "Offline")
     }
 }

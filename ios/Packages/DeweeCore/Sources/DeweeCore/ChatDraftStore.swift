@@ -59,20 +59,40 @@ public struct SentTurn: Codable, Equatable, Identifiable, Sendable {
 /// surface in another account's chat; `removeAll(where:)` clears drafts that are not
 /// bound to a chat (a new chat not yet started) when someone signs out.
 public final class ChatDraftStore: @unchecked Sendable {
-    // @unchecked: `drafts` is guarded by `lock`; file writes happen under the same lock.
+    // @unchecked: `drafts` and `isLoaded` are guarded by `lock`; the file is used under the same lock.
     private let lock = NSLock()
-    private var drafts: [String: String]
+    private var drafts: [String: String] = [:]
+    /// False while the file is there but cannot be read, as when the device is locked. It is then never
+    /// written over, and read as soon as it can be.
+    private var isLoaded = false
     private let fileURL: URL?
 
     /// - Parameter fileURL: nil keeps drafts in memory only.
     public init(fileURL: URL?) {
         self.fileURL = fileURL
-        if let fileURL, let data = try? Data(contentsOf: fileURL),
-           let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
-            drafts = decoded
-        } else {
-            drafts = [:]
+        locked {}
+    }
+
+    /// Runs `body` under the lock, with what the file holds if it can be read by now.
+    private func locked<Value>(_ body: () -> Value) -> Value {
+        lock.withLock {
+            load()
+            return body()
         }
+    }
+
+    /// The lock is held.
+    private func load() {
+        guard !isLoaded else { return }
+        guard let fileURL, FileManager.default.fileExists(atPath: fileURL.path) else {
+            isLoaded = true
+            return
+        }
+        guard let data = try? Data(contentsOf: fileURL) else { return }
+        isLoaded = true
+        let saved = (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
+        // What was written in this run meanwhile is newer.
+        drafts.merge(saved) { newer, _ in newer }
     }
 
     /// `Application Support/Dewee/chat-drafts.json`.
@@ -90,18 +110,18 @@ public final class ChatDraftStore: @unchecked Sendable {
     }
 
     public func draft(for key: String) -> String {
-        lock.withLock { drafts[key] ?? "" }
+        locked { drafts[key] ?? "" }
     }
 
     /// The keys that hold a draft or a sent message and start with `prefix` (for example every draft
     /// of one workspace), sorted so callers pick the same one every time.
     public func keys(withPrefix prefix: String) -> [String] {
-        lock.withLock { Set(drafts.keys.map(Self.chatKey)).filter { $0.hasPrefix(prefix) }.sorted() }
+        locked { Set(drafts.keys.map(Self.chatKey)).filter { $0.hasPrefix(prefix) }.sorted() }
     }
 
     /// Saves (or, for blank text, removes) a draft and writes it through at once.
     public func setDraft(_ text: String, for key: String) {
-        lock.withLock { if put(text, for: key) { persist() } }
+        locked { if put(text, for: key) { persist() } }
     }
 
     /// Whether this changed anything. The lock is held.
@@ -114,7 +134,7 @@ public final class ChatDraftStore: @unchecked Sendable {
 
     /// Moves a draft and the sent messages to a new key (a new chat that just received its session key).
     public func moveDraft(from old: String, to new: String) {
-        lock.withLock {
+        locked {
             let draft = drafts.removeValue(forKey: old)
             let moved = turns(for: old)
             drafts[Self.turnKey(old)] = nil
@@ -128,12 +148,12 @@ public final class ChatDraftStore: @unchecked Sendable {
 
     /// The chat's messages that were sent and are not settled, oldest first.
     public func sentTurns(for key: String) -> [SentTurn] {
-        lock.withLock { turns(for: key) }
+        locked { turns(for: key) }
     }
 
     /// Saves those messages and what is in the composer in one write, so no text is lost between the two.
     public func setSentTurns(_ turns: [SentTurn], for key: String, draft: String) {
-        lock.withLock {
+        locked {
             let changed = put(turns, for: key)
             if put(draft, for: key) || changed { persist() }
         }
@@ -162,17 +182,28 @@ public final class ChatDraftStore: @unchecked Sendable {
         entry.hasSuffix(turnMark) ? String(entry.dropLast(turnMark.count)) : entry
     }
 
-    /// Removes the draft and the sent messages of every chat whose key matches.
+    /// Removes the draft and the sent messages of every chat whose key matches. A file that cannot be
+    /// read is removed whole: what is to go must not come back later.
     public func removeAll(where predicate: (String) -> Bool) {
-        lock.withLock {
+        locked {
             let before = drafts.count
             drafts = drafts.filter { !predicate(Self.chatKey($0.key)) }
-            if drafts.count != before { persist() }
+            if !isLoaded, let fileURL {
+                try? FileManager.default.removeItem(at: fileURL)
+                isLoaded = true
+            }
+            if drafts.isEmpty || drafts.count != before { persist() }
         }
     }
 
+    /// The lock is held.
     private func persist() {
-        guard let fileURL else { return }
+        guard let fileURL, isLoaded else { return }
+        if drafts.isEmpty {
+            // Removing works while the device is locked, writing does not.
+            try? FileManager.default.removeItem(at: fileURL)
+            return
+        }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             let data = try JSONEncoder().encode(drafts)
