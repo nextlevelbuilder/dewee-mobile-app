@@ -1,7 +1,7 @@
 # Dewee Android
 
 This is the native Kotlin and Jetpack Compose client. It is an unsigned debug build that talks to
-staging only. It holds the M0 skeleton (issue #12), the shell with minimal Inbox and Tasks lists,
+staging only. It holds the M0 skeleton (issue #12), the shell, Inbox and Tasks,
 and the M2a Super Agent chat slice (issue #48), which follows the iOS slice (#44) on the same relay
 contract and shared fixtures.
 
@@ -30,6 +30,23 @@ scope first, and an answer that arrives later is dropped, so nothing crosses wor
 The app switcher never shows the app's content. Screens that show approvals call `SecureScreen()`,
 which also blocks screenshots. Strings are in one file per area (`strings_chat.xml`,
 `strings_work.xml`, `strings_more.xml`), in English and Vietnamese.
+
+## Inbox and Tasks
+
+The Inbox is one queue of command approvals and agent questions, those waiting for this person
+first. A case that mirrors a command approval is listed once, as the approval. Tasks holds the
+person's own tasks and, for owners and admins, the tasks their teams hand in for review.
+
+- Every decision goes through `Decisions`: it reads the live item again, sends nothing when that is
+  no longer what the person read, and takes one decision per item at a time. An approval or case
+  decision carries the hash of the command or action that was on screen.
+- Only the server's own new state reads as done. An outcome that is unknown says so and is never
+  sent again by itself; when the person repeats the same decision, it keeps its idempotency key.
+- An approve the server says may already have acted is not offered again. Deny stays available.
+- A question with set options is answered in the chat it was asked in. The Inbox says so.
+- Stopping a task needs an owner or admin, a server with `task_stop`, and the `workspace_controls`
+  scope. Where one is missing, the task says which.
+- A task links to its chat and run only when the server names them.
 
 ## Chat
 

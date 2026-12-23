@@ -44,6 +44,12 @@ class ShellNavigatorTest {
     @Test
     fun anInvalidIdentifierOpensNothingAndTheSameScreenOpensOnce() {
         assertFalse(navigator.open(AppRoute.Run("")))
+        for (id in listOf("", "..", "a/b")) {
+            assertFalse(navigator.open(AppRoute.Approval(id)))
+            assertFalse(navigator.open(AppRoute.Case(id)))
+            assertFalse(navigator.open(AppRoute.Task(id)))
+            assertFalse(navigator.open(AppRoute.TeamTask("00000000-0000-4000-8000-000000000031", id)))
+        }
         assertFalse(navigator.open(AppRoute.Agent("")))
         assertFalse(navigator.open(AppRoute.Chat("")))
         assertEquals(Place(), navigator.place.value)

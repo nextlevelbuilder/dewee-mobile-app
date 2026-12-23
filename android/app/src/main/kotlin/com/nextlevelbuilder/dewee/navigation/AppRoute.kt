@@ -40,6 +40,38 @@ sealed interface AppRoute {
         override val isValid: Boolean get() = WorkIds.isRunId(runId)
     }
 
+    /** One request for approval. */
+    @Serializable
+    @SerialName("approval")
+    data class Approval(val id: String) : AppRoute {
+        override val isValid: Boolean get() = WorkIds.isRowId(id)
+    }
+
+    /** One question or approval an agent opened with a person. */
+    @Serializable
+    @SerialName("case")
+    data class Case(val id: String) : AppRoute {
+        override val isValid: Boolean get() = WorkIds.isRowId(id)
+    }
+
+    /** The member's own requests that were decided, and what became of them. */
+    @Serializable
+    @SerialName("decided_approvals")
+    data object DecidedApprovals : AppRoute
+
+    /** One of the member's own agent tasks. */
+    @Serializable
+    @SerialName("task")
+    data class Task(val id: String) : AppRoute {
+        override val isValid: Boolean get() = WorkIds.isUuid(id)
+    }
+
+    @Serializable
+    @SerialName("team_task")
+    data class TeamTask(val teamId: String, val id: String) : AppRoute {
+        override val isValid: Boolean get() = WorkIds.isUuid(teamId) && WorkIds.isUuid(id)
+    }
+
     @Serializable
     @SerialName("agent")
     data class Agent(val key: String) : AppRoute {

@@ -1,5 +1,6 @@
 package com.nextlevelbuilder.dewee.ui.work
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -9,65 +10,105 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
-import com.nextlevelbuilder.dewee.core.Approval
-import com.nextlevelbuilder.dewee.core.ApprovalActionability
-import com.nextlevelbuilder.dewee.core.InteractionActions
-import com.nextlevelbuilder.dewee.core.InteractionCase
 import com.nextlevelbuilder.dewee.core.InteractionKind
 import com.nextlevelbuilder.dewee.core.actionabilityAt
-import com.nextlevelbuilder.dewee.core.actionsAt
+import com.nextlevelbuilder.dewee.navigation.AppRoute
+import com.nextlevelbuilder.dewee.ui.DetailHeader
 import com.nextlevelbuilder.dewee.ui.FailureBanner
 import com.nextlevelbuilder.dewee.ui.LiveReadView
+import com.nextlevelbuilder.dewee.ui.LoadStateView
 import com.nextlevelbuilder.dewee.ui.SecureScreen
 import com.nextlevelbuilder.dewee.ui.StatusMessage
 import com.nextlevelbuilder.dewee.ui.problemBody
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberNow
+import com.nextlevelbuilder.dewee.work.InboxEntry
 import com.nextlevelbuilder.dewee.work.InboxStore
+import com.nextlevelbuilder.dewee.workspace.LoadState
 import com.nextlevelbuilder.dewee.workspace.Problem
+import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 import java.time.Instant
 
-/** What waits for a decision: approvals, then questions from agents. The root of the Inbox tab. */
+/** Everything that waits for a decision, as one queue. The root of the Inbox tab. */
 @Composable
-fun InboxScreen(store: InboxStore) {
+fun InboxScreen(session: WorkspaceSession, store: InboxStore, onOpen: (AppRoute) -> Unit) {
     // Approvals quote what an agent wants to run.
     SecureScreen()
     val now by rememberNow()
+    val access by session.access.collectAsStateWithLifecycle()
+    val state by store.items.state.collectAsStateWithLifecycle()
+    LaunchedEffect(store) { store.items.ensureLoaded() }
     val emptyTitle = stringResource(R.string.inbox_empty_title)
     val emptyBody = stringResource(R.string.inbox_empty_body)
-    LiveReadView(store.items, emptyTitle, emptyBody) { items ->
-        val approvals = items.openApprovals(now)
-        val cases = items.openCases(now)
-        Column(Modifier.fillMaxSize()) {
-            items.approvalsProblem?.let { MissingHalf(R.string.inbox_approvals_missing, it, store.items::refresh) }
-            items.casesProblem?.let { MissingHalf(R.string.inbox_questions_missing, it, store.items::refresh) }
-            // A list whose every item passed its deadline is empty too, but a missing half is not "nothing".
-            if (approvals.isEmpty() && cases.isEmpty()) {
-                if (items.approvalsProblem == null && items.casesProblem == null) StatusMessage(emptyTitle, emptyBody)
-                return@Column
+    Column(Modifier.fillMaxSize()) {
+        // Reachable from an empty inbox too: that is where one looks for what became of a request.
+        if (state is LoadState.Empty || state is LoadState.Content) {
+            TextButton(onClick = { onOpen(AppRoute.DecidedApprovals) }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text(stringResource(R.string.inbox_decided_open))
             }
-            LazyColumn(Modifier.fillMaxSize()) {
-                if (approvals.isNotEmpty()) {
-                    item(key = "approvals") { SectionHeading(R.string.inbox_section_approvals) }
-                    items(approvals, key = { "approval:${it.id}" }) { ApprovalRow(it, items.canDecideApprovals, now) }
+        }
+        LoadStateView(state, emptyTitle, emptyBody, onRetry = store.items::refresh) { items ->
+            val queue = items.queue(now)
+            Column(Modifier.fillMaxSize()) {
+                items.approvalsProblem?.let { MissingHalf(R.string.inbox_approvals_missing, it, store.items::refresh) }
+                items.casesProblem?.let { MissingHalf(R.string.inbox_questions_missing, it, store.items::refresh) }
+                // A list whose every item passed its deadline is empty too, but a missing half is not "nothing".
+                if (queue.isEmpty()) {
+                    if (items.approvalsProblem == null && items.casesProblem == null) StatusMessage(emptyTitle, emptyBody)
+                    return@Column
                 }
-                if (cases.isNotEmpty()) {
-                    item(key = "questions") { SectionHeading(R.string.inbox_section_questions) }
-                    items(cases, key = { "case:${it.id}" }) { CaseRow(it, now) }
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(queue, key = { it.key }) { InboxRow(it, access.role.canManageWorkspace, now, onOpen) }
+                    if (items.hasMore) item(key = "more") { Footnote(R.string.inbox_more) }
                 }
-                if (items.hasMore) item(key = "more") { Footnote(R.string.inbox_more) }
             }
         }
     }
 }
+
+/** The member's own requests that were decided or ran out of time. */
+@Composable
+fun DecidedApprovalsScreen(store: InboxStore, onOpen: (AppRoute) -> Unit, onBack: () -> Unit) {
+    SecureScreen()
+    val now by rememberNow()
+    val title = stringResource(R.string.inbox_decided_open)
+    Column(Modifier.fillMaxSize()) {
+        DetailHeader(title, onBack)
+        LiveReadView(store.decided, title, stringResource(R.string.inbox_decided_empty)) { approvals ->
+            LazyColumn(Modifier.fillMaxSize()) {
+                item(key = "note") { Footnote(R.string.inbox_decided_note) }
+                items(approvals, key = { it.id }) { approval ->
+                    val label = approvalStatusLabel(approval, approval.actionabilityAt(now, canDecide = false), ownRequest = true)
+                    ListItem(
+                        headlineContent = { Text(approval.summary, maxLines = 3) },
+                        overlineContent = { Text(stringResource(label)) },
+                        supportingContent = approval.resolvedAt?.let { at ->
+                            { Text(stringResource(R.string.approval_decided_at, relativeTime(at, now))) }
+                        },
+                        modifier = Modifier.opens(AppRoute.Approval(approval.id), onOpen),
+                    )
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+}
+
+/** A row that opens [route]; one the app could not address stays readable but is no button. */
+internal fun Modifier.opens(route: AppRoute, onOpen: (AppRoute) -> Unit): Modifier =
+    if (route.isValid) clickable(role = Role.Button) { onOpen(route) } else this
 
 @Composable
 private fun MissingHalf(message: Int, problem: Problem, onRetry: () -> Unit) {
@@ -80,37 +121,31 @@ private fun MissingHalf(message: Int, problem: Problem, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun ApprovalRow(approval: Approval, canDecide: Boolean, now: Instant) {
-    val open = approval.actionabilityAt(now, canDecide) as? ApprovalActionability.Open
-    val whose = when {
-        open == null -> R.string.inbox_waiting_for_others
-        open.canApprove || open.canDeny -> R.string.inbox_waiting_for_you
-        else -> R.string.inbox_view_only
+private fun InboxRow(entry: InboxEntry, canManageWorkspace: Boolean, now: Instant, onOpen: (AppRoute) -> Unit) {
+    val title: String
+    val kind: Int
+    var agent = ""
+    when (entry) {
+        is InboxEntry.OfApproval -> {
+            kind = R.string.inbox_approval
+            title = entry.approval.summary
+        }
+        is InboxEntry.OfCase -> {
+            kind = if (entry.case.kind == InteractionKind.APPROVAL) R.string.inbox_approval else R.string.inbox_question
+            title = entry.case.actionSummary
+            agent = entry.case.agentName.ifBlank { entry.case.agentKey }
+        }
     }
     ListItem(
-        headlineContent = { Text(approval.summary, maxLines = 3) },
-        overlineContent = { Text(stringResource(whose)) },
-        supportingContent = approval.expiresAt?.let { at -> { Text(stringResource(R.string.inbox_deadline, relativeTime(at, now))) } },
-    )
-    HorizontalDivider()
-}
-
-@Composable
-private fun CaseRow(case: InteractionCase, now: Instant) {
-    val mine = case.actionsAt(now) != InteractionActions()
-    ListItem(
-        headlineContent = {
-            val fallback = if (case.kind == InteractionKind.APPROVAL) R.string.inbox_approval else R.string.inbox_question
-            Text(case.actionSummary.ifBlank { stringResource(fallback) }, maxLines = 3)
-        },
-        overlineContent = { Text(stringResource(if (mine) R.string.inbox_waiting_for_you else R.string.inbox_view_only)) },
+        headlineContent = { Text(title.ifBlank { stringResource(kind) }, maxLines = 3) },
+        overlineContent = { Text("${stringResource(kind)} · ${stringResource(queueLabel(entry, canManageWorkspace, now))}") },
         supportingContent = {
             Column {
-                val agent = case.agentName.ifBlank { case.agentKey }
                 if (agent.isNotBlank()) Text(stringResource(R.string.inbox_from_agent, agent))
-                case.deadlineAt?.let { Text(stringResource(R.string.inbox_deadline, relativeTime(it, now))) }
+                entry.deadline?.let { Text(stringResource(R.string.inbox_deadline, relativeTime(it, now))) }
             }
         },
+        modifier = Modifier.opens(entry.route, onOpen),
     )
     HorizontalDivider()
 }

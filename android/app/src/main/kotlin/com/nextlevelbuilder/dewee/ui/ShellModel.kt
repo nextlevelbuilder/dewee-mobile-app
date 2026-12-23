@@ -36,7 +36,9 @@ fun showsTwoPanes(width: WindowWidthSizeClass): Boolean = width == WindowWidthSi
 val AppRoute.capability: String
     get() = when (this) {
         is AppRoute.Chat, is AppRoute.NewChat -> CapabilityGroup.CHAT
-        is AppRoute.Run -> CapabilityGroup.WORK
+        is AppRoute.Run, is AppRoute.Approval, is AppRoute.Case, AppRoute.DecidedApprovals,
+        is AppRoute.Task, is AppRoute.TeamTask,
+        -> CapabilityGroup.WORK
         is AppRoute.Agent -> CapabilityGroup.AGENTS
     }
 

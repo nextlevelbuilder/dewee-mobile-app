@@ -10,6 +10,7 @@ import com.nextlevelbuilder.dewee.core.NativeTaskFilter
 import com.nextlevelbuilder.dewee.core.NativeTaskList
 import com.nextlevelbuilder.dewee.core.NativeTaskState
 import com.nextlevelbuilder.dewee.core.RelayErrorKind
+import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.network.InboxRelay
 import com.nextlevelbuilder.dewee.network.RelayError
 import com.nextlevelbuilder.dewee.network.WorkRelay
@@ -37,13 +38,14 @@ import org.junit.Test
 class WorkStoresTest {
     private class FakeInbox : InboxRelay by unexpected() {
         val scopes = mutableListOf<ApprovalScope>()
+        val statuses = mutableListOf<ApprovalStatus?>()
         var approvals: (ApprovalScope) -> ApprovalList = { fixture("approvals-ok.json", ApprovalList.serializer()) }
         var cases: () -> InteractionList = { fixture("interactions-ok.json", InteractionList.serializer()) }
 
         override suspend fun approvals(workspaceId: String, scope: ApprovalScope, status: ApprovalStatus?, limit: Int, offset: Int): ApprovalList {
             assertEquals("ws_a", workspaceId)
-            assertEquals(ApprovalStatus.PENDING, status)
             scopes += scope
+            statuses += status
             return approvals(scope)
         }
 
@@ -73,6 +75,7 @@ class WorkStoresTest {
     fun anAdminReadsTheWorkspacesApprovalsAndCountsWhatWaitsForThem() = runTest {
         val items = content(read("admin"))
         assertEquals(listOf(ApprovalScope.WORKSPACE), relay.scopes)
+        assertEquals(listOf<ApprovalStatus?>(ApprovalStatus.PENDING), relay.statuses)
         assertTrue(items.canDecideApprovals)
         assertTrue(items.openApprovals(now).any { it.id == "apr_synthetic_0001" })
         assertEquals(
@@ -130,6 +133,44 @@ class WorkStoresTest {
         relay.approvals = { fixture("approvals-empty.json", ApprovalList.serializer()) }
         relay.cases = { InteractionList(emptyList()) }
         assertEquals(LoadState.Empty, read("owner"))
+    }
+
+    @Test
+    fun theQueueIsOneListWithWhatWaitsForThePersonFirst() {
+        val (mine, foreign) = fixture("approvals-ok.json", ApprovalList.serializer()).approvals
+        val blocked = foreign.copy(commandHash = "", expiresAtSeconds = now.epochSecond + 10.0)
+        val late = case().copy(id = "case-late", deadline = "")
+        val soon = case().copy(id = "case-soon", deadline = "2026-12-19T00:30:00Z")
+        val items = InboxItems(listOf(blocked, mine), listOf(late, soon), canDecideApprovals = true, hasMore = false)
+        val queue = items.queue(now)
+        assertEquals(listOf("case:case-soon", "approval:${mine.id}", "case:case-late", "approval:${blocked.id}"), queue.map { it.key })
+        assertEquals(3, items.waitingForMe(now))
+
+        assertEquals(AppRoute.Case("case-soon"), items.nextAfter(AppRoute.Approval(mine.id), now))
+        assertEquals("never the one just dealt with", AppRoute.Approval(mine.id), items.nextAfter(AppRoute.Case("case-soon"), now))
+        val last = items.copy(approvals = listOf(blocked), cases = listOf(soon))
+        assertNull("one that is not theirs is not next", last.nextAfter(AppRoute.Case("case-soon"), now))
+    }
+
+    @Test
+    fun aCaseThatMirrorsAnApprovalIsNotListedTwice() = runTest {
+        relay.cases = { InteractionList(listOf(case(), case().copy(id = "case-mirror", actionKind = "exec.command"))) }
+        assertEquals(listOf(case().id), content(read("owner")).cases.map { it.id })
+    }
+
+    @Test
+    fun theDecidedListIsThePersonsOwnAndLatestFirst() = runTest {
+        val pending = approval()
+        val denied = pending.copy(id = "apr-denied", status = ApprovalStatus.DENIED, resolvedAtSeconds = 1797638500.0)
+        val approved = pending.copy(id = "apr-approved", status = ApprovalStatus.APPROVED, resolvedAtSeconds = 1797638600.0)
+        val expired = pending.copy(id = "apr-expired", expired = true, expiresAtSeconds = 1797638400.0)
+        relay.approvals = { ApprovalList(listOf(pending, expired, denied, approved), 4, "2026-12-16") }
+        val store = InboxStore(session(scope(), "owner"), relay)
+        store.decided.ensureLoaded()
+        advanceUntilIdle()
+        assertEquals(listOf("apr-approved", "apr-denied", "apr-expired"), (store.decided.state.value as LoadState.Content).value.map { it.id })
+        assertEquals("even for an owner", listOf(ApprovalScope.MINE), relay.scopes)
+        assertEquals(listOf<ApprovalStatus?>(null), relay.statuses)
     }
 
     @Test

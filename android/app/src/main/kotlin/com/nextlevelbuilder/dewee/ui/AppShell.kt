@@ -43,9 +43,14 @@ import com.nextlevelbuilder.dewee.navigation.ShellNavigator
 import com.nextlevelbuilder.dewee.ui.more.MoreScreen
 import com.nextlevelbuilder.dewee.ui.theme.LocalAttentionColors
 import com.nextlevelbuilder.dewee.ui.work.AgentScreen
+import com.nextlevelbuilder.dewee.ui.work.ApprovalScreen
+import com.nextlevelbuilder.dewee.ui.work.CaseScreen
+import com.nextlevelbuilder.dewee.ui.work.DecidedApprovalsScreen
 import com.nextlevelbuilder.dewee.ui.work.InboxScreen
 import com.nextlevelbuilder.dewee.ui.work.RunScreen
+import com.nextlevelbuilder.dewee.ui.work.TaskScreen
 import com.nextlevelbuilder.dewee.ui.work.TasksScreen
+import com.nextlevelbuilder.dewee.ui.work.TeamTaskScreen
 import com.nextlevelbuilder.dewee.workspace.LoadState
 import com.nextlevelbuilder.dewee.workspace.WorkspaceFeatures
 import com.nextlevelbuilder.dewee.workspace.WorkspaceStore
@@ -157,7 +162,7 @@ private fun Panes(graph: AppGraph, state: ShellState, place: ShellNavigator.Plac
         if (open != null && route != null) {
             if (twoPanes) VerticalDivider()
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                key(open.session) { RouteContent(graph.navigator, open, route) }
+                key(open.session) { RouteContent(graph.navigator, open, route, (state.account as? LoadState.Content)?.value?.user?.id) }
             }
         }
     }
@@ -201,15 +206,15 @@ private fun OpenTab(graph: AppGraph, tab: ShellTab, open: OpenWorkspace) {
     }
     when (tab) {
         ShellTab.CHATS -> ChatsScreen(open.features.chats, onOpen = { graph.navigator.open(it) }, onAccessRetry = graph.workspaces::refresh)
-        ShellTab.INBOX -> InboxScreen(open.features.inbox)
-        ShellTab.TASKS -> TasksScreen(open.features.tasks)
+        ShellTab.INBOX -> InboxScreen(open.session, open.features.inbox, onOpen = { graph.navigator.open(it) })
+        ShellTab.TASKS -> TasksScreen(open.session, open.features.tasks, open.features.relay, onOpen = { graph.navigator.open(it) })
         ShellTab.MORE -> Unit
     }
 }
 
 /** Draws every [AppRoute]; the one place that maps a route to its screen. */
 @Composable
-private fun RouteContent(navigator: ShellNavigator, open: OpenWorkspace, route: AppRoute) {
+private fun RouteContent(navigator: ShellNavigator, open: OpenWorkspace, route: AppRoute, userId: String?) {
     val access by open.session.access.collectAsStateWithLifecycle()
     val back: () -> Unit = { navigator.back() }
     val closed = gate(route.capability, access.capabilities)
@@ -222,6 +227,11 @@ private fun RouteContent(navigator: ShellNavigator, open: OpenWorkspace, route: 
     when (route) {
         is AppRoute.Chat, is AppRoute.NewChat -> ChatRoute(features.chats, route, navigator)
         is AppRoute.Run -> key(route) { RunScreen(open.session, features.relay, route.runId, back) }
+        is AppRoute.Approval -> key(route) { ApprovalScreen(features, route.id, userId, navigator) }
+        is AppRoute.Case -> key(route) { CaseScreen(features, route.id, navigator) }
+        AppRoute.DecidedApprovals -> DecidedApprovalsScreen(features.inbox, onOpen = { navigator.open(it) }, back)
+        is AppRoute.Task -> key(route) { TaskScreen(features, route.id, navigator) }
+        is AppRoute.TeamTask -> key(route) { TeamTaskScreen(features, route.teamId, route.id, back) }
         is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, back) }
     }
 }
