@@ -38,7 +38,8 @@ The Gateway registers the native apps as public first-party clients of the clien
   connectors`, one for each group its tabs and More read. A server refuses the whole sign-in over a
   scope it does not know, so Android adds the newer scopes only for a server that has shown it knows
   them: `devices search` once its `/meta` offers workspace search, and `workspace_controls` once it
-  has also reported workspace features. A sign-in made with fewer scopes reports the group as
+  has also reported workspace features. A sign-in refused with `invalid_scope` makes the app forget
+  that last fact, so the next one asks for less. A sign-in made with fewer scopes reports the group as
   `scope_required`, and the screen asks the person to sign in again. Neither mobile client may hold
   `computer`.
 - `GET /meta` does not advertise mobile sign-in. The apps offer it when the build has a client id

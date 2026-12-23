@@ -8,6 +8,7 @@ import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.nextlevelbuilder.dewee.auth.AndroidTokenStorage
 import com.nextlevelbuilder.dewee.auth.BrowserLauncher
+import com.nextlevelbuilder.dewee.auth.KnownServer
 import com.nextlevelbuilder.dewee.auth.OAuthClientConfig
 import com.nextlevelbuilder.dewee.auth.PendingSignInSlot
 import com.nextlevelbuilder.dewee.auth.SessionState
@@ -86,7 +87,7 @@ class AppGraph(context: Context) {
         notice.value = R.string.signin_deletion_scheduled
     }
 
-    private val knownServers = KnownServerPreference(context, serverHost)
+    private val knownServer = knownServer(context, serverHost)
 
     val navigator = ShellNavigator()
 
@@ -98,7 +99,7 @@ class AppGraph(context: Context) {
         parent = appScope,
     ) { opened ->
         navigator.enterWorkspace(opened.workspaceId)
-        if (opened.access.value.capabilities.featureFlags != FeatureStatus.ABSENT) knownServers.offersWorkspaceControls = true
+        if (opened.access.value.capabilities.featureFlags != FeatureStatus.ABSENT) knownServer.showedWorkspaceControls()
         WorkspaceFeatures(opened, relay, drafts, aiConsent, chatFiles)
     }
 
@@ -147,7 +148,7 @@ class AppGraph(context: Context) {
     /** [supports] is what the server says it serves; null while it has not answered, which asks for less. */
     fun startSignIn(launcher: BrowserLauncher, supports: RelaySupports?) {
         notice.value = null
-        val scopes = SignInScopes.request(supports?.workspaceSearch == true, knownServers.offersWorkspaceControls)
+        val scopes = SignInScopes.request(supports?.workspaceSearch == true, knownServer.offersWorkspaceControls)
         pending.put(signInFlow.start(scopes, launcher))
     }
 
@@ -177,9 +178,11 @@ class AppGraph(context: Context) {
                 // A Gateway release that does not know this client refuses the exchange.
                 if (e is RelayError.Server && e.code == "invalid_client") R.string.signin_client_unknown else R.string.server_unreachable
             }
-            // The server pauses new mobile sign-ins while first_party_clients_mobile is off.
-            is SignInCallback.Refused ->
+            is SignInCallback.Refused -> {
+                knownServer.noteRefusedSignIn(callback.error)
+                // The server pauses new mobile sign-ins while first_party_clients_mobile is off.
                 if (callback.error == "temporarily_unavailable") R.string.signin_paused else R.string.signin_refused
+            }
             SignInCallback.Rejected -> R.string.signin_rejected
         }
         notice.value = outcome
@@ -215,13 +218,8 @@ private class SharedPreferencesWorkspacePreference(context: Context) : Workspace
     }
 }
 
-/** What this server was seen to know. It says nothing about the person, so it outlives a sign-in. */
-private class KnownServerPreference(context: Context, private val host: String) {
-    private val preferences = context.getSharedPreferences("dewee.server", Context.MODE_PRIVATE)
-
-    var offersWorkspaceControls: Boolean
-        get() = preferences.getBoolean("workspaceControls:$host", false)
-        set(value) {
-            preferences.edit { putBoolean("workspaceControls:$host", value) }
-        }
+private fun knownServer(context: Context, host: String): KnownServer {
+    val preferences = context.getSharedPreferences("dewee.server", Context.MODE_PRIVATE)
+    val key = "workspaceControls:$host"
+    return KnownServer(read = { preferences.getBoolean(key, false) }, write = { preferences.edit { putBoolean(key, it) } })
 }
