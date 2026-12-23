@@ -77,17 +77,17 @@ final class ChatDraftStoreTests: XCTestCase {
         let turn = SentTurn(text: "Xin chào", messagesBefore: 3)
         let store = ChatDraftStore(fileURL: file)
         store.setDraft("Xin chào", for: slot)
-        store.beginTurn(turn, for: slot, draft: "")
-        XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurn(for: slot), turn)
+        store.setSentTurns([turn], for: slot, draft: "")
+        XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurns(for: slot), [turn])
         XCTAssertEqual(ChatDraftStore(fileURL: file).draft(for: slot), "")
 
-        store.endTurn(for: slot, draft: "Xin chào")
-        XCTAssertNil(ChatDraftStore(fileURL: file).sentTurn(for: slot))
+        store.setSentTurns([], for: slot, draft: "Xin chào")
+        XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurns(for: slot), [])
         XCTAssertEqual(ChatDraftStore(fileURL: file).draft(for: slot), "Xin chào")
 
-        store.beginTurn(turn, for: slot, draft: "")
+        store.setSentTurns([turn, SentTurn(text: "Xin lỗi", messagesBefore: 3, standing: .notSent)], for: slot, draft: "")
         store.removeAll { _ in true }
-        XCTAssertNil(ChatDraftStore(fileURL: file).sentTurn(for: slot))
+        XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurns(for: slot), [])
         XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("Xin"), "nothing typed stays on disk")
     }
 
@@ -97,7 +97,7 @@ final class ChatDraftStoreTests: XCTestCase {
         let prefix = ChatDraftStore.key(workspaceID: "ws1", chat: "")
         let turn = SentTurn(text: "First", messagesBefore: 0)
         let store = ChatDraftStore(fileURL: file)
-        store.beginTurn(turn, for: pending, draft: "")
+        store.setSentTurns([turn], for: pending, draft: "")
         XCTAssertEqual(store.keys(withPrefix: prefix), [pending], "a chat with only a sent message is found")
         store.setDraft("Next", for: pending)
         XCTAssertEqual(store.keys(withPrefix: prefix), [pending], "and listed once")
@@ -105,10 +105,50 @@ final class ChatDraftStoreTests: XCTestCase {
         store.moveDraft(from: pending, to: named)
         let reloaded = ChatDraftStore(fileURL: file)
         XCTAssertEqual(reloaded.keys(withPrefix: prefix), [named])
-        XCTAssertEqual(reloaded.sentTurn(for: named), turn)
+        XCTAssertEqual(reloaded.sentTurns(for: named), [turn])
         XCTAssertEqual(reloaded.draft(for: named), "Next")
 
         store.removeAll { $0 == named }
-        XCTAssertNil(store.sentTurn(for: named), "a rule about a chat covers its sent message")
+        XCTAssertEqual(store.sentTurns(for: named), [], "a rule about a chat covers its sent message")
+    }
+
+    func testEverySentMessageIsKeptInOrder() {
+        let slot = ChatDraftStore.key(workspaceID: "ws1", chat: "session-a")
+        let other = ChatDraftStore.key(workspaceID: "ws1", chat: "session-b")
+        let turns = [
+            SentTurn(text: "One", messagesBefore: 0, sameTextSent: 1), SentTurn(text: "Two", messagesBefore: 1, standing: .notSent),
+            SentTurn(text: "Three", messagesBefore: 1, standing: .unnamed),
+        ]
+        let store = ChatDraftStore(fileURL: file)
+        store.setSentTurns(turns, for: slot, draft: "Four")
+        XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurns(for: slot), turns)
+        XCTAssertEqual(ChatDraftStore(fileURL: file).draft(for: slot), "Four")
+
+        let earlier = SentTurn(text: "Zero", messagesBefore: 0)
+        store.setSentTurns([earlier], for: other, draft: "")
+        store.moveDraft(from: slot, to: other)
+        XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurns(for: other), [earlier] + turns, "a move replaces no message")
+        XCTAssertEqual(store.sentTurns(for: slot), [])
+    }
+
+    func testTheSingleMessageOfAnEarlierBuildStillLoads() throws {
+        let slot = ChatDraftStore.key(workspaceID: "ws1", chat: "session-a")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        for (neverLeft, standing) in [(false, SentTurn.Standing.undecided), (true, .notSent)] {
+            let saved = #"{"text":"Kept","messagesBefore":3,"neverLeft":\#(neverLeft)}"#
+            try JSONEncoder().encode([slot: "Next", slot + "\u{1F}sent": saved]).write(to: file)
+            let store = ChatDraftStore(fileURL: file)
+            XCTAssertEqual(store.draft(for: slot), "Next")
+            let turn = try XCTUnwrap(store.sentTurns(for: slot).first)
+            XCTAssertEqual([turn.text, "\(turn.messagesBefore)", turn.standing.rawValue], ["Kept", "3", standing.rawValue])
+
+            store.setSentTurns([turn, SentTurn(text: "Later", messagesBefore: 3)], for: slot, draft: "Next")
+            XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurns(for: slot).map(\.text), ["Kept", "Later"])
+        }
+    }
+
+    func testAStandingOfALaterBuildIsLeftToHistory() throws {
+        let saved = #"{"id":"a","text":"Kept","messagesBefore":0,"standing":"later"}"#
+        XCTAssertEqual(try JSONDecoder().decode(SentTurn.self, from: Data(saved.utf8)).standing, .undecided)
     }
 }

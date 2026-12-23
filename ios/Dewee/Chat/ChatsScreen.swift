@@ -281,7 +281,7 @@ struct FailureBanner: View {
         case .accessEnded: "Your access changed, so this chat stopped."
         case .rateLimited: "Too many messages right now. Wait a moment, then retry."
         case .unknownOutcome: "The connection dropped before the reply finished. Retry to check what was saved."
-        case .replyInProgress: "This chat is still answering. Your message is back in the message field; send it when the reply is done."
+        case .replyInProgress: "This chat is still answering. Your message wasn't sent; send it when the reply is done."
         case .replyFailed: "The reply couldn't be completed."
         case .startNewChat: "This chat can't continue. Start a new chat to keep going."
         case .providerSettings: "The workspace's AI provider needs attention in workspace settings."

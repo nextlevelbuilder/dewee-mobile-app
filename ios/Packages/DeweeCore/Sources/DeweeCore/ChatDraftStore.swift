@@ -1,24 +1,57 @@
 import Foundation
 
-/// A message that went from the composer to the relay and whose outcome is not known yet.
-public struct SentTurn: Codable, Equatable, Sendable {
-    public let text: String
-    /// How many of the person's messages the chat held before it, so its history can tell whether
-    /// this one was stored.
-    public let messagesBefore: Int
-    /// True once it is certain that the relay did not take it.
-    public var neverLeft: Bool
+/// A message that went from the composer to the relay and is not settled: its outcome is unknown, or
+/// it is back in the person's hands and still waits for them.
+public struct SentTurn: Codable, Equatable, Identifiable, Sendable {
+    public enum Standing: String, Codable, Sendable {
+        /// It may have arrived; the chat's history decides.
+        case undecided
+        /// It is certain that the chat does not have it.
+        case notSent
+        /// It may have started a chat this device never learned the name of, so no history can decide.
+        case unnamed
+    }
 
-    public init(text: String, messagesBefore: Int, neverLeft: Bool = false) {
+    public let id: String
+    public let text: String
+    /// How many of the person's messages the chat's history held before it, so the history can tell
+    /// whether this one was stored.
+    public let messagesBefore: Int
+    /// How many other messages with the same text that history may also hold after those.
+    public var sameTextSent: Int
+    public var standing: Standing
+
+    public init(
+        id: String = UUID().uuidString, text: String, messagesBefore: Int, sameTextSent: Int = 0,
+        standing: Standing = .undecided
+    ) {
+        self.id = id
         self.text = text
         self.messagesBefore = messagesBefore
-        self.neverLeft = neverLeft
+        self.sameTextSent = sameTextSent
+        self.standing = standing
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, text, messagesBefore, sameTextSent, standing }
+    private enum EarlierKeys: String, CodingKey { case neverLeft }
+
+    /// Reads the form of earlier builds as well, which kept one message without an id.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let neverLeft = try decoder.container(keyedBy: EarlierKeys.self).decodeIfPresent(Bool.self, forKey: .neverLeft) ?? false
+        text = try values.decode(String.self, forKey: .text)
+        messagesBefore = try values.decode(Int.self, forKey: .messagesBefore)
+        id = try values.decodeIfPresent(String.self, forKey: .id) ?? "earlier"
+        sameTextSent = try values.decodeIfPresent(Int.self, forKey: .sameTextSent) ?? 0
+        // A standing this build does not know proves nothing, so history decides.
+        standing = try values.decodeIfPresent(String.self, forKey: .standing).map { Standing(rawValue: $0) ?? .undecided }
+            ?? (neverLeft ? .notSent : .undecided)
     }
 }
 
 /// Unsent chat drafts, one per chat, kept across relaunch and process death, and beside each the
-/// message being sent (`SentTurn`), so text that left the composer is not lost before the Gateway is
-/// known to hold it.
+/// messages that were sent and are not settled (`SentTurn`), so text that left the composer is not lost
+/// before the Gateway is known to hold it.
 ///
 /// Stored as one small JSON file in the app's own Application Support directory with complete file
 /// protection (unreadable while the device is locked), excluded from backup. Drafts are never sent
@@ -79,40 +112,47 @@ public final class ChatDraftStore: @unchecked Sendable {
         return true
     }
 
-    /// Moves a draft and a sent message to a new key (a new chat that just received its session key).
+    /// Moves a draft and the sent messages to a new key (a new chat that just received its session key).
     public func moveDraft(from old: String, to new: String) {
         lock.withLock {
             let draft = drafts.removeValue(forKey: old)
-            let turn = drafts.removeValue(forKey: Self.turnKey(old))
+            let moved = turns(for: old)
+            drafts[Self.turnKey(old)] = nil
             if let draft { drafts[new] = draft }
-            if let turn { drafts[Self.turnKey(new)] = turn }
-            if draft != nil || turn != nil { persist() }
+            let changed = !moved.isEmpty && put(turns(for: new) + moved, for: new)
+            if draft != nil || changed { persist() }
         }
     }
 
     // MARK: Sent messages
 
-    /// The chat's message of unknown outcome, if one was sent and never settled.
-    public func sentTurn(for key: String) -> SentTurn? {
-        lock.withLock { drafts[Self.turnKey(key)] }.flatMap { try? JSONDecoder().decode(SentTurn.self, from: Data($0.utf8)) }
+    /// The chat's messages that were sent and are not settled, oldest first.
+    public func sentTurns(for key: String) -> [SentTurn] {
+        lock.withLock { turns(for: key) }
     }
 
-    /// Saves `turn` and what is left in the composer in one write, so neither is lost between the two.
-    public func beginTurn(_ turn: SentTurn, for key: String, draft: String) {
-        guard let saved = try? JSONEncoder().encode(turn) else { return }
+    /// Saves those messages and what is in the composer in one write, so no text is lost between the two.
+    public func setSentTurns(_ turns: [SentTurn], for key: String, draft: String) {
         lock.withLock {
-            drafts[Self.turnKey(key)] = String(decoding: saved, as: UTF8.self)
-            _ = put(draft, for: key)
-            persist()
+            let changed = put(turns, for: key)
+            if put(draft, for: key) || changed { persist() }
         }
     }
 
-    /// Forgets the sent message; `draft` is the composer text from then on.
-    public func endTurn(for key: String, draft: String) {
-        lock.withLock {
-            let ended = drafts.removeValue(forKey: Self.turnKey(key)) != nil
-            if put(draft, for: key) || ended { persist() }
-        }
+    /// The lock is held. An entry of earlier builds holds one message instead of a list.
+    private func turns(for key: String) -> [SentTurn] {
+        guard let saved = drafts[Self.turnKey(key)].map({ Data($0.utf8) }) else { return [] }
+        let decoder = JSONDecoder()
+        if let list = try? decoder.decode([SentTurn].self, from: saved) { return list }
+        return (try? decoder.decode(SentTurn.self, from: saved)).map { [$0] } ?? []
+    }
+
+    /// Whether this changed anything. The lock is held.
+    private func put(_ turns: [SentTurn], for key: String) -> Bool {
+        if turns.isEmpty { return drafts.removeValue(forKey: Self.turnKey(key)) != nil }
+        guard turns != self.turns(for: key), let saved = try? JSONEncoder().encode(turns) else { return false }
+        drafts[Self.turnKey(key)] = String(decoding: saved, as: UTF8.self)
+        return true
     }
 
     private static let turnMark = "\u{1F}sent"
@@ -122,7 +162,7 @@ public final class ChatDraftStore: @unchecked Sendable {
         entry.hasSuffix(turnMark) ? String(entry.dropLast(turnMark.count)) : entry
     }
 
-    /// Removes the draft and the sent message of every chat whose key matches.
+    /// Removes the draft and the sent messages of every chat whose key matches.
     public func removeAll(where predicate: (String) -> Bool) {
         lock.withLock {
             let before = drafts.count

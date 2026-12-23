@@ -10,9 +10,9 @@ import Observation
 /// `session_key` and `run_id`). The stream is owned here, not by a view, because the relay may abort
 /// a run when its client disconnects: leaving the screen must not stop the reply.
 ///
-/// A message being sent is kept beside the draft until its outcome is known, so the end of the app or
-/// a workspace switch meanwhile loses nothing: the next conversation of the same chat gives it back, or
-/// lets history decide about it. It never sends it again by itself.
+/// Every message sent is kept beside the draft until its outcome is known, so the end of the app, a
+/// workspace switch or the next message meanwhile loses nothing. Each is decided by itself: history
+/// shows the ones that arrived, the others go back to the person. None is sent again by the app.
 @MainActor
 @Observable
 public final class ChatConversation: Identifiable {
@@ -59,9 +59,10 @@ public final class ChatConversation: Identifiable {
     }
 
     /// Sending waits for the chat's history, so the outcome of a dropped turn can be decided, and for
-    /// the decision on a message sent before the app or the workspace was closed.
+    /// the decision on what was sent before the app or the workspace was closed.
     public var canSend: Bool {
-        !isClosed && phase == .idle && historyLoaded && earlierTurn == nil && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !isClosed && phase == .idle && historyLoaded && !(awaitsEarlier && lastUndecided != nil) && !isWaitingFull
+            && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public var isRunning: Bool {
@@ -103,9 +104,14 @@ public final class ChatConversation: Identifiable {
     /// Counts turns. A run, and the history read after it, act only while their turn is still
     /// the latest, so a superseded run can never end, mark or trim a newer turn.
     @ObservationIgnored private var turn = 0
-    /// The files of the turn sent last, kept in memory until it finished so they can be handed back
-    /// with its text.
-    @ObservationIgnored private var turnFiles: [ChatDraftAttachment] = []
+    /// The messages that were sent and are not settled, oldest first, as the draft store holds them.
+    private var turns: [SentTurn] = []
+    /// The message sent last from here; the failure shown is about it.
+    @ObservationIgnored private var lastTurnID: String?
+    /// Something sent before the app or the workspace was closed is not decided; nothing is sent before.
+    private var awaitsEarlier = false
+    /// The files of those messages, by message, in memory only, so they can be handed back with the text.
+    @ObservationIgnored private var turnFiles: [String: [ChatDraftAttachment]] = [:]
     /// Uploads not used by a message yet. The server keeps an upload for one message only, so one
     /// that went out with a message is never named again.
     @ObservationIgnored private var uploads: [UUID: ChatMediaUpload] = [:]
@@ -122,10 +128,10 @@ public final class ChatConversation: Identifiable {
     @ObservationIgnored private var stoppedRunID: String?
     /// The server does not answer for this chat's run; not asked again until the chat is reopened.
     @ObservationIgnored private var isStatusRefused = false
-    /// A turn of unknown outcome whose run is still going: decided once it ended.
-    @ObservationIgnored private var undecidedTurn: (text: String, requestID: String?)?
-    /// A message sent before the app or the workspace was closed; nothing is sent before it is decided.
-    private var earlierTurn: SentTurn?
+    /// Messages of unknown outcome are decided once the run that is still going ended.
+    @ObservationIgnored private var decidesAfterRun = false
+    /// The request that left the outcome open, for the person to quote.
+    @ObservationIgnored private var undecidedRequestID: String?
     /// How many looks at the outcome of a turn are under way, so a second one never joins them.
     @ObservationIgnored private var decisionsUnderWay = 0
     /// How many screens show this chat.
@@ -133,9 +139,12 @@ public final class ChatConversation: Identifiable {
     /// The turn that was replying when the app came back: if its stream turns out to be cut, its
     /// outcome is looked up without being asked.
     @ObservationIgnored private var turnAtReturn: Int?
-    /// The person's messages in this chat before the current turn (stored, or sent from here
-    /// and accepted), so a later full read can tell whether this turn's message landed.
-    @ObservationIgnored private var userMessagesBeforeTurn = 0
+
+    /// How many messages are kept at most. At the limit nothing more is sent until one is decided, used
+    /// or removed; writing goes on, and none is dropped.
+    static let maximumSentTurns = 20
+    /// How much their files may take in memory: what one message can carry.
+    static let maximumKeptFileBytes = ChatFileSafety.maxFilesPerMessage * ChatFileSafety.maxUploadBytes
 
     /// History pages read in one go when a chat opens, at the relay's maximum page size.
     static let historyPageLimit = 200
@@ -164,7 +173,8 @@ public final class ChatConversation: Identifiable {
         draftKey = key
         draftText = services.drafts.draft(for: key)
         historyLoaded = sessionKey == nil
-        if let sent = services.drafts.sentTurn(for: key) { resume(sent) }
+        turns = services.drafts.sentTurns(for: key)
+        if !turns.isEmpty { resume() }
     }
 
     /// Local ids of new chats start with this, so their kept drafts can be found after relaunch.
@@ -208,7 +218,7 @@ public final class ChatConversation: Identifiable {
         } else if phase == .idle, failure == nil, sessionKey != nil {
             _ = try? await followHistory(for: turn)
         }
-        await decideEarlierTurn()
+        await decideEarlierTurns()
         followRunIfAny()
     }
 
@@ -221,7 +231,7 @@ public final class ChatConversation: Identifiable {
         statusTask = nil
         guard phase == .following else { return }
         phase = .idle
-        keepUndecidedTurn()
+        keepUndecided()
     }
 
     /// The app came back to the foreground.
@@ -240,7 +250,7 @@ public final class ChatConversation: Identifiable {
                 let token = turn
                 Task { [weak self] in
                     _ = try? await self?.followHistory(for: token)
-                    await self?.decideEarlierTurn()
+                    await self?.decideEarlierTurns()
                     self?.followRunIfAny()
                 }
             }
@@ -254,44 +264,135 @@ public final class ChatConversation: Identifiable {
         return false
     }
 
-    // MARK: A message sent before the app or the workspace was closed
+    // MARK: Messages that are not settled
 
-    /// Takes up a message whose outcome was not known when this chat was last open.
-    private func resume(_ sent: SentTurn) {
-        if sent.neverLeft {
-            settleTurn(draft: joined(sent.text))
-        } else if sessionKey == nil {
-            // Its chat was never named, so it cannot be read back; the words stay readable here.
-            showUnconfirmed(sent.text)
-            failure = ChatFailure(kind: .checkChats, recovery: .none, requestID: nil)
-            settleTurn()
-        } else {
-            earlierTurn = sent
-            userMessagesBeforeTurn = sent.messagesBefore
+    /// The messages that did not arrive, or that no history can decide, and that are not in the chat
+    /// itself: the person copies them, puts them into the composer or removes them.
+    public var waitingMessages: [SentTurn] {
+        turns.filter { $0.standing != .undecided && !transcript.showsLocally($0.id) }
+    }
+
+    /// Too many messages are kept to send another one.
+    public var isWaitingFull: Bool { turns.count >= Self.maximumSentTurns }
+
+    private var lastUndecided: SentTurn? { turns.last { $0.standing == .undecided } }
+
+    /// Puts a waiting message above what is being written, with its files.
+    public func useWaitingMessage(_ id: String) {
+        guard !isClosed, phase != .uploading, waitingMessages.contains(where: { $0.id == id }) else { return }
+        clearResend(of: id)
+        moveToComposer(id)
+        save()
+    }
+
+    public func removeWaitingMessage(_ id: String) {
+        guard !isClosed, waitingMessages.contains(where: { $0.id == id }) else { return }
+        clearResend(of: id)
+        forget(id)
+        save()
+    }
+
+    /// A message that is used or removed is not offered for a second send elsewhere.
+    private func clearResend(of id: String) {
+        guard id == lastTurnID, case .resend? = failure?.recovery else { return }
+        failure = nil
+        retryDate = nil
+    }
+
+    /// Takes up what was not settled when this chat was last open.
+    private func resume() {
+        if sessionKey == nil { markUnnamed() }
+        awaitsEarlier = lastUndecided != nil
+        if isComposerEmpty, let first = turns.first(where: { $0.standing == .notSent }) { moveToComposer(first.id) }
+        save()
+    }
+
+    /// The chat these messages may have started was never named, so it cannot be read back.
+    private func markUnnamed() {
+        for index in turns.indices where turns[index].standing == .undecided { turns[index].standing = .unnamed }
+    }
+
+    /// Writes the kept messages and the composer text in one go.
+    private func save() {
+        guard !isClosed else { return }
+        services.drafts.setSentTurns(turns, for: draftKey, draft: draftText)
+    }
+
+    private func forget(_ id: String) {
+        turns.removeAll { $0.id == id }
+        turnFiles[id] = nil
+    }
+
+    /// This message arrived, or was let go: its copy goes. A stored message settles one sent message
+    /// only, so the others with the same text have to find one more in history.
+    private func settle(_ id: String) {
+        guard let settled = turns.first(where: { $0.id == id }) else { return }
+        forget(id)
+        for index in turns.indices where turns[index].standing == .undecided && Self.isSame(turns[index].text, settled.text) {
+            turns[index].sameTextSent += 1
         }
     }
 
-    /// Decides that message once the whole chat has been read.
-    private func decideEarlierTurn() async {
-        guard let earlier = earlierTurn, historyLoaded, phase == .idle, decisionsUnderWay == 0, !isClosed else { return }
-        if Self.historyHolds(earlier.text, in: transcript, after: userMessagesBeforeTurn) { return settleTurn() }
-        transcript.dropUnconfirmedTurn()
-        showUnconfirmed(earlier.text)
-        await reconcile(earlier.text, requestID: nil, token: turn)
+    /// Returns a message that did not arrive to the person: into the composer when that is empty,
+    /// otherwise beside it, so what is being written stays as it is.
+    private func giveBack(_ id: String) {
+        guard let index = turns.firstIndex(where: { $0.id == id }) else { return }
+        turns[index].standing = .notSent
+        transcript.removeUnconfirmed(id)
+        if isComposerEmpty { moveToComposer(id) }
     }
 
-    private func showUnconfirmed(_ text: String) {
-        transcript.beginTurn(text)
-        transcript.endTurn(stopped: false)
+    private func moveToComposer(_ id: String) {
+        guard let sent = turns.first(where: { $0.id == id }) else { return }
+        draftText = isDraftEmpty ? sent.text : "\(sent.text)\n\n\(draftText)"
+        attachmentProblems += tray.add(turnFiles[id] ?? [])
+        forget(id)
     }
 
-    /// The outcome of the message sent last is known, or the person let it go, so its copy goes, in the
-    /// same write that saves the composer text from then on.
-    private func settleTurn(draft text: String? = nil) {
-        guard !isClosed else { return }
-        earlierTurn = nil
-        if let text { draftText = text }
-        services.drafts.endTurn(for: draftKey, draft: draftText)
+    /// History was read and does not hold these.
+    private func giveBackUndecided() {
+        awaitsEarlier = false
+        for sent in turns where sent.standing == .undecided { giveBack(sent.id) }
+        save()
+    }
+
+    /// Takes decided messages out of the chat, where they were shown beside a failure; they wait beside
+    /// the composer from then on.
+    private func liftDecided() {
+        for sent in turns where sent.standing != .undecided { transcript.removeUnconfirmed(sent.id) }
+    }
+
+    /// Settles what the history just read holds, and shows the rest of the undecided messages again.
+    private func takeUpHistory() {
+        guard lastUndecided != nil else { return }
+        for id in turns.map(\.id) {
+            if let sent = turns.first(where: { $0.id == id }), sent.standing == .undecided, Self.historyHolds(sent, in: transcript) {
+                settle(id)
+            }
+        }
+        save()
+        for sent in turns where sent.standing == .undecided {
+            transcript.showUnconfirmed(sent.text, id: sent.id, attachments: (turnFiles[sent.id] ?? []).map(\.sent))
+        }
+        if lastUndecided == nil {
+            awaitsEarlier = false
+            if hasUndecidedFailure { failure = nil }
+        }
+    }
+
+    /// Decides what an earlier turn left open, once the chat was read and nothing else is going on.
+    private func decideEarlierTurns() async {
+        guard lastUndecided != nil, sessionKey != nil, historyLoaded, failure == nil, phase == .idle,
+              decisionsUnderWay == 0, !isClosed
+        else { return }
+        takeUpHistory()
+        if lastUndecided != nil { await reconcile(requestID: nil, token: turn) }
+    }
+
+    /// The outcome is still open; looking again is up to the person or to the next visit.
+    private func leaveUndecided(requestID: String?) {
+        guard let sent = lastUndecided else { return }
+        failure = ChatFailure(kind: .unknownOutcome, recovery: .reconcile(sent.text), requestID: requestID)
     }
 
     // MARK: History
@@ -331,7 +432,10 @@ public final class ChatConversation: Identifiable {
                 fresh.applyHistory(page)
                 guard paging.advance(past: page) else { break }
             }
-            if phase != .streaming, phase != .stopping { transcript = fresh }
+            if phase != .streaming, phase != .stopping {
+                transcript = fresh
+                takeUpHistory()
+            }
             historyLoaded = true
             if failure?.recovery == .reloadHistory { failure = nil }
             return true
@@ -344,11 +448,10 @@ public final class ChatConversation: Identifiable {
     }
 
     /// Reads what arrived after the last page, for turn `token`. Pages that arrive after a newer
-    /// turn started are not applied. Returns whether they held a new user message.
+    /// turn started are not applied. Returns whether the chat was read for this turn.
     @discardableResult
     private func followHistory(for token: Int) async throws -> Bool {
         guard let sessionKey else { return false }
-        var landed = false
         var paging = ChatHistoryPaging(from: transcript.nextCursor)
         for _ in 0..<Self.maximumHistoryPages {
             let page = try await client.chatHistory(
@@ -357,11 +460,12 @@ public final class ChatConversation: Identifiable {
                 tokens: tokens
             )
             guard token == turn else { return false }
-            if transcript.applyHistory(page) { landed = true }
+            transcript.applyHistory(page)
+            takeUpHistory()
             guard paging.advance(past: page) else { break }
         }
         historyLoaded = true
-        return landed
+        return true
     }
 
     // MARK: Run status
@@ -369,7 +473,7 @@ public final class ChatConversation: Identifiable {
     /// Starts asking whether a reply is running here, on a server that can say. While one is, the
     /// chat shows it, and once it ended its answer is read from history. Nothing is sent.
     func followRunIfAny() {
-        guard viewers > 0 || undecidedTurn != nil, services.supports.sessionRunStatus, !isStatusRefused,
+        guard viewers > 0 || decidesAfterRun, services.supports.sessionRunStatus, !isStatusRefused,
               sessionKey != nil, statusTask == nil, phase != .uploading, phase != .streaming, phase != .stopping
         else { return }
         let token = turn
@@ -429,21 +533,21 @@ public final class ChatConversation: Identifiable {
         let wasShown = phase == .following || phase == .stopping
         if wasShown { phase = .idle }
         if failure?.recovery == .stopAgain { failure = nil }
-        if let undecided = undecidedTurn {
-            undecidedTurn = nil
-            await decide(undecided.text, requestID: undecided.requestID, token: token)
+        if decidesAfterRun {
+            decidesAfterRun = false
+            await decide(requestID: undecidedRequestID, token: token)
         } else if wasShown {
             _ = try? await followHistory(for: token)
             onTurnEnded?(self)
-            await decideEarlierTurn()
+            await decideEarlierTurns()
         }
     }
 
-    /// An undecided turn whose run is no longer watched stays undecided, never forgotten.
-    private func keepUndecidedTurn() {
-        guard let undecided = undecidedTurn else { return }
-        undecidedTurn = nil
-        failure = ChatFailure(kind: .unknownOutcome, recovery: .reconcile(undecided.text), requestID: undecided.requestID)
+    /// Undecided messages whose run is no longer watched stay undecided, never forgotten.
+    private func keepUndecided() {
+        guard decidesAfterRun else { return }
+        decidesAfterRun = false
+        leaveUndecided(requestID: undecidedRequestID)
     }
 
     // MARK: Composer
@@ -480,9 +584,8 @@ public final class ChatConversation: Identifiable {
         draft = ChatText.quoting(message.content, above: draftText)
     }
 
-    private var isComposerEmpty: Bool {
-        draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && tray.isEmpty
-    }
+    private var isDraftEmpty: Bool { draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var isComposerEmpty: Bool { isDraftEmpty && tray.isEmpty }
 
     /// Suggestions fit only a chat that is at rest with nothing being written.
     public var suggestions: [ChatSuggestion] {
@@ -509,21 +612,16 @@ public final class ChatConversation: Identifiable {
 
     func handOverDraft(to other: ChatConversation) {
         guard other !== self, other.isComposerEmpty else { return }
-        other.draft = draftText
+        other.draftText = draftText
         _ = other.tray.add(tray.takeAll())
-        draft = ""
-    }
-
-    /// Returns a message that did not go out to the composer. What the person wrote since stays,
-    /// after it.
-    private func handBack(_ text: String) {
-        settleTurn(draft: joined(text))
-        attachmentProblems += tray.add(turnFiles)
-        turnFiles = []
-    }
-
-    private func joined(_ text: String) -> String {
-        draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? text : "\(text)\n\n\(draftText)"
+        other.turns += turns
+        other.turnFiles.merge(turnFiles) { $1 }
+        // Saved there before it goes here, so an end of the app in between loses nothing.
+        other.save()
+        draftText = ""
+        turns = []
+        turnFiles = [:]
+        save()
     }
 
     // MARK: Sending
@@ -533,6 +631,7 @@ public final class ChatConversation: Identifiable {
         let text = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         failure = nil
         attachmentProblems = []
+        liftDecided()
         if tray.isEmpty {
             draftText = ""
             start(text, files: [], media: [])
@@ -600,20 +699,34 @@ public final class ChatConversation: Identifiable {
         statusTask = nil
         followedRunID = nil
         stoppedRunID = nil
-        undecidedTurn = nil
+        decidesAfterRun = false
         retryDate = nil
         self.phase = phase
     }
 
-    private func start(_ text: String, files: [ChatDraftAttachment], media: [ChatMediaUpload]) {
-        // A new chat waiting for its session key keeps its draft in its own slot (its local id)
-        // until `adopt` moves it under the Gateway's key.
-        userMessagesBeforeTurn = transcript.messages.filter { $0.role == .user && $0.delivery != .notConfirmed }.count
+    /// - Parameter earlier: the message this one replaces, when it is sent again.
+    private func start(_ text: String, files: [ChatDraftAttachment], media: [ChatMediaUpload], replacing earlier: String? = nil) {
+        if let earlier {
+            transcript.removeUnconfirmed(earlier)
+            forget(earlier)
+        }
+        // The history read after this turn is of the chat it starts, which an earlier unnamed one is not in.
+        if sessionKey == nil { markUnnamed() }
+        liftDecided()
+        let open = Set(turns.map(\.id))
+        let mine = transcript.messages.filter { $0.role == .user && !open.contains($0.id) }
+        let sent = SentTurn(
+            text: text,
+            messagesBefore: mine.filter { $0.delivery == .stored }.count,
+            sameTextSent: mine.filter { $0.delivery == .sent && Self.isSame($0.content, text) }.count)
         // Kept before anything is sent, in the same write that empties the composer. Files are not kept.
-        services.drafts.beginTurn(
-            SentTurn(text: text, messagesBefore: userMessagesBeforeTurn), for: draftKey, draft: draftText)
-        transcript.beginTurn(text, attachments: files.map(\.sent))
-        turnFiles = files
+        // A new chat waiting for its session key keeps both in its own slot (its local id) until
+        // `adopt` moves them under the Gateway's key.
+        turns.append(sent)
+        lastTurnID = sent.id
+        save()
+        transcript.beginTurn(text, id: sent.id, attachments: files.map(\.sent))
+        keep(files, of: sent.id)
         beginWork(.streaming)
         runID = nil
         let token = turn
@@ -621,6 +734,17 @@ public final class ChatConversation: Identifiable {
             message: text, sessionKey: sessionKey, agentKey: sessionKey == nil ? newChatAgentKey : nil, media: media)
         streamTask = Task { [weak self] in
             await self?.run(request, token: token)
+        }
+    }
+
+    /// Keeps the newest files within the limit; an older message then comes back as text only.
+    private func keep(_ files: [ChatDraftAttachment], of id: String) {
+        if !files.isEmpty { turnFiles[id] = files }
+        var room = Self.maximumKeptFileBytes
+        for sent in turns.reversed() {
+            guard let kept = turnFiles[sent.id] else { continue }
+            room -= kept.reduce(0) { $0 + $1.data.count }
+            if room < 0 { turnFiles[sent.id] = nil }
         }
     }
 
@@ -651,11 +775,11 @@ public final class ChatConversation: Identifiable {
                 case .error(let frame):
                     flushDeltas()
                     transcript.endTurn(stopped: false)
-                    end(with: ChatFailure.from(frame: frame, turnText: text, requestID: handle.requestID))
+                    end(with: ChatFailure.from(frame: frame, turnText: text, requestID: handle.requestID), mayHaveLanded: frame.turnAccepted)
                 case .stopped:
                     flushDeltas()
                     transcript.endTurn(stopped: true)
-                    end(with: ChatFailure(kind: .accessEnded, recovery: .none, requestID: handle.requestID))
+                    end(with: ChatFailure(kind: .accessEnded, recovery: .none, requestID: handle.requestID), mayHaveLanded: true)
                 case .thinkingDelta, .unknown, .malformed:
                     break
                 }
@@ -665,7 +789,7 @@ public final class ChatConversation: Identifiable {
                 // The events ended without a terminal frame the client could read.
                 flushDeltas()
                 transcript.endTurn(stopped: false)
-                end(with: ChatFailure(kind: .unknownOutcome, recovery: .reconcile(text), requestID: requestID))
+                end(with: ChatFailure(kind: .unknownOutcome, recovery: .reconcile(text), requestID: requestID), mayHaveLanded: true)
             }
         } catch {
             guard owns(token), !(error is CancellationError) else { return }
@@ -674,7 +798,7 @@ public final class ChatConversation: Identifiable {
             // Once the stream opened, the Gateway accepted the turn: its outcome must be reconciled.
             // Before that, a failure that may have reached the Gateway is reconciled as well.
             let mayHaveLanded = requestID != nil || ChatFailure.streamOpenMayHaveLanded(error)
-            end(with: ChatFailure.from(error, turnText: text, mayHaveLanded: mayHaveLanded))
+            end(with: ChatFailure.from(error, turnText: text, mayHaveLanded: mayHaveLanded), mayHaveLanded: mayHaveLanded)
         }
     }
 
@@ -700,8 +824,10 @@ public final class ChatConversation: Identifiable {
     private func adopt(sessionKey key: String) {
         sessionKey = key
         let keyed = ChatDraftStore.key(workspaceID: workspaceID, chat: key)
-        // The slot is this chat's own, so the draft and the sent message move with it.
+        // The slot is this chat's own, so the draft and the sent messages move with it, after any that
+        // are kept under that key already.
         services.drafts.moveDraft(from: draftKey, to: keyed)
+        turns = services.drafts.sentTurns(for: keyed)
         draftKey = keyed
         onSessionStarted?(self)
     }
@@ -709,33 +835,35 @@ public final class ChatConversation: Identifiable {
     private func finishTurn(_ token: Int) async {
         phase = .idle
         streamTask = nil
-        turnFiles = []
-        settleTurn()
+        let answered = turns.first { $0.id == lastTurnID }
+        if let answered { settle(answered.id) }
+        save()
         onTurnEnded?(self)
         // Read the stored turn back so ids are the Gateway's and nothing shows twice. If the read
         // fails, the reply stays as sent from this device; if a new turn starts meanwhile, the
         // read is dropped rather than trimming that turn.
-        _ = try? await followHistory(for: token)
+        let read = (try? await followHistory(for: token)) ?? false
+        // This turn was answered after the ones before it: once history holds it, it would hold them too.
+        guard read, token == turn, let answered, Self.historyHolds(answered, in: transcript) else { return }
+        giveBackUndecided()
     }
 
-    private func end(with failure: ChatFailure) {
+    private func end(with failure: ChatFailure, mayHaveLanded: Bool) {
         self.failure = failure
         phase = .idle
         streamTask = nil
-        switch failure.recovery {
-        case .resend:
-            if var sent = services.drafts.sentTurn(for: draftKey) {
-                sent.neverLeft = true
-                services.drafts.beginTurn(sent, for: draftKey, draft: draftText)
-            }
-        case .reconcile: break // Kept until history decides.
-        case .stopAgain, .reloadHistory, .none: settleTurn()
+        var isResend = false
+        if case .resend = failure.recovery { isResend = true }
+        // Kept in either case; when it may have arrived, history decides.
+        if isResend || !mayHaveLanded, let index = turns.firstIndex(where: { $0.id == lastTurnID }) {
+            turns[index].standing = .notSent
+            save()
         }
         retryDate = failure.retryAfterSeconds.map { services.now().addingTimeInterval(TimeInterval($0)) }
-        if failure.kind == .replyInProgress, case .resend(let text) = failure.recovery {
-            // The server took nothing: the message waits in the composer while the other reply runs.
-            transcript.dropUnconfirmedTurn()
-            handBack(text)
+        if failure.kind == .replyInProgress, isResend, let lastTurnID {
+            // The server took nothing: the message is the person's again while the other reply runs.
+            giveBack(lastTurnID)
+            save()
             self.failure = ChatFailure(kind: .replyInProgress, recovery: .none, requestID: failure.requestID)
             followRunIfAny()
         } else if hasUndecidedFailure, services.supports.sessionRunStatus || turnAtReturn == turn {
@@ -761,8 +889,8 @@ public final class ChatConversation: Identifiable {
             streamTask = nil
             flushDeltas()
             transcript.endTurn(stopped: true)
-            turnFiles = []
-            settleTurn()
+            if let lastTurnID { settle(lastTurnID) }
+            save()
             requestStop(of: runID)
         case .following:
             statusTask?.cancel()
@@ -802,8 +930,10 @@ public final class ChatConversation: Identifiable {
         // Whether a run without a stream here really ended is the server's answer, asked for at once;
         // until then it stays shown.
         phase = wasFollowed && viewers > 0 ? .following : .idle
-        if phase == .idle { keepUndecidedTurn() }
+        if phase == .idle { keepUndecided() }
         onTurnEnded?(self)
+        await decideEarlierTurns()
+        guard token == turn else { return }
         followRunIfAny()
     }
 
@@ -823,31 +953,31 @@ public final class ChatConversation: Identifiable {
         }
         switch failure.recovery {
         case .resend(let text):
+            guard let id = lastTurnID else { return }
             if needsAIConsent {
-                // Consent was withdrawn since: the message goes back to the composer, and sending
-                // asks again.
+                // Consent was withdrawn since: the message goes back to the person, and sending asks again.
                 self.failure = nil
-                transcript.dropUnconfirmedTurn()
-                handBack(text)
+                giveBack(id)
+                save()
                 return
             }
             if let retryDate, services.now() < retryDate { return }
             self.failure = nil
-            transcript.dropUnconfirmedTurn()
-            if turnFiles.isEmpty {
-                start(text, files: [], media: [])
+            if turnFiles[id] == nil {
+                start(text, files: [], media: [], replacing: id)
             } else {
                 // The uploads went out with the refused message, so the files go up again, from the
                 // composer. With something else being written there, the person decides when.
                 let isFree = isComposerEmpty
-                handBack(text)
+                giveBack(id)
+                save()
                 if isFree { send() }
             }
-        case .reconcile(let text):
+        case .reconcile:
             self.failure = nil
             let requestID = failure.requestID
             let token = turn
-            Task { [weak self] in await self?.reconcile(text, requestID: requestID, token: token) }
+            Task { [weak self] in await self?.reconcile(requestID: requestID, token: token) }
         case .stopAgain:
             self.failure = nil
             statusTask?.cancel()
@@ -856,36 +986,36 @@ public final class ChatConversation: Identifiable {
         case .reloadHistory:
             Task { [weak self] in
                 _ = await self?.loadHistory()
-                await self?.decideEarlierTurn()
+                await self?.decideEarlierTurns()
             }
         case .none:
             break
         }
     }
 
-    /// A turn of unknown outcome: history decides. The whole chat is read again, by a read that
-    /// starts after this decision was asked for (a read already under way may predate the turn,
-    /// so it is waited for, then history is read once more). The turn counts as landed only if
-    /// one of the person's stored messages after those known before the send has the same text;
-    /// then history shows it. Otherwise the text goes back into the composer, and it is never
-    /// sent again automatically. Until a read succeeds the decision stays pending (retry reads
+    /// Messages of unknown outcome: history decides about each. The whole chat is read again, by a read
+    /// that starts after this decision was asked for (a read already under way may predate the turn,
+    /// so it is waited for, then history is read once more). A message counts as landed only if
+    /// one of the person's stored messages after those known before the send has the same text and
+    /// stands for no other sent message; then history shows it. Otherwise the text goes back to the
+    /// person, and it is never sent again automatically. Until a read succeeds the decision stays pending (retry reads
     /// again), so the text is never lost and never offered for a second send by guesswork.
     ///
     /// Known limits, all resolved toward handing the text back: a message sent from another
     /// device in between counts only when its text matches; history past the read cap
     /// (`maximumHistoryPages` pages) or reset by compaction can hide a turn that did land, and
-    /// then the person sees the text in the composer and decides. A server turn id or
+    /// then the person sees the text again and decides. A server turn id or
     /// idempotency key would replace this heuristic.
     ///
     /// Where the server can say whether a reply is running, it is asked first: a run still going means
     /// the turn landed or another one holds the chat, and the decision waits until it ended.
     ///
     /// A new chat that never learned its session key cannot be read back: it may already be in
-    /// the chat list, so the person is sent there instead of being invited to send it twice.
+    /// the chat list, so the person is sent there, and its text stays for them to copy or use.
     ///
-    /// `token` is the turn the decision is for. A send that starts meanwhile supersedes it: then
+    /// `token` is the latest turn when the decision was asked for. A send that starts meanwhile supersedes it: then
     /// nothing here touches the live turn's failure or the composer.
-    private func reconcile(_ text: String, requestID: String?, token: Int) async {
+    private func reconcile(requestID: String?, token: Int) async {
         decisionsUnderWay += 1
         defer {
             decisionsUnderWay -= 1
@@ -894,7 +1024,9 @@ public final class ChatConversation: Identifiable {
         guard token == turn else { return }
         guard sessionKey != nil else {
             failure = ChatFailure(kind: .checkChats, recovery: .none, requestID: requestID)
-            settleTurn()
+            markUnnamed()
+            awaitsEarlier = false
+            save()
             onTurnEnded?(self)
             return
         }
@@ -903,7 +1035,8 @@ public final class ChatConversation: Identifiable {
             guard token == turn else { return }
             switch answer {
             case .running(let run):
-                undecidedTurn = (text, requestID)
+                decidesAfterRun = true
+                undecidedRequestID = requestID
                 // This turn's own run, when the server does not name the one that is going.
                 followedRunID = run ?? runID
                 phase = .following
@@ -917,7 +1050,7 @@ public final class ChatConversation: Identifiable {
                 statusTask = task
                 return
             case .unknown:
-                failure = ChatFailure(kind: .unknownOutcome, recovery: .reconcile(text), requestID: requestID)
+                leaveUndecided(requestID: requestID)
                 return
             case .refused:
                 isStatusRefused = true
@@ -925,48 +1058,60 @@ public final class ChatConversation: Identifiable {
                 break
             }
         }
-        await decide(text, requestID: requestID, token: token)
+        await decide(requestID: requestID, token: token)
     }
 
-    /// History's answer to whether the turn landed.
-    private func decide(_ text: String, requestID: String?, token: Int) async {
+    /// History's answer to whether the messages landed.
+    private func decide(requestID: String?, token: Int) async {
         decisionsUnderWay += 1
         defer { decisionsUnderWay -= 1 }
         if let pending = historyRead { _ = await join(pending) }
         guard token == turn else { return }
+        // Reading settles what history holds.
         let read = await loadHistory()
         guard token == turn else { return }
         guard read else {
             let readID = failure?.kind == .historyUnavailable ? failure?.requestID : nil
-            failure = ChatFailure(kind: .unknownOutcome, recovery: .reconcile(text), requestID: readID ?? requestID)
+            leaveUndecided(requestID: readID ?? requestID)
             return
         }
-        if Self.historyHolds(text, in: transcript, after: userMessagesBeforeTurn) {
-            turnFiles = []
-            settleTurn()
-        } else {
-            handBack(text)
-        }
+        giveBackUndecided()
     }
 
-    /// Whether a stored user message after the first `known` ones carries `text`.
-    static func historyHolds(_ text: String, in transcript: ChatTranscript, after known: Int) -> Bool {
-        let wanted = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return transcript.messages
+    /// Whether history holds this message: one more of its text, after those stored before it, than other
+    /// messages account for.
+    static func historyHolds(_ sent: SentTurn, in transcript: ChatTranscript) -> Bool {
+        transcript.messages
             .filter { $0.role == .user && $0.delivery == .stored }
-            .dropFirst(known)
-            .contains { $0.content.trimmingCharacters(in: .whitespacesAndNewlines) == wanted }
+            .dropFirst(sent.messagesBefore)
+            .filter { isSame($0.content, sent.text) }
+            .count > sent.sameTextSent
     }
 
-    /// Letting go of a message that did not go out, or whose outcome is unknown, lets go of its copy; it
-    /// stays marked in the chat.
+    private static func isSame(_ text: String, _ other: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines) == other.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Closing the failure of a message that did not go out gives the message back. Closing that of an
+    /// unknown outcome lets go of its copy; it stays marked in the chat.
     public func dismissFailure() {
-        switch failure?.recovery {
-        case .resend, .reconcile: settleTurn()
-        case .stopAgain, .reloadHistory, .some(.none), nil: break
-        }
+        let closed = failure?.recovery
         failure = nil
         retryDate = nil
+        guard !isClosed else { return }
+        switch closed {
+        case .resend:
+            if let lastTurnID { giveBack(lastTurnID) }
+        case .reconcile:
+            if let lastUndecided { settle(lastUndecided.id) }
+            awaitsEarlier = false
+        case .some(.none):
+            liftDecided()
+            Task { [weak self] in await self?.decideEarlierTurns() }
+        case .stopAgain, .reloadHistory, nil:
+            return
+        }
+        save()
     }
 
     /// Ends this conversation's work (workspace switch, sign-out). The relay aborts a run whose
@@ -981,8 +1126,9 @@ public final class ChatConversation: Identifiable {
         statusTask = nil
         if phase == .streaming { transcript.endTurn(stopped: true) }
         phase = .idle
-        undecidedTurn = nil
-        turnFiles = []
+        decidesAfterRun = false
+        turns = []
+        turnFiles = [:]
         uploads = [:]
         tray = ChatAttachmentTray()
     }

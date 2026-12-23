@@ -144,8 +144,12 @@ final class ChatAttachmentTests: ChatRuleTestCase {
         chat.draft = "And another thing"
         transport.reply("chat/history", json: Self.empty)
         chat.retry()
-        try await until("handed back") { chat.attachments.count == 1 }
+        try await until("handed back") { chat.waitingMessages.map(\.text) == ["Read this"] }
+        XCTAssertEqual(chat.draft, "And another thing", "what is being written stays as it is")
+        XCTAssertTrue(chat.attachments.isEmpty)
+        chat.useWaitingMessage(chat.waitingMessages[0].id)
         XCTAssertEqual(chat.draft, "Read this\n\nAnd another thing", "neither text is lost")
+        XCTAssertEqual(chat.attachments.count, 1)
         XCTAssertEqual(transport.openedStreams, 1)
     }
 

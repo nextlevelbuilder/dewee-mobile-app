@@ -42,17 +42,21 @@ and stopping B sends `chat/abort` with B's own `session_key` and `run_id` only. 
 the app's chat store, not in a view, because the relay aborts a run whose client disconnects.
 A turn the Gateway may already have accepted (`chat.error` with `turn_accepted`, or a stream that
 ends without a terminal frame) is never resent: retry reads history and gives the text back to the
-composer only if the turn did not land. A run and its history read-back act only while their turn
+person only if the turn did not land. A run and its history read-back act only while their turn
 is the latest, so a finished turn never ends or trims the next one. Drafts are kept per chat in
 Application Support with complete file protection, and every draft is removed when a signed-in session ends,
 including one the server ended (not when a stored sign-in cannot be read yet).
 
 A message leaves the composer and enters the same file as a sent turn in one write, and stays there
-until its outcome is known. After a relaunch or a workspace switch, one that never left the device is
-back in the composer; any other is decided from history as above, and nothing else is sent in that
-chat until then. Picked files are not kept: they are attached again. Stopping again after an
-unconfirmed stop names the run that was stopped, never a newer one; when that run had no id yet, the
-offer goes as soon as the server names a run, which is then shown with its own Stop.
+until its outcome is known, whatever is sent after it. Each one is decided by itself: history settles
+those it holds, one stored message for one sent message, and the others come back, into the composer
+when that is empty and otherwise above it with Copy, "Use this message" and Remove. The app never sends
+one again. After a relaunch or a workspace switch nothing is sent in that chat until the undecided ones
+are looked up. A first message whose chat was never named cannot be looked up, so it stays above the
+composer until the person decides. At most 20 are kept: then sending waits, writing goes on, and none is
+dropped. Picked files are kept in memory only; after a relaunch they are attached again. Stopping
+again after an unconfirmed stop names the run that was stopped, never a newer one; when that run had no
+id yet, the offer goes as soon as the server names a run, which is then shown with its own Stop.
 
 Coming back to the foreground, and every retry, first reads the run's status and the history, so a
 reply finished elsewhere appears and an accepted turn is never sent twice. History cursors are opaque:

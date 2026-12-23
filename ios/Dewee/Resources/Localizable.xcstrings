@@ -1691,6 +1691,16 @@
         }
       }
     },
+    "Dewee still has to check earlier messages. Open this chat again when you're connected, then send.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dewee còn phải kiểm tra các tin nhắn trước. Hãy mở lại cuộc trò chuyện này khi có kết nối, rồi gửi."
+          }
+        }
+      }
+    },
     "Dismiss": {
       "localizations": {
         "vi": {
@@ -2257,6 +2267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lệnh sẽ không chạy và agent được báo lý do."
+          }
+        }
+      }
+    },
+    "Its text is deleted from this device.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung tin nhắn sẽ bị xóa khỏi thiết bị này."
           }
         }
       }
@@ -3671,12 +3691,32 @@
         }
       }
     },
+    "Remove message": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa tin nhắn"
+          }
+        }
+      }
+    },
     "Remove this device?": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Gỡ thiết bị này?"
+          }
+        }
+      }
+    },
+    "Remove this message?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa tin nhắn này?"
           }
         }
       }
@@ -5561,12 +5601,12 @@
         }
       }
     },
-    "This chat is still answering. Your message is back in the message field; send it when the reply is done.": {
+    "This chat is still answering. Your message wasn't sent; send it when the reply is done.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuộc trò chuyện này vẫn đang trả lời. Tin nhắn của bạn đã trở lại ô nhập; hãy gửi khi câu trả lời hoàn tất."
+            "value": "Cuộc trò chuyện này vẫn đang trả lời. Tin nhắn chưa được gửi; hãy gửi khi câu trả lời hoàn tất."
           }
         }
       }
@@ -5717,6 +5757,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lần đăng nhập này chưa bao gồm tính năng này. Bạn có thể dùng tính năng này trong Dewee trên web."
+          }
+        }
+      }
+    },
+    "This may have started a chat. Check your chats before sending it again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn này có thể đã bắt đầu một cuộc trò chuyện. Hãy xem danh sách trò chuyện trước khi gửi lại."
+          }
+        }
+      }
+    },
+    "This message didn't go through.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn này chưa gửi được."
           }
         }
       }
@@ -6051,6 +6111,16 @@
         }
       }
     },
+    "Too many messages are waiting here. Use or remove one to send more.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có quá nhiều tin nhắn đang chờ ở đây. Hãy dùng hoặc xóa bớt một tin nhắn để gửi tiếp."
+          }
+        }
+      }
+    },
     "Too many messages right now. Wait a moment, then retry.": {
       "localizations": {
         "vi": {
@@ -6367,6 +6437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dùng chuột và bàn phím trong %@, ở tiền cảnh"
+          }
+        }
+      }
+    },
+    "Use this message": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng tin nhắn này"
           }
         }
       }

@@ -10,6 +10,8 @@ final class ChatSentTurnTests: ChatRuleTestCase {
     private static let notConnected = RelayError.transport(code: URLError.notConnectedToInternet.rawValue, requestID: "req-offline")
     private var slot: String { ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: listedKey) }
     private var listedKey = ""
+    /// The texts of the messages kept beside the listed chat's draft.
+    private var kept: [String] { drafts.sentTurns(for: slot).map(\.text) }
 
     /// The first listed chat with `messages` stored in it.
     private func openChat(_ store: ChatStore, holding messages: [(String, String, String)]) async throws -> ChatConversation {
@@ -33,6 +35,17 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         try await until("the unknown outcome") { chat.failure?.recovery == .reconcile(text) }
     }
 
+    /// Has the server answer the message sent last, then its history read back as `messages`.
+    private func answer(in chat: ChatConversation, holding messages: [(String, String, String)]) async throws {
+        // The page goes on where the chat's last read ended.
+        let page = Self.history(messages, next: "after-\(messages.last?.0 ?? "")")
+        transport.reply("chat/history", json: page.replacingOccurrences(
+            of: #""cursor":"c0""#, with: #""cursor":"\#(chat.transcript.nextCursor ?? "c0")""#))
+        transport.feed(transport.openedStreams - 1, Self.frame(
+            "message.completed", #"{"message":{"role":"assistant","content":"Reply","created_at":"2026-12-15T00:00:00Z"}}"#))
+        try await until("the read back") { chat.phase == .idle && chat.transcript.messages.last?.id == messages.last?.0 }
+    }
+
     func testAMessageThatNeverLeftIsBackInTheComposerAfterARelaunch() async throws {
         let file = FileManager.default.temporaryDirectory
             .appendingPathComponent("chat-sent-\(UUID().uuidString)", isDirectory: true).appendingPathComponent("drafts.json")
@@ -49,9 +62,15 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         for time in ["first", "second"] {
             let store = try await chatStore(drafts: ChatDraftStore(fileURL: file))
             let again = store.conversation(for: store.sessions[0])
-            XCTAssertEqual(again.draft, "Unsent\n\nNext", "given back once, \(time) relaunch")
+            XCTAssertEqual(again.draft, "Next", "what is being written stays as it is")
+            XCTAssertEqual(again.waitingMessages.map(\.text), ["Unsent"], "kept until the person takes it, \(time) relaunch")
+            again.draft = time == "first" ? "Next" : ""
             store.close()
         }
+        let last = try await chatStore(drafts: ChatDraftStore(fileURL: file))
+        let free = last.conversation(for: last.sessions[0])
+        XCTAssertEqual(free.draft, "Unsent", "an empty composer takes it")
+        XCTAssertEqual(free.waitingMessages, [])
         XCTAssertEqual(transport.requests(to: "chat/stream").count, 1)
     }
 
@@ -71,10 +90,14 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         XCTAssertFalse(chat.canSend)
         transport.release()
         await opening.value
-        XCTAssertEqual(chat.draft, "Same\n\nNext", "an equal earlier message is not taken for it")
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["Same"], "an equal earlier message is not taken for it")
+        XCTAssertEqual(chat.transcript.messages.map(\.id), ["m0", "m1"])
         XCTAssertTrue(chat.canSend)
         XCTAssertNil(chat.failure)
-        XCTAssertNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept, ["Same"])
+        chat.useWaitingMessage(chat.waitingMessages[0].id)
+        XCTAssertEqual(chat.draft, "Same\n\nNext")
+        XCTAssertEqual(kept, [])
         XCTAssertEqual(transport.requests(to: "chat/stream").count, 1, "nothing is sent again by itself")
     }
 
@@ -88,7 +111,7 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         XCTAssertEqual(chat.draft, "")
         XCTAssertNil(chat.failure)
         XCTAssertEqual(chat.transcript.messages.map(\.content), ["Before", "Landed", "Reply"])
-        XCTAssertNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept, [])
     }
 
     func testAnUndecidedMessageStaysVisibleAndBlocksSendingWhileTheServerCannotSay() async throws {
@@ -104,11 +127,11 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         XCTAssertEqual(chat.transcript.messages.last?.delivery, .notConfirmed)
         chat.draft = "Next"
         XCTAssertFalse(chat.canSend)
-        XCTAssertNotNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept.count, 1)
 
         chat.dismissFailure()
         XCTAssertTrue(chat.canSend, "the person let it go")
-        XCTAssertNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept, [])
     }
 
     func testAReplyStillRunningAfterARelaunchDecidesWhenItEnds() async throws {
@@ -120,13 +143,13 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         transport.reply("/status", json: #"{"running":true,"run_id":"run_a"}"#)
         let chat = try await openChat(store, holding: [("m0", "user", "Older")])
         try await until("following") { chat.phase == .following && self.clock.waits.count == 1 }
-        XCTAssertNotNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept.count, 1)
         transport.reply("/status", json: #"{"running":false}"#)
         transport.reply("chat/history", json: Self.history([("m1", "user", "Long job"), ("m2", "assistant", "Done.")]))
         clock.tick()
         try await until("decided") { chat.phase == .idle && chat.transcript.messages.last?.id == "m2" }
         XCTAssertEqual(chat.draft, "")
-        XCTAssertNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept, [])
         chat.draft = "Next"
         XCTAssertTrue(chat.canSend)
         chat.leave()
@@ -144,29 +167,33 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         XCTAssertEqual(chat.failure?.recovery, .reloadHistory)
         chat.draft = "Next"
         XCTAssertFalse(chat.canSend)
-        XCTAssertNotNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept.count, 1)
 
         for _ in 0..<2 { transport.reply("chat/history", json: Self.empty) }
         chat.retry()
-        try await until("handed back") { chat.draft == "Waiting\n\nNext" }
+        try await until("handed back") { chat.waitingMessages.map(\.text) == ["Waiting"] }
         XCTAssertNil(chat.failure)
         XCTAssertTrue(chat.canSend)
         XCTAssertEqual(transport.requests(to: "chat/stream").count, 1)
     }
 
-    func testANewChatThatWasNeverNamedPointsToTheListOnceAfterARelaunch() async throws {
+    func testAFirstMessageOfAChatThatWasNeverNamedStaysReadable() async throws {
         let before = try await chatStore()
         try await send("First words", in: try XCTUnwrap(before.newConversation()))
         before.close()
 
         let store = try await chatStore()
         let chat = try XCTUnwrap(store.newConversation())
-        XCTAssertEqual(chat.failure?.kind, .checkChats)
-        XCTAssertEqual(chat.draft, "")
-        XCTAssertEqual(chat.transcript.messages.map(\.content), ["First words"])
+        XCTAssertEqual(chat.draft, "", "it is not offered for a second send")
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["First words"])
+        XCTAssertEqual(chat.waitingMessages.first?.standing, .unnamed)
+        XCTAssertTrue(chat.isUnstartedNewChat)
         store.close()
         let later = try await chatStore()
-        XCTAssertEqual(try XCTUnwrap(later.newConversation()).isUnstartedNewChat, true, "it is told once")
+        let again = try XCTUnwrap(later.newConversation())
+        XCTAssertEqual(again.waitingMessages.map(\.text), ["First words"], "no history can decide, so it stays until the person does")
+        again.removeWaitingMessage(again.waitingMessages[0].id)
+        XCTAssertEqual(drafts.keys(withPrefix: ""), [])
         XCTAssertEqual(transport.requests(to: "chat/stream").count, 1)
     }
 
@@ -191,23 +218,279 @@ final class ChatSentTurnTests: ChatRuleTestCase {
         let store = try await chatStore()
         let chat = try await openChat(store, holding: [])
         try await send("Answered", in: chat)
-        XCTAssertEqual(drafts.sentTurn(for: slot)?.text, "Answered")
+        XCTAssertEqual(kept, ["Answered"])
         transport.feed(0, Self.frame("chat.started", #"{"run_id":"run_1","session_key":"\#(listedKey)","agent_key":"super-agent"}"#))
         transport.feed(0, Self.frame("message.completed", #"{"message":{"role":"assistant","content":"Reply","created_at":"2026-12-15T00:00:00Z"}}"#))
         try await until("answered") { chat.phase == .idle }
-        XCTAssertNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept, [])
 
         try await send("Stopped", in: chat)
         try transport.reply("chat/abort", fixture: "fixtures/http/chat-abort-ok.json")
         chat.stop()
-        XCTAssertNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept, [])
         try await until("stopped") { chat.phase == .idle }
 
         try await send("Private", in: chat)
         store.close()
         ChatStore.removeAllDrafts(drafts)
         try await settle()
-        XCTAssertNil(drafts.sentTurn(for: slot))
+        XCTAssertEqual(kept, [])
         XCTAssertEqual(drafts.keys(withPrefix: ""), [])
+    }
+
+    // MARK: Several messages
+
+    func testAMessageStillUndecidedSurvivesTheNextOneAndARelaunch() async throws {
+        let before = try await chatStore()
+        let chat = try await openChat(before, holding: [])
+        try await sendAndDrop("First", in: chat)
+        try await send("Second", in: chat)
+        XCTAssertEqual(chat.transcript.messages.filter { $0.role == .user }.map(\.delivery), [.notConfirmed, .sent])
+        before.close()
+        XCTAssertEqual(kept, ["First", "Second"])
+
+        let store = try await chatStore()
+        let stored = [("m0", "user", "Second"), ("m1", "assistant", "Reply")]
+        transport.reply("chat/history", json: Self.history(stored))
+        let again = try await openChat(store, holding: stored)
+        XCTAssertEqual(again.draft, "First", "only the one that did not arrive comes back")
+        XCTAssertEqual(again.transcript.messages.map(\.id), ["m0", "m1"])
+        XCTAssertEqual(again.waitingMessages, [])
+        XCTAssertEqual(kept, [])
+        XCTAssertEqual(transport.openedStreams, 2, "nothing is sent again by itself")
+    }
+
+    func testAnAnswerToTheNextMessageDecidesTheOneBefore() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        try await sendAndDrop("Lost", in: chat)
+        try await send("Asked", in: chat)
+        chat.draft = "Typing"
+        try await answer(in: chat, holding: [("m0", "user", "Asked"), ("m1", "assistant", "Reply")])
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["Lost"])
+        XCTAssertEqual(chat.draft, "Typing")
+
+        try await sendAndDrop("Arrived", in: chat)
+        try await send("More", in: chat)
+        try await answer(in: chat, holding: [("m2", "user", "Arrived"), ("m3", "user", "More"), ("m4", "assistant", "Reply")])
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["Lost"], "one that arrived is not offered")
+        XCTAssertEqual(kept, ["Lost"])
+        XCTAssertEqual(chat.transcript.messages.map(\.id), ["m0", "m1", "m2", "m3", "m4"])
+    }
+
+    func testAMessageThatNeverLeftIsShownOnceTheNextIsSent() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        transport.failNextStream(Self.notConnected)
+        chat.draft = "Offline"
+        chat.send()
+        try await until("offline") { chat.failure?.recovery == .resend("Offline") }
+        XCTAssertEqual(chat.waitingMessages, [], "the chat shows it beside its Retry")
+        try await send("Online", in: chat)
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["Offline"])
+        XCTAssertEqual(chat.transcript.messages.map(\.content), ["Online", ""])
+        XCTAssertEqual(kept, ["Offline", "Online"])
+        try await answer(in: chat, holding: [("m0", "user", "Online"), ("m1", "assistant", "Reply")])
+
+        chat.draft = "More"
+        chat.useWaitingMessage(chat.waitingMessages[0].id)
+        XCTAssertEqual(chat.draft, "Offline\n\nMore")
+        XCTAssertEqual(chat.waitingMessages, [])
+        XCTAssertEqual(kept, [])
+        XCTAssertEqual(drafts.draft(for: slot), "Offline\n\nMore")
+    }
+
+    func testRetryingReplacesItsOwnMessageOnly() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        for text in ["One", "Two"] {
+            transport.failNextStream(Self.notConnected)
+            chat.draft = text
+            chat.send()
+            try await until("offline") { chat.failure?.recovery == .resend(text) }
+        }
+        chat.retry()
+        try await until("the stream") { self.transport.openedStreams == 1 }
+        XCTAssertEqual(kept, ["One", "Two"])
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["One"])
+        XCTAssertEqual(chat.transcript.messages.map(\.content), ["Two", ""])
+    }
+
+    func testSeveralLostMessagesComeBackInOrder() async throws {
+        let before = try await chatStore()
+        let chat = try await openChat(before, holding: [])
+        for text in ["One", "Two", "Three"] { try await sendAndDrop(text, in: chat) }
+        before.close()
+
+        let store = try await chatStore()
+        transport.reply("chat/history", json: Self.empty)
+        let again = try await openChat(store, holding: [])
+        XCTAssertEqual(again.draft, "One")
+        XCTAssertEqual(again.waitingMessages.map(\.text), ["Two", "Three"])
+        XCTAssertEqual(kept, ["Two", "Three"])
+        XCTAssertTrue(again.canSend)
+        again.removeWaitingMessage(again.waitingMessages[0].id)
+        XCTAssertEqual(kept, ["Three"])
+        XCTAssertEqual(again.draft, "One")
+    }
+
+    func testTheSameTextSentTwiceIsCountedTwice() async throws {
+        let before = try await chatStore()
+        let chat = try await openChat(before, holding: [("m0", "user", "ok")])
+        try await sendAndDrop("ok", in: chat)
+        try await sendAndDrop("ok", in: chat)
+        before.close()
+
+        let store = try await chatStore()
+        let stored = [("m0", "user", "ok"), ("m1", "user", "ok")]
+        transport.reply("chat/history", json: Self.history(stored))
+        let again = try await openChat(store, holding: stored)
+        XCTAssertEqual(again.draft, "ok", "one arrived, so one comes back")
+        XCTAssertEqual(kept, [])
+    }
+
+    func testAnEqualMessageThatWasAnsweredIsNotTakenForTheLostOne() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        try await sendAndDrop("ok", in: chat)
+        try await send("ok", in: chat)
+        try await answer(in: chat, holding: [("m0", "user", "ok"), ("m1", "assistant", "Reply")])
+        XCTAssertEqual(chat.draft, "ok")
+        XCTAssertEqual(kept, [])
+    }
+
+    func testEveryUndecidedMessageStaysVisibleWhileTheServerCannotSay() async throws {
+        let before = try await chatStore()
+        let first = try await openChat(before, holding: [])
+        try await sendAndDrop("One", in: first)
+        try await sendAndDrop("Two", in: first)
+        before.close()
+
+        let store = try await chatStore(runStatus: true)
+        transport.reply("/status", status: 503, json: #"{"error":{"code":"runtime_unavailable","message":"Synthetic."}}"#)
+        let chat = try await openChat(store, holding: [("m0", "user", "Older")])
+        XCTAssertEqual(chat.transcript.messages.map(\.content), ["Older", "One", "Two"])
+        XCTAssertEqual(chat.failure?.recovery, .reconcile("Two"))
+        chat.draft = "Next"
+        XCTAssertFalse(chat.canSend)
+        XCTAssertEqual(kept, ["One", "Two"])
+    }
+
+    func testAFullListHoldsSendingAndDropsNothing() async throws {
+        let store = try await chatStore()
+        listedKey = store.sessions[0].key
+        let texts = (0..<ChatConversation.maximumSentTurns).map { "Message \($0)" }
+        drafts.setSentTurns(texts.map { SentTurn(text: $0, messagesBefore: 0, standing: .notSent) }, for: slot, draft: "Next")
+        let chat = try await openChat(store, holding: [])
+        XCTAssertEqual(chat.waitingMessages.map(\.text), texts)
+        XCTAssertTrue(chat.isWaitingFull)
+        XCTAssertFalse(chat.canSend)
+        chat.draft = "Still writing"
+        XCTAssertEqual(chat.draft, "Still writing")
+        chat.send()
+        XCTAssertEqual(transport.openedStreams, 0)
+        XCTAssertEqual(kept, texts)
+
+        chat.removeWaitingMessage(chat.waitingMessages[0].id)
+        XCTAssertTrue(chat.canSend)
+        XCTAssertEqual(kept, Array(texts.dropFirst()))
+    }
+
+    func testARefusedMessageIsKeptWhenItsFailureIsClosed() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        transport.failNextStream(RelayError.server(status: 403, code: "forbidden", message: "", retryAfterSeconds: nil, requestID: "req-403"))
+        chat.draft = "Refused"
+        chat.send()
+        try await until("refused") { chat.failure?.kind == .accessEnded }
+        XCTAssertEqual(kept, ["Refused"])
+        chat.dismissFailure()
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["Refused"])
+        XCTAssertEqual(chat.transcript.messages, [])
+    }
+
+    func testAnUnnamedFirstMessageDoesNotFollowTheNextChatsHistory() async throws {
+        let store = try await chatStore()
+        let chat = try XCTUnwrap(store.newConversation())
+        try await send("Maybe a chat", in: chat)
+        transport.finish(0)
+        try await until("unknown") { chat.failure?.kind == .unknownOutcome }
+        try await send("Again", in: chat)
+        XCTAssertEqual(chat.waitingMessages.map(\.standing), [.unnamed], "the next chat's history says nothing about it")
+        transport.reply("/sessions", json: #"{"sessions":[],"total":0,"limit":50,"offset":0}"#)
+        transport.feed(1, Self.frame("chat.started", #"{"run_id":"run_n","session_key":"\#(sessionKey)","agent_key":"super-agent"}"#))
+        try await until("named") { chat.sessionKey == self.sessionKey }
+        try await answer(in: chat, holding: [("m0", "user", "Again"), ("m1", "assistant", "Reply")])
+        XCTAssertEqual(chat.draft, "")
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["Maybe a chat"])
+        XCTAssertEqual(drafts.sentTurns(for: ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: sessionKey)).map(\.text), ["Maybe a chat"])
+    }
+
+    func testChoosingAnAgentTakesTheWaitingMessagesAlong() async throws {
+        let slot = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "new-a")
+        drafts.setSentTurns([SentTurn(text: "Waiting", messagesBefore: 0, standing: .notSent)], for: slot, draft: "Next")
+        let store = try await chatStore()
+        let plain = try XCTUnwrap(store.newConversation())
+        let writer = try XCTUnwrap(store.chooseAgent("writer", for: plain))
+        XCTAssertEqual(writer.draft, "Next")
+        XCTAssertEqual(writer.waitingMessages.map(\.text), ["Waiting"])
+        XCTAssertEqual(plain.waitingMessages, [])
+        XCTAssertEqual(drafts.keys(withPrefix: ""), [ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: writer.id)])
+    }
+
+    func testSigningOutRemovesEveryKeptMessage() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        try await sendAndDrop("One", in: chat)
+        try await send("Two", in: chat)
+        store.close()
+        ChatStore.removeAllDrafts(drafts)
+        transport.finish(1)
+        try await settle()
+        XCTAssertEqual(kept, [])
+        XCTAssertEqual(chat.waitingMessages, [])
+        XCTAssertEqual(drafts.keys(withPrefix: ""), [])
+    }
+
+    func testAMessageRefusedWhileAnotherReplyRunsWaitsBesideWhatIsBeingWritten() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        transport.failNextStream(RelayError.server(
+            status: 409, code: "run_in_progress", message: "", retryAfterSeconds: nil, requestID: "req-409"))
+        chat.draft = "Too early"
+        chat.send()
+        chat.draft = "Meanwhile"
+        try await until("refused") { chat.failure?.kind == .replyInProgress }
+        XCTAssertEqual(chat.draft, "Meanwhile")
+        XCTAssertEqual(chat.waitingMessages.map(\.text), ["Too early"])
+        XCTAssertEqual(kept, ["Too early"])
+        XCTAssertEqual(transport.openedStreams, 0)
+    }
+
+    func testClosingTheFailureOfAnUnsentMessageGivesItBack() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        transport.failNextStream(Self.notConnected)
+        chat.draft = "Unsent"
+        chat.send()
+        try await until("offline") { chat.failure?.recovery == .resend("Unsent") }
+        chat.dismissFailure()
+        XCTAssertEqual(chat.draft, "Unsent")
+        XCTAssertEqual(chat.transcript.messages, [])
+        XCTAssertEqual(kept, [])
+        XCTAssertEqual(drafts.draft(for: slot), "Unsent")
+    }
+
+    func testStoppingTheNextReplyStillDecidesTheMessageBefore() async throws {
+        let store = try await chatStore()
+        let chat = try await openChat(store, holding: [])
+        try await sendAndDrop("Lost", in: chat)
+        try await send("Stopped", in: chat)
+        try transport.reply("chat/abort", fixture: "fixtures/http/chat-abort-ok.json")
+        for _ in 0..<2 { transport.reply("chat/history", json: Self.history([("m0", "user", "Stopped")])) }
+        chat.stop()
+        try await until("decided") { chat.draft == "Lost" }
+        XCTAssertEqual(kept, [])
+        XCTAssertEqual(transport.openedStreams, 2)
     }
 }
