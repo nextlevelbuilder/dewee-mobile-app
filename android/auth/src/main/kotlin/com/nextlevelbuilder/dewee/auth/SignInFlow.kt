@@ -84,7 +84,12 @@ class SignInFlow(
         a != null && java.security.MessageDigest.isEqual(a.toByteArray(), b.toByteArray())
 
     companion object {
-        val DEFAULT_SCOPES = listOf("workspaces", "chat")
+        /**
+         * Exactly what the shipped screens read and decide: chats, plus `work` for approvals,
+         * questions and tasks. A screen that needs another scope adds it here with the screen, and
+         * a sign-in made before then reports the group as `scope_required`. Never `computer`.
+         */
+        val DEFAULT_SCOPES = listOf("workspaces", "chat", "work")
     }
 }
 

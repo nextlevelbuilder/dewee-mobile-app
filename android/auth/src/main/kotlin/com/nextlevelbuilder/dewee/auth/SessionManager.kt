@@ -3,11 +3,13 @@ package com.nextlevelbuilder.dewee.auth
 import com.nextlevelbuilder.dewee.network.AccessTokenSource
 import com.nextlevelbuilder.dewee.network.AuthApi
 import com.nextlevelbuilder.dewee.network.RelayError
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 sealed interface SessionState {
     data object SignedIn : SessionState
@@ -37,6 +39,10 @@ enum class SignOutReason {
  * after the request left the device all end the sign-in here. Only a failure that provably never
  * reached the server (offline, DNS, connect) keeps it.
  *
+ * A request that spends a one-time code or refresh token runs to its stored result even when the
+ * caller is cancelled (a rotation, a closed screen, a switched workspace): the server has issued a
+ * pair by then, and dropping it would lose the sign-in.
+ *
  * [clearAccountState] runs whenever the signed-in account may change (sign-out, a sign-in that
  * ended, or a new sign-in replacing a stored one); per-account caches must be cleared there so no
  * data crosses accounts.
@@ -58,8 +64,9 @@ class SessionManager(
     /**
      * Stores a new sign-in. One already stored here is replaced: its account state is cleared and
      * its refresh token revoked (best effort) so the old sign-in is not left live on the server.
+     * Cancelling the caller does not interrupt it: the code is spent once it is sent.
      */
-    suspend fun completeSignIn(code: String, codeVerifier: String, redirectUri: String) {
+    suspend fun completeSignIn(code: String, codeVerifier: String, redirectUri: String) = withContext(NonCancellable) {
         val response = api.exchange(code, codeVerifier, redirectUri, clientId)
         val replaced = mutex.withLock {
             val held = store.load()
@@ -67,8 +74,8 @@ class SessionManager(
             store.save(StoredTokens.from(response, now()))
             mutableState.value = SessionState.SignedIn
             held
-        } ?: return
-        revokeQuietly(replaced.refreshToken)
+        }
+        if (replaced != null) revokeQuietly(replaced.refreshToken)
     }
 
     override suspend fun accessToken(): String? {
@@ -88,26 +95,31 @@ class SessionManager(
         if (current.accessToken != seenAccessToken && !current.expiresWithin(now(), refreshWindowMs)) {
             return@withLock current.accessToken
         }
+        // The lock is awaited cancellably; from here the refresh token may be spent, so finish.
+        withContext(NonCancellable) { rotate(current) }
+    }
+
+    private suspend fun rotate(current: StoredTokens): String? {
         val response = try {
             api.refresh(current.refreshToken, clientId)
         } catch (e: RelayError.Server) {
             if (!e.endsSignIn) throw e
             endSignIn()
-            return@withLock null
+            return null
         } catch (e: RelayError.Malformed) {
             // The server answered, so it has already rotated the pair; the old refresh token is
             // spent and sending it again would be a replay. Start over instead.
             endSignIn()
-            return@withLock null
+            return null
         } catch (e: RelayError.Network) {
             if (!e.mayHaveReachedServer) throw e
             // The relay may have rotated the pair and the answer was lost; resending the old
             // refresh token would be a replay that revokes the sign-in everywhere. Start over.
             endSignIn()
-            return@withLock null
+            return null
         }
         store.save(StoredTokens.from(response, now()))
-        response.accessToken
+        return response.accessToken
     }
 
     private fun endSignIn() {
@@ -116,16 +128,19 @@ class SessionManager(
         mutableState.value = SessionState.SignedOut(SignOutReason.REVOKED)
     }
 
-    /** Forgets the sign-in here first, then asks the server to revoke it (best effort). */
-    suspend fun signOut() {
+    /**
+     * Forgets the sign-in here first, then asks the server to revoke it (best effort). Cancelling
+     * the caller does not stop it halfway, which would leave the sign-in live on the server.
+     */
+    suspend fun signOut() = withContext(NonCancellable) {
         val tokens = mutex.withLock {
             val held = store.load()
             store.clear()
             clearAccountState()
             mutableState.value = SessionState.SignedOut(SignOutReason.USER)
             held
-        } ?: return
-        revokeQuietly(tokens.refreshToken)
+        }
+        if (tokens != null) revokeQuietly(tokens.refreshToken)
     }
 
     private suspend fun revokeQuietly(refreshToken: String) {
