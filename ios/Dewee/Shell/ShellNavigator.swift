@@ -1,0 +1,32 @@
+import DeweeFeatures
+import SwiftUI
+
+/// Where one window is: the chosen tab and what is pushed in each. Every screen can open a chat,
+/// task or run from here (`@Environment(ShellNavigator.self)`).
+@MainActor
+@Observable
+final class ShellNavigator {
+    var selection: ShellTab = .chats
+    private var paths: [ShellTab: NavigationPath] = [:]
+
+    func path(in tab: ShellTab) -> Binding<NavigationPath> {
+        Binding(get: { self.paths[tab] ?? NavigationPath() }, set: { self.paths[tab] = $0 })
+    }
+
+    /// Opens a route in its own tab. From that tab it goes on top; from another tab it opens above
+    /// the tab's first screen, so Back leads somewhere that explains it.
+    func open(_ route: AppRoute) {
+        if selection != route.tab { paths[route.tab] = nil }
+        push(route, in: route.tab)
+        selection = route.tab
+    }
+
+    func push(_ value: some Hashable, in tab: ShellTab) {
+        paths[tab, default: NavigationPath()].append(value)
+    }
+
+    /// Leaves every screen of a workspace that closed. More holds nothing of a workspace.
+    func leaveWorkspace() {
+        paths = paths.filter { $0.key == .more }
+    }
+}

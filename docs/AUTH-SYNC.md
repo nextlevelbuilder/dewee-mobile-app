@@ -34,7 +34,8 @@ The Gateway registers the native apps as public first-party clients of the clien
   loopback redirect. The redirect must be on the host that serves the sign-in, so a staging build
   points its relay at `https://staging.app.dewee.sh/api/client/v1`. The committed relay stays a
   reserved `.invalid` placeholder until someone sets it locally.
-- The scopes requested are `workspaces chat`. Neither mobile client may hold `computer`.
+- iOS requests the scopes `workspaces chat work`, Android `workspaces chat`. Neither mobile client
+  may hold `computer`.
 - `GET /meta` does not advertise mobile sign-in. The apps offer it when the build has a client id
   and an https redirect. The Gateway's system switch `first_party_clients_mobile` (default on,
   follows `first_party_clients`) gates it: while off, a new sign-in returns to the app with

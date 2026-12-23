@@ -1,5 +1,6 @@
 @testable import Dewee
 import DeweeCore
+import DeweeFeatures
 import DeweeNetworking
 import DeweeTestSupport
 import XCTest
@@ -126,17 +127,25 @@ final class ChatStoreTests: XCTestCase {
     }
 
     private func store(
-        _ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), consent: AIConsentStore? = nil
+        _ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), consent: AIConsentStore? = nil,
+        chat: CapabilityState? = .on
     ) throws -> ChatStore {
         let client = RelayClient(configuration: try RelayConfiguration(baseURL: base, clientID: "dewee-ios"), transport: transport)
-        return ChatStore(client: client, tokens: StaticTokens(), drafts: drafts, consent: consent ?? self.consent(), defaults: defaults)
+        return ChatStore(
+            context: context(client, role: .owner, chat: chat), client: client, drafts: drafts, consent: consent ?? self.consent())
+    }
+
+    private func context(_ client: RelayClient, role: WorkspaceRole, chat: CapabilityState?) -> WorkspaceContext {
+        WorkspaceContext(
+            workspaceID: "ws_synthetic_0001", userID: "usr_synthetic_0001", role: role,
+            capabilities: WorkspaceCapabilities(
+                contractVersion: "2026-12-15", features: chat.map { ["chat": .init(state: $0)] } ?? [:]),
+            relay: client, tokens: StaticTokens(), isCurrent: { true })
     }
 
     private func readyStore(
         _ transport: ControlledTransport, drafts: ChatDraftStore = ChatDraftStore(fileURL: nil), consent: AIConsentStore? = nil
     ) async throws -> ChatStore {
-        try transport.reply("/workspaces", fixture: "fixtures/http/workspaces-ok.json")
-        try transport.reply("/capabilities", fixture: "fixtures/http/capabilities-ok.json")
         try transport.reply("/sessions", fixture: "fixtures/http/sessions-ok.json")
         let store = try store(transport, drafts: drafts, consent: consent)
         await store.load()
@@ -161,27 +170,23 @@ final class ChatStoreTests: XCTestCase {
 
     // MARK: Gating and states
 
-    func testLoadsWorkspaceCapabilitiesAndOwnChats() async throws {
+    func testLoadsOwnChatsOfTheOpenWorkspace() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        XCTAssertEqual(store.workspace?.id, "ws_synthetic_0001")
         XCTAssertEqual(store.sessions.count, 2)
         let sessionsCall = try XCTUnwrap(transport.requests(to: "/sessions").first)
+        XCTAssertTrue(sessionsCall.url?.path.contains("ws_synthetic_0001") == true)
         XCTAssertTrue(sessionsCall.url?.query?.contains("limit=50") == true)
     }
 
     func testChatClosedUnlessCapabilityIsExactlyOn() async throws {
-        let cases: [(String, CapabilityState)] = [
-            (#"{"contract_version":"2026-12-03","features":{"chat":{"state":"off","reason":"client_unavailable"}}}"#, .off),
-            (#"{"contract_version":"2026-12-03","features":{"chat":{"state":"forbidden","reason":"forbidden"}}}"#, .forbidden),
-            (#"{"contract_version":"2026-12-03","features":{"chat":{"state":"scope_required","reason":"scope_required"}}}"#, .scopeRequired),
-            (#"{"contract_version":"2026-12-03","features":{}}"#, .unsupported),
+        let cases: [(CapabilityState?, CapabilityState)] = [
+            (.off, .off), (.forbidden, .forbidden), (.scopeRequired, .scopeRequired), (nil, .unsupported),
+            (.unknown("later"), .unknown("later")),
         ]
-        for (json, expected) in cases {
+        for (reported, expected) in cases {
             let transport = ControlledTransport()
-            try transport.reply("/workspaces", fixture: "fixtures/http/workspaces-ok.json")
-            transport.reply("/capabilities", json: json)
-            let store = try store(transport)
+            let store = try store(transport, chat: reported)
             await store.load()
             XCTAssertEqual(store.access, .unavailable(expected))
             XCTAssertTrue(transport.requests(to: "/sessions").isEmpty, "no chat call while chat is not on")
@@ -189,23 +194,7 @@ final class ChatStoreTests: XCTestCase {
         }
     }
 
-    func testUnknownCapabilityStateFailsClosed() async throws {
-        let transport = ControlledTransport()
-        try transport.reply("/workspaces", fixture: "fixtures/http/workspaces-ok.json")
-        try transport.reply("/capabilities", fixture: "fixtures/http/capabilities-reject-unknown-state.json")
-        let store = try store(transport)
-        await store.load()
-        guard case .unavailable(.unknown) = store.access else { return XCTFail("got \(store.access)") }
-        XCTAssertTrue(transport.requests(to: "/sessions").isEmpty)
-    }
-
-    func testEmptyWorkspacesOfflineAndRevokedAreDistinct() async throws {
-        let empty = ControlledTransport()
-        try empty.reply("/workspaces", fixture: "fixtures/http/workspaces-empty.json")
-        let emptyStore = try store(empty)
-        await emptyStore.load()
-        XCTAssertEqual(emptyStore.access, .noWorkspace)
-
+    func testFailedAndRevokedAreDistinct() async throws {
         let unanswered = ControlledTransport() // no reply queued: the transport fails without an answer
         let unansweredStore = try store(unanswered)
         await unansweredStore.load()
@@ -213,12 +202,54 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertNotNil(failedID)
 
         let revoked = ControlledTransport()
-        try revoked.reply("/workspaces", fixture: "fixtures/http/workspaces-ok.json")
-        revoked.reply("/capabilities", status: 403, json: #"{"error":{"code":"forbidden","message":"Synthetic: no access."}}"#)
+        revoked.reply("/sessions", status: 403, json: #"{"error":{"code":"forbidden","message":"Synthetic: no access."}}"#)
         let revokedStore = try store(revoked)
         await revokedStore.load()
         guard case .revoked(let id) = revokedStore.access else { return XCTFail("got \(revokedStore.access)") }
         XCTAssertNotNil(id, "the request id stays copyable")
+    }
+
+    func testARoleChangeKeepsChatsAndClosedChatDoesNot() async throws {
+        let transport = ControlledTransport()
+        let store = try await readyStore(transport)
+        let open = store.conversation(for: store.sessions[0])
+        let client = RelayClient(configuration: try RelayConfiguration(baseURL: base, clientID: "dewee-ios"), transport: transport)
+        XCTAssertTrue(store.adopt(context(client, role: .member, chat: .on)))
+        XCTAssertTrue(store.conversation(for: store.sessions[0]) === open)
+        XCTAssertFalse(store.adopt(context(client, role: .member, chat: .off)))
+        store.close()
+        XCTAssertTrue(store.sessions.isEmpty)
+        XCTAssertNil(store.conversation(id: open.id))
+    }
+
+    func testANewChatWithAnAgentIsItsOwnAndKeepsItsAgent() async throws {
+        let transport = ControlledTransport()
+        let drafts = ChatDraftStore(fileURL: nil)
+        let store = try await readyStore(transport, drafts: drafts)
+        let plain = try XCTUnwrap(store.newConversation())
+        let helper = try XCTUnwrap(store.newConversation(agentKey: "helper"))
+        XCTAssertTrue(plain !== helper)
+        XCTAssertTrue(store.newConversation(agentKey: "helper") === helper)
+        XCTAssertNil(store.newConversation(agentKey: "Not a key"))
+        helper.draft = "for the helper"
+
+        let relaunched = try await readyStore(transport, drafts: drafts)
+        XCTAssertEqual(relaunched.newConversation()?.draft, "", "the plain new chat never takes another agent's draft")
+        let kept = try XCTUnwrap(relaunched.newConversation(agentKey: "helper"))
+        XCTAssertEqual(kept.draft, "for the helper")
+        kept.send()
+        try await eventually("the stream") { transport.openedStreams == 1 }
+        let sent = try body(try XCTUnwrap(transport.requests(to: "/chat/stream").first))
+        XCTAssertEqual(sent["agent_key"] as? String, "helper")
+        XCTAssertNil(sent["session_key"])
+        kept.shutdown()
+    }
+
+    func testAChatCanBeOpenedByItsKeyAlone() async throws {
+        let store = try await readyStore(ControlledTransport())
+        let listed = store.conversation(for: store.sessions[0])
+        XCTAssertTrue(store.conversation(sessionKey: store.sessions[0].key) === listed)
+        XCTAssertEqual(store.conversation(sessionKey: "agent:helper:app:direct:older").sessionKey, "agent:helper:app:direct:older")
     }
 
     func testOfflineIsReportedWithRequestID() {
@@ -232,8 +263,8 @@ final class ChatStoreTests: XCTestCase {
         let transport = ControlledTransport()
         let drafts = ChatDraftStore(fileURL: nil)
         let store = try await readyStore(transport, drafts: drafts)
-        let a = try XCTUnwrap(store.conversation(for: store.sessions[0]))
-        let b = try XCTUnwrap(store.conversation(for: store.sessions[1]))
+        let a = store.conversation(for: store.sessions[0])
+        let b = store.conversation(for: store.sessions[1])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         await a.loadHistory()
@@ -312,7 +343,7 @@ final class ChatStoreTests: XCTestCase {
     func testAcceptedTurnErrorReconcilesThroughHistoryWithCopyableRequestID() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         await chat.loadHistory() // the history before this turn is known
         chat.draft = "Tóm tắt doanh thu tuần này"
@@ -339,7 +370,7 @@ final class ChatStoreTests: XCTestCase {
     func testTurnThatNeverLandedGoesBackToTheComposer() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         await chat.loadHistory()
         chat.draft = "Lost question"
@@ -358,7 +389,7 @@ final class ChatStoreTests: XCTestCase {
     func testRejectedTurnIsResentOnRetry() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         await chat.loadHistory()
         transport.failNextStream(RelayError.server(status: 429, code: "rate_limited", message: "", retryAfterSeconds: 30, requestID: "req-429"))
@@ -377,7 +408,7 @@ final class ChatStoreTests: XCTestCase {
     func testStoppedFrameMeansAccessChanged() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         await chat.loadHistory()
         chat.draft = "Hi"
@@ -394,7 +425,7 @@ final class ChatStoreTests: XCTestCase {
     func testOpeningAChatReadsItsHistory() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"200","reset":false,"messages":[{"id":"m0","role":"user","content":"First page","created_at":""}]}"#)
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"200","next_cursor":"202","reset":false,"messages":[{"id":"m201","role":"assistant","content":"Last reply","created_at":""}]}"#)
         await chat.loadHistory()
@@ -410,7 +441,7 @@ final class ChatStoreTests: XCTestCase {
     func testHistoryFailureOffersReload() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", status: 503, json: #"{"error":{"code":"runtime_unavailable","message":"Synthetic."}}"#)
         await chat.loadHistory()
         XCTAssertEqual(chat.failure?.kind, .historyUnavailable)
@@ -423,7 +454,7 @@ final class ChatStoreTests: XCTestCase {
     func testFinishedTurnNeverEndsOrTrimsTheNextTurn() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         await chat.loadHistory()
 
@@ -466,7 +497,7 @@ final class ChatStoreTests: XCTestCase {
     func testSendingWaitsForHistory() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", status: 503, json: #"{"error":{"code":"runtime_unavailable","message":"Synthetic."}}"#)
         await chat.loadHistory()
         chat.draft = "Not yet"
@@ -479,7 +510,7 @@ final class ChatStoreTests: XCTestCase {
     func testIdenticalEarlierMessageIsNotTakenForTheDroppedTurn() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"1","reset":false,"messages":[{"id":"m0","role":"user","content":"ok","created_at":""}]}"#)
         await chat.loadHistory()
         chat.draft = "ok"
@@ -499,7 +530,7 @@ final class ChatStoreTests: XCTestCase {
     func testLandedTurnStaysOutOfTheComposer() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"1","reset":false,"messages":[{"id":"m0","role":"user","content":"ok","created_at":""}]}"#)
         await chat.loadHistory()
         chat.draft = "ok"
@@ -518,7 +549,7 @@ final class ChatStoreTests: XCTestCase {
     func testFailedReloadKeepsTheDecisionPendingUntilAReadSucceeds() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         await chat.loadHistory()
         chat.draft = "Lost unless kept"
@@ -557,7 +588,7 @@ final class ChatStoreTests: XCTestCase {
     func testReconcileWaitsForAHistoryReadAlreadyUnderWay() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: Self.emptyHistory)
         await chat.loadHistory()
         try await dropTurn("Landed while reading", chat: chat, transport: transport)
@@ -587,7 +618,7 @@ final class ChatStoreTests: XCTestCase {
     func testConcurrentHistoryLoadsShareOneRead() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.hold("chat/history")
         transport.reply("chat/history", json: Self.emptyHistory)
         let first = Task { await chat.loadHistory() }
@@ -603,7 +634,7 @@ final class ChatStoreTests: XCTestCase {
     func testSendDuringReconcileKeepsTheLiveTurnFree() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: Self.emptyHistory)
         await chat.loadHistory()
         try await dropTurn("First try", chat: chat, transport: transport)
@@ -647,7 +678,7 @@ final class ChatStoreTests: XCTestCase {
     private func failedOpen(_ error: Error, text: String) async throws -> ChatConversation {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: Self.emptyHistory)
         await chat.loadHistory()
         transport.failNextStream(error)
@@ -709,7 +740,7 @@ final class ChatStoreTests: XCTestCase {
     func testMessageFromAnotherDeviceIsNotTakenForTheDroppedTurn() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"1","reset":false,"messages":[{"id":"m0","role":"user","content":"Earlier","created_at":""}]}"#)
         await chat.loadHistory()
         try await dropTurn("Sent from the phone", chat: chat, transport: transport)
@@ -732,7 +763,7 @@ final class ChatStoreTests: XCTestCase {
     func testTurnPastTheHistoryReadCapIsHandedBackNotResent() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         let limit = ChatConversation.historyPageLimit
         let pages = ChatConversation.maximumHistoryPages
         for index in 0..<pages {
@@ -758,7 +789,7 @@ final class ChatStoreTests: XCTestCase {
     func testTurnAfterHistoryResetIsHandedBackNotResent() async throws {
         let transport = ControlledTransport()
         let store = try await readyStore(transport)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"3","reset":false,"messages":[{"id":"m0","role":"user","content":"One","created_at":""},{"id":"m1","role":"user","content":"Two","created_at":""},{"id":"m2","role":"user","content":"Three","created_at":""}]}"#)
         await chat.loadHistory()
         try await dropTurn("After compaction", chat: chat, transport: transport)
@@ -859,7 +890,7 @@ final class ChatStoreTests: XCTestCase {
         first.draft = "Kept for the first chat"
         let second = try XCTUnwrap(store.newConversation())
         second.draft = "Kept for the second chat"
-        store.shutdown() // the app ends before either chat was named
+        store.close() // the app ends before either chat was named
 
         // Relaunch: a fresh store reads the same file.
         let relaunchedTransport = ControlledTransport()
@@ -907,7 +938,7 @@ final class ChatStoreTests: XCTestCase {
         let transport = ControlledTransport()
         let consent = self.consent(allowing: [])
         let store = try await readyStore(transport, consent: consent)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         await chat.loadHistory()
         chat.draft = "Danh sách khách hàng tuần này"
@@ -938,7 +969,7 @@ final class ChatStoreTests: XCTestCase {
         let transport = ControlledTransport()
         let consent = self.consent()
         let store = try await readyStore(transport, consent: consent)
-        let chat = try XCTUnwrap(store.conversation(for: store.sessions[0]))
+        let chat = store.conversation(for: store.sessions[0])
         transport.reply("chat/history", json: #"{"session_key":"s","cursor":"0","next_cursor":"0","reset":false,"messages":[]}"#)
         await chat.loadHistory()
         transport.failNextStream(RelayError.server(status: 429, code: "rate_limited", message: "", retryAfterSeconds: 30, requestID: "req-429"))

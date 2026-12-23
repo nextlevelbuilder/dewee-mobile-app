@@ -1,8 +1,9 @@
 import DeweeCore
+import DeweeFeatures
 import SwiftUI
 import UIKit
 
-/// Account, privacy, help and app settings. Shows only entries that work today.
+/// The More tab: account and workspaces, privacy, help and app settings. Shows only entries that work today.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingSignOut = false
@@ -67,26 +68,56 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var accountSection: some View {
-        Section {
-            LabeledContent("Signed in to", value: model.serverHost ?? "Dewee")
-            if let chat = model.chat, !chat.workspaces.isEmpty {
-                ForEach(chat.workspaces) { workspace in
-                    LabeledContent {
-                        if workspace.id == chat.workspace?.id {
-                            Text("In use")
-                        }
-                    } label: {
-                        Text(workspace.name ?? String(localized: "Unnamed workspace"))
+        Section("Account") {
+            if let account = model.shell?.account {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let name = account.displayName, !name.isEmpty {
+                        Text(verbatim: name).font(.body.weight(.medium))
                     }
-                    .accessibilityElement(children: .combine)
+                    if !account.email.isEmpty {
+                        Text(verbatim: account.email).font(.subheadline).foregroundStyle(.secondary)
+                    }
                 }
+                .accessibilityElement(children: .combine)
             }
-        } header: {
-            Text("Account")
-        } footer: {
-            if let chat = model.chat, !chat.workspaces.isEmpty {
+            LabeledContent("Signed in to", value: model.serverHost ?? "Dewee")
+        }
+        if let shell = model.shell, !shell.workspaces.isEmpty {
+            Section {
+                ForEach(shell.workspaces) { workspace in
+                    WorkspaceRow(workspace: workspace, isChosen: workspace.id == shell.workspace?.id) {
+                        Task { await shell.select(workspace.id) }
+                    }
+                }
+            } header: {
+                Text("Workspaces")
+            } footer: {
                 Text("Workspaces you belong to on this server.")
             }
         }
+    }
+}
+
+/// One workspace with the person's role; choosing it switches to it.
+private struct WorkspaceRow: View {
+    let workspace: Workspace
+    let isChosen: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            LabeledContent {
+                if isChosen {
+                    Label("In use", systemImage: "checkmark")
+                }
+            } label: {
+                Text(workspace.displayName).foregroundStyle(.primary)
+                Text(workspace.status.isUsable ? workspace.role.label : workspace.status.label)
+            }
+        }
+        .frame(minHeight: 44)
+        .disabled(isChosen)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }

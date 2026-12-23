@@ -59,6 +59,9 @@ final class ChatConversation: Identifiable {
         !(consent?.isAllowed(workspaceID: workspaceID) ?? false)
     }
 
+    /// The agent a new chat was started with. Once the chat has its session key, that key decides.
+    let newChatAgentKey: String?
+
     private let client: RelayClient
     private let tokens: AccessTokenProviding
     private let drafts: ChatDraftStore
@@ -83,14 +86,18 @@ final class ChatConversation: Identifiable {
     static let historyPageLimit = 200
     static let maximumHistoryPages = 20
 
-    /// - Parameter localID: the local id of a new chat whose draft was kept from an earlier run;
-    ///   nil starts a fresh one.
+    /// - Parameters:
+    ///   - agentKey: the agent a new chat talks to; nil lets the workspace choose.
+    ///   - localID: the local id of a new chat whose draft was kept from an earlier run, which also
+    ///     names its agent; nil starts a fresh one.
     init(
         workspaceID: String, sessionKey: String?, title: String,
         client: RelayClient, tokens: AccessTokenProviding, drafts: ChatDraftStore,
-        localID: String? = nil
+        agentKey: String? = nil, localID: String? = nil
     ) {
-        id = sessionKey ?? localID ?? "\(Self.newChatPrefix)\(UUID().uuidString)"
+        let id = sessionKey ?? localID ?? Self.newLocalID(agentKey: agentKey)
+        self.id = id
+        newChatAgentKey = sessionKey == nil ? Self.agentKey(ofNewChat: id) : nil
         self.workspaceID = workspaceID
         self.sessionKey = sessionKey
         self.title = title
@@ -113,6 +120,18 @@ final class ChatConversation: Identifiable {
     /// Whether a draft's chat name belongs to a new chat that has no session key yet.
     static func isNewChatDraftName(_ name: String) -> Bool {
         name == legacyNewChatDraftName || name.hasPrefix(newChatPrefix)
+    }
+
+    /// A new chat's agent is part of its local id, so a draft kept for that agent still goes to it
+    /// after a relaunch. An agent key cannot hold the separator.
+    private static func newLocalID(agentKey: String?) -> String {
+        "\(newChatPrefix)\(UUID().uuidString)" + (agentKey.map { "@\($0)" } ?? "")
+    }
+
+    static func agentKey(ofNewChat localID: String) -> String? {
+        guard let separator = localID.firstIndex(of: "@") else { return nil }
+        let key = String(localID[localID.index(after: separator)...])
+        return ChatTurnRequest.isAgentKey(key) ? key : nil
     }
 
     /// True for a new chat nothing was sent from yet.
@@ -236,7 +255,8 @@ final class ChatConversation: Identifiable {
         do {
             let handle = try await client.openChatStream(
                 workspaceID: workspaceID,
-                body: ChatTurnRequest(message: text, sessionKey: sessionKey),
+                body: ChatTurnRequest(
+                    message: text, sessionKey: sessionKey, agentKey: sessionKey == nil ? newChatAgentKey : nil),
                 tokens: tokens
             )
             requestID = handle.requestID

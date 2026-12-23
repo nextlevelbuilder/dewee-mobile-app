@@ -12,11 +12,11 @@ struct PrivacyView: View {
                 Text(AIConsentView.explanation)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let chat = model.chat, !chat.workspaces.isEmpty {
+            if let shell = model.shell, !shell.workspaces.isEmpty {
                 Section {
-                    ForEach(chat.workspaces) { workspace in
+                    ForEach(shell.workspaces) { workspace in
                         Toggle(isOn: binding(for: workspace.id)) {
-                            Text(workspace.name ?? String(localized: "Unnamed workspace"))
+                            Text(workspace.displayName)
                         }
                         .frame(minHeight: 44)
                     }

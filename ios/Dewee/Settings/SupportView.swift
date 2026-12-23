@@ -65,7 +65,6 @@ struct SupportView: View {
         case .failed: "Unavailable"
         case .ready(_, .available): "Ready"
         case .ready(_, .notConfigured): "Sign-in not set up in this build"
-        case .ready(_, .systemUpdateRequired): "Needs iOS 17.4 or later"
         }
     }
 }

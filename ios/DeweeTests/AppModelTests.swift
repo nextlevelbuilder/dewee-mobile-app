@@ -1,6 +1,7 @@
 @testable import Dewee
 import DeweeAuth
 import DeweeCore
+import DeweeFeatures
 import DeweeNetworking
 import DeweeTestSupport
 import XCTest
@@ -122,10 +123,12 @@ final class AppModelTests: XCTestCase {
         let model = try model(try metaOK, session: session, drafts: drafts)
         await model.start()
         XCTAssertTrue(model.isSignedIn)
+        XCTAssertNotNil(model.shell)
         drafts.setDraft("unsent", for: named)
         model.consent.setAllowed(true, workspaceID: "ws_synthetic_0001")
         await model.signOut()
         XCTAssertFalse(model.isSignedIn)
+        XCTAssertNil(model.shell)
         XCTAssertEqual(drafts.draft(for: named), "")
         XCTAssertFalse(model.consent.isAllowed(workspaceID: "ws_synthetic_0001"), "the next account is asked again")
     }
@@ -253,6 +256,23 @@ final class AppModelTests: XCTestCase {
     }
 }
 
+@MainActor
+final class ShellNavigatorTests: XCTestCase {
+    func testARouteOpensInItsTabAboveItsFirstScreen() {
+        let navigator = ShellNavigator()
+        navigator.open(.task(id: "a"))
+        XCTAssertEqual(navigator.selection, .tasks)
+        navigator.open(.run(id: "b"))
+        XCTAssertEqual(navigator.path(in: .tasks).wrappedValue.count, 2, "from the same tab it goes on top")
+        navigator.open(.chat(sessionKey: "s"))
+        navigator.open(.task(id: "c"))
+        XCTAssertEqual(navigator.path(in: .tasks).wrappedValue.count, 1, "from another tab it starts over")
+        navigator.leaveWorkspace()
+        XCTAssertTrue(ShellTab.allCases.allSatisfy { navigator.path(in: $0).wrappedValue.isEmpty })
+        XCTAssertEqual(navigator.selection, .tasks, "the person stays on their tab")
+    }
+}
+
 final class AppResourceTests: XCTestCase {
     func testThemeLoadsSharedTokensFromAppBundle() {
         XCTAssertTrue(Theme.bundled(.main).isFromTokens)
@@ -261,12 +281,9 @@ final class AppResourceTests: XCTestCase {
     func testVietnameseLocalizationIsBundled() throws {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "vi", ofType: "lproj"))
         let vi = try XCTUnwrap(Bundle(path: path))
-        XCTAssertEqual(
-            vi.localizedString(forKey: "Update iOS to sign in", value: nil, table: nil),
-            "Cập nhật iOS để đăng nhập"
-        )
+        XCTAssertEqual(vi.localizedString(forKey: "More", value: nil, table: nil), "Thêm")
         XCTAssertEqual(vi.localizedString(forKey: "Chats", value: nil, table: nil), "Trò chuyện")
-        XCTAssertEqual(vi.localizedString(forKey: "Settings", value: nil, table: nil), "Cài đặt")
+        XCTAssertEqual(vi.localizedString(forKey: "Inbox", value: nil, table: nil), "Hộp thư")
         XCTAssertEqual(vi.localizedString(forKey: "Allow and send", value: nil, table: nil), "Cho phép và gửi")
     }
 }

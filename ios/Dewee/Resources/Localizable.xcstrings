@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ is asking": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ đang hỏi"
+          }
+        }
+      }
+    },
+    "A workspace owner or admin can turn this on in workspace settings.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chủ sở hữu hoặc quản trị viên có thể bật mục này trong cài đặt không gian làm việc."
+          }
+        }
+      }
+    },
     "Account": {
       "localizations": {
         "vi": {
@@ -11,12 +31,52 @@
         }
       }
     },
+    "Active": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang hoạt động"
+          }
+        }
+      }
+    },
+    "Admin": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quản trị viên"
+          }
+        }
+      }
+    },
     "Allow and send": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Cho phép và gửi"
+          }
+        }
+      }
+    },
+    "An agent is asking": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một agent đang hỏi"
+          }
+        }
+      }
+    },
+    "Answer these in Dewee on the web or desktop.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy trả lời các yêu cầu này trên Dewee web hoặc máy tính."
           }
         }
       }
@@ -37,6 +97,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Phiên bản ứng dụng"
+          }
+        }
+      }
+    },
+    "Approve a command": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duyệt một lệnh"
+          }
+        }
+      }
+    },
+    "Approve a workflow step": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duyệt một bước quy trình"
           }
         }
       }
@@ -87,46 +167,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Huỷ"
-          }
-        }
-      }
-    },
-    "Chat is turned off in this workspace": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trò chuyện đang tắt trong không gian làm việc này"
-          }
-        }
-      }
-    },
-    "Chat isn't available on this server": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Máy chủ này chưa có trò chuyện"
-          }
-        }
-      }
-    },
-    "Chat isn't available right now": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trò chuyện hiện chưa dùng được"
-          }
-        }
-      }
-    },
-    "Chat needs one more permission": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trò chuyện cần thêm một quyền"
           }
         }
       }
@@ -291,6 +331,16 @@
         }
       }
     },
+    "Done": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xong"
+          }
+        }
+      }
+    },
     "Earlier messages couldn't load.": {
       "localizations": {
         "vi": {
@@ -301,12 +351,52 @@
         }
       }
     },
+    "Expires %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hết hạn %@"
+          }
+        }
+      }
+    },
+    "Failed": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thất bại"
+          }
+        }
+      }
+    },
+    "Finish setting it up on the web, then check again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy hoàn tất thiết lập trên web rồi kiểm tra lại."
+          }
+        }
+      }
+    },
     "Finish setting up your workspace on the web, then check again.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Hãy hoàn tất thiết lập không gian làm việc trên web, rồi kiểm tra lại."
+          }
+        }
+      }
+    },
+    "Finished": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết thúc"
           }
         }
       }
@@ -361,6 +451,26 @@
         }
       }
     },
+    "It can't be used until it is active again. You can see why in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn chưa thể dùng không gian làm việc này cho đến khi nó hoạt động trở lại. Xem lý do trên Dewee web."
+          }
+        }
+      }
+    },
+    "It was removed, or you can no longer see it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục này đã bị xóa hoặc bạn không còn xem được nữa."
+          }
+        }
+      }
+    },
     "Keeps your message without sending it": {
       "localizations": {
         "vi": {
@@ -377,6 +487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ngôn ngữ và vùng"
+          }
+        }
+      }
+    },
+    "Last update": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cập nhật gần nhất"
           }
         }
       }
@@ -411,6 +531,26 @@
         }
       }
     },
+    "Loading…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải…"
+          }
+        }
+      }
+    },
+    "Member": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thành viên"
+          }
+        }
+      }
+    },
     "Message": {
       "localizations": {
         "vi": {
@@ -421,12 +561,22 @@
         }
       }
     },
-    "Needs iOS 17.4 or later": {
+    "More": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cần iOS 17.4 trở lên"
+            "value": "Thêm"
+          }
+        }
+      }
+    },
+    "Needs you": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần bạn"
           }
         }
       }
@@ -451,6 +601,26 @@
         }
       }
     },
+    "No steps were recorded.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có bước nào được ghi lại."
+          }
+        }
+      }
+    },
+    "No tasks yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có công việc nào"
+          }
+        }
+      }
+    },
     "No workspace yet": {
       "localizations": {
         "vi": {
@@ -467,6 +637,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không phải máy chủ ứng dụng Dewee"
+          }
+        }
+      }
+    },
+    "Not available on this server": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này chưa hỗ trợ"
+          }
+        }
+      }
+    },
+    "Not available right now": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện chưa dùng được"
           }
         }
       }
@@ -491,12 +681,42 @@
         }
       }
     },
+    "Not included in your role": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai trò của bạn không bao gồm mục này"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Để sau"
+          }
+        }
+      }
+    },
+    "Not ready yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa sẵn sàng"
+          }
+        }
+      }
+    },
+    "Nothing needs you": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có gì cần bạn"
           }
         }
       }
@@ -521,6 +741,56 @@
         }
       }
     },
+    "One more permission needed": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần thêm một quyền"
+          }
+        }
+      }
+    },
+    "Opening your workspace…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang mở không gian làm việc của bạn…"
+          }
+        }
+      }
+    },
+    "Operator": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vận hành"
+          }
+        }
+      }
+    },
+    "Outcome unknown": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa rõ kết quả"
+          }
+        }
+      }
+    },
+    "Owner": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chủ sở hữu"
+          }
+        }
+      }
+    },
     "Privacy and AI": {
       "localizations": {
         "vi": {
@@ -537,6 +807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chính sách quyền riêng tư"
+          }
+        }
+      }
+    },
+    "Progress": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiến độ"
           }
         }
       }
@@ -571,6 +851,26 @@
         }
       }
     },
+    "Role unknown": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa rõ vai trò"
+          }
+        }
+      }
+    },
+    "Run": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lượt chạy"
+          }
+        }
+      }
+    },
     "Send": {
       "localizations": {
         "vi": {
@@ -591,12 +891,12 @@
         }
       }
     },
-    "Settings": {
+    "Show more": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cài đặt"
+            "value": "Xem thêm"
           }
         }
       }
@@ -631,12 +931,12 @@
         }
       }
     },
-    "Sign out and sign in again to allow chat on this device.": {
+    "Sign out and sign in again to allow this on your device.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hãy đăng xuất rồi đăng nhập lại để cho phép trò chuyện trên thiết bị này."
+            "value": "Đăng xuất rồi đăng nhập lại để cho phép mục này trên thiết bị của bạn."
           }
         }
       }
@@ -691,22 +991,32 @@
         }
       }
     },
-    "Signing in to Dewee needs iOS 17.4 or later. Update in Settings › General › Software Update, then come back.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đăng nhập Dewee cần iOS 17.4 trở lên. Hãy cập nhật trong Cài đặt › Cài đặt chung › Cập nhật phần mềm, rồi quay lại."
-          }
-        }
-      }
-    },
     "Signing in…": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Đang đăng nhập…"
+          }
+        }
+      }
+    },
+    "Some requests aren't shown here. See all of them in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một số yêu cầu không hiển thị ở đây. Xem tất cả trên Dewee web."
+          }
+        }
+      }
+    },
+    "Some tasks can't be shown in this version of the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên bản ứng dụng này không hiển thị được một số công việc."
           }
         }
       }
@@ -721,12 +1031,52 @@
         }
       }
     },
+    "Started": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu"
+          }
+        }
+      }
+    },
     "Status": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Trạng thái"
+          }
+        }
+      }
+    },
+    "Status unknown": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa rõ trạng thái"
+          }
+        }
+      }
+    },
+    "Step": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bước"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các bước"
           }
         }
       }
@@ -761,12 +1111,32 @@
         }
       }
     },
+    "Suspended": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tạm ngưng"
+          }
+        }
+      }
+    },
     "Switch workspace": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Đổi không gian làm việc"
+          }
+        }
+      }
+    },
+    "Task": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công việc"
           }
         }
       }
@@ -811,6 +1181,16 @@
         }
       }
     },
+    "The link to it isn't valid. Open your chats and start there.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liên kết này không hợp lệ. Hãy mở danh sách trò chuyện và bắt đầu từ đó."
+          }
+        }
+      }
+    },
     "The relay address in the build configuration is missing or not https.": {
       "localizations": {
         "vi": {
@@ -841,12 +1221,32 @@
         }
       }
     },
-    "The server reported a chat state this version of the app doesn't recognize, so chat stays off. Update the app to continue.": {
+    "The server doesn't allow this for your account in this workspace.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máy chủ báo một trạng thái trò chuyện mà phiên bản ứng dụng này không nhận ra, nên trò chuyện vẫn tắt. Hãy cập nhật ứng dụng để tiếp tục."
+            "value": "Máy chủ không cho phép tài khoản của bạn dùng mục này trong không gian làm việc này."
+          }
+        }
+      }
+    },
+    "The server reported a state this version of the app doesn't recognize, so this stays off. Update the app to continue.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ báo một trạng thái mà phiên bản ứng dụng này không nhận ra nên mục này vẫn tắt. Hãy cập nhật ứng dụng để tiếp tục."
+          }
+        }
+      }
+    },
+    "The server reported a workspace status this version of the app doesn't recognize. Update the app to continue.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ báo một trạng thái không gian làm việc mà phiên bản ứng dụng này không nhận ra. Hãy cập nhật ứng dụng để tiếp tục."
           }
         }
       }
@@ -857,16 +1257,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa xác nhận được việc dừng. Hãy thử dừng lại lần nữa."
-          }
-        }
-      }
-    },
-    "The workspace owner can turn chat on in workspace settings.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chủ không gian làm việc có thể bật trò chuyện trong phần cài đặt không gian làm việc."
           }
         }
       }
@@ -901,6 +1291,16 @@
         }
       }
     },
+    "This chat can't be opened": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không mở được cuộc trò chuyện này"
+          }
+        }
+      }
+    },
     "This chat can't continue. Start a new chat to keep going.": {
       "localizations": {
         "vi": {
@@ -931,6 +1331,26 @@
         }
       }
     },
+    "This couldn't be refreshed and may be out of date.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không làm mới được nên nội dung này có thể đã cũ."
+          }
+        }
+      }
+    },
+    "This isn't here any more": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục này không còn ở đây"
+          }
+        }
+      }
+    },
     "This server doesn't accept sign-in from this app yet.": {
       "localizations": {
         "vi": {
@@ -941,12 +1361,12 @@
         }
       }
     },
-    "This server doesn't offer chat in the app yet. You can keep chatting on the web.": {
+    "This server doesn't offer this in the app yet. You can use it in Dewee on the web.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máy chủ này chưa hỗ trợ trò chuyện trong ứng dụng. Bạn vẫn có thể trò chuyện trên web."
+            "value": "Máy chủ này chưa hỗ trợ mục này trong ứng dụng. Bạn có thể dùng trên Dewee web."
           }
         }
       }
@@ -957,6 +1377,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Máy chủ này không hỗ trợ ứng dụng Dewee"
+          }
+        }
+      }
+    },
+    "This workspace can't be opened": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không mở được không gian làm việc này"
+          }
+        }
+      }
+    },
+    "This workspace is suspended": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không gian làm việc này đang tạm ngưng"
+          }
+        }
+      }
+    },
+    "This workspace isn't ready yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không gian làm việc này chưa sẵn sàng"
           }
         }
       }
@@ -987,6 +1437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thử lại"
+          }
+        }
+      }
+    },
+    "Turned off in this workspace": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tắt trong không gian làm việc này"
           }
         }
       }
@@ -1031,12 +1491,12 @@
         }
       }
     },
-    "Update iOS to sign in": {
+    "Untitled task": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cập nhật iOS để đăng nhập"
+            "value": "Công việc chưa có tên"
           }
         }
       }
@@ -1047,6 +1507,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dùng tài khoản Dewee hiện có. Việc đăng nhập mở trong trình duyệt an toàn của hệ thống."
+          }
+        }
+      }
+    },
+    "Viewer": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Người xem"
+          }
+        }
+      }
+    },
+    "Waiting for a person": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chờ con người"
+          }
+        }
+      }
+    },
+    "Waiting on others": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chờ người khác"
+          }
+        }
+      }
+    },
+    "When an agent asks for approval or has a question, it shows up here.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi agent cần duyệt hoặc có câu hỏi, yêu cầu sẽ hiện ở đây."
+          }
+        }
+      }
+    },
+    "When an agent works on something for you, you can follow it here.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi agent làm việc cho bạn, bạn có thể theo dõi tại đây."
           }
         }
       }
@@ -1071,22 +1581,22 @@
         }
       }
     },
-    "Workspace": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không gian làm việc"
-          }
-        }
-      }
-    },
     "Workspace: %@": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Không gian làm việc: %@"
+          }
+        }
+      }
+    },
+    "Workspaces": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không gian làm việc"
           }
         }
       }
@@ -1101,12 +1611,22 @@
         }
       }
     },
-    "You can change this at any time in Settings, under Privacy and AI.": {
+    "You can change this at any time in More, under Privacy and AI.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bạn có thể thay đổi điều này bất cứ lúc nào trong Cài đặt, mục Quyền riêng tư và AI."
+            "value": "Bạn có thể thay đổi bất cứ lúc nào trong Thêm, mục Quyền riêng tư và AI."
+          }
+        }
+      }
+    },
+    "You can turn this on in workspace settings on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn có thể bật mục này trong cài đặt không gian làm việc trên web."
           }
         }
       }
@@ -1127,6 +1647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bạn đang ngoại tuyến"
+          }
+        }
+      }
+    },
+    "You're offline. This may be out of date.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đang ngoại tuyến. Nội dung này có thể đã cũ."
           }
         }
       }
@@ -1171,22 +1701,12 @@
         }
       }
     },
-    "Your role doesn't include chat": {
+    "Your role in this workspace doesn't include this. The workspace owner can change it.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vai trò của bạn không bao gồm trò chuyện"
-          }
-        }
-      }
-    },
-    "Your role in this workspace doesn't allow chat. The workspace owner can change it.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vai trò của bạn trong không gian làm việc này không cho phép trò chuyện. Chủ không gian làm việc có thể thay đổi điều này."
+            "value": "Vai trò của bạn trong không gian làm việc này không bao gồm mục này. Chủ sở hữu không gian làm việc có thể thay đổi."
           }
         }
       }

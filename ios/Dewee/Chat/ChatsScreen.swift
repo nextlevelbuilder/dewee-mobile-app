@@ -1,4 +1,5 @@
 import DeweeCore
+import DeweeFeatures
 import SwiftUI
 
 /// Navigation value for one open conversation.
@@ -6,36 +7,38 @@ struct ChatRoute: Hashable {
     let conversationID: String
 }
 
-/// The signed-in Chats section: a designed state for every way chat can be unavailable, otherwise
-/// the member's own chats with a new-chat action.
+/// The Chats section: the member's own chats with a new-chat action.
 struct ChatsScreen: View {
     let store: ChatStore
 
     var body: some View {
-        content
-            .navigationDestination(for: ChatRoute.self) { route in
-                ChatDestination(store: store, route: route)
-            }
-            .task {
+        ChatAccessView(store: store) {
+            SessionListView(store: store)
+        }
+    }
+}
+
+/// Reads the chats, then shows `content`; until then a designed state for every way chat can be
+/// unavailable.
+private struct ChatAccessView<Content: View>: View {
+    let store: ChatStore
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        state
+            // The store is a new one after chat was closed and opened again.
+            .task(id: ObjectIdentifier(store)) {
                 if store.access == .loading { await store.load() }
             }
     }
 
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private var state: some View {
         switch store.access {
         case .loading:
             ProgressView("Loading chats…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .noWorkspace:
-            StateView(
-                systemImage: "building.2",
-                title: "No workspace yet",
-                message: "Finish setting up your workspace on the web, then check again.",
-                actionTitle: "Check again",
-                action: { Task { await store.load() } }
-            )
         case .unavailable(let state):
-            ChatUnavailableView(state: state) { Task { await store.load() } }
+            CapabilityUnavailableView(state: state)
         case .offline(let requestID):
             StateView(
                 systemImage: "wifi.slash",
@@ -43,7 +46,7 @@ struct ChatsScreen: View {
                 message: "Check your connection, then try again. Your drafts are kept on this device.",
                 requestID: requestID,
                 actionTitle: "Try again",
-                action: { Task { await store.load() } }
+                action: load
             )
         case .revoked(let requestID):
             StateView(
@@ -52,7 +55,7 @@ struct ChatsScreen: View {
                 message: "Your sign-in or your role in this workspace changed. Check again, or sign out and sign in again.",
                 requestID: requestID,
                 actionTitle: "Check again",
-                action: { Task { await store.load() } }
+                action: load
             )
         case .failed(_, let requestID):
             StateView(
@@ -61,58 +64,55 @@ struct ChatsScreen: View {
                 message: "The server couldn't answer right now. Try again in a moment.",
                 requestID: requestID,
                 actionTitle: "Try again",
-                action: { Task { await store.load() } }
+                action: load
             )
         case .ready:
-            SessionListView(store: store)
+            content()
         }
+    }
+
+    private func load() {
+        Task { await store.load() }
     }
 }
 
-/// One plain sentence per capability state; anything other than `on` keeps chat closed.
-private struct ChatUnavailableView: View {
-    let state: CapabilityState
-    let checkAgain: () -> Void
+/// A chat opened from elsewhere: one of the person's chats by its key, or a new chat with an agent.
+struct LinkedChatScreen: View {
+    enum Target: Hashable {
+        case session(key: String)
+        case newChat(agentKey: String)
+    }
+
+    let store: ChatStore
+    let target: Target
+    let workspaceName: String
+    @State private var route: ChatRoute?
+    @State private var isMissing = false
 
     var body: some View {
-        switch state {
-        case .off:
-            StateView(
-                systemImage: "pause.circle",
-                title: "Chat is turned off in this workspace",
-                message: "The workspace owner can turn chat on in workspace settings.",
-                actionTitle: "Check again", action: checkAgain
-            )
-        case .scopeRequired:
-            StateView(
-                systemImage: "key",
-                title: "Chat needs one more permission",
-                message: "Sign out and sign in again to allow chat on this device.",
-                actionTitle: "Check again", action: checkAgain
-            )
-        case .forbidden:
-            StateView(
-                systemImage: "person.crop.circle.badge.xmark",
-                title: "Your role doesn't include chat",
-                message: "Your role in this workspace doesn't allow chat. The workspace owner can change it.",
-                actionTitle: "Check again", action: checkAgain
-            )
-        case .unsupported:
-            StateView(
-                systemImage: "bubble.left.and.exclamationmark.bubble.right",
-                title: "Chat isn't available on this server",
-                message: "This server doesn't offer chat in the app yet. You can keep chatting on the web.",
-                actionTitle: "Check again", action: checkAgain
-            )
-        case .unknown, .on:
-            // `.on` never reaches here; an unknown state is treated as closed.
-            StateView(
-                systemImage: "questionmark.circle",
-                title: "Chat isn't available right now",
-                message: "The server reported a chat state this version of the app doesn't recognize, so chat stays off. Update the app to continue.",
-                actionTitle: "Check again", action: checkAgain
-            )
+        ChatAccessView(store: store) {
+            if let route {
+                ChatDestination(store: store, route: route, workspaceName: workspaceName)
+            } else if isMissing {
+                StateView(
+                    systemImage: "bubble.left.and.exclamationmark.bubble.right",
+                    title: "This chat can't be opened",
+                    message: "The link to it isn't valid. Open your chats and start there."
+                )
+            } else {
+                ProgressView().onAppear(perform: resolve)
+            }
         }
+    }
+
+    private func resolve() {
+        let conversation: ChatConversation?
+        switch target {
+        case .session(let key): conversation = store.conversation(sessionKey: key)
+        case .newChat(let agentKey): conversation = store.newConversation(agentKey: agentKey)
+        }
+        route = conversation.map { ChatRoute(conversationID: $0.id) }
+        isMissing = conversation == nil
     }
 }
 
@@ -120,10 +120,11 @@ private struct ChatUnavailableView: View {
 struct ChatDestination: View {
     let store: ChatStore
     let route: ChatRoute
+    let workspaceName: String
 
     var body: some View {
         if let conversation = store.conversation(id: route.conversationID) {
-            ChatView(conversation: conversation, workspaceName: store.workspace?.name)
+            ChatView(conversation: conversation, workspaceName: workspaceName)
         } else {
             StateView(
                 systemImage: "bubble.left.and.exclamationmark.bubble.right",
@@ -136,7 +137,7 @@ struct ChatDestination: View {
 
 private struct SessionListView: View {
     let store: ChatStore
-    @State private var newChat: ChatRoute?
+    @Environment(ShellNavigator.self) private var navigator
 
     var body: some View {
         Group {
@@ -157,10 +158,8 @@ private struct SessionListView: View {
                     }
                     Section {
                         ForEach(store.sessions) { session in
-                            if let conversation = store.conversation(for: session) {
-                                NavigationLink(value: ChatRoute(conversationID: conversation.id)) {
-                                    SessionRow(session: session, isRunning: store.isRunning(sessionKey: session.key))
-                                }
+                            NavigationLink(value: ChatRoute(conversationID: store.conversation(for: session).id)) {
+                                SessionRow(session: session, isRunning: store.isRunning(sessionKey: session.key))
                             }
                         }
                     }
@@ -168,15 +167,7 @@ private struct SessionListView: View {
                 .refreshable { await store.refreshSessions() }
             }
         }
-        .navigationDestination(item: $newChat) { route in
-            ChatDestination(store: store, route: route)
-        }
         .toolbar {
-            if store.workspaces.count > 1 {
-                ToolbarItem(placement: .topBarLeading) {
-                    WorkspaceMenu(store: store)
-                }
-            }
             ToolbarItem(placement: .primaryAction) {
                 Button(action: openNewChat) {
                     Label("New chat", systemImage: "square.and.pencil")
@@ -188,7 +179,7 @@ private struct SessionListView: View {
 
     private func openNewChat() {
         guard let conversation = store.newConversation() else { return }
-        newChat = ChatRoute(conversationID: conversation.id)
+        navigator.push(ChatRoute(conversationID: conversation.id), in: .chats)
     }
 }
 
@@ -216,29 +207,6 @@ private struct SessionRow: View {
         }
         .frame(minHeight: theme.minimumTouchTarget, alignment: .leading)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct WorkspaceMenu: View {
-    let store: ChatStore
-
-    var body: some View {
-        Menu {
-            ForEach(store.workspaces) { workspace in
-                Button {
-                    Task { await store.selectWorkspace(workspace.id) }
-                } label: {
-                    if workspace.id == store.workspace?.id {
-                        Label(workspace.name ?? String(localized: "Workspace"), systemImage: "checkmark")
-                    } else {
-                        Text(workspace.name ?? String(localized: "Workspace"))
-                    }
-                }
-            }
-        } label: {
-            Label(store.workspace?.name ?? String(localized: "Workspace"), systemImage: "building.2")
-        }
-        .accessibilityLabel(Text("Switch workspace"))
     }
 }
 

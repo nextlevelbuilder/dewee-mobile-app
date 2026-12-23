@@ -34,7 +34,7 @@ struct AIConsentView: View {
                     .font(.body)
                     .foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("You can change this at any time in Settings, under Privacy and AI.")
+                Text("You can change this at any time in More, under Privacy and AI.")
                     .font(.body)
                     .foregroundStyle(theme.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
