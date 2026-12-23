@@ -205,10 +205,10 @@ final class SampleWorkspace {
         decided(approval("apr_demo_0003").merging([
             "command": "python3 tools/close_month.py --month 11",
             "command_summary": t("Close the books for November", "Khóa sổ tháng 11"),
-        ]) { $1 }, "approved"),
+        ]) { $1 }, "approved", secondsAgo: 7_300),
         decided(approval("apr_demo_0004").merging([
             "command": "rm -rf /workspace/drawings/old", "command_summary": t("Delete the old drawings", "Xóa các bản vẽ cũ"),
-        ]) { $1 }, "denied", reason: t("We still need them.", "Chúng ta vẫn còn cần.")),
+        ]) { $1 }, "denied", reason: t("We still need them.", "Chúng ta vẫn còn cần."), secondsAgo: 90_000),
     ]
 
     private func approval(_ id: String) -> JSONObject {
@@ -236,10 +236,13 @@ final class SampleWorkspace {
         ]) { $1 }
     }
 
-    func decided(_ approval: JSONObject, _ status: String, reason: String = "") -> JSONObject {
+    func decided(
+        _ approval: JSONObject, _ status: String, reason: String = "", secondsAgo: Int = 30
+    ) -> JSONObject {
         approval.merging([
             "status": status, "display_state": status, "actionable": false, "approve_allowed": false,
-            "resolver_user_id": Self.me, "decision_reason": reason, "resolved_at": epoch - 30, "updated_at": epoch - 30,
+            "resolver_user_id": Self.me, "decision_reason": reason, "resolved_at": epoch - secondsAgo,
+            "updated_at": epoch - secondsAgo,
         ]) { $1 }
     }
 
@@ -308,9 +311,11 @@ final class SampleWorkspace {
             "run_id": Self.run, "has_more": false,
             "items": [
                 step(1, "run.status", "started", nil, nil, 9),
-                step(2, "tool.call", "completed", t("Read the order sheet", "Đọc bảng đơn hàng"), "read_file", 8),
-                step(3, "tool.call", "failed", t("Open last year's archive", "Mở kho lưu trữ năm trước"), "read_file", 6),
-                step(4, "tool.call", "running", t("Work out the totals by product", "Tính tổng theo từng sản phẩm"), "run_query", 2),
+                step(2, "tool.call", "running", t("Read the order sheet", "Đọc bảng đơn hàng"), "read_file", 8),
+                step(3, "tool.result", "completed", nil, "read_file", 7),
+                step(4, "tool.call", "running", t("Open last year's archive", "Mở kho lưu trữ năm trước"), "list_files", 6),
+                step(5, "tool.result", "failed", nil, "list_files", 5),
+                step(6, "tool.call", "running", t("Work out the totals by product", "Tính tổng theo từng sản phẩm"), "run_query", 2),
             ],
         ]
     }
@@ -343,7 +348,7 @@ final class SampleWorkspace {
     private var usage: JSONObject {
         let counts: JSONObject = [
             "input_tokens": 1_284_300, "output_tokens": 212_900, "cache_read_tokens": 0, "cache_create_tokens": 0,
-            "request_count": 418, "llm_call_count": 655, "tool_call_count": 240, "error_count": 3, "avg_duration_ms": 2_400,
+            "llm_call_count": 655, "tool_call_count": 240, "error_count": 3, "avg_duration_ms": 2_400,
         ]
         return [
             "from": at(days: 20), "to": at(), "currency": "USD",
@@ -352,8 +357,8 @@ final class SampleWorkspace {
             "total_cache_read_tokens": 0, "total_cache_create_tokens": 0, "total_thinking_tokens": 0, "total_cost": 18.42,
             "total_requests": 418, "total_llm_calls": 655, "total_tool_calls": 240, "total_errors": 3,
             "avg_duration_ms": 2_400, "avg_ttft_ms": 600, "ttft_count": 418, "series": [JSONObject](),
-            "breakdown": [("super-agent", 11.7), ("bookkeeper", 6.12), ("", 0.6)].map { key, cost in
-                counts.merging(["key": key, "total_cost": cost]) { $1 }
+            "breakdown": [(Self.uuid(1), 11.7, 251), (Self.bookkeeperID, 6.12, 143), ("", 0.6, 24)].map { key, cost, requests in
+                counts.merging(["key": key, "total_cost": cost, "request_count": requests]) { $1 }
             },
         ]
     }
@@ -459,7 +464,7 @@ final class SampleWorkspace {
 
     private var flags: [JSONObject] {
         [
-            flag("knowledge_search", t("Knowledge", "Kiến thức"),
+            flag("knowledge_search", t("Knowledge", "Tri thức"),
                  t("Agents look things up in the workspace's documents.", "Agent tra cứu trong tài liệu của không gian làm việc.")),
             flag("web_browsing", t("Browser", "Trình duyệt"),
                  t("Agents open web pages in a paired browser.", "Agent mở trang web trong trình duyệt đã ghép nối."))
@@ -486,7 +491,7 @@ final class SampleWorkspace {
         }
         return ["sections": [
             section("knowledge", "ok", [[
-                "id": Self.document, "kind": "knowledge",
+                "id": Self.document, "kind": "knowledge_document",
                 "title": segments(t("Weekly ", "Mẫu "), query, t(" template", " tuần")),
                 "snippet": segments(t("How the numbers are put together, and who checks them.",
                                       "Cách tổng hợp số liệu và ai là người kiểm tra."), "", ""),

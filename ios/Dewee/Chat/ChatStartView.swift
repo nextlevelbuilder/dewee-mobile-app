@@ -102,7 +102,7 @@ private struct AgentPicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ScreenList {
                 Section {
                     ForEach(choices) { choice in row(choice) }
                 } footer: {
@@ -116,6 +116,7 @@ private struct AgentPicker: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Color(uiColor: .systemGroupedBackground))
     }
 
     private func row(_ choice: ChatAgentChoice) -> some View {

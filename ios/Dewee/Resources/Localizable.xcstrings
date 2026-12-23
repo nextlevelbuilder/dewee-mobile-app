@@ -2991,6 +2991,16 @@
         }
       }
     },
+    "Not sent": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa gửi"
+          }
+        }
+      }
+    },
     "Not shown here": {
       "localizations": {
         "vi": {
@@ -3971,12 +3981,22 @@
         }
       }
     },
-    "Risk: %@": {
+    "Risk class": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rủi ro: %@"
+            "value": "Loại rủi ro"
+          }
+        }
+      }
+    },
+    "Risk not clear, look closely": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rủi ro chưa rõ, hãy xem kỹ"
           }
         }
       }
@@ -4217,6 +4237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang gửi… Chỉ khi máy chủ xác nhận thì mới tính là xong."
+          }
+        }
+      }
+    },
+    "Sends outside the workspace": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi ra ngoài không gian làm việc"
           }
         }
       }

@@ -179,7 +179,7 @@ extension InteractionState {
     }
 }
 
-/// A risk the server named, in words. A name new to this app is shown as sent; an empty one is nil.
+/// A risk the server named, in words. One new to this app is never read as low; an empty one is nil.
 @MainActor func riskText(_ risk: String) -> Text? {
     switch risk {
     case "": nil
@@ -187,6 +187,7 @@ extension InteractionState {
     case "medium": Text("Medium risk")
     case "high": Text("High risk")
     case "critical": Text("Critical risk")
-    default: Text("Risk: \(risk)")
+    case "external_send": Text("Sends outside the workspace")
+    default: Text("Risk not clear, look closely")
     }
 }

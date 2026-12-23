@@ -37,7 +37,7 @@ private struct DeviceList: View {
     let store: DevicesStore
 
     var body: some View {
-        List {
+        ScreenList {
             if let failure = store.staleFailure {
                 Section { StaleNotice(failure: failure, retry: refresh) }
             }
@@ -258,8 +258,7 @@ private struct RevocationButtons: View {
         } label: {
             Text(title).frame(maxWidth: .infinity, minHeight: theme.minimumTouchTarget)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(theme.danger)
+        .filledButton(destructive: true)
     }
 
     private func closeButton(_ title: LocalizedStringKey) -> some View {

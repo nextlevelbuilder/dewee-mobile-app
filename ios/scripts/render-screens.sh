@@ -22,6 +22,8 @@ xcrun simctl ui "$udid" appearance "$appearance"
 xcrun simctl ui "$udid" content_size "$text_size"
 xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --wifiBars 3 --cellularBars 4 || true
+# The keyboard's own introduction would cover the screen under it.
+xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true
 
 # The test asks for a picture with NAME.want and goes on when NAME.png is there.
 (
@@ -30,7 +32,8 @@ xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --ba
       [ -e "$request" ] || continue
       picture=${request%.want}
       if xcrun simctl io "$udid" screenshot --type=png "$picture.part" >/dev/null 2>&1; then
-        mv "$picture.part" "$picture.png"
+        # The test may have given up waiting and gone on to another screen.
+        if [ -e "$request" ]; then mv "$picture.part" "$picture.png"; else rm -f "$picture.part"; fi
       fi
       rm -f "$request"
     done
@@ -48,7 +51,7 @@ status=0
 # shellcheck disable=SC2086 # `only` is a list of arguments without spaces.
 TEST_RUNNER_DEWEE_RENDER_DIR="$shots" xcodebuild test-without-building \
   -project Dewee.xcodeproj -scheme Dewee -destination "id=$udid" -derivedDataPath build/DerivedData \
-  -parallel-testing-enabled NO -testLanguage "$language" -testRegion "$region" $only \
+  -parallel-testing-enabled NO -collect-test-diagnostics never -testLanguage "$language" -testRegion "$region" $only \
   >"$log" 2>&1 || status=$?
 grep -E "error:|Test Case .* failed|Executed|DEWEE-SCREENS|\*\* TEST" "$log" | cut -c1-1800 || true
 if [ "$status" -ne 0 ]; then tail -n 20 "$log" | cut -c1-600; fi

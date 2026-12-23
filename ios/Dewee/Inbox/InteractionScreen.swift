@@ -165,7 +165,7 @@ private struct InteractionActions: View {
     private var approve: some View {
         Section {
             DecisionButton(title: "Approve", isEnabled: review.mayAnswer(.approve, at: now)) { confirmation = .approve }
-                .buttonStyle(.borderedProminent)
+                .filledButton()
                 .alert("Approve exactly this?", isPresented: isConfirming(.approve)) {
                     Button("Approve") { Task { await review.decide(.approve) } }
                     Button("Cancel", role: .cancel) {}

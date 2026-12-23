@@ -89,7 +89,8 @@ struct WorkspaceGate<Content: View>: View {
                         StaleNotice(failure: failure) { Task { await shell.refresh() } }
                             .padding(.horizontal)
                             .padding(.vertical, 8)
-                            .background(.bar)
+                            // Only behind the notice: the title above it stays visible.
+                            .background(.bar, ignoresSafeAreaEdges: .horizontal)
                     }
                 }
         }
@@ -284,7 +285,7 @@ struct LiveReadView<Value: Sendable, Content: View>: View {
 
     @ViewBuilder private var state: some View {
         if let value = read.value {
-            List {
+            ScreenList {
                 if let failure = read.failure {
                     Section { StaleNotice(failure: failure, retry: retry) }
                 }

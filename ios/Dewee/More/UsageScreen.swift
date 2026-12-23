@@ -9,7 +9,7 @@ struct UsageScreen: View {
 
     var body: some View {
         let store = open.store { UsageStore($0) }
-        List {
+        ScreenList {
             SpendSection(store: store)
             AgentSpendSection(store: store)
             TodaySections(store: store)

@@ -29,7 +29,7 @@ where Subject: Equatable & Sendable, Answer: Equatable & Sendable & AnswerCopy {
     @ViewBuilder private var state: some View {
         if let subject = review.subject {
             TimelineView(.periodic(from: .now, by: 15)) { timeline in
-                List {
+                ScreenList {
                     if review.sending != nil || review.result != nil {
                         Section { DecisionNotice(review: review) }
                     }
@@ -235,6 +235,8 @@ struct ReasonSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // Opaque, so nothing behind the question reads as part of it.
+        .presentationBackground(Color(uiColor: .systemGroupedBackground))
     }
 
     private var quickReasons: some View {

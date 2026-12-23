@@ -16,8 +16,8 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 | `Packages/DeweeNetworking` | `RelayClient` over `URLSession` (ephemeral, no cache), `X-Request-Id` + W3C `traceparent` on every call, typed `RelayError` with request id, byte-level SSE parser. |
 | `Packages/DeweeAuth` | PKCE S256, `ASWebAuthenticationSession` (https callback, iOS 17.4+), Keychain store (`AfterFirstUnlockThisDeviceOnly`, no sync), single-flight refresh `AuthSession`, revoke on sign-out, `SessionScope`. |
 | `Packages/DeweeFeatures` | Everything between the relay client and the views, compiled and tested on Linux too. `Shell/`: `WorkspaceShell` (account, workspaces, the open one), `OpenWorkspace` (one `WorkspaceContext`, feature flags and the feature stores that live and end with it), routes, `LiveRead`. `Inbox/` and `Tasks/`: the stores and decision rules of those tabs. `Work/`: `DecisionReview`, the one way an answer is sent: read again right before sending, never sent twice as new, checked live when its outcome is unknown. `Chat/`: the chats store, one conversation, attachments, delivered files, run status, Markdown, suggestions and the answer report. `More/`: which entries More offers, usage and spend caps, devices and revocation, knowledge, workspace search, connectors, feature flags, account deletion and the diagnostics text. |
-| `Dewee/` | App: four tabs, Chats, Inbox, Tasks and More, as a tab bar or a `NavigationSplitView` at regular width, EN/VI String Catalog, empty/offline/error states. `Shell/`: tabs and navigation, `WorkspaceGate` (every state before a workspace is usable, and one sentence for a feature that is not on), the privacy cover shown while the app is inactive. `Inbox/`: what needs an answer, one approval, one agent request, own requests decided recently. `Tasks/`: own tasks, one task and its stop, team tasks and their review, one run. `Work/`: the routes and decision views both share. `Settings/`, the first screen of More: account (person, server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support with the details to copy, and the AI consent prompt. `More/`: search, knowledge, agents, connectors, usage, devices, workspace features, account deletion, about and licence. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, agent choice, photos and files, delivered files in Quick Look, Markdown, history, stop, retry, per-chat drafts, "Report this answer". |
-| `DeweeTests/` | Hosted unit tests: server states, sign-in and sign-out (drafts, AI answers and account deletion belong to one sign-in), bundled config, tokens, Vietnamese catalog, Keychain round trip, navigation between tabs. Stores and rules are tested in the packages. |
+| `Dewee/` | App: four tabs, Chats, Inbox, Tasks and More, as a tab bar, or at regular width a `NavigationSplitView` with the tab's list beside what is open (`StepLink` rows, one `ShellNavigator` path for both layouts), EN/VI String Catalog, empty/offline/error states. `Shell/`: tabs and navigation, `WorkspaceGate` (every state before a workspace is usable, and one sentence for a feature that is not on), the privacy cover shown while the app is inactive. `Inbox/`: what needs an answer, one approval, one agent request, own requests decided recently. `Tasks/`: own tasks, one task and its stop, team tasks and their review, one run. `Work/`: the routes and decision views both share. `Settings/`, the first screen of More: account (person, server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support with the details to copy, and the AI consent prompt. `More/`: search, knowledge, agents, connectors, usage, devices, workspace features, account deletion, about and licence. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, agent choice, photos and files, delivered files in Quick Look, Markdown, history, stop, retry, per-chat drafts, "Report this answer". |
+| `DeweeTests/` | Hosted unit tests: server states, sign-in and sign-out (drafts, AI answers and account deletion belong to one sign-in), bundled config, tokens, Vietnamese catalog, Keychain round trip, navigation between tabs. Stores and rules are tested in the packages. `Screens/` renders the app with synthetic data (below). |
 
 Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` in place.
 Wire models are hand-written against the published relay schema (contract `2026-12-16`, pinned in
@@ -34,6 +34,23 @@ xcodebuild test -project Dewee.xcodeproj -scheme Dewee \
 ```
 
 CI runs the same steps in `.github/workflows/ios.yml`.
+
+### Pictures of every screen
+
+`DeweeTests/Screens/` puts the real root view, stores and relay client in a window of the test host and
+answers their requests in memory: `FakeRelay` is the transport and `SampleWorkspace` the synthetic
+workspace, in English or Vietnamese. None of it is in the app. After a simulator build, one run saves
+every screen for one device, language, appearance and text size in `build/screens/<name>/`:
+
+```sh
+scripts/render-screens.sh <simulator udid> iphone-dark-vi vi dark large ScreenRenderTests
+```
+
+CI makes four such runs (iPhone light in English, dark in Vietnamese and at an accessibility text size
+in Vietnamese; iPad landscape in English with `WidthClassTests`) and keeps the pictures for three days
+as the artifact `ios-screens`. The artifact is public like the repository, so the sample never holds
+real data. Look at the pictures when you change a view: a run only fails when a screen does not show
+what it should. In a plain `xcodebuild test` these tests are skipped.
 
 ## Chat
 

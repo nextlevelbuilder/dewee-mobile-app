@@ -100,19 +100,46 @@ final class Stage {
         try await wait("“\(text(key))”") { self.element(key) != nil }
     }
 
-    /// Presses the control that says `key`, scrolling down to it when it is further below.
+    /// Like `see`, for text that may be further below: a list builds only the rows near the screen.
+    func find(_ key: String) async throws {
+        try await search("“\(text(key))” is nowhere on this screen") { self.element(key) != nil }
+        scrollToTop()
+    }
+
+    /// Presses the control that says `key`, scrolling to it when it is further below.
     func tap(_ key: String) async throws {
-        for _ in 0..<12 {
-            if let element = element(key, pressable: true) {
-                guard element.accessibilityActivate() || Self.press(element) else {
-                    throw NotFound(description: "“\(text(key))” did not react")
-                }
-                return
-            }
-            guard scrollDown() else { break }
-            try await Task.sleep(for: .milliseconds(400))
+        try await search("nothing to press says “\(text(key))”") {
+            guard let element = self.element(key, pressable: true),
+                  !element.accessibilityTraits.contains(.notEnabled) else { return false }
+            return element.accessibilityActivate() || Self.press(element)
         }
-        throw NotFound(description: "nothing to press says “\(text(key))”; on screen: \(words())")
+    }
+
+    /// Tries here for a while, then goes down page by page and starts over at the top.
+    private func search(_ failure: String, for limit: TimeInterval = 20, until done: () -> Bool) async throws {
+        let end = Date().addingTimeInterval(limit)
+        while Date() < end {
+            for _ in 0..<5 {
+                if done() { return }
+                try await Task.sleep(for: .milliseconds(200))
+            }
+            if !scrollDown() { scrollToTop() }
+        }
+        throw NotFound(description: "\(failure); on screen: \(words())")
+    }
+
+    /// Opens the menu of the button in the navigation bar that says `key`. False when the system does not.
+    func openMenu(_ key: String) async throws -> Bool {
+        try await see(key)
+        let wanted = text(key)
+        let button = views(UIControl.self).first { control in
+            control.accessibilityLabel?.contains(wanted) == true
+                || AccessibilityTree.elements(in: control).contains { $0.accessibilityLabel?.contains(wanted) == true }
+        }
+        guard #available(iOS 17.4, *), let button else { return false }
+        button.performPrimaryAction()
+        try await Task.sleep(for: .milliseconds(700))
+        return true
     }
 
     func type(_ words: String) async throws {
@@ -168,7 +195,7 @@ final class Stage {
         if !isForcedToLandscape {
             let request = directory.appendingPathComponent("\(name).want")
             try Data().write(to: request)
-            for _ in 0..<150 {
+            for _ in 0..<300 {
                 if FileManager.default.fileExists(atPath: picture.path) { return }
                 try await Task.sleep(for: .milliseconds(100))
             }
@@ -185,11 +212,13 @@ final class Stage {
 
     /// The window has a landscape size although the scene did not turn.
     private var isForcedToLandscape = false
+    /// A simulator that did not turn once does not turn for the next test either.
+    private static var staysPortrait = false
 
     private var isLandscape: Bool { scene.effectiveGeometry.interfaceOrientation.isLandscape }
 
     private func turnToLandscape() async {
-        for attempt in 0..<2 {
+        for attempt in 0..<2 where !Self.staysPortrait {
             if isLandscape { return }
             if attempt == 1 { UIDevice.current.setValue(UIDeviceOrientation.landscapeLeft.rawValue, forKey: "orientation") }
             scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { error in
@@ -201,6 +230,7 @@ final class Stage {
         guard !isLandscape else { return }
         print("DEWEE-SCREENS drawing in a landscape window")
         isForcedToLandscape = true
+        Self.staysPortrait = true
         let size = scene.screen.bounds.size
         window.frame = CGRect(x: 0, y: 0, width: max(size.width, size.height), height: min(size.width, size.height))
     }

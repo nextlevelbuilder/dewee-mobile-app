@@ -41,7 +41,7 @@ struct AIConsentView: View {
                 Button(action: allow) {
                     Text("Allow and send").frame(maxWidth: .infinity, minHeight: theme.minimumTouchTarget)
                 }
-                .buttonStyle(.borderedProminent)
+                .filledButton()
                 .keyboardShortcut(.defaultAction)
                 Button(action: decline) {
                     Text("Not now").frame(maxWidth: .infinity, minHeight: theme.minimumTouchTarget)

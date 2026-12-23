@@ -53,7 +53,7 @@ extension AccountDeletionStore {
 
 private struct SignedOutDeletion: View {
     var body: some View {
-        List {
+        ScreenList {
             Section {
                 Text("Sign in to delete your account here, or do it on the web.")
                 Link("Delete your account on the web", destination: AccountDeletionScreen.webPage)
@@ -92,13 +92,13 @@ private struct AccountDeletionSteps: View {
         case .loading:
             ProgressView("Loading…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let failure):
-            List {
+            ScreenList {
                 SectionFailure(failure: failure) { Task { await store.refresh() } }
                 WebDeletionSection()
             }
         case .loaded:
             if let plan = store.plan {
-                List {
+                ScreenList {
                     if let failure = store.staleFailure {
                         Section { StaleNotice(failure: failure) { Task { await store.refresh() } } }
                     }

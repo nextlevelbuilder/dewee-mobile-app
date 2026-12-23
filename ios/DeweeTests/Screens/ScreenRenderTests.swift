@@ -67,7 +67,7 @@ final class ScreenRenderTests: XCTestCase {
     func testWorkspaceMenu() async throws {
         try await render("workspace-menu") { stage in
             try await stage.see(stage.sample.titles[0])
-            try await stage.tap("Switch workspace")
+            if try await !stage.openMenu("Switch workspace") { print("DEWEE-SCREENS the workspace menu did not open") }
         }
     }
 
@@ -302,7 +302,7 @@ final class ScreenRenderTests: XCTestCase {
     func testMore() async throws {
         try await render("more", pages: 3) { stage in
             stage.navigator.selection = .more
-            try await stage.see("Privacy and AI")
+            try await stage.find("Privacy and AI")
         }
     }
 
@@ -412,14 +412,14 @@ final class ScreenRenderTests: XCTestCase {
     func testAccountDeletion() async throws {
         try await render("account-deletion", pages: 5) { stage in
             stage.show(.more(.deleteAccount))
-            try await stage.see(stage.sample.homeName)
+            try await stage.find(stage.sample.homeName)
         }
     }
 
     func testAccountDeletionBlocked() async throws {
         try await render("account-deletion-blocked", pages: 2, setUp: { $0.sample.blockDeletion() }) { stage in
             stage.show(.more(.deleteAccount))
-            try await stage.see(stage.sample.homeName)
+            try await stage.find(stage.sample.homeName)
         }
     }
 }

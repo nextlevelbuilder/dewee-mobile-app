@@ -31,7 +31,7 @@ private struct FeatureList: View {
     let open: OpenWorkspace
 
     var body: some View {
-        List {
+        ScreenList {
             if let failure = store.staleFailure {
                 Section { StaleNotice(failure: failure) { Task { await store.refresh() } } }
             }
@@ -101,7 +101,7 @@ struct FeatureScreen: View {
     var body: some View {
         StillOpen(open: open) {
             if let flag = store.flags.first(where: { $0.id == id }) {
-                List {
+                ScreenList {
                     FeatureStateSection(flag: flag, names: names)
                     choiceSection(flag)
                     Section { TechnicalDetails(rows: [("Feature ID", flag.id)]) }

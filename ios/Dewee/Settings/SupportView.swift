@@ -10,7 +10,7 @@ struct SupportView: View {
     @State private var copied = false
 
     var body: some View {
-        List {
+        ScreenList {
             Section("Server") {
                 LabeledContent("Status") { Text(statusText) }
                 if let host = model.serverHost {
@@ -45,6 +45,7 @@ struct SupportView: View {
             }
         }
         .navigationTitle("Help and support")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     static var appVersion: String {

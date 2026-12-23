@@ -1,0 +1,64 @@
+import SwiftUI
+
+/// The list every screen is made of: grouped the same on a phone and beside another column, with
+/// rows whose icon keeps its own column at every text size.
+struct ScreenList<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        List(content: content)
+            .listStyle(.insetGrouped)
+            .labelStyle(RowLabelStyle())
+    }
+}
+
+/// Icon and text side by side. The system's own style in a list wraps long text under the icon at
+/// accessibility text sizes.
+private struct RowLabelStyle: LabelStyle {
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 26
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            configuration.icon
+                .foregroundStyle(.tint)
+                .frame(minWidth: min(iconWidth, 40))
+            configuration.title
+        }
+    }
+}
+
+/// A small status inside a row: the icon stands right before its text.
+struct InlineLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+extension View {
+    /// The one filled button of a screen, with text that stays readable in light and dark.
+    func filledButton(destructive: Bool = false) -> some View {
+        modifier(FilledButton(isDestructive: destructive))
+    }
+}
+
+private struct FilledButton: ViewModifier {
+    let isDestructive: Bool
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        if isDestructive {
+            content
+                .foregroundStyle(isEnabled ? AnyShapeStyle(theme.onDanger) : AnyShapeStyle(.secondary))
+                .buttonStyle(.borderedProminent)
+                .tint(theme.danger)
+        } else {
+            content
+                .buttonStyle(.borderedProminent)
+                .tint(theme.accentFill)
+        }
+    }
+}

@@ -12,13 +12,18 @@ struct Theme {
     let ink: Color
     let inkSecondary: Color
     let accent: Color
+    /// Behind white text. In the dark it is deeper than `accent`, which is made to be read as text.
+    let accentFill: Color
     let warning: Color
     let danger: Color
+    /// Text on a `danger` fill.
+    let onDanger: Color
     let minimumTouchTarget: CGFloat
 
     static let system = Theme(
         isFromTokens: false, paper: Color(uiColor: .systemBackground), surface: Color(uiColor: .secondarySystemBackground),
-        ink: .primary, inkSecondary: .secondary, accent: .accentColor, warning: .orange, danger: .red, minimumTouchTarget: 44
+        ink: .primary, inkSecondary: .secondary, accent: .accentColor, accentFill: .accentColor, warning: .orange,
+        danger: .red, onDanger: .white, minimumTouchTarget: 44
     )
 
     static func bundled(_ bundle: Bundle = .main) -> Theme {
@@ -40,22 +45,29 @@ struct Theme {
         }
         guard let paper = color("paper"), let surface = color("surface"), let ink = color("ink"),
               let ink2 = color("ink2"), let accent = color("accent"), let warning = color("warningInk"),
-              let danger = color("danger") else { return nil }
+              let accentFill = color("accentPrimaryFill"), let danger = color("danger"),
+              let onDanger = color("accentContrast") else { return nil }
         self.init(
             isFromTokens: true, paper: paper, surface: surface, ink: ink, inkSecondary: ink2,
-            accent: accent, warning: warning, danger: danger, minimumTouchTarget: tokens.minimumTouchTargetPoints
+            accent: accent, accentFill: accentFill, warning: warning, danger: danger, onDanger: onDanger,
+            minimumTouchTarget: tokens.minimumTouchTargetPoints
         )
     }
 
-    private init(isFromTokens: Bool, paper: Color, surface: Color, ink: Color, inkSecondary: Color, accent: Color, warning: Color, danger: Color, minimumTouchTarget: CGFloat) {
+    private init(
+        isFromTokens: Bool, paper: Color, surface: Color, ink: Color, inkSecondary: Color, accent: Color, accentFill: Color,
+        warning: Color, danger: Color, onDanger: Color, minimumTouchTarget: CGFloat
+    ) {
         self.isFromTokens = isFromTokens
         self.paper = paper
         self.surface = surface
         self.ink = ink
         self.inkSecondary = inkSecondary
         self.accent = accent
+        self.accentFill = accentFill
         self.warning = warning
         self.danger = danger
+        self.onDanger = onDanger
         self.minimumTouchTarget = minimumTouchTarget
     }
 }

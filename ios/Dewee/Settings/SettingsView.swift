@@ -50,7 +50,7 @@ struct SettingsView: View {
     @State private var confirmingSignOut = false
 
     var body: some View {
-        List {
+        ScreenList {
             if model.isSignedIn {
                 accountSection
                 if let open = model.shell?.open {
@@ -75,10 +75,12 @@ struct SettingsView: View {
                 .frame(minHeight: 44)
             }
             Section("App") {
-                Button("Language and region") {
+                Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
+                } label: {
+                    Label("Language and region", systemImage: "globe")
                 }
                 .frame(minHeight: 44)
                 StepLink(step: .more(.about)) {
@@ -180,21 +182,37 @@ private struct WorkspaceRow: View {
     let workspace: Workspace
     let isChosen: Bool
     let choose: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Button(action: choose) {
-            LabeledContent {
+            layout {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(workspace.displayName).foregroundStyle(theme.ink)
+                    Text(workspace.status.isUsable ? workspace.role.label : workspace.status.label)
+                        .font(.subheadline)
+                        .foregroundStyle(theme.inkSecondary)
+                }
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 if isChosen {
                     Label("In use", systemImage: "checkmark")
+                        .labelStyle(InlineLabelStyle())
+                        .font(.subheadline)
+                        .foregroundStyle(theme.inkSecondary)
                 }
-            } label: {
-                Text(workspace.displayName).foregroundStyle(.primary)
-                Text(workspace.status.isUsable ? workspace.role.label : workspace.status.label)
             }
+            .contentShape(Rectangle())
         }
         .frame(minHeight: 44)
         .disabled(isChosen)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    private var layout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
     }
 }

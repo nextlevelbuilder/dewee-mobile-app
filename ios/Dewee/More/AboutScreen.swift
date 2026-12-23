@@ -6,7 +6,7 @@ struct AboutScreen: View {
     private static let source = URL(string: "https://github.com/nextlevelbuilder/dewee-mobile-app")!
 
     var body: some View {
-        List {
+        ScreenList {
             Section {
                 LabeledContent("App version", value: SupportView.appVersion)
             }

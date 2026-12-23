@@ -12,7 +12,7 @@ struct WorkspaceSearchScreen: View {
     var body: some View {
         let store = open.store { WorkspaceSearchStore($0) }
         let key = SearchKey(store: ObjectIdentifier(store), text: text)
-        List { SearchAnswer(store: store) }
+        ScreenList { SearchAnswer(store: store) }
             .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search this workspace"))
             .refreshable { await store.refresh() }
             .task(id: key) { await find(key, store) }

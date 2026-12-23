@@ -17,7 +17,7 @@ struct KnowledgeScreen: View {
     var body: some View {
         let store = open.store { KnowledgeStore($0) }
         let key = SearchKey(store: ObjectIdentifier(store), text: text)
-        List {
+        ScreenList {
             if case .idle = store.search {
                 KnowledgeList(store: store)
             } else {
@@ -202,9 +202,6 @@ private struct DocumentSections: View {
             if let scope = document.scopeLabel {
                 LabeledContent("For") { Text(scope) }
             }
-            if let type = document.docType?.plainLine, !type.isEmpty {
-                LabeledContent("Type", value: type)
-            }
             if let date = document.createdAt {
                 LabeledContent("Added", value: MoreFormat.dateTime(date))
             }
@@ -225,7 +222,11 @@ private struct DocumentSections: View {
             Text("Anything that looks like a secret is hidden by your server.")
         }
         Section {
-            TechnicalDetails(rows: [("Document ID", document.id), ("Path", document.path?.plainLine ?? "")])
+            TechnicalDetails(rows: [
+                ("Document ID", document.id),
+                ("Path", document.path?.plainLine ?? ""),
+                ("Type", document.docType?.plainLine ?? ""),
+            ])
         }
     }
 

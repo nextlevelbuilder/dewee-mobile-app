@@ -63,7 +63,7 @@ Every screen of the iPhone and iPad app and where it opens. Tabs and routes are 
 | `Settings` | `PrivacyView`, `SupportView`, `AboutScreen`, sign out | More | None | App lock, notification settings, theme choice |
 | `DeleteAccount` | `AccountDeletionScreen` | More, also without a workspace | An account | |
 | `States` | Loading, empty, offline, refused and stale states in each screen; unknown outcomes in chats and decisions | Every screen | None | Offline send queue |
-| `TabletChat`, `TabletInboxApprove` | Sidebar with the four tabs at regular width | Window size | None | List and detail side by side |
+| `TabletChat`, `TabletInboxApprove` | At regular width: the tabs in a sidebar, the tab's list, and what is open from it side by side. With nothing open the last column says what to choose. A narrower window hides the sidebar; in a compact one the open item lies on top of its list again | Window size | None | |
 
 These artboards have no iOS screen yet: `Room`, `Thread`, `NewRoom` ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)); `MediaReview`, `ShareExt` ([#3234](https://github.com/nextlevelbuilder/dewee/issues/3234)); `Notify`, `Lock`, `Live` ([#3345](https://github.com/nextlevelbuilder/dewee/issues/3345)); `AppSheet`, `AppStore`, `AppInstall` ([#3233](https://github.com/nextlevelbuilder/dewee/issues/3233)); `Setup` ([#3229](https://github.com/nextlevelbuilder/dewee/issues/3229)); `DevBox` ([#3235](https://github.com/nextlevelbuilder/dewee/issues/3235)); `Shared` ([#3236](https://github.com/nextlevelbuilder/dewee/issues/3236)).
 

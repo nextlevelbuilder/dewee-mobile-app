@@ -13,7 +13,7 @@ struct ApprovalScreen: View {
         DecisionList(open: open, review: review) { approval, now in
             ApprovalSummary(approval: approval, now: now)
             ApprovalCommand(approval: approval)
-            ApprovalRequest(approval: approval, userID: open.context.userID)
+            ApprovalRequest(approval: approval, open: open)
             if approval.status != .pending { ApprovalDecided(approval: approval) }
             if let runs = review.earlierRuns { EarlierRuns(runs: runs) }
             ApprovalActions(inbox: inbox, review: review, approval: approval, now: now)
@@ -82,7 +82,7 @@ private struct ApprovalCommand: View {
     }
 
     private var command: some View {
-        Section("Command") {
+        Section {
             if approval.command.isEmpty {
                 ExplanationRow(text: "The server didn't send the full command.")
                 if !approval.commandSummary.isEmpty { Text(verbatim: approval.commandSummary) }
@@ -92,13 +92,15 @@ private struct ApprovalCommand: View {
                     .foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
-                HStack {
-                    Spacer()
-                    CopyButton(title: "Copy", text: approval.command)
-                }
             }
             if !approval.workingDirectory.isEmpty {
                 FactRow("Runs in", Text(verbatim: approval.workingDirectory).font(.callout.monospaced()))
+            }
+        } header: {
+            if approval.command.isEmpty {
+                Text("Command")
+            } else {
+                CopyHeader(title: "Command", text: approval.command)
             }
         }
     }
@@ -124,7 +126,7 @@ private struct ApprovalCommand: View {
 
 private struct ApprovalRequest: View {
     let approval: Approval
-    let userID: String
+    let open: OpenWorkspace
     @Environment(ShellNavigator.self) private var navigator
 
     var body: some View {
@@ -150,12 +152,14 @@ private struct ApprovalRequest: View {
         }
     }
 
+    private var userID: String { open.context.userID }
+
     private var isMine: Bool { !approval.requesterUserID.isEmpty && approval.requesterUserID == userID }
 
     @ViewBuilder private var requester: some View {
         switch approval.requester {
         case .agent(let id):
-            FactRow("Asked by agent", Text(verbatim: id))
+            AgentFact("Asked by agent", agent: id, open: open)
             if !approval.requesterUserID.isEmpty { FactRow("Working for", person(approval.requesterUserID)) }
         case .person(let id):
             FactRow("Asked by", person(id))
@@ -231,7 +235,7 @@ private struct ApprovalActions: View {
     private var approve: some View {
         Section {
             DecisionButton(title: "Approve", isEnabled: review.mayAnswer(.approve, at: now)) { confirmsApproval = true }
-                .buttonStyle(.borderedProminent)
+                .filledButton()
                 .alert("Approve exactly this?", isPresented: $confirmsApproval) {
                     Button("Approve") { Task { await review.decide(.approve) } }
                     Button("Cancel", role: .cancel) {}
@@ -278,6 +282,7 @@ private struct ApprovalTechnicalDetails: View {
                 ("Requested by", approval.requesterUserID),
                 ("Decided by", approval.resolverUserID),
                 ("Rule", approval.matchedRule),
+                ("Risk class", approval.riskClass),
                 ("Workflow", approval.evidence["workflow_id"] ?? ""),
                 ("Run", approval.evidence["run_id"] ?? ""),
                 ("Run result", approval.executionOutcome),

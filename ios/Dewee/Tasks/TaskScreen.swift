@@ -10,7 +10,7 @@ struct TaskScreen: View {
     var body: some View {
         let review = open.store { TasksStore($0) }.task(id)
         DecisionList(open: open, review: review) { task, now in
-            TaskSummary(task: task)
+            TaskSummary(task: task, open: open)
             if task.state == .running { TaskProgress(percent: task.progressPercent, step: task.progressStep) }
             TaskStopSection(review: review, availability: open.context.stopAvailability(task), now: now)
             TaskOutcome(task: task)
@@ -21,6 +21,7 @@ struct TaskScreen: View {
                     ("Task ID", task.id),
                     ("Run", task.runID ?? ""),
                     ("Trace", task.traceID ?? ""),
+                    ("Agent", task.agentKey ?? ""),
                 ])
             }
         }
@@ -32,6 +33,7 @@ struct TaskScreen: View {
 
 private struct TaskSummary: View {
     let task: WorkTask
+    let open: OpenWorkspace
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -42,7 +44,7 @@ private struct TaskSummary: View {
                 .textSelection(.enabled)
                 .accessibilityAddTraits(.isHeader)
             Label(task.state.label, systemImage: task.state.systemImage)
-            if let agent = task.agentKey { FactRow("Agent", Text(verbatim: agent)) }
+            if let agent = task.agentKey { AgentFact("Agent", agent: agent, open: open) }
         }
         if let description = task.description {
             Section("What was asked") {
@@ -100,12 +102,10 @@ private struct TaskOutcome: View {
 
     var body: some View {
         if let result = task.result {
-            Section("Result") {
+            Section {
                 Text(verbatim: result).foregroundStyle(theme.ink).textSelection(.enabled)
-                HStack {
-                    Spacer()
-                    CopyButton(title: "Copy", text: result)
-                }
+            } header: {
+                CopyHeader(title: "Result", text: result)
             }
         }
         if task.state != .running, let reason = task.stoppedReason {

@@ -7,7 +7,7 @@ struct PrivacyView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        List {
+        ScreenList {
             Section {
                 Text(AIConsentView.explanation)
                     .fixedSize(horizontal: false, vertical: true)
@@ -34,6 +34,7 @@ struct PrivacyView: View {
             }
         }
         .navigationTitle("Privacy and AI")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func binding(for workspaceID: String) -> Binding<Bool> {

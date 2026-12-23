@@ -45,7 +45,7 @@ struct TeamTasksList: View {
     }
 
     private var list: some View {
-        List {
+        ScreenList {
             if let failure = store.staleFailure {
                 Section { StaleNotice(failure: failure, retry: refresh) }
             }
@@ -141,6 +141,7 @@ private struct TeamTaskRows: View {
 
 private struct TeamTaskRow: View {
     let task: TeamTask
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -148,12 +149,13 @@ private struct TeamTaskRow: View {
             Text(task.displaySubject)
                 .font(.body.weight(.medium))
                 .foregroundStyle(theme.ink)
-                .lineLimit(2)
+                .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
             Label {
                 Text(task.status.label)
             } icon: {
                 Image(systemName: task.status.systemImage)
             }
+            .labelStyle(InlineLabelStyle())
             .font(.footnote)
             .foregroundStyle(theme.inkSecondary)
             if let date = task.updatedAt ?? task.createdAt {
@@ -174,7 +176,7 @@ struct TeamTaskScreen: View {
 
     var body: some View {
         DecisionList(open: open, review: review) { task, now in
-            TeamTaskFacts(task: task)
+            TeamTaskFacts(task: task, open: open)
             if task.status == .inReview {
                 TeamTaskActions(review: review, mayReview: open.context.mayReview(task), now: now)
             }
@@ -192,6 +194,7 @@ struct TeamTaskScreen: View {
 
 private struct TeamTaskFacts: View {
     let task: TeamTask
+    let open: OpenWorkspace
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -207,7 +210,7 @@ private struct TeamTaskFacts: View {
                 Image(systemName: task.status.systemImage)
             }
             if let reference = task.reference { FactRow("Reference", Text(verbatim: reference)) }
-            if let agent = task.ownerAgentKey { FactRow("Agent", Text(verbatim: agent)) }
+            if let agent = task.ownerAgentKey { AgentFact("Agent", agent: agent, open: open) }
         }
         if let description = task.description {
             Section("What was asked") {
@@ -242,7 +245,7 @@ private struct TeamTaskActions: View {
     private var approve: some View {
         Section {
             DecisionButton(title: "Approve", isEnabled: review.mayAnswer(.approve, at: now)) { confirmsApproval = true }
-                .buttonStyle(.borderedProminent)
+                .filledButton()
                 .alert("Approve this task?", isPresented: $confirmsApproval) {
                     Button("Approve") { Task { await review.decide(.approve) } }
                     Button("Cancel", role: .cancel) {}

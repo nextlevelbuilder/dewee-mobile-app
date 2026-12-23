@@ -6,6 +6,8 @@ import UIKit
 /// The person's own message, with the names of the files that went with it.
 struct OwnMessageRow: View {
     let message: ChatMessage
+    /// The app knows that this message never left the device.
+    let isUnsent: Bool
     let quote: @MainActor () -> Void
     @Environment(\.theme) private var theme
 
@@ -22,7 +24,11 @@ struct OwnMessageRow: View {
                 ForEach(Array(message.attachments.enumerated()), id: \.offset) { _, attachment in
                     AttachmentName(attachment: attachment)
                 }
-                DeliveryNote(delivery: message.delivery)
+                if isUnsent {
+                    Text("Not sent").font(.footnote).foregroundStyle(theme.warning)
+                } else {
+                    DeliveryNote(delivery: message.delivery)
+                }
             }
         }
         .contextMenu {
@@ -230,7 +236,7 @@ struct OpenedFileView: View {
                         Label("Save or share", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity, minHeight: theme.minimumTouchTarget)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .filledButton()
                 }
                 .padding(24)
             }

@@ -41,7 +41,7 @@ struct InboxScreen: View {
                 action: refresh
             )
         } else {
-            List {
+            ScreenList {
                 if let failure = store.staleFailure {
                     Section { StaleNotice(failure: failure, retry: refresh) }
                 }
@@ -87,6 +87,7 @@ private struct InboxLink: View {
 
 private struct InboxRow: View {
     let item: InboxItem
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -99,7 +100,7 @@ private struct InboxRow: View {
                     Text(verbatim: detail)
                         .font(.callout)
                         .foregroundStyle(theme.inkSecondary)
-                        .lineLimit(3)
+                        .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
                 }
                 if let deadline = item.deadline {
                     Text("Expires \(deadline, format: .relative(presentation: .named))")

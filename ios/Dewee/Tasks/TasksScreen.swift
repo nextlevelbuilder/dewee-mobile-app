@@ -26,6 +26,7 @@ struct TasksScreen: View {
                     own
                 }
             }
+            .background(Color(uiColor: .systemGroupedBackground))
         }
     }
 
@@ -67,7 +68,7 @@ private struct OwnTasksList: View {
     }
 
     private var list: some View {
-        List {
+        ScreenList {
             if let failure = store.staleFailure {
                 Section { StaleNotice(failure: failure, retry: refresh) }
             }
@@ -93,6 +94,7 @@ private struct OwnTasksList: View {
 
 private struct TaskRow: View {
     let task: WorkTask
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -100,8 +102,9 @@ private struct TaskRow: View {
             Text(task.displaySubject)
                 .font(.body.weight(.medium))
                 .foregroundStyle(theme.ink)
-                .lineLimit(2)
+                .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
             Label(task.state.label, systemImage: task.state.systemImage)
+                .labelStyle(InlineLabelStyle())
                 .font(.footnote)
                 .foregroundStyle(theme.inkSecondary)
             if let date = task.updatedAt ?? task.createdAt {

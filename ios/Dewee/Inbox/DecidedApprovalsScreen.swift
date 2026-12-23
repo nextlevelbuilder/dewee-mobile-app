@@ -36,7 +36,7 @@ struct DecidedApprovalsScreen: View {
     }
 
     private var list: some View {
-        List {
+        ScreenList {
             if let failure = store.staleFailure {
                 Section { StaleNotice(failure: failure, retry: refresh) }
             }
@@ -59,6 +59,7 @@ struct DecidedApprovalsScreen: View {
 
 private struct DecidedRow: View {
     let approval: Approval
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -67,7 +68,7 @@ private struct DecidedRow: View {
                 title
                     .font(.body.weight(.medium))
                     .foregroundStyle(theme.ink)
-                    .lineLimit(2)
+                    .lineLimit(typeSize.isAccessibilitySize ? 6 : 2)
                 Text(approval.progress.label)
                     .font(.callout)
                     .foregroundStyle(theme.inkSecondary)
@@ -75,7 +76,7 @@ private struct DecidedRow: View {
                     Text(verbatim: approval.decisionReason)
                         .font(.callout)
                         .foregroundStyle(theme.inkSecondary)
-                        .lineLimit(2)
+                        .lineLimit(typeSize.isAccessibilitySize ? 6 : 2)
                 }
                 if let date = approval.settledAt {
                     Text(date, format: .relative(presentation: .named))

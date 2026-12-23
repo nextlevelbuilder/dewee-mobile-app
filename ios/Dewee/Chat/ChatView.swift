@@ -136,6 +136,7 @@ private struct ChatMessages: View {
     @State private var follower = ChatScrollFollower()
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let space = "chat messages"
     private static let end = "end of the chat"
@@ -185,12 +186,22 @@ private struct ChatMessages: View {
     @ViewBuilder private func row(_ message: ChatMessage) -> some View {
         switch message.role {
         case .user:
-            OwnMessageRow(message: message, quote: { quote(message) })
+            OwnMessageRow(
+                message: message, isUnsent: message.id == unsentID,
+                quote: { quote(message) })
         case .assistant:
             AnswerRow(
                 message: message, agentName: agentName, sessionKey: conversation.sessionKey, files: store.files,
                 quote: { quote(message) }, report: { report(message) })
         }
+    }
+
+    /// The offline failure is about the last thing the person sent, and says that it never left.
+    private var unsentID: ChatMessage.ID? {
+        guard conversation.failure?.kind == .offline,
+              let last = conversation.transcript.messages.last(where: { $0.role == .user }),
+              last.delivery == .notConfirmed else { return nil }
+        return last.id
     }
 
     private func position(in height: CGFloat) -> some View {
@@ -211,7 +222,7 @@ private struct ChatMessages: View {
             follower.follow()
             withAnimation(reduceMotion ? nil : .default) { showEnd(proxy) }
         } label: {
-            Label("Jump to latest", systemImage: "arrow.down")
+            jumpLabel
                 .font(.callout)
                 .padding(.horizontal, 16)
                 .frame(minHeight: theme.minimumTouchTarget)
@@ -221,6 +232,12 @@ private struct ChatMessages: View {
         .buttonStyle(.plain)
         .foregroundStyle(theme.ink)
         .padding(.bottom, 8)
+    }
+
+    /// Large text would cover the messages, so there the arrow stands alone.
+    @ViewBuilder private var jumpLabel: some View {
+        let label = Label("Jump to latest", systemImage: "arrow.down")
+        if typeSize.isAccessibilitySize { label.labelStyle(.iconOnly) } else { label }
     }
 }
 

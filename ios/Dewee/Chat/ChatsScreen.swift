@@ -156,7 +156,7 @@ private struct SessionListView: View {
                     action: openNewChat
                 )
             } else {
-                List {
+                ScreenList {
                     if let failure = store.listFailure {
                         Section {
                             FailureBanner(failure: failure, retry: { Task { await store.refreshSessions() } })
@@ -197,6 +197,7 @@ private struct SessionListView: View {
 private struct SessionRow: View {
     let session: ChatSessionSummary
     let isRunning: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -204,7 +205,7 @@ private struct SessionRow: View {
             Text(session.title.isEmpty ? String(localized: "Untitled chat") : session.title)
                 .font(.body.weight(.medium))
                 .foregroundStyle(theme.ink)
-                .lineLimit(2)
+                .lineLimit(typeSize.isAccessibilitySize ? 6 : 2)
             HStack(spacing: 6) {
                 if isRunning {
                     ProgressView().controlSize(.mini)
@@ -251,7 +252,7 @@ struct FailureBanner: View {
                 }
             } else if let dismiss {
                 Button(action: dismiss) {
-                    Text("Dismiss").frame(minHeight: theme.minimumTouchTarget)
+                    Text("Dismiss").padding(.horizontal, 12).frame(minHeight: theme.minimumTouchTarget)
                 }
                 .buttonStyle(.bordered)
             }
@@ -269,6 +270,7 @@ struct FailureBanner: View {
         Button(action: action) {
             Text(wait > 0 ? "Retry in \(Int(wait.rounded(.up))) s" : "Retry")
                 .monospacedDigit()
+                .padding(.horizontal, 12)
                 .frame(minHeight: theme.minimumTouchTarget)
         }
         .buttonStyle(.bordered)

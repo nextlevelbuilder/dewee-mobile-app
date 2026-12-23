@@ -33,7 +33,7 @@ struct StateView: View {
                     Button(action: action) {
                         Text(actionTitle).frame(maxWidth: .infinity, minHeight: theme.minimumTouchTarget)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .filledButton()
                 }
                 if let requestID {
                     RequestIDLabel(requestID: requestID)

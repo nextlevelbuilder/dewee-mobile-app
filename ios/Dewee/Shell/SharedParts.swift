@@ -74,6 +74,20 @@ struct TechnicalDetails: View {
     }
 }
 
+/// The name of a section with one text in it, and a way to copy that text.
+struct CopyHeader: View {
+    let title: LocalizedStringKey
+    let text: String
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            CopyButton(title: "Copy", text: text)
+        }
+    }
+}
+
 struct ShowMoreButton: View {
     let isLoading: Bool
     let action: @MainActor () -> Void
