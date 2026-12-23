@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -46,10 +45,8 @@ import com.nextlevelbuilder.dewee.chat.ChatFailure
 import com.nextlevelbuilder.dewee.chat.ChatFileOpener
 import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.chat.ChatSuggestion
-import com.nextlevelbuilder.dewee.core.MarkdownInline
 import com.nextlevelbuilder.dewee.ui.DetailHeader
 import com.nextlevelbuilder.dewee.ui.FailureBanner
-import com.nextlevelbuilder.dewee.ui.openSafeLink
 import kotlinx.coroutines.launch
 
 /** One open chat: its messages, what its reply is doing, and the composer. */
@@ -90,12 +87,8 @@ fun ChatScreen(
         ChatAgent.Unknown -> stringResource(R.string.chat_agent_unknown)
     }
 
-    val uriHandler = LocalUriHandler.current
-    var questionedLink by rememberSaveable { mutableStateOf<String?>(null) }
+    val onLink = rememberLinkOpener()
     var reportedAnswer by rememberSaveable { mutableStateOf<String?>(null) }
-    val onLink: (String, String) -> Unit = { label, address ->
-        if (MarkdownInline.isMisleading(label, address)) questionedLink = address else openSafeLink(uriHandler, address)
-    }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         DetailHeader(state.title.ifEmpty { stringResource(R.string.chat_new) }, onBack, stringResource(R.string.chat_back))
@@ -138,9 +131,6 @@ fun ChatScreen(
             onAllow = conversation::allowConsent,
             onDecline = conversation::declineConsent,
         )
-    }
-    questionedLink?.let { address ->
-        LinkDialog(address, onOpen = { openSafeLink(uriHandler, address) }, onClose = { questionedLink = null })
     }
     reportedAnswer?.let { answer -> ReportDialog(answer, onClose = { reportedAnswer = null }) }
 }

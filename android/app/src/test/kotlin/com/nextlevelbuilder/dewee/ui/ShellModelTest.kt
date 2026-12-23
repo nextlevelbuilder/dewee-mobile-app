@@ -52,11 +52,11 @@ class ShellModelTest {
     fun aRouteNeedsItsOwnCapability() {
         assertEquals(CapabilityGroup.CHAT, AppRoute.Chat("s").capability)
         assertEquals(CapabilityGroup.WORK, AppRoute.Run("r").capability)
-        assertEquals(CapabilityGroup.AGENTS, AppRoute.Agent("a").capability)
+        assertEquals(CapabilityGroup.CHAT, AppRoute.Agent("a").capability)
         val work = listOf(AppRoute.Approval("a"), AppRoute.Case("c"), AppRoute.DecidedApprovals, AppRoute.Task("t"), AppRoute.TeamTask("t", "t"))
         work.forEach { assertEquals(CapabilityGroup.WORK, it.capability) }
-        assertNull(gate(AppRoute.Chat("s").capability, capabilities))
-        assertEquals(FeatureState.SCOPE_REQUIRED, gate(AppRoute.Run("r").capability, capabilities))
+        assertNull(routeGate(AppRoute.Chat("s"), capabilities))
+        assertEquals(FeatureState.SCOPE_REQUIRED, routeGate(AppRoute.Run("r"), capabilities))
     }
 
     @Test

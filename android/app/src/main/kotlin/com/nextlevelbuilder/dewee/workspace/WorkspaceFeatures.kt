@@ -5,6 +5,7 @@ import com.nextlevelbuilder.dewee.chat.ChatFileCache
 import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.chat.ChatTools
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
+import com.nextlevelbuilder.dewee.more.MoreStores
 import com.nextlevelbuilder.dewee.network.RelayClient
 import com.nextlevelbuilder.dewee.work.ApprovalDesk
 import com.nextlevelbuilder.dewee.work.CaseDesk
@@ -40,6 +41,7 @@ class WorkspaceFeatures(
     val approvalDesk = ApprovalDesk(session, relay)
     val caseDesk = CaseDesk(session, relay)
     val taskDesk = TaskDesk(session, relay)
+    val more = MoreStores(session, relay, relay)
 
     init {
         session.onRefresh { chats.onForeground() }

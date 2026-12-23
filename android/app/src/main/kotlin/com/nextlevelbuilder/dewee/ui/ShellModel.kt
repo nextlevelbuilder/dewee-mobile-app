@@ -11,7 +11,11 @@ import com.nextlevelbuilder.dewee.core.Workspace
 import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
 import com.nextlevelbuilder.dewee.core.WorkspaceRole
 import com.nextlevelbuilder.dewee.core.WorkspaceStatus
+import com.nextlevelbuilder.dewee.more.capabilityGroup
+import com.nextlevelbuilder.dewee.more.state
+import com.nextlevelbuilder.dewee.navigation.AccountRoute
 import com.nextlevelbuilder.dewee.navigation.AppRoute
+import com.nextlevelbuilder.dewee.navigation.MoreRoute
 import com.nextlevelbuilder.dewee.workspace.LoadState
 import com.nextlevelbuilder.dewee.workspace.Problem
 
@@ -32,15 +36,27 @@ fun navigationLayoutFor(width: WindowWidthSizeClass): NavigationLayout =
 /** Room for a list and what was opened from it, side by side. */
 fun showsTwoPanes(width: WindowWidthSizeClass): Boolean = width == WindowWidthSizeClass.Expanded
 
-/** The capability group a route needs; the same rule as for a tab decides whether it is shown. */
-val AppRoute.capability: String
+/**
+ * The capability group a route needs; the same rule as for a tab decides whether it is shown. Null
+ * for a screen that has a state of its own or needs none.
+ */
+val AppRoute.capability: String?
     get() = when (this) {
         is AppRoute.Chat, is AppRoute.NewChat -> CapabilityGroup.CHAT
         is AppRoute.Run, is AppRoute.Approval, is AppRoute.Case, AppRoute.DecidedApprovals,
         is AppRoute.Task, is AppRoute.TeamTask,
         -> CapabilityGroup.WORK
-        is AppRoute.Agent -> CapabilityGroup.AGENTS
+        // The agents one may chat with come with chat; the agents group is about creating them.
+        is AppRoute.Agent -> CapabilityGroup.CHAT
+        is MoreRoute -> capabilityGroup
+        is AccountRoute -> null
     }
+
+/** Null when [route] may be shown in this workspace; otherwise the state that says why it is closed. */
+fun routeGate(route: AppRoute, capabilities: WorkspaceCapabilities): FeatureState? {
+    val state = if (route is MoreRoute) route.state(capabilities) else route.capability?.let { capabilities.feature(it).state }
+    return state?.takeIf { it != FeatureState.ON }
+}
 
 /**
  * Whether a tab's capability group is usable in this workspace. The Gateway decides; a group the

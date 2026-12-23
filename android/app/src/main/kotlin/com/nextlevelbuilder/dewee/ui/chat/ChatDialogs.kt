@@ -91,9 +91,25 @@ fun ConsentDialog(
     )
 }
 
+/**
+ * What a tapped link in untrusted text does: it opens in the browser, but when its words name
+ * another site the person is asked first. Draws that question itself.
+ */
+@Composable
+fun rememberLinkOpener(): (label: String, address: String) -> Unit {
+    val uriHandler = LocalUriHandler.current
+    var questioned by rememberSaveable { mutableStateOf<String?>(null) }
+    questioned?.let { address ->
+        LinkDialog(address, onOpen = { openSafeLink(uriHandler, address) }, onClose = { questioned = null })
+    }
+    return { label, address ->
+        if (MarkdownInline.isMisleading(label, address)) questioned = address else openSafeLink(uriHandler, address)
+    }
+}
+
 /** A link whose words name another site: the person sees where it really goes before it opens. */
 @Composable
-fun LinkDialog(address: String, onOpen: () -> Unit, onClose: () -> Unit) {
+private fun LinkDialog(address: String, onOpen: () -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.chat_link_title)) },
