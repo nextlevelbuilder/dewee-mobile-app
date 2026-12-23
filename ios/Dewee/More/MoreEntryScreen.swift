@@ -46,7 +46,8 @@ struct MoreEntryScreen: View {
         if state.isUsable {
             content(open)
         } else {
-            CapabilityUnavailableView(state: state)
+            // Agents come with chat; the other entries need permissions the sign-in does not ask for.
+            CapabilityUnavailableView(state: state, isAskedAtSignIn: entry == .agents)
         }
     }
 

@@ -132,6 +132,8 @@ private struct NotReadyView: View {
 /// single feature inside a tab.
 struct CapabilityUnavailableView: View {
     let state: CapabilityState
+    /// Whether the app asks for this feature's permission at sign-in, so signing in again can help.
+    var isAskedAtSignIn = true
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -149,7 +151,9 @@ struct CapabilityUnavailableView: View {
             StateView(
                 systemImage: "key",
                 title: "One more permission needed",
-                message: "Sign out and sign in again to allow this on your device.",
+                message: isAskedAtSignIn
+                    ? "Sign out and sign in again to allow this on your device."
+                    : "This isn't included in this sign-in. You can use it in Dewee on the web.",
                 actionTitle: "Check again", action: checkAgain
             )
         case .forbidden:

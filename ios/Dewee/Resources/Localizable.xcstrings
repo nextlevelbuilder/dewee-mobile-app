@@ -896,7 +896,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Huỷ"
+            "value": "Hủy"
           }
         }
       }
@@ -906,7 +906,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã huỷ"
+            "value": "Đã hủy"
           }
         }
       }
@@ -1196,7 +1196,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phiên bản hợp đồng"
+            "value": "Phiên bản giao thức"
           }
         }
       }
@@ -2226,7 +2226,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bạn chưa thể dùng không gian làm việc này cho đến khi nó hoạt động trở lại. Xem lý do trên Dewee web."
+            "value": "Bạn chưa thể dùng không gian làm việc này cho đến khi nó hoạt động trở lại. Xem lý do trong Dewee trên web."
           }
         }
       }
@@ -3246,7 +3246,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vận hành"
+            "value": "Người vận hành"
           }
         }
       }
@@ -3636,7 +3636,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã từ chối. Công việc không còn chờ duyệt và đã bị huỷ."
+            "value": "Đã từ chối. Công việc không còn chờ duyệt và đã bị hủy."
           }
         }
       }
@@ -4406,7 +4406,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Một số yêu cầu không hiển thị ở đây. Xem tất cả trên Dewee web."
+            "value": "Một số yêu cầu không hiển thị ở đây. Xem tất cả trong Dewee trên web."
           }
         }
       }
@@ -4681,12 +4681,12 @@
         }
       }
     },
-    "Stopping tasks needs one more permission on this device. Sign out and sign in again to allow it.": {
+    "Stopping tasks isn't included in this sign-in. You can stop it in Dewee on the web.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để dừng công việc, thiết bị này cần thêm một quyền. Hãy đăng xuất rồi đăng nhập lại để cho phép."
+            "value": "Lần đăng nhập này chưa bao gồm quyền dừng công việc. Bạn có thể dừng công việc trong Dewee trên web."
           }
         }
       }
@@ -5256,7 +5256,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máy chủ không nhận loại tệp này: %@. Hãy xoá tệp rồi gửi lại."
+            "value": "Máy chủ không nhận loại tệp này: %@. Hãy xóa tệp rồi gửi lại."
           }
         }
       }
@@ -5346,7 +5346,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Công việc không còn chờ duyệt và bị huỷ. Công việc không được trả lại để làm tiếp."
+            "value": "Công việc không còn chờ duyệt và bị hủy. Công việc không được trả lại để làm tiếp."
           }
         }
       }
@@ -5646,7 +5646,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tệp này quá lớn để mở tại đây. Hãy mở trên Dewee web."
+            "value": "Tệp này quá lớn để mở tại đây. Hãy mở trong Dewee trên web."
           }
         }
       }
@@ -5686,7 +5686,17 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục này không còn ở đây. Mục đã bị xoá hoặc bạn không còn quyền xem."
+            "value": "Mục này không còn ở đây. Mục đã bị xóa hoặc bạn không còn quyền xem."
+          }
+        }
+      }
+    },
+    "This isn't included in this sign-in. You can use it in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần đăng nhập này chưa bao gồm tính năng này. Bạn có thể dùng tính năng này trong Dewee trên web."
           }
         }
       }
@@ -5736,7 +5746,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máy chủ này không mở được tệp trong ứng dụng. Hãy mở trên Dewee web."
+            "value": "Máy chủ này không mở được tệp trong ứng dụng. Hãy mở trong Dewee trên web."
           }
         }
       }
@@ -5766,7 +5776,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máy chủ này chưa hỗ trợ mục này trong ứng dụng. Bạn có thể dùng trên Dewee web."
+            "value": "Máy chủ này chưa hỗ trợ mục này trong ứng dụng. Bạn có thể dùng trong Dewee trên web."
           }
         }
       }
@@ -6236,7 +6246,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bản nháp chưa gửi và lựa chọn về AI của bạn sẽ bị xoá khỏi thiết bị này. Các cuộc trò chuyện vẫn nằm trong không gian làm việc của bạn."
+            "value": "Bản nháp chưa gửi và lựa chọn về AI của bạn sẽ bị xóa khỏi thiết bị này. Các cuộc trò chuyện vẫn nằm trong không gian làm việc của bạn."
           }
         }
       }
@@ -6626,7 +6636,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã thu hồi"
+            "value": "Đã rút lại"
           }
         }
       }
@@ -7566,7 +7576,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "lượt chạy workflow"
+            "value": "lượt chạy quy trình"
           }
         }
       }

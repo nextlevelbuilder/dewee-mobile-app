@@ -82,7 +82,7 @@ private struct TaskStopSection: View {
     private static func reason(_ state: CapabilityState) -> LocalizedStringResource {
         switch state {
         case .scopeRequired:
-            "Stopping tasks needs one more permission on this device. Sign out and sign in again to allow it."
+            "Stopping tasks isn't included in this sign-in. You can stop it in Dewee on the web."
         case .off:
             "Stopping tasks is turned off in this workspace."
         case .on, .forbidden, .unsupported, .unknown:
