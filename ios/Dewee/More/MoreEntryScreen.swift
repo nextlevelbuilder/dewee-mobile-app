@@ -15,6 +15,11 @@ extension MoreEntry {
         }
     }
 
+    /// The title on the screen itself. A title bar has one line, so a long name is shortened there.
+    var screenTitle: LocalizedStringKey {
+        self == .features ? "Features" : title
+    }
+
     var systemImage: String {
         switch self {
         case .search: "magnifyingglass"
@@ -38,7 +43,7 @@ struct MoreEntryScreen: View {
         WorkspaceGate(tab: .more) { open in
             screen(open).id(ObjectIdentifier(open))
         }
-        .navigationTitle(entry.title)
+        .navigationTitle(entry.screenTitle)
         .navigationBarTitleDisplayMode(.inline)
     }
 

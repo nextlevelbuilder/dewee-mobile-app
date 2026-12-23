@@ -184,7 +184,7 @@ final class ScreenRenderTests: XCTestCase {
     }
 
     func testDenyWithReason() async throws {
-        try await render("deny-reason", pages: 2) { stage in
+        try await render("deny-reason", pages: 3) { stage in
             _ = try await self.openApproval(stage)
             try await stage.tap("Deny…")
             try await stage.see("Wrong target")

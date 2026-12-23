@@ -141,6 +141,16 @@
         }
       }
     },
+    "%@, in use": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, đang dùng"
+          }
+        }
+      }
+    },
     "%@, no limit": {
       "localizations": {
         "vi": {
@@ -1977,6 +1987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tính năng chưa có mô tả"
+          }
+        }
+      }
+    },
+    "Features": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tính năng"
           }
         }
       }

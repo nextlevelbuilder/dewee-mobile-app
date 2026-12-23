@@ -42,6 +42,20 @@ extension View {
     func filledButton(destructive: Bool = false) -> some View {
         modifier(FilledButton(isDestructive: destructive))
     }
+
+    /// Half the screen for a short question, or all of it. At accessibility text sizes half a screen
+    /// hides the buttons, so the sheet opens in full.
+    func sheetHeights() -> some View {
+        modifier(SheetHeights())
+    }
+}
+
+private struct SheetHeights: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        content.presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+    }
 }
 
 private struct FilledButton: ViewModifier {

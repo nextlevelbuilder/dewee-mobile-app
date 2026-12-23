@@ -223,13 +223,17 @@ private struct NothingChosenView: View {
 private struct TabList: View {
     let tab: ShellTab
     @Environment(AppModel.self) private var model
+    // Read here and not in the menu: a toolbar caps the text size of what is in it.
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         TabRoot(tab: tab)
             .navigationTitle(tab.title)
             .toolbar {
                 if let shell = model.shell, shell.workspaces.count > 1 {
-                    ToolbarItem(placement: .topBarLeading) { WorkspaceMenu(shell: shell) }
+                    ToolbarItem(placement: .topBarLeading) {
+                        WorkspaceMenu(shell: shell, marksInWords: typeSize.isAccessibilitySize)
+                    }
                 }
             }
     }
@@ -313,6 +317,8 @@ private struct OpenChatScreen: View {
 
 private struct WorkspaceMenu: View {
     let shell: WorkspaceShell
+    /// A menu leaves pictures out at accessibility text sizes, so the mark is in words there.
+    let marksInWords: Bool
 
     var body: some View {
         Menu {
@@ -320,10 +326,12 @@ private struct WorkspaceMenu: View {
                 Button {
                     Task { await shell.select(workspace.id) }
                 } label: {
-                    if workspace.id == shell.workspace?.id {
-                        Label(workspace.displayName, systemImage: "checkmark")
-                    } else {
+                    if workspace.id != shell.workspace?.id {
                         Text(workspace.displayName)
+                    } else if marksInWords {
+                        Text("\(workspace.displayName), in use")
+                    } else {
+                        Label(workspace.displayName, systemImage: "checkmark")
                     }
                 }
             }

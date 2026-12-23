@@ -234,7 +234,7 @@ struct ReasonSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetHeights()
         // Opaque, so nothing behind the question reads as part of it.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
     }

@@ -125,13 +125,13 @@ private struct SearchResultLink: View {
             Button {
                 navigator.open(.teamTask(team: team, id: id))
             } label: {
-                SearchResultRow(result: result)
+                OtherTabRow(result: result)
             }
         case .route(let route):
             Button {
                 navigator.open(route)
             } label: {
-                SearchResultRow(result: result)
+                OtherTabRow(result: result)
             }
         case nil:
             VStack(alignment: .leading, spacing: 2) {
@@ -141,6 +141,21 @@ private struct SearchResultLink: View {
                     .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// A result that opens in another tab. It carries the same arrow as a row that opens in this one.
+private struct OtherTabRow: View {
+    let result: SearchResult
+
+    var body: some View {
+        HStack(spacing: 8) {
+            SearchResultRow(result: result)
+            Image(systemName: "chevron.forward")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                .accessibilityHidden(true)
         }
     }
 }

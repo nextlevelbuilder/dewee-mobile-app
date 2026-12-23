@@ -247,6 +247,6 @@ struct OpenedFileView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetHeights()
     }
 }

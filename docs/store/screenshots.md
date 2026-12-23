@@ -41,5 +41,6 @@ with the iOS 27.1 SDK or later.
 
 - iOS: boot the matching simulator, `xcrun simctl status_bar booted override --time 9:41 --batteryState charged
   --batteryLevel 100`, then `xcrun simctl io booted screenshot shot.png`. Remove transparency before uploading.
+  `ios/scripts/render-screens.sh` takes every screen this way with synthetic data ([ios/README.md](../../ios/README.md)).
 - Android: an emulator with the exact size, system UI demo mode on, then `adb exec-out screencap -p > shot.png`.
 - Read every image at full size before uploading: no email address, token, host name or real workspace.

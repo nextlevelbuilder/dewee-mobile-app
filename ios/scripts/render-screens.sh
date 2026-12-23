@@ -53,7 +53,7 @@ TEST_RUNNER_DEWEE_RENDER_DIR="$shots" xcodebuild test-without-building \
   -project Dewee.xcodeproj -scheme Dewee -destination "id=$udid" -derivedDataPath build/DerivedData \
   -parallel-testing-enabled NO -collect-test-diagnostics never -testLanguage "$language" -testRegion "$region" $only \
   >"$log" 2>&1 || status=$?
-grep -E "error:|Test Case .* failed|Executed|DEWEE-SCREENS|\*\* TEST" "$log" | cut -c1-1800 || true
+grep -E "error:|Test Case .* failed|Executed|DEWEE-SCREENS|\*\* TEST" "$log" | grep -v CHHapticPattern | cut -c1-1800 || true
 if [ "$status" -ne 0 ]; then tail -n 20 "$log" | cut -c1-600; fi
 echo "$(find "$shots" -name '*.png' | wc -l | tr -d ' ') pictures in $shots"
 exit "$status"

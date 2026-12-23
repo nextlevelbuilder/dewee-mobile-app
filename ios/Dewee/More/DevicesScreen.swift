@@ -202,7 +202,7 @@ private struct RevocationSheet: View {
             }
         }
         .background(theme.paper)
-        .presentationDetents([.medium, .large])
+        .sheetHeights()
         .interactiveDismissDisabled(store.revocation?.step == .working)
     }
 }

@@ -115,7 +115,7 @@ private struct AgentPicker: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetHeights()
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
     }
 
