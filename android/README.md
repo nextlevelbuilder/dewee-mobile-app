@@ -1,16 +1,15 @@
 # Dewee Android
 
-This is the native Kotlin and Jetpack Compose client. It is an unsigned debug build that talks to
-staging only. It holds the M0 skeleton (issue #12), the shell with minimal Inbox and Tasks lists,
-and the M2a Super Agent chat slice (issue #48), which follows the iOS slice (#44) on the same relay
-contract and shared fixtures.
+This is the native Kotlin and Jetpack Compose client, on the same relay contract and shared fixtures
+as the iOS app. It has three build types: `debug` for development, `staging` for test devices and
+`release` for Google Play. As committed, no build reaches a server until it is given a relay address.
 
 | Module | Contents |
 |---|---|
 | `:core` | Relay wire models (kotlinx.serialization, unknown keys ignored). Capability states fail closed. The chat transcript (history is the source of truth) and the per-chat draft store |
 | `:network` | OkHttp relay client: `X-Request-Id` (UUIDv4) and W3C `traceparent` on every call, typed `RelayError`, chat sessions, history, abort and SSE through okhttp-sse |
 | `:auth` | PKCE S256, sign-in through Custom Tabs, a Keystore-backed AES-GCM token store, single-flight refresh, revoke |
-| `:app` | Four tabs (Chats, Inbox, Tasks, More), a bottom bar on compact widths and a rail on wider ones, EN/VI strings, colours from `shared/tokens`. The open workspace (`workspace/`), navigation (`navigation/`), and the stores and screens of each tab (`chat/`, `work/`, `ui/`) |
+| `:app` | Four tabs (Chats, Inbox, Tasks, More), a bottom bar on compact widths and a rail on wider ones, EN/VI strings, colours from `shared/tokens`. The open workspace (`workspace/`), navigation (`navigation/`), and the stores and screens of each tab (`chat/`, `work/`, `more/`, `ui/`) |
 
 ## Shell
 
@@ -46,6 +45,30 @@ into the composer. A new chat that never received its session key cannot be read
 to the chat list instead. Each turn carries a token, so a superseded run or a late history read
 cannot end or trim the next turn. Unit tests for this logic are in `app/src/test/.../chat/`.
 
+## More
+
+The More tab holds search, usage, agents, knowledge, connectors, devices and features, each shown
+only when its capability is `on` or a new sign-in would turn it on. The account screens (privacy,
+account deletion, support, about, licences) need no workspace. The sign-in screen links to the web
+pages for privacy, support and account deletion. Stores are in `more/`, screens in `ui/more/`.
+
+- Usage, caps and quota are read-only. The app has no purchase or top-up link.
+- Revoking a device or its access is confirmed by name and keeps one idempotency key until the
+  server answers. After an unknown outcome the list is read first, and the revoke can be repeated
+  only with the same key and only while the item is still listed.
+- An owner or admin may change a workspace feature. The switch shows the server's value and moves
+  only when the server confirms. A change with an unknown outcome is never sent again.
+- Account deletion shows the server's consequences and blockers, needs every closing workspace
+  confirmed and an emailed code or the password, and can be cancelled until its date. The app says it
+  is scheduled only when the server does. The web page is <https://dewee.sh/delete-account>.
+- The AI data answer (`chat/AiConsentStore`) is kept per server and workspace on the device, can be
+  withdrawn under Privacy, and is removed when the sign-in ends.
+- The diagnostics text holds the app, Android, server host and contract versions and whether someone
+  is signed in. It never holds a token, an email address or an identifier of a person.
+
+`SignInScopes` in `:auth` lists the scopes a sign-in asks for;
+[AUTH-SYNC.md](../docs/AUTH-SYNC.md) explains why newer ones depend on the server.
+
 ## Build
 
 You need JDK 17. The wrapper downloads Gradle 9.6.0 and checks its SHA-256.
@@ -58,14 +81,43 @@ cd android
 `.github/workflows/android.yml` runs the same commands on `ubuntu-latest`. Unit tests read the
 shared fixtures in `tests/conformance/` and `shared/tokens/dewee-tokens.json` in place.
 
+### Release
+
+A release needs the real relay and the redirect on the same host:
+
+```sh
+./gradlew bundleRelease \
+  -Pdewee.relayBaseUrl=https://<host>/api/client/v1/ \
+  -Pdewee.oauthRedirectUri=https://<host>/oauth/client/android/callback
+```
+
+`checkReleaseConfiguration` stops the build when an address has another form, the relay is still
+the placeholder, or the two hosts differ. To check shrinking locally without a server, pass `-Pdewee.allowPlaceholderRelay=true`;
+this is refused once upload signing is set. Release builds are shrunk by R8, code and resources.
+Raise `versionCode` in `app/build.gradle.kts` for every upload.
+
+Signing comes from environment variables only. Keep the keys and passwords out of the repository, in
+CI environment secrets or the owner's vault.
+
+| Build type | Variables | Without them |
+|---|---|---|
+| `release` | `DEWEE_ANDROID_UPLOAD_KEYSTORE_FILE`, `DEWEE_ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `DEWEE_ANDROID_UPLOAD_KEY_ALIAS`, `DEWEE_ANDROID_UPLOAD_KEY_PASSWORD` | Unsigned. Some but not all of them, or the staging key, stops the build |
+| `staging` | `DEWEE_ANDROID_STAGING_KEYSTORE_FILE` (PKCS 12, alias `dewee-staging`), `DEWEE_ANDROID_STAGING_KEYSTORE_PASSWORD` | Unsigned |
+
+The upload key is not the app signing key: Google Play holds that one, and its certificate
+fingerprint is the one the server's `assetlinks.json` must name for Play installs. The store listing
+and its checks are in [docs/store](../docs/store/README.md), the release gates in
+[RELEASE.md](../docs/RELEASE.md).
+
 ## Configuration
 
-Build properties hold the configuration. No secrets are involved.
+Build properties hold the configuration. None of them is a secret; signing keys are separate, see
+[Release](#release).
 
 | Property | Default | Purpose |
 |---|---|---|
-| `dewee.relayBaseUrl` | `https://relay.staging.invalid/api/client/v1/` (reserved, unreachable) | Staging relay base URL; must be https and end with `/`. Use `https://staging.app.dewee.sh/api/client/v1/`: the redirect must be on the host serving the sign-in |
-| `dewee.oauthClientId` | `dewee-android` | The Gateway's public PKCE client for this app (staging) |
+| `dewee.relayBaseUrl` | `https://relay.staging.invalid/api/client/v1/` (reserved, unreachable) | Relay base URL; must be https and end with `/`. For staging use `https://staging.app.dewee.sh/api/client/v1/`: the redirect must be on the host serving the sign-in |
+| `dewee.oauthClientId` | `dewee-android` | The Gateway's public PKCE client for this app |
 | `dewee.oauthRedirectUri` | `https://staging.app.dewee.sh/oauth/client/android/callback` | The claimed https App Link redirect, an exact match on the server |
 
 The server binds tokens to the audience `dewee-client:dewee-android`; the app treats tokens as opaque
