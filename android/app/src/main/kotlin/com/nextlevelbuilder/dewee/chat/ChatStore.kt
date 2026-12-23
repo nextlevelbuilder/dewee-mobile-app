@@ -60,6 +60,8 @@ class ChatStore(
         val isRefreshing: Boolean = false,
         /** Session keys of the chats replying right now. */
         val running: Set<String> = emptySet(),
+        /** Counts the open conversations a chat started here took over; a shown one is then looked up again. */
+        val takenOver: Int = 0,
     )
 
     private val mutableState = MutableStateFlow(State())
@@ -217,10 +219,25 @@ class ChatStore(
 
     private fun register(conversation: ChatConversation): ChatConversation {
         conversations[conversation.id] = conversation
-        conversation.onSessionStarted = { refresh() }
+        conversation.onSessionNaming = { key -> takeOver(key) }
+        conversation.onSessionStarted = {
+            updateRunning()
+            refresh()
+        }
         conversation.onTurnEnded = { refresh() }
         conversation.onRunningChanged = { updateRunning() }
         return conversation
+    }
+
+    /**
+     * A new chat may be opened from the list before the Gateway named it here. It stays one chat: the
+     * conversation that follows the reply takes the key, and the other one gives up what it kept there
+     * first, so neither writes over the other's text.
+     */
+    private fun takeOver(sessionKey: String) {
+        val other = conversations.remove(sessionKey) ?: return
+        other.shutdown()
+        update { it.copy(takenOver = it.takenOver + 1) }
     }
 
     private fun updateRunning() {

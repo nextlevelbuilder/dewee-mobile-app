@@ -775,6 +775,37 @@ class ChatStoreTest {
     }
 
     @Test
+    fun newChatOpenedFromTheListBeforeItWasNamedStaysOneChat() = runTest {
+        val drafts = ChatDraftStore(null)
+        val named = ChatDraftStore.key(WS, NEW_KEY)
+        drafts.saveTurns(named, emptySet(), listOf(SentTurn("Returned", 0, neverLeft = true, id = "a")), draft = "There")
+        drafts.releaseTurns(setOf("a"))
+        val store = readyStore(drafts)
+        val chat = requireNotNull(store.newConversation())
+        chat.updateDraft("Hello")
+        chat.send()
+        advanceUntilIdle()
+        chat.updateDraft("Typed here")
+        val fromList = store.conversation(NEW_KEY)
+        fromList.updateDraft("Typed there")
+        replySessions()
+        relay.feed(0, ChatStreamEvent.Started("run_n", NEW_KEY, "super-agent"))
+        advanceUntilIdle()
+
+        val shown = store.conversation(NEW_KEY)
+        assertSame("the chat that follows the reply is the one that opens", chat, shown)
+        assertEquals("Typed here\n\nTyped there", shown.now.draft)
+        assertEquals(listOf("Returned"), shown.now.returned.map { it.text })
+        assertEquals("a screen that shows the other one looks the chat up again", 1, store.state.value.takenOver)
+        assertTrue(shown.now.isRunning)
+        assertEquals("the other one follows and stops nothing", emptyList<Int>(), relay.cancelled.toList())
+        fromList.updateDraft("Late")
+        assertTrue("it writes over nothing", "Typed here" in drafts.draft(named) && "Typed there" in drafts.draft(named))
+        assertEquals(listOf("Returned", "Hello"), drafts.sentTurns(named).map { it.text })
+        store.shutdown()
+    }
+
+    @Test
     fun newChatsStayInTheirWorkspaceAndEndWithTheSignIn() = runTest {
         val file = draftsFile()
         val drafts = ChatDraftStore(file)

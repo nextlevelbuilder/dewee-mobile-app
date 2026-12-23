@@ -200,6 +200,9 @@ class ChatConversation(
     /** Called once a new chat receives its session key, so the list can show it. */
     var onSessionStarted: ((ChatConversation) -> Unit)? = null
 
+    /** Called with a new chat's key before anything of the chat is kept under it. */
+    var onSessionNaming: ((String) -> Unit)? = null
+
     /** Called when a reply finished or stopped, so the list can refresh titles and times. */
     var onTurnEnded: ((ChatConversation) -> Unit)? = null
 
@@ -795,6 +798,7 @@ class ChatConversation(
     }
 
     private fun adopt(key: String) {
+        onSessionNaming?.invoke(key)
         sessionKey = key
         currentTurnId?.let { id -> changeTurn(id) { it.copy(unnamed = false) } }
         saveTurns()
