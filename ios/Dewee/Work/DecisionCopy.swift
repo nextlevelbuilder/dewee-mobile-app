@@ -151,7 +151,7 @@ extension ApprovalProgress {
 extension InteractionState {
     var label: LocalizedStringResource {
         switch self {
-        case .pending: "Waiting for a decision"
+        case .pending: "Waiting for an answer"
         case .approved: "Approved"
         case .executing: "Approved, running now"
         case .completed: "Approved, done"

@@ -262,7 +262,7 @@ struct FailureBanner: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .boxed()
         .accessibilityElement(children: .contain)
     }
 

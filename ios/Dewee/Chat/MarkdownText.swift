@@ -232,7 +232,7 @@ private struct TableBlockView: View {
             }
             .padding(12)
         }
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 10))
+        .boxed(RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Table"))
     }
@@ -273,7 +273,7 @@ private struct CodeBlockView: View {
                     .padding([.horizontal, .bottom], 12)
             }
         }
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 10))
+        .boxed(RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Code"))
     }

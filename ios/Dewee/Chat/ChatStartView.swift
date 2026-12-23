@@ -82,7 +82,7 @@ struct ChatStartView: View {
                         .foregroundStyle(theme.ink)
                         .padding(.horizontal, 14)
                         .frame(maxWidth: .infinity, minHeight: theme.minimumTouchTarget, alignment: .leading)
-                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .boxed(isControl: true)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Puts this into your message"))

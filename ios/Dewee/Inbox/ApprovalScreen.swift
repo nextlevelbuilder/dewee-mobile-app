@@ -46,6 +46,11 @@ private struct ApprovalSummary: View {
                 .font(.headline)
                 .foregroundStyle(theme.ink)
                 .accessibilityAddTraits(.isHeader)
+            if !approval.isWorkflowApproval, let preview = approval.preview {
+                Text(verbatim: preview)
+                    .foregroundStyle(theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Label {
                 Text(progress.label)
             } icon: {
@@ -85,7 +90,6 @@ private struct ApprovalCommand: View {
         Section {
             if approval.command.isEmpty {
                 ExplanationRow(text: "The server didn't send the full command.")
-                if !approval.commandSummary.isEmpty { Text(verbatim: approval.commandSummary) }
             } else {
                 Text(verbatim: approval.command)
                     .font(.callout.monospaced())
@@ -168,7 +172,8 @@ private struct ApprovalRequest: View {
         }
     }
 
-    private func person(_ id: String) -> Text { id == userID ? Text("You") : Text(verbatim: id) }
+    /// The server sends no names; the id is under the technical details.
+    private func person(_ id: String) -> Text { id == userID ? Text("You") : Text("Another person") }
 }
 
 private struct ApprovalDecided: View {

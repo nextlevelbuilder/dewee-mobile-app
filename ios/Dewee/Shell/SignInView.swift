@@ -83,7 +83,7 @@ struct SignInView: View {
             StateView(
                 systemImage: "person.crop.circle",
                 title: "Sign in to Dewee",
-                message: "Use your existing Dewee account. Sign-in opens in a secure system browser sheet.",
+                message: "Chat with your workspace's AI agents, decide on what they ask and follow their work.\n\nUse your existing Dewee account. Sign-in opens in a secure system browser sheet.",
                 actionTitle: "Sign in",
                 action: { Task { await model.signIn() } }
             )

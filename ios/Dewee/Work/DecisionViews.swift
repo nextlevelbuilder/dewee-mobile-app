@@ -201,6 +201,7 @@ struct ReasonSheet: View {
 
     @State private var text = ""
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.theme) private var theme
 
     private static let quickReasons: [LocalizedStringResource] = [
@@ -213,18 +214,24 @@ struct ReasonSheet: View {
                 Section {
                     Text(explanation)
                 }
-                Section("Reason") {
+                Section {
                     quickReasons
                     TextField("Say why, so the agent can do better", text: $text, axis: .vertical)
                         .lineLimit(3...8)
-                }
-                Section {
-                    sendButton
+                } header: {
+                    Text("Reason")
                 } footer: {
                     if text.utf16.count > limit {
                         Text("Keep it under \(limit) characters.")
                     }
                 }
+            }
+            // Always in reach: half a sheet, or the keyboard, would leave it below the fold.
+            .safeAreaInset(edge: .bottom) {
+                sendButton
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .background(.bar)
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -240,7 +247,10 @@ struct ReasonSheet: View {
     }
 
     private var quickReasons: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], alignment: .leading, spacing: 8) {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 1 : 2),
+            alignment: .leading, spacing: 8
+        ) {
             ForEach(Self.quickReasons.indices, id: \.self) { index in
                 Button {
                     text = String(localized: Self.quickReasons[index])
@@ -260,5 +270,6 @@ struct ReasonSheet: View {
             dismiss()
             send(reason)
         }
+        .filledButton(destructive: true)
     }
 }

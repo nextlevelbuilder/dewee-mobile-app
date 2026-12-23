@@ -1,4 +1,5 @@
 import DeweeCore
+import DeweeTestSupport
 import XCTest
 
 final class WorkModelsTests: XCTestCase {
@@ -154,6 +155,19 @@ final class WorkModelsTests: XCTestCase {
         XCTAssertEqual(caps.monthlyWorkspaceCap?.id, "b")
         XCTAssertEqual(caps.monthlyWorkspaceCap?.maxCostUSD, 5)
         XCTAssertNil(caps.window(of: caps.policies[0]))
+    }
+
+    func testApprovalPreviewIsLeftOutWhenItOnlyRepeatsTheCommand() throws {
+        func preview(_ summary: String, command: String = "make report --week 51") throws -> String? {
+            let sample = WorkSamples.approval(["command_summary": summary, "command": command])
+            return try JSONDecoder().decode(Approval.self, from: JSONSerialization.data(withJSONObject: sample)).preview
+        }
+        XCTAssertEqual(try preview(" Write the weekly report "), "Write the weekly report")
+        XCTAssertEqual(try preview("Write the weekly…"), "Write the weekly…")
+        XCTAssertEqual(try preview("make report", command: ""), "make report")
+        for repeated in ["make report --week 51", " make report\n", "make report --we…", "make report ...", "…", " ", ""] {
+            XCTAssertNil(try preview(repeated), repeated)
+        }
     }
 
     func testFeatureFlagChangeSendsAnExplicitNull() throws {

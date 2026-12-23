@@ -491,6 +491,16 @@
         }
       }
     },
+    "Another person": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một người khác"
+          }
+        }
+      }
+    },
     "Answer sent. The agent continues with it.": {
       "localizations": {
         "vi": {
@@ -957,6 +967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thay đổi cho toàn không gian làm việc?"
+          }
+        }
+      }
+    },
+    "Chat with your workspace's AI agents, decide on what they ask and follow their work.\n\nUse your existing Dewee account. Sign-in opens in a secure system browser sheet.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trò chuyện với các agent AI trong không gian làm việc của bạn, quyết định những việc agent hỏi và theo dõi công việc.\n\nDùng tài khoản Dewee hiện có. Việc đăng nhập mở trong trình duyệt an toàn của hệ thống."
           }
         }
       }
@@ -3327,6 +3347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang mở…"
+          }
+        }
+      }
+    },
+    "Opens the Settings app": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở ứng dụng Cài đặt"
           }
         }
       }
@@ -6491,16 +6521,6 @@
         }
       }
     },
-    "Use your existing Dewee account. Sign-in opens in a secure system browser sheet.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dùng tài khoản Dewee hiện có. Việc đăng nhập mở trong trình duyệt an toàn của hệ thống."
-          }
-        }
-      }
-    },
     "Used: %@.": {
       "localizations": {
         "vi": {
@@ -6557,6 +6577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang chờ con người"
+          }
+        }
+      }
+    },
+    "Waiting for an answer": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chờ câu trả lời"
           }
         }
       }

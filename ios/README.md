@@ -52,6 +52,9 @@ as the artifact `ios-screens`. The artifact is public like the repository, so th
 real data. Look at the pictures when you change a view: a run only fails when a screen does not show
 what it should. In a plain `xcodebuild test` these tests are skipped.
 
+`StoreScreenshotTests` takes the App Store screenshots the same way, upright on both devices, in the runs
+`store-*` of the same artifact ([docs/store/screenshots.md](../docs/store/screenshots.md)).
+
 ## Chat
 
 Each chat owns its stream, run id and draft, so opening chat B while A replies leaves A running,

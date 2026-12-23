@@ -20,7 +20,7 @@ struct OwnMessageRow: View {
                     .foregroundStyle(theme.ink)
                     .textSelection(.enabled)
                     .padding(12)
-                    .background(theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    .background(theme.accentSoft, in: RoundedRectangle(cornerRadius: 14))
                 ForEach(Array(message.attachments.enumerated()), id: \.offset) { _, attachment in
                     AttachmentName(attachment: attachment)
                 }
@@ -174,7 +174,7 @@ private struct DeliveredFileRow: View {
         }
         .padding(12)
         .frame(maxWidth: 420, alignment: .leading)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .boxed(isControl: true)
     }
 
     private var isOpening: Bool { opener.openingPath == file.path }

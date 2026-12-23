@@ -48,6 +48,7 @@ private struct OpenWorkspaceScreen<Content: View>: View {
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingSignOut = false
+    @Environment(\.theme) private var theme
 
     var body: some View {
         ScreenList {
@@ -80,9 +81,16 @@ struct SettingsView: View {
                         UIApplication.shared.open(url)
                     }
                 } label: {
-                    Label("Language and region", systemImage: "globe")
+                    HStack {
+                        Label("Language and region", systemImage: "globe").foregroundStyle(theme.ink)
+                        Spacer(minLength: 8)
+                        Image(systemName: "arrow.up.forward.app")
+                            .foregroundStyle(theme.inkSecondary)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .frame(minHeight: 44)
+                .accessibilityHint(Text("Opens the Settings app"))
                 StepLink(step: .more(.about)) {
                     Label("About Dewee", systemImage: "info.circle")
                 }
@@ -90,13 +98,15 @@ struct SettingsView: View {
             }
             Section {
                 if model.isSignedIn {
-                    Button("Sign out", role: .destructive) {
-                        confirmingSignOut = true
+                    Button { confirmingSignOut = true } label: {
+                        Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right").foregroundStyle(theme.ink)
                     }
                     .frame(minHeight: 44)
                 }
                 StepLink(step: .more(.deleteAccount)) {
                     Label("Delete account", systemImage: "person.crop.circle.badge.minus")
+                        .foregroundStyle(theme.danger)
+                        .tint(theme.danger)
                 }
                 .frame(minHeight: 44)
             }

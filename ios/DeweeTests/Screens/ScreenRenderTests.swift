@@ -26,15 +26,6 @@ final class ScreenRenderTests: XCTestCase {
         XCTAssertEqual(stage.relay.unknownRequests, [], "\(name): the sample has no answer for these")
     }
 
-    private func openChat(_ stage: Stage) async throws -> ChatConversation {
-        let store = try XCTUnwrap(stage.model.chat(in: try stage.open()))
-        try await stage.see(stage.sample.titles[0])
-        let conversation = store.conversation(sessionKey: Sample.chat)
-        stage.show(.chat(ChatRoute(conversationID: conversation.id)))
-        try await stage.wait("the messages") { conversation.historyLoaded }
-        return conversation
-    }
-
     // MARK: Before the workspace
 
     func testSignIn() async throws {
@@ -88,7 +79,7 @@ final class ScreenRenderTests: XCTestCase {
 
     func testAIConsent() async throws {
         try await render("ai-consent", pages: 2, allowsAI: false) { stage in
-            let conversation = try await self.openChat(stage)
+            let conversation = try await stage.openChat()
             conversation.draft = stage.sample.askedInChat
             try await stage.wait("the composer") { conversation.canSend }
             try await stage.tap("Send")
@@ -98,7 +89,7 @@ final class ScreenRenderTests: XCTestCase {
 
     func testConversation() async throws {
         try await render("conversation", pages: 3) { stage in
-            _ = try await self.openChat(stage)
+            _ = try await stage.openChat()
             try await Task.sleep(for: .milliseconds(800))
             stage.scrollToTop()
         }
@@ -107,18 +98,18 @@ final class ScreenRenderTests: XCTestCase {
     func testReplying() async throws {
         try await render("replying", setUp: { stage in
             let sample = stage.sample
-            stage.relay.on("POST chat/stream") { _ in sample.reply(sample.lastWordsOfAnswer, end: .open) }
+            stage.relay.on("POST chat/stream") { _ in sample.reply(sample.unfinishedAnswer, end: .open) }
         }) { stage in
-            let conversation = try await self.openChat(stage)
+            let conversation = try await stage.openChat()
             conversation.draft = stage.sample.askedInChat
             conversation.send()
-            try await stage.see(stage.sample.lastWordsOfAnswer)
+            try await stage.see(stage.sample.unfinishedAnswer)
         }
     }
 
     func testAttachments() async throws {
         try await render("attachments") { stage in
-            let conversation = try await self.openChat(stage)
+            let conversation = try await stage.openChat()
             let photo = stage.sample.t("Shelf photo.jpg", "Ảnh kệ gỗ.jpg")
             let list = stage.sample.t("Price list for the summer fair.pdf", "Bảng giá cho hội chợ mùa hè.pdf")
             conversation.attach([
@@ -133,7 +124,7 @@ final class ScreenRenderTests: XCTestCase {
 
     func testSendFailed() async throws {
         try await render("send-failed", setUp: { $0.relay.on("POST chat/stream") { _ in .notSent } }) { stage in
-            let conversation = try await self.openChat(stage)
+            let conversation = try await stage.openChat()
             conversation.draft = stage.sample.askedInChat
             conversation.send()
             try await stage.wait("the failure", for: 20) { conversation.failure != nil }
@@ -144,7 +135,7 @@ final class ScreenRenderTests: XCTestCase {
         try await render("send-unconfirmed", setUp: { stage in
             stage.relay.on("POST chat/stream") { _ in .lost }
         }) { stage in
-            let conversation = try await self.openChat(stage)
+            let conversation = try await stage.openChat()
             stage.relay.on("POST chat/history") { _ in .lost }
             stage.relay.on("GET sessions/\(Sample.chat)/status") { _ in .lost }
             conversation.draft = stage.sample.askedInChat

@@ -45,7 +45,7 @@ struct ChatComposer: View {
             .textFieldStyle(.plain)
             .padding(10)
             .frame(minHeight: theme.minimumTouchTarget)
-            .background(theme.surface, in: RoundedRectangle(cornerRadius: 12))
+            .boxed(isControl: true)
             .focused(focus)
             .accessibilityLabel(Text("Message"))
     }
@@ -92,7 +92,7 @@ private struct SuggestionChips: View {
                                 .font(.callout)
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: theme.minimumTouchTarget)
-                                .background(theme.surface, in: Capsule())
+                                .boxed(Capsule(), isControl: true)
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(theme.ink)
@@ -100,6 +100,8 @@ private struct SuggestionChips: View {
                     }
                 }
             }
+            .contentMargins(.horizontal, 12, for: .scrollContent)
+            .padding(.horizontal, -12)
         }
     }
 }
@@ -126,6 +128,8 @@ private struct AttachmentList: View {
                     ForEach(files) { file in chip(file) }
                 }
             }
+            .contentMargins(.horizontal, 12, for: .scrollContent)
+            .padding(.horizontal, -12)
         }
     }
 
@@ -148,7 +152,7 @@ private struct AttachmentList: View {
         .font(.footnote)
         .foregroundStyle(theme.ink)
         .padding(.leading, 12)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .boxed(isControl: true)
     }
 }
 

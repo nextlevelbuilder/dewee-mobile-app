@@ -336,8 +336,13 @@ private struct WorkspaceMenu: View {
                 }
             }
         } label: {
-            Label("Switch workspace", systemImage: "building.2")
-                .frame(minWidth: 44, minHeight: 44)
+            HStack(spacing: 4) {
+                Text(shell.workspace?.displayName ?? String(localized: "Switch workspace"))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Image(systemName: "chevron.down").imageScale(.small)
+            }
+            .frame(maxWidth: 180, minHeight: 44)
         }
         .accessibilityLabel(Text("Switch workspace"))
         .accessibilityValue(Text(shell.workspace?.displayName ?? ""))

@@ -237,31 +237,39 @@ struct LoadFailureView: View {
 struct StaleNotice: View {
     let failure: LoadFailure
     let retry: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label {
-                Text(failure.kind == .offline
-                    ? "You're offline. This may be out of date."
-                    : "This couldn't be refreshed and may be out of date.")
-                    .foregroundStyle(theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: failure.kind == .offline ? "wifi.slash" : "exclamationmark.circle")
-                    .foregroundStyle(theme.warning)
+        VStack(alignment: .leading, spacing: 0) {
+            layout {
+                Label {
+                    Text(failure.kind == .offline
+                        ? "You're offline. This may be out of date."
+                        : "This couldn't be refreshed and may be out of date.")
+                        .foregroundStyle(theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: failure.kind == .offline ? "wifi.slash" : "exclamationmark.circle")
+                        .foregroundStyle(theme.warning)
+                }
+                .font(.callout)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                Button(action: retry) {
+                    Text("Try again").frame(minHeight: theme.minimumTouchTarget).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
             }
-            .font(.callout)
-            Button(action: retry) {
-                Text("Try again").frame(minHeight: theme.minimumTouchTarget)
-            }
-            .buttonStyle(.borderless)
-            if let requestID = failure.requestID {
-                RequestIDLabel(requestID: requestID)
-            }
+            if let requestID = failure.requestID { TechnicalDetails(requestID: requestID) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
+    }
+
+    private var layout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
     }
 }
 

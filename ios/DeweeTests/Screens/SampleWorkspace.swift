@@ -87,7 +87,10 @@ final class SampleWorkspace {
     }
 
     lazy var askedInChat = t("Compare the two suppliers for me", "So sánh giúp tôi hai nhà cung cấp")
-    lazy var lastWordsOfAnswer = t("The full list is in the", "Danh sách đầy đủ nằm trong")
+    /// The answer to it, as far as it is written.
+    lazy var unfinishedAnswer = t(
+        "The first supplier sells oak 8% cheaper but delivers five days later. For the fair I would choose",
+        "Nhà cung cấp thứ nhất bán gỗ sồi rẻ hơn 8% nhưng giao chậm hơn năm ngày. Cho kịp hội chợ, tôi sẽ chọn")
 
     lazy var answer = t(
         """
