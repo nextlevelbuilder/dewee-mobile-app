@@ -17,6 +17,7 @@ struct ChatComposer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             SuggestionChips(conversation: conversation) { focus.wrappedValue = true }
+            WaitingMessages(conversation: conversation) { focus.wrappedValue = true }
             if !conversation.attachmentProblems.isEmpty {
                 AttachmentProblems(
                     problems: conversation.attachmentProblems, dismiss: { conversation.dismissAttachmentProblems() })
@@ -103,6 +104,103 @@ private struct SuggestionChips: View {
             .contentMargins(.horizontal, 12, for: .scrollContent)
             .padding(.horizontal, -12)
         }
+    }
+}
+
+/// Messages that didn't go through while something else is being written. They are never sent from here:
+/// the person copies one, puts it into the composer or removes it.
+private struct WaitingMessages: View {
+    let conversation: ChatConversation
+    let used: () -> Void
+
+    @State private var asksToRemove = false
+    @State private var removed: SentTurn?
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let waiting = conversation.waitingMessages
+        if !waiting.isEmpty || conversation.isWaitingFull {
+            VStack(alignment: .leading, spacing: 8) {
+                if waiting.count > 2 || (typeSize.isAccessibilitySize && !waiting.isEmpty) {
+                    ScrollView { list(waiting) }.frame(height: 220)
+                } else {
+                    list(waiting)
+                }
+                if conversation.isWaitingFull {
+                    Group {
+                        if waiting.isEmpty {
+                            Text("Dewee still has to check earlier messages. Open this chat again when you're connected, then send.")
+                        } else {
+                            Text("Too many messages are waiting here. Use or remove one to send more.")
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .confirmationDialog(
+                "Remove this message?", isPresented: $asksToRemove, titleVisibility: .visible, presenting: removed
+            ) { message in
+                Button("Remove message", role: .destructive) { conversation.removeWaitingMessage(message.id) }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("Its text is deleted from this device.")
+            }
+        }
+    }
+
+    private func list(_ waiting: [SentTurn]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(waiting) { message in row(message) }
+        }
+    }
+
+    private func row(_ message: SentTurn) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: message.text)
+                .font(.callout)
+                .foregroundStyle(theme.ink)
+                .lineLimit(3)
+            Text(caption(message))
+                .font(.footnote)
+                .foregroundStyle(theme.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 4) {
+                Button("Use this message") {
+                    conversation.useWaitingMessage(message.id)
+                    used()
+                }
+                .frame(minHeight: theme.minimumTouchTarget)
+                .disabled(conversation.phase == .uploading)
+                .accessibilityHint(Text("Puts this into your message"))
+                Spacer(minLength: 0)
+                CopyButton(title: "Copy", text: message.text)
+                Button {
+                    removed = message
+                    asksToRemove = true
+                } label: {
+                    Image(systemName: "trash")
+                        .frame(minWidth: theme.minimumTouchTarget, minHeight: theme.minimumTouchTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text("Remove message"))
+            }
+            .buttonStyle(.borderless)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func caption(_ message: SentTurn) -> LocalizedStringKey {
+        message.standing == .unnamed
+            ? "This may have started a chat. Check your chats before sending it again."
+            : "This message didn't go through."
     }
 }
 

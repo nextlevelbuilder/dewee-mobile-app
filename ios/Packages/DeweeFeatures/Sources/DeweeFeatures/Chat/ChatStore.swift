@@ -34,6 +34,9 @@ public final class ChatStore: WorkspaceStore {
     public private(set) var isLoadingMoreSessions = false
 
     @ObservationIgnored private var conversations: [String: ChatConversation] = [:]
+    /// Counts the conversations another one of the same chat took over. A screen that shows one is
+    /// drawn again and finds the other.
+    private var takenOver = 0
     @ObservationIgnored private var loadGeneration = 0
     /// Counts reads that replace the list; only the latest one may change it.
     @ObservationIgnored private var listGeneration = 0
@@ -202,9 +205,7 @@ public final class ChatStore: WorkspaceStore {
             pages.forEach { append($0.page, from: $0.offset) }
             listFailure = nil
             for session in sessions {
-                // A chat started here is registered under its local id; match it by session key.
-                let open = conversations[session.key] ?? conversations.values.first { $0.sessionKey == session.key }
-                open?.update(from: session)
+                openConversation(session.key)?.update(from: session)
             }
         } catch {
             guard generation == listGeneration, !Task.isCancelled else { return }
@@ -293,10 +294,7 @@ public final class ChatStore: WorkspaceStore {
     /// The conversation behind a link from elsewhere (search, a task). It may be older than the
     /// listed chats; the Gateway decides whether it can be read.
     public func conversation(sessionKey: String, title: String? = nil) -> ChatConversation {
-        // A chat started on this device keeps its local id after the Gateway names it.
-        if let existing = conversations[sessionKey] ?? conversations.values.first(where: { $0.sessionKey == sessionKey }) {
-            return existing
-        }
+        if let existing = openConversation(sessionKey) { return existing }
         let listed = sessions.first { $0.key == sessionKey }
         let conversation = ChatConversation(
             services: services, sessionKey: sessionKey, title: title ?? listed?.title ?? "", agentKey: listed?.agentKey)
@@ -307,7 +305,8 @@ public final class ChatStore: WorkspaceStore {
     /// A new chat, with one agent when `agentKey` names it. A new chat with the same agent whose
     /// draft was kept from an earlier run (relaunch, workspace switch) and that no open chat owns
     /// comes back first, with that draft, in a stable order, so no kept text is unreachable.
-    /// Otherwise the one unsent new chat is reused, so its draft is not split across copies; only
+    /// Next comes an open one whose message was not delivered or may not have been, since no list shows
+    /// it. Otherwise the one unsent new chat is reused, so its draft is not split across copies; only
     /// then is a fresh one started.
     public func newConversation(agentKey: String? = nil) -> ChatConversation? {
         guard !isClosed, access == .ready, agentKey.map(ChatTurnRequest.isAgentKey) ?? true else { return nil }
@@ -318,9 +317,11 @@ public final class ChatStore: WorkspaceStore {
                 ChatConversation.isNewChatDraftName($0) && conversations[$0] == nil
                     && ChatConversation.agentKey(ofNewChat: $0) == agentKey
             }
-        if keptID == nil,
-           let unstarted = conversations.values.first(where: { $0.isUnstartedNewChat && $0.newChatAgentKey == agentKey }) {
-            return unstarted
+        if keptID == nil {
+            let open = conversations.values.filter { $0.newChatAgentKey == agentKey }
+            if let found = open.first(where: \.isNewChatWithKeptMessages) ?? open.first(where: \.isUnstartedNewChat) {
+                return found
+            }
         }
         let conversation = ChatConversation(
             services: services, sessionKey: nil, title: "", agentKey: agentKey, localID: keptID)
@@ -338,7 +339,14 @@ public final class ChatStore: WorkspaceStore {
     }
 
     public func conversation(id: String) -> ChatConversation? {
-        conversations[id]
+        _ = takenOver
+        return openConversation(id)
+    }
+
+    /// By its id or session key: a chat started on this device keeps its local id after the Gateway
+    /// names it, and a link may still hold the key.
+    private func openConversation(_ name: String) -> ChatConversation? {
+        conversations[name] ?? conversations.values.first { $0.sessionKey == name }
     }
 
     /// Whether the listed chat is replying right now (shown in the list).
@@ -348,12 +356,22 @@ public final class ChatStore: WorkspaceStore {
 
     private func register(_ conversation: ChatConversation) {
         conversations[conversation.id] = conversation
+        conversation.onSessionNaming = { [weak self] in self?.endOther(than: $0, named: $1) }
         conversation.onSessionStarted = { [weak self] _ in
             Task { await self?.refreshSessions() }
         }
         conversation.onTurnEnded = { [weak self] _ in
             Task { await self?.refreshSessions() }
         }
+    }
+
+    /// The list can show a new chat before its key arrives here, and then opens it a second time. It
+    /// stays one chat: the conversation that follows the reply takes the key, and the other one ends
+    /// first, so neither writes over the other's text.
+    private func endOther(than conversation: ChatConversation, named sessionKey: String) {
+        guard let other = conversations.removeValue(forKey: sessionKey) else { return }
+        conversation.takeOver(other)
+        takenOver += 1
     }
 
     /// Every draft is removed whenever the session ends, by the person or by the server

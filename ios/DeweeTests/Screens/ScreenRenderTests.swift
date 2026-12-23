@@ -144,6 +144,27 @@ final class ScreenRenderTests: XCTestCase {
         }
     }
 
+    func testMessagesReturned() async throws {
+        try await render("messages-returned", setUp: { $0.relay.on("POST chat/stream") { _ in .notSent } }) { stage in
+            let sample = stage.sample
+            let conversation = try await stage.openChat()
+            let messages = [
+                sample.askedInChat,
+                sample.t("Send the summary to the shop inbox.", "Gửi bản tóm tắt vào hộp thư cửa hàng."),
+            ]
+            for message in messages {
+                conversation.draft = message
+                conversation.send()
+                try await stage.wait("the failure", for: 20) { conversation.failure != nil }
+                conversation.draft = sample.t("Which orders are still late?", "Đơn nào vẫn đang trễ?")
+                conversation.dismissFailure()
+            }
+            try await stage.wait("both messages above the composer") {
+                conversation.waitingMessages.map(\.text) == messages
+            }
+        }
+    }
+
     // MARK: Inbox
 
     private func openApproval(_ stage: Stage, _ id: String = Sample.export) async throws -> ApprovalReview {
