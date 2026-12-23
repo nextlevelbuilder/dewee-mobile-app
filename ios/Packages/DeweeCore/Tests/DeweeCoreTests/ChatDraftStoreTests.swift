@@ -71,4 +71,44 @@ final class ChatDraftStoreTests: XCTestCase {
         XCTAssertEqual(store.keys(withPrefix: prefix), expected, "only this workspace's non-blank drafts, in a stable order")
         XCTAssertEqual(ChatDraftStore(fileURL: file).keys(withPrefix: prefix), expected)
     }
+
+    func testASentMessageTakesTheDraftsPlaceUntilItEnds() throws {
+        let slot = ChatDraftStore.key(workspaceID: "ws1", chat: "session-a")
+        let turn = SentTurn(text: "Xin chào", messagesBefore: 3)
+        let store = ChatDraftStore(fileURL: file)
+        store.setDraft("Xin chào", for: slot)
+        store.beginTurn(turn, for: slot, draft: "")
+        XCTAssertEqual(ChatDraftStore(fileURL: file).sentTurn(for: slot), turn)
+        XCTAssertEqual(ChatDraftStore(fileURL: file).draft(for: slot), "")
+
+        store.endTurn(for: slot, draft: "Xin chào")
+        XCTAssertNil(ChatDraftStore(fileURL: file).sentTurn(for: slot))
+        XCTAssertEqual(ChatDraftStore(fileURL: file).draft(for: slot), "Xin chào")
+
+        store.beginTurn(turn, for: slot, draft: "")
+        store.removeAll { _ in true }
+        XCTAssertNil(ChatDraftStore(fileURL: file).sentTurn(for: slot))
+        XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("Xin"), "nothing typed stays on disk")
+    }
+
+    func testASentMessageMovesAndIsListedUnderItsChat() {
+        let pending = ChatDraftStore.key(workspaceID: "ws1", chat: "new-1")
+        let named = ChatDraftStore.key(workspaceID: "ws1", chat: "session-1")
+        let prefix = ChatDraftStore.key(workspaceID: "ws1", chat: "")
+        let turn = SentTurn(text: "First", messagesBefore: 0)
+        let store = ChatDraftStore(fileURL: file)
+        store.beginTurn(turn, for: pending, draft: "")
+        XCTAssertEqual(store.keys(withPrefix: prefix), [pending], "a chat with only a sent message is found")
+        store.setDraft("Next", for: pending)
+        XCTAssertEqual(store.keys(withPrefix: prefix), [pending], "and listed once")
+
+        store.moveDraft(from: pending, to: named)
+        let reloaded = ChatDraftStore(fileURL: file)
+        XCTAssertEqual(reloaded.keys(withPrefix: prefix), [named])
+        XCTAssertEqual(reloaded.sentTurn(for: named), turn)
+        XCTAssertEqual(reloaded.draft(for: named), "Next")
+
+        store.removeAll { $0 == named }
+        XCTAssertNil(store.sentTurn(for: named), "a rule about a chat covers its sent message")
+    }
 }

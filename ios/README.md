@@ -47,6 +47,12 @@ is the latest, so a finished turn never ends or trims the next one. Drafts are k
 Application Support with complete file protection, and every draft is removed when a signed-in session ends,
 including one the server ended (not when a stored sign-in cannot be read yet).
 
+A message leaves the composer and enters the same file as a sent turn in one write, and stays there
+until its outcome is known. After a relaunch or a workspace switch, one that never left the device is
+back in the composer; any other is decided from history as above, and nothing else is sent in that
+chat until then. Picked files are not kept: they are attached again. Stopping again after an
+unconfirmed stop names the run that was stopped, never a newer one.
+
 Coming back to the foreground, and every retry, first reads the run's status and the history, so a
 reply finished elsewhere appears and an accepted turn is never sent twice. History cursors are opaque:
 the app sends one back unchanged and never reads meaning into it.
