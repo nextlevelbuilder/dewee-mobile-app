@@ -54,6 +54,25 @@ final class WorkModelsTests: XCTestCase {
         XCTAssertTrue(list.hasMore)
     }
 
+    func testTaskLinksAndOutcomeAreReadWhenTheServerSendsThem() throws {
+        let list: WorkTaskList = try decodeJSON("""
+        {"tasks":[
+          {"id":"1","status":"failed","description":"Look into it","session_key":"agent:helper:app:direct:u1","run_id":"r-1",
+           "result":"Half done","termination_reason":"budget","trace":{"trace_id":"t-1"},"parent_agent_key":"helper"},
+          {"id":"2","status":"cancelled","stopped_reason":"asked","termination_reason":"other","agent_key":"a","parent_agent_key":"b"},
+          {"id":"3","status":"running","session_key":"","run_id":7,"trace":"none","result":null}]}
+        """)
+        let tasks = list.tasks.items
+        XCTAssertEqual(tasks.map(\.agentKey), ["helper", "a", nil])
+        XCTAssertEqual(tasks.map(\.sessionKey), ["agent:helper:app:direct:u1", nil, nil])
+        XCTAssertEqual(tasks.map(\.runID), ["r-1", nil, nil])
+        XCTAssertEqual(tasks.map(\.stoppedReason), ["budget", "asked", nil])
+        XCTAssertEqual(tasks.map(\.traceID), ["t-1", nil, nil])
+        XCTAssertEqual(tasks[0].result, "Half done")
+        XCTAssertEqual(tasks[0].description, "Look into it")
+        XCTAssertNil(tasks[2].result)
+    }
+
     func testTeamTaskStatus() throws {
         let list: TeamTaskList = try decodeJSON("""
         {"tasks":[{"id":"1","identifier":"T-1","subject":"A","status":"in_review"},{"id":"2","status":"resting"}]}

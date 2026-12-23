@@ -60,6 +60,18 @@ final class InboxStoreTests: XCTestCase {
         XCTAssertFalse(store.isComplete, "the server holds more than it sent")
     }
 
+    func testAServerWithoutQuestionsStillHasACompleteInbox() async throws {
+        approvals([])
+        transport.set("/interactions", status: 404, WorkSamples.error("not_found"))
+        let store = InboxStore(try context(transport))
+        await store.refresh()
+        XCTAssertTrue(store.isComplete)
+
+        transport.set("/interactions", status: 403, WorkSamples.error("forbidden"))
+        await store.refresh()
+        XCTAssertFalse(store.isComplete, "a refusal is not the same as not having them")
+    }
+
     func testAFailedRefreshKeepsRowsUntilAccessEnds() async throws {
         approvals([WorkSamples.approval()])
         interactions([])
@@ -157,16 +169,16 @@ final class TasksStoreTests: XCTestCase {
     func testATaskThatIsGoneLeavesTheScreen() async throws {
         let route = "/tasks/\(WorkSamples.uuid)"
         transport.set(route, ["task": WorkSamples.task(status: "running")])
-        let read = LiveRead<WorkTask>.task(WorkSamples.uuid, in: try context(transport))
+        let read = TasksStore(try context(transport)).task(WorkSamples.uuid)
         await read.refresh()
-        XCTAssertEqual(read.value?.status, .running)
+        XCTAssertEqual(read.subject?.status, .running)
         transport.fail(route, .timedOut)
         await read.refresh()
-        XCTAssertNotNil(read.value, "a dropped connection hides nothing")
+        XCTAssertNotNil(read.subject, "a dropped connection hides nothing")
         XCTAssertNotNil(read.failure)
         transport.set(route, status: 404, WorkSamples.error("not_found"))
         await read.refresh()
-        XCTAssertNil(read.value)
+        XCTAssertNil(read.subject)
         XCTAssertEqual(read.failure?.kind, .notFound)
     }
 }

@@ -82,11 +82,14 @@ extension XCTestCase {
     }
 
     func context(
-        _ transport: RoutedTransport, role: WorkspaceRole = .owner, isCurrent: @escaping @Sendable () async -> Bool = { true }
+        _ transport: RoutedTransport, role: WorkspaceRole = .owner, work children: [String: CapabilityState] = [:],
+        isCurrent: @escaping @Sendable () async -> Bool = { true }
     ) throws -> WorkspaceContext {
         WorkspaceContext(
             workspaceID: "ws1", userID: "user-1", role: role,
-            capabilities: WorkspaceCapabilities(contractVersion: "1", features: ["work": .init(state: .on)]),
+            capabilities: WorkspaceCapabilities(contractVersion: "1", features: [
+                "work": .init(state: .on, children: children.mapValues { FeatureCapability.ChildCapability(state: $0) })
+            ]),
             relay: try relay(transport), tokens: SyntheticTokens(), isCurrent: isCurrent)
     }
 

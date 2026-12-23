@@ -17,14 +17,32 @@ public final class TasksStore: WorkspaceStore {
     public private(set) var hasUnreadable = false
 
     private let context: WorkspaceContext
+    private let clock: @Sendable () -> Date
+    @ObservationIgnored private var stops: [String: TaskStopReview] = [:]
     /// Rows of the pages read so far, unreadable ones included: where the next page starts.
     @ObservationIgnored private var nextOffset = 0
     @ObservationIgnored private var generation = 0
 
     static let pageSize = 50
 
-    public init(_ context: WorkspaceContext) {
+    public init(_ context: WorkspaceContext, clock: @escaping @Sendable () -> Date = { Date() }) {
         self.context = context
+        self.clock = clock
+    }
+
+    /// One task and stopping it. The same one comes back until the workspace closes, so a stop whose
+    /// outcome is unknown keeps its idempotency key after leaving the screen.
+    public func task(_ id: String) -> TaskStopReview {
+        if let stop = stops[id] { return stop }
+        let stop = TaskStopReview(
+            context, rules: .stopping(id), clock: clock,
+            onLive: { [weak self] live in
+                guard let self, let index = tasks.firstIndex(where: { $0.id == live.id }) else { return }
+                tasks[index] = live
+            },
+            onGone: { [weak self] in self?.tasks.removeAll { $0.id == id } })
+        stops[id] = stop
+        return stop
     }
 
     /// Reads the first page again. Later pages are read anew when asked for.
@@ -44,6 +62,8 @@ public final class TasksStore: WorkspaceStore {
 
     public func close() {
         generation += 1
+        stops.values.forEach { $0.close() }
+        stops = [:]
         tasks = []
         hasMore = false
         isLoadingMore = false
@@ -80,15 +100,6 @@ public final class TasksStore: WorkspaceStore {
                 hasMore = false
                 phase = .failed(failure)
             }
-        }
-    }
-}
-
-extension LiveRead where Value == WorkTask {
-    /// One task, for a screen that was asked to open it.
-    public static func task(_ id: String, in context: WorkspaceContext) -> LiveRead<WorkTask> {
-        LiveRead(context) {
-            try await $0.relay.task(workspaceID: $0.workspaceID, taskID: id, tokens: $0.tokens)
         }
     }
 }

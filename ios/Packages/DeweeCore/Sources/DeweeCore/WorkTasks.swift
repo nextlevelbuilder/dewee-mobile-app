@@ -37,6 +37,16 @@ public struct WorkTask: Decodable, Equatable, Identifiable, Sendable {
     /// is `unknown` and does not fall back to the status.
     public let state: WorkTaskState
     public let agentKey: String?
+    public let description: String?
+    /// The chat the task was started from, when the server says so.
+    public let sessionKey: String?
+    /// The run that works on it. Only some servers link a task to its run.
+    public let runID: String?
+    /// What it produced.
+    public let result: String?
+    /// Why it stopped or failed.
+    public let stoppedReason: String?
+    public let traceID: String?
     /// 0 to 100.
     public let progressPercent: Int
     public let progressStep: String?
@@ -50,7 +60,13 @@ public struct WorkTask: Decodable, Equatable, Identifiable, Sendable {
         subject = fields["subject"]?.stringValue ?? ""
         status = WorkTaskStatus(wire: fields["status"]?.stringValue)
         state = Self.state(display: fields["display_state"], status: status)
-        agentKey = fields["agent_key"]?.nonEmptyString
+        agentKey = fields["agent_key"]?.nonEmptyString ?? fields["parent_agent_key"]?.nonEmptyString
+        description = fields["description"]?.nonEmptyString
+        sessionKey = fields["session_key"]?.nonEmptyString
+        runID = fields["run_id"]?.nonEmptyString
+        result = fields["result"]?.nonEmptyString
+        stoppedReason = fields["stopped_reason"]?.nonEmptyString ?? fields["termination_reason"]?.nonEmptyString
+        traceID = fields["trace"]?["trace_id"]?.nonEmptyString
         progressPercent = progress(fields["progress_percent"])
         progressStep = fields["progress_step"]?.nonEmptyString
         createdAt = RelayTime(json: fields["created_at"]).date
