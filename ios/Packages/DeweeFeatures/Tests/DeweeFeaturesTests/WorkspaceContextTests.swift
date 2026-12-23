@@ -7,8 +7,14 @@ import XCTest
 import FoundationNetworking
 #endif
 
+/// Renews a refused token, after `beforeRenewal` ran while the refresh was on its way.
 private struct Tokens: AccessTokenProviding {
+    var beforeRenewal: @Sendable () async -> Void = {}
     func accessToken() async throws -> String { "dfa_SYNTHETIC" }
+    func refreshAfterUnauthorized(rejected: String) async throws -> String {
+        await beforeRenewal()
+        return "dfa_RENEWED"
+    }
 }
 
 /// The scope an app holds for the open workspace; closing it is a sign-out or a workspace switch.
@@ -46,7 +52,8 @@ private final class Relay: HTTPTransport, @unchecked Sendable {
 
 final class WorkspaceContextTests: XCTestCase {
     private func context(
-        _ relay: Relay, scope: Scope, role: WorkspaceRole = .owner, work: FeatureCapability = .init(state: .on)
+        _ relay: Relay, scope: Scope, role: WorkspaceRole = .owner, work: FeatureCapability = .init(state: .on),
+        tokens: Tokens = Tokens()
     ) throws -> WorkspaceContext {
         WorkspaceContext(
             workspaceID: "ws1", userID: "user-1", role: role,
@@ -55,7 +62,7 @@ final class WorkspaceContextTests: XCTestCase {
                 configuration: try RelayConfiguration(
                     baseURL: URL(string: "https://relay.example.invalid/api/client/v1")!, clientID: ""),
                 transport: relay),
-            tokens: Tokens(), isCurrent: { await scope.isOpen }
+            tokens: tokens, isCurrent: { await scope.isOpen }
         )
     }
 
@@ -87,6 +94,27 @@ final class WorkspaceContextTests: XCTestCase {
         let relay = Relay(status: 401, body: WorkSamples.error("token_revoked"), beforeReply: { await scope.close() })
         let answer = try await approve(try context(relay, scope: scope))
         XCTAssertNil(answer)
+    }
+
+    func testARefusedDecisionIsNotRepeatedForAWorkspaceThatClosedDuringTheRefresh() async throws {
+        let scope = Scope()
+        let relay = Relay(status: 401, body: WorkSamples.error("token_expired"))
+        let answer = try await approve(
+            try context(relay, scope: scope, tokens: Tokens(beforeRenewal: { await scope.close() })))
+        XCTAssertNil(answer)
+        XCTAssertEqual(relay.requests.count, 1)
+    }
+
+    func testARefusedDecisionIsRepeatedOnceUnderTheSameKey() async throws {
+        let relay = Relay(status: 401, body: WorkSamples.error("token_expired"))
+        do {
+            _ = try await approve(try context(relay, scope: Scope()))
+            XCTFail("expected a refusal")
+        } catch {
+            XCTAssertEqual(DecisionResult(failure: error).outcome, .refused(.signedOut, reason: nil))
+        }
+        XCTAssertEqual(relay.requests.map { $0.value(forHTTPHeaderField: "Authorization") }, ["Bearer dfa_SYNTHETIC", "Bearer dfa_RENEWED"])
+        XCTAssertEqual(relay.requests.map { $0.value(forHTTPHeaderField: "Idempotency-Key") }, ["key-12345678", "key-12345678"])
     }
 
     func testADecisionIsNotSentWhenTheWorkspaceClosedDuringTheReadBeforeIt() async throws {

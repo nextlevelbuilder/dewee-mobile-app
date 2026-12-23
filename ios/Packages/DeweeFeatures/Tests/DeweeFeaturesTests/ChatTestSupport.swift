@@ -1,4 +1,5 @@
 @testable import DeweeFeatures
+import DeweeAuth
 import DeweeCore
 import DeweeNetworking
 import DeweeTestSupport
@@ -188,6 +189,7 @@ final class ChatClock: @unchecked Sendable {
 
 struct ChatTestTokens: AccessTokenProviding {
     func accessToken() async throws -> String { "dfa_SYNTHETIC_chat" }
+    func refreshAfterUnauthorized(rejected: String) async throws -> String { throw AuthError.sessionEnded(requestID: "req-ended") }
 }
 
 /// A ready store on a scripted server, for the rules around one chat.

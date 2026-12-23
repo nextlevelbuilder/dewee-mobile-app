@@ -298,4 +298,8 @@ private final class SwitchableTokens: AccessTokenProviding, @unchecked Sendable 
         if let error { throw error }
         return "dfa_SYNTHETIC"
     }
+
+    func refreshAfterUnauthorized(rejected: String) async throws -> String {
+        throw error ?? AuthError.sessionEnded(requestID: "req-ended")
+    }
 }

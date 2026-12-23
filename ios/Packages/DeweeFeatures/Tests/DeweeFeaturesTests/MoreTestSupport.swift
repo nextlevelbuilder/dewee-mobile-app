@@ -77,6 +77,7 @@ final class QueuedTransport: HTTPTransport, @unchecked Sendable {
 struct FailingTokens: AccessTokenProviding {
     let error: AuthError
     func accessToken() async throws -> String { throw error }
+    func refreshAfterUnauthorized(rejected: String) async throws -> String { throw error }
 }
 
 /// A sign-in or workspace that a test can end from any task.

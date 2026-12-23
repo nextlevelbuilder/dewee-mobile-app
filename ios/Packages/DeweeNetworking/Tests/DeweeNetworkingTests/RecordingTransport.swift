@@ -65,4 +65,28 @@ final class RecordingTransport: HTTPTransport, @unchecked Sendable {
 struct StaticTokens: AccessTokenProviding {
     let token: String
     func accessToken() async throws -> String { token }
+    func refreshAfterUnauthorized(rejected: String) async throws -> String { throw RefreshRefused() }
+}
+
+struct RefreshRefused: Error {}
+
+/// Hands out `first`, then the next of `fresh` each time a token was refused. Tests only.
+actor RenewingTokens: AccessTokenProviding {
+    private var current: String
+    private var fresh: [String]
+    private(set) var rejected: [String] = []
+
+    init(first: String, fresh: [String]) {
+        current = first
+        self.fresh = fresh
+    }
+
+    func accessToken() async throws -> String { current }
+
+    func refreshAfterUnauthorized(rejected: String) async throws -> String {
+        self.rejected.append(rejected)
+        guard !fresh.isEmpty else { throw RefreshRefused() }
+        current = fresh.removeFirst()
+        return current
+    }
 }

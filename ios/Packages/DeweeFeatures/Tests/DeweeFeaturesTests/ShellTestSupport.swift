@@ -10,6 +10,7 @@ import FoundationNetworking
 
 struct SyntheticTokens: AccessTokenProviding {
     func accessToken() async throws -> String { "dfa_SYNTHETIC" }
+    func refreshAfterUnauthorized(rejected: String) async throws -> String { throw AuthError.sessionEnded(requestID: "req-ended") }
 }
 
 /// Answers each request by the end of its path. The last answer set for a route stays in place, and

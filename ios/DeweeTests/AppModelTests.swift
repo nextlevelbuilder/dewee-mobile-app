@@ -136,6 +136,21 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(stillCurrent, "work from the ended sign-in must be dropped")
     }
 
+    func testASignInEndedElsewhereLeavesTheSignedInStateOnTheNextRequest() async throws {
+        let valid = Credentials(accessToken: "dfa_SYNTHETIC", refreshToken: "dfr_SYNTHETIC", accessTokenExpiresAt: Date().addingTimeInterval(840), scope: "workspaces chat")
+        let refused = CannedTransport(status: 401, body: Data(#"{"error":{"code":"token_revoked","message":""}}"#.utf8))
+        let model = try model(refused, session: AuthSession(store: StubTokenStore(valid), endpoint: RevokingEndpoint()))
+        await model.start()
+        let shell = try XCTUnwrap(model.shell)
+        await shell.load()
+        for _ in 0..<200 where model.isSignedIn || model.sessionNotice == nil {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertFalse(model.isSignedIn, "the unexpired access token does not keep the app signed in")
+        XCTAssertNil(model.shell)
+        XCTAssertEqual(model.sessionNotice, .sessionEnded)
+    }
+
     func testOwnSignOutClearsEveryChatDraft() async throws {
         let drafts = ChatDraftStore(fileURL: nil)
         let named = ChatDraftStore.key(workspaceID: "ws_synthetic_0001", chat: "agent:super-agent:app:direct:usr_synthetic_0001-a1")
