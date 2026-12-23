@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Looper
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -264,6 +265,17 @@ class ScreenRobot(private val rule: ComposeTestRule) {
             rule.mainClock.advanceTimeByFrame()
         }
         rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+    }
+
+    /** Drags the messages by [steps] in pixels, down is positive, and lifts the finger only after it rests. */
+    fun dragMessages(vararg steps: Float) {
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput {
+            down(center)
+            steps.forEach { step -> repeat(20) { moveBy(Offset(0f, step / 20)) } }
+            repeat(10) { moveBy(Offset.Zero, delayMillis = 50) }
+            up()
+        }
         rule.waitForIdle()
     }
 

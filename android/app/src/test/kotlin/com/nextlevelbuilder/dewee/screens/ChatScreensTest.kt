@@ -94,6 +94,24 @@ class ChatScreensTest : ScreenTest() {
     }
 
     @Test
+    fun draggingPastTheOldestMessageStaysThere() = dragStaysAwayFromTheEnd(20_000f)
+
+    @Test
+    fun aFingerThatRollsBackBeforeLiftingDoesNotReturnToTheEnd() = dragStaysAwayFromTheEnd(900f, -60f)
+
+    private fun dragStaysAwayFromTheEnd(vararg steps: Float) = with {
+        sample.answerWith(server, (1..60).joinToString("\n\n") { "Line $it of the answer." })
+        openConversation()
+        send(question)
+        waitFor("the answer") { server.sent("POST chat/history").size > 2 }
+        if (hasButton(R.string.chat_jump_to_latest)) tap(R.string.chat_jump_to_latest)
+        waitUntilThere("Line 60 of the answer.")
+        assertFalse("the chat is at its end", hasButton(R.string.chat_jump_to_latest))
+        dragMessages(*steps)
+        assertTrue("the person stays where they dragged to", hasButton(R.string.chat_jump_to_latest))
+    }
+
+    @Test
     fun refusedFileKeepsTheMessageBackUntilItIsRemoved() {
         show(Scene.ATTACHMENTS)
         with {

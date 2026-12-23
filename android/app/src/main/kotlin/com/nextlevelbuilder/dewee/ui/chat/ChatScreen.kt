@@ -155,17 +155,28 @@ private fun Messages(
     // New words are followed only while the person is at the end; reading further up is not disturbed.
     var follow by remember { mutableStateOf(true) }
     LaunchedEffect(listState) {
+        var start = 0 to 0
         snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
-            if (scrolling) return@collect
+            val place = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+            if (scrolling) {
+                start = place
+                return@collect
+            }
             // Words that came in during a touch leave the end out of sight; only moving up stops the following.
-            follow = !listState.canScrollForward || (follow && !listState.lastScrolledBackward)
+            // The whole move counts, not its last step: a finger may roll back or go on past the first message.
+            val movedUp = place.first < start.first || (place.first == start.first && place.second < start.second)
+            follow = !listState.canScrollForward || (follow && !movedUp)
             if (follow && listState.canScrollForward) listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1, END_OFFSET)
         }
     }
     val last = state.messages.lastOrNull()
     LaunchedEffect(state.messages.size) {
         // The person's own new message always comes into view.
-        if (state.phase == ChatConversation.Phase.STREAMING) follow = true
+        if (state.phase == ChatConversation.Phase.STREAMING) {
+            follow = true
+            // Also while the list still glides from a swipe, which this ends.
+            if (state.messages.isNotEmpty()) listState.scrollToItem(state.messages.size - 1, END_OFFSET)
+        }
     }
     // A banner, picked files or the keyboard make the list shorter: its end stays in view then too.
     val height by remember { derivedStateOf { listState.layoutInfo.viewportSize.height } }
