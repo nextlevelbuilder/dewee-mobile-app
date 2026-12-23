@@ -203,7 +203,8 @@ class ChatRuleTestCase: XCTestCase {
     static let empty = #"{"session_key":"s","cursor":"c0","next_cursor":"c0","reset":false,"messages":[]}"#
 
     func chatStore(
-        runStatus: Bool = false, attachments: Bool = false, files: Bool = false, agents: String? = nil
+        runStatus: Bool = false, attachments: Bool = false, files: Bool = false, agents: String? = nil,
+        drafts: ChatDraftStore? = nil
     ) async throws -> ChatStore {
         let base = try XCTUnwrap(URL(string: "https://relay.staging.example.invalid/api/client/v1"))
         let client = RelayClient(configuration: try RelayConfiguration(baseURL: base, clientID: "dewee-ios"), transport: transport)
@@ -213,17 +214,18 @@ class ChatRuleTestCase: XCTestCase {
             "chat_attachments":\(attachments),"chat_files":\(files)}}
             """)
         if let agents { transport.reply("/agents", json: agents) }
+        let asked = transport.requests(to: "/meta").count
         let store = ChatStore(
             context: WorkspaceContext(
                 workspaceID: "ws_synthetic_0001", userID: "usr_synthetic_0001", role: .member,
                 capabilities: WorkspaceCapabilities(contractVersion: "1", features: ["chat": .init(state: .on)]),
                 relay: client, tokens: ChatTestTokens(), isCurrent: { true }),
-            client: client, drafts: drafts, consent: consent,
+            client: client, drafts: drafts ?? self.drafts, consent: consent,
             now: { [clock] in clock.now }, sleep: { [clock] in try await clock.sleep($0) })
         await store.load()
         try await until("the agents answer") { store.agents != .loading }
         try await until("the offers") {
-            store.takesAttachments == attachments && store.files.isOffered == files && self.transport.requests(to: "/meta").count == 1
+            store.takesAttachments == attachments && store.files.isOffered == files && self.transport.requests(to: "/meta").count == asked + 1
         }
         return store
     }

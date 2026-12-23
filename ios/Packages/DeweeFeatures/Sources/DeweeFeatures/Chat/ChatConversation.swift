@@ -112,6 +112,9 @@ public final class ChatConversation: Identifiable {
     /// Asks for the state of a run this device has no stream for.
     @ObservationIgnored private var statusTask: Task<Void, Never>?
     @ObservationIgnored private var followedRunID: String?
+    /// The run the person last asked to stop, so that asking again never stops a newer one. For a reply
+    /// stopped before it had an id, the first one the server names after that.
+    @ObservationIgnored private var stoppedRunID: String?
     /// The server does not answer for this chat's run; not asked again until the chat is reopened.
     @ObservationIgnored private var isStatusRefused = false
     /// A turn of unknown outcome whose run is still going: decided once it ended.
@@ -334,6 +337,11 @@ public final class ChatConversation: Identifiable {
                 let previous = followedRunID
                 followedRunID = runID ?? previous
                 phase = .following
+                if failure?.recovery == .stopAgain, let runID {
+                    if stoppedRunID == nil { stoppedRunID = runID }
+                    // Another run is going, so the one that was to be stopped is over.
+                    if stoppedRunID != runID { failure = nil }
+                }
                 if let runID, let previous, previous != runID {
                     // Another run took over, so the one before has its answer stored.
                     _ = try? await followHistory(for: token)
@@ -537,6 +545,7 @@ public final class ChatConversation: Identifiable {
         statusTask?.cancel()
         statusTask = nil
         followedRunID = nil
+        stoppedRunID = nil
         undecidedTurn = nil
         retryDate = nil
         self.phase = phase
@@ -698,7 +707,7 @@ public final class ChatConversation: Identifiable {
 
     private func requestStop(of run: String?, wasFollowed: Bool = false) {
         phase = .stopping
-        runID = run
+        stoppedRunID = run
         let key = sessionKey
         let token = turn
         Task { [weak self] in
@@ -775,7 +784,7 @@ public final class ChatConversation: Identifiable {
             self.failure = nil
             statusTask?.cancel()
             statusTask = nil
-            requestStop(of: followedRunID ?? runID, wasFollowed: phase == .following)
+            requestStop(of: stoppedRunID, wasFollowed: phase == .following)
         case .reloadHistory:
             Task { [weak self] in _ = await self?.loadHistory() }
         case .none:
@@ -819,7 +828,8 @@ public final class ChatConversation: Identifiable {
             switch answer {
             case .running(let run):
                 undecidedTurn = (text, requestID)
-                followedRunID = run
+                // This turn's own run, when the server does not name the one that is going.
+                followedRunID = run ?? runID
                 phase = .following
                 let task = Task { [weak self] in
                     guard let self else { return }
