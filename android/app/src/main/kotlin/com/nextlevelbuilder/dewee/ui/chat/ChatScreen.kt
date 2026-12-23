@@ -155,7 +155,12 @@ private fun Messages(
     // New words are followed only while the person is at the end; reading further up is not disturbed.
     var follow by remember { mutableStateOf(true) }
     LaunchedEffect(listState) {
-        snapshotFlow { listState.isScrollInProgress }.collect { scrolling -> if (!scrolling) follow = !listState.canScrollForward }
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) return@collect
+            // Words that came in during a touch leave the end out of sight; only moving up stops the following.
+            follow = !listState.canScrollForward || (follow && !listState.lastScrolledBackward)
+            if (follow && listState.canScrollForward) listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1, END_OFFSET)
+        }
     }
     val last = state.messages.lastOrNull()
     LaunchedEffect(state.messages.size) {
@@ -166,7 +171,8 @@ private fun Messages(
     val height by remember { derivedStateOf { listState.layoutInfo.viewportSize.height } }
     LaunchedEffect(state.messages.size, last?.content?.length, last?.delivery, suggestions.size, follow, height) {
         val count = state.messages.size + if (suggestions.isEmpty()) 0 else 1
-        if (follow && state.messages.isNotEmpty()) listState.scrollToItem(count - 1, END_OFFSET)
+        // Never while the list moves under a finger or still glides from it: new words would undo the swipe.
+        if (follow && !listState.isScrollInProgress && state.messages.isNotEmpty()) listState.scrollToItem(count - 1, END_OFFSET)
     }
     Column(modifier.fillMaxWidth()) {
         LazyColumn(

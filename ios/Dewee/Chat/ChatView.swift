@@ -156,10 +156,10 @@ private struct ChatMessages: View {
                 .onChange(of: conversation.transcript) { old, new in
                     // The chat was just read, or the person sent something.
                     if old.messages.isEmpty || new.local.count > old.local.count { follower.follow() }
-                    if follower.isFollowing { showEnd(proxy) }
+                    keepEnd(proxy)
                 }
-                .onChange(of: conversation.failure) { if follower.isFollowing { showEnd(proxy) } }
-                .onChange(of: visible.size.height) { if follower.isFollowing { showEnd(proxy) } }
+                .onChange(of: conversation.failure) { keepEnd(proxy) }
+                .onChange(of: visible.size.height) { keepEnd(proxy) }
                 .overlay(alignment: .bottom) {
                     if !follower.isFollowing { jumpButton(proxy) }
                 }
@@ -213,10 +213,17 @@ private struct ChatMessages: View {
                 if follower.measured(
                     top: new.minY, bottom: new.maxY, height: height, byPerson: touch.mayBePerson) {
                     // After this layout pass; scrolling inside it is ignored.
-                    Task { if follower.isFollowing { showEnd(proxy) } }
+                    Task { keepEnd(proxy) }
                 }
             }
         }
+    }
+
+    /// Shows the newest text while the list follows it, but never pulls the list out of a person's hand:
+    /// a reply that grows every moment would otherwise undo each slow drag before it counts.
+    private func keepEnd(_ proxy: ScrollViewProxy) {
+        guard follower.isFollowing else { return }
+        touch.whenLetGo { if follower.isFollowing { showEnd(proxy) } }
     }
 
     private func showEnd(_ proxy: ScrollViewProxy) {
@@ -252,10 +259,26 @@ private struct ChatMessages: View {
 @MainActor
 private final class ScrollTouch {
     weak var scrollView: UIScrollView?
+    private var isWaiting = false
 
-    var mayBePerson: Bool {
-        guard let scrollView, !UIAccessibility.isVoiceOverRunning else { return true }
+    /// VoiceOver scrolls without a touch, so with it on any move may be a person's.
+    var mayBePerson: Bool { scrollView == nil || UIAccessibility.isVoiceOverRunning || isHeld }
+
+    private var isHeld: Bool {
+        guard let scrollView else { return false }
         return scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating
+    }
+
+    /// Runs the action now, or once the list has come to rest after a touch. Calls made meanwhile are one.
+    func whenLetGo(_ action: @escaping @MainActor () -> Void) {
+        guard isHeld else { return action() }
+        guard !isWaiting else { return }
+        isWaiting = true
+        Task {
+            while isHeld { try? await Task.sleep(for: .milliseconds(100)) }
+            isWaiting = false
+            action()
+        }
     }
 }
 

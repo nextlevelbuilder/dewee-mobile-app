@@ -104,9 +104,10 @@ data class ChatFailure(val kind: Kind, val recovery: Recovery, val requestId: St
                         ChatFailure(Kind.UNKNOWN_OUTCOME, Recovery.Reconcile(turnText), error.requestId)
                     }
                     429 -> ChatFailure(Kind.RATE_LIMITED, retry, error.requestId)
-                    // A server error, or a proxy's answer for one, can arrive after the Gateway
-                    // already accepted the turn, so a turn is read back rather than sent again.
-                    in 500..599 -> if (turnText == null) {
+                    // A server error, or a proxy that answers for one or gave up waiting (408), can
+                    // arrive after the Gateway already accepted the turn, so a turn is read back
+                    // rather than sent again.
+                    408, in 500..599 -> if (turnText == null) {
                         ChatFailure(Kind.REPLY_FAILED, Recovery.None, error.requestId)
                     } else {
                         ChatFailure(Kind.UNKNOWN_OUTCOME, Recovery.Reconcile(turnText), error.requestId)

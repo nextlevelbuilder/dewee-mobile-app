@@ -76,6 +76,24 @@ class ChatScreensTest : ScreenTest() {
     }
 
     @Test
+    fun newWordsDoNotPullBackAPersonWhoSwipesToOlderMessages() {
+        with {
+            val reply = sample.reply((1..60).joinToString("\n\n") { "Line $it of the answer." }, Answer.Events.End.OPEN)
+            server.on("POST chat/stream") { reply }
+            openConversation()
+            send(question)
+            waitUntilThere("Line 60 of the answer.")
+            assertFalse("the end is followed", hasButton(R.string.chat_jump_to_latest))
+            flingToOlderMessages { frame -> if (frame % 5 == 0) reply.later += event("message.delta", "delta" to "\n\nMore $frame.") }
+            assertTrue("the person stays where they swiped to", hasButton(R.string.chat_jump_to_latest))
+            tap(R.string.chat_jump_to_latest)
+            reply.later += event("message.delta", "delta" to "\n\nThe very last words.")
+            waitUntilThere("The very last words.")
+            assertFalse("the end is followed again", hasButton(R.string.chat_jump_to_latest))
+        }
+    }
+
+    @Test
     fun refusedFileKeepsTheMessageBackUntilItIsRemoved() {
         show(Scene.ATTACHMENTS)
         with {

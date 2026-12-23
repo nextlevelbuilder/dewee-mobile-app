@@ -4,7 +4,7 @@ TRÒ CHUYỆN VỚI AGENT
 Đặt câu hỏi hoặc giao việc và đọc câu trả lời ngay khi agent đang viết. Các cuộc trò chuyện cũng chính là những cuộc trò chuyện bạn thấy trong Dewee trên web và trên máy tính.
 
 QUYẾT ĐỊNH AGENT ĐƯỢC LÀM GÌ
-Khi agent cần xin phép, yêu cầu sẽ chờ trong hộp thư của bạn. Bạn thấy rõ agent muốn làm gì và ai là người yêu cầu trước khi duyệt hoặc từ chối. Máy chủ kiểm tra lại mọi quyết định, nên yêu cầu đã hết hạn hoặc đã thay đổi sẽ không được thực hiện.
+Khi agent cần xin phép, yêu cầu sẽ chờ trong hộp thư của bạn. Bạn thấy rõ agent nào yêu cầu và muốn làm gì trước khi duyệt hoặc từ chối. Máy chủ kiểm tra lại mọi quyết định, nên yêu cầu đã hết hạn hoặc đã thay đổi sẽ không được thực hiện.
 
 THEO DÕI CÔNG VIỆC
 Xem các công việc của bạn và trạng thái hiện tại, mở từng việc để xem chi tiết và dừng việc đang chạy của mình khi không nên tiếp tục. Nếu vai trò của bạn cho phép, bạn còn xem được công việc của các nhóm.

@@ -7,6 +7,7 @@ import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -46,8 +47,10 @@ class Sent(val request: Request, val workspaceId: String?, val path: String, val
 sealed interface Answer {
     data class Body(val status: Int, val json: JsonElement) : Answer
 
-    /** An event stream; without an [end] it stays open until the app closes it. */
+    /** An event stream; without an [end] it stays open until the app closes it, and sends what is put in [later]. */
     class Events(val text: String, val end: End) : Answer {
+        val later = LinkedBlockingQueue<String>()
+
         enum class End { CLOSED, OPEN, BROKEN }
     }
 
@@ -117,6 +120,7 @@ class FakeServer : Interceptor {
             if (!text.exhausted()) return text.read(sink, byteCount)
             if (answer.end == Answer.Events.End.CLOSED) return -1
             while (answer.end == Answer.Events.End.OPEN && !call.isCanceled()) {
+                answer.later.poll()?.let { return text.writeUtf8(it).read(sink, byteCount) }
                 if (closed.await(20, TimeUnit.MILLISECONDS)) return -1
             }
             throw IOException("connection reset")

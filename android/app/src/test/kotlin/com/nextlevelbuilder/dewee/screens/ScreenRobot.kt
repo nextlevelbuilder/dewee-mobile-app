@@ -30,6 +30,8 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -43,6 +45,7 @@ import com.nextlevelbuilder.dewee.auth.TokenStore
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.ui.ShellTab
 import com.nextlevelbuilder.dewee.workspace.WorkspaceStore
+import java.time.Duration
 import org.robolectric.Shadows.shadowOf
 
 /** The app with its own wiring; only the server and the token storage are the test's. */
@@ -179,6 +182,9 @@ class ScreenRobot(private val rule: ComposeTestRule) {
         return node
     }
 
+    /** Waits for [text] without scrolling to it, for tests of where a list stands. */
+    fun waitUntilThere(text: String) = waitFor("\"$text\"") { isThere(says(text)) }
+
     fun doesNotSee(@StringRes id: Int, vararg args: Any) = doesNotSee(string(id, *args))
 
     fun doesNotSee(text: String) {
@@ -246,6 +252,21 @@ class ScreenRobot(private val rule: ComposeTestRule) {
         rule.waitForIdle()
     }
 
+    /** Swipes the messages down, towards older ones, and lets go; [onFrame] runs while the list still glides. */
+    fun flingToOlderMessages(onFrame: (Int) -> Unit) {
+        rule.mainClock.autoAdvance = false
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.7f, durationMillis = 80) }
+        repeat(FLING_FRAMES) { frame ->
+            onFrame(frame)
+            // The stream is read on another thread, and the main one only runs when it is told to.
+            Thread.sleep(10)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+            rule.mainClock.advanceTimeByFrame()
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+    }
+
     /** Presses the action key of the keyboard. */
     fun submit(@StringRes label: Int) {
         rule.onNode(hasSetTextAction() and hasText(string(label))).performImeAction()
@@ -268,5 +289,6 @@ class ScreenRobot(private val rule: ComposeTestRule) {
 
     private companion object {
         const val TIMEOUT_MS = 10_000L
+        const val FLING_FRAMES = 180
     }
 }

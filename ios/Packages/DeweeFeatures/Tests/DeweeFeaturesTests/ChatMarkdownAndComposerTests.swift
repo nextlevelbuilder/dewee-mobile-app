@@ -124,6 +124,20 @@ final class ChatScrollFollowerTests: XCTestCase {
         XCTAssertFalse(follower.isFollowing, "nothing changed, so a tap on the status bar or a key moved it")
     }
 
+    func testASlowDragStopsTheFollowingWhileAReplyGrows() async {
+        let follower = ChatScrollFollower()
+        var top: CGFloat = -1_000
+        var length: CGFloat = 1_600
+        follower.measured(top: top, bottom: top + length, height: 600)
+        // 200 points a second for half a second, with new text in every third frame.
+        for frame in 1...30 {
+            top += 200 / 60
+            if frame.isMultiple(of: 3) { length += 12 }
+            follower.measured(top: top, bottom: top + length, height: 600, byPerson: true)
+        }
+        XCTAssertFalse(follower.isFollowing, "growing text does not hide that the person scrolls")
+    }
+
     func testAskingForTheEndFollowsAgain() async {
         let follower = ChatScrollFollower()
         follower.measured(top: -500, bottom: 1000, height: 600)

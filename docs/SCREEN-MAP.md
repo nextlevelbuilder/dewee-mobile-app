@@ -88,7 +88,7 @@ Every screen of the Android app and where it opens. Routes are in `navigation/Ap
 | `Agent` | `Agents`, `Agent` | More, Search | `chat` | Creating or changing an agent |
 | `Knowledge` | `Knowledge`, `Document` | More, Search | `knowledge` | Editing |
 | `Admin` | `Usage` | More | `usage` | Member management, changing a limit, any purchase link |
-| `Controls` | `Features` | More | `workspace_controls` | Pause all and Resume |
+| `Controls` | `Features` | More | `feature_flags`, owner or admin | Pause all and Resume |
 | `Devices` | `Devices` | More | `devices` | Remote control and Emergency Stop |
 | None | `Connectors` | More | `connectors` | Connecting a new one |
 | `Settings` | `Privacy`, `Support`, `About`, `Licences`, sign out | More | None | App lock, notification settings, theme choice |

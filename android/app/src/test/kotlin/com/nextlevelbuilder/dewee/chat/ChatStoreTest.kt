@@ -314,7 +314,7 @@ class ChatStoreTest {
         val store = readyStore()
         val chat = openChat(store)
         val sent = mutableListOf<Pair<String, String>>()
-        for (status in listOf(500, 502, 503, 504, 520, 599)) {
+        for (status in listOf(408, 500, 502, 503, 504, 520, 599)) {
             relay.failNextStream(RelayError.Server(status, "upstream_unavailable", "", null, "req-$status"))
             chat.updateDraft("Maybe landed $status")
             chat.send()
