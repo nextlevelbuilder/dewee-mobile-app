@@ -4,6 +4,7 @@ import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -120,6 +121,46 @@ class ChatDraftStoreTest {
         assertEquals("Next", store.draft(key))
         store.saveTurns(key, setOf(turn.id), emptyList(), draft = null)
         assertTrue(ChatDraftStore(file).sentTurns(key).isEmpty())
+    }
+
+    @Test
+    fun chosenAgentIsKeptWithItsChatUntilTheChatIsNamed() {
+        val first = ChatDraftStore.key("ws", "new-1")
+        val second = ChatDraftStore.key("ws", "new-2")
+        val named = ChatDraftStore.key("ws", "s1")
+        ChatDraftStore(file).apply {
+            setAgent("writer", first)
+            setDraft("Typed", first)
+            setAgent("research", second)
+        }
+        val relaunched = ChatDraftStore(file)
+        assertEquals("writer", relaunched.agent(first))
+        assertEquals("research", relaunched.agent(second))
+        assertEquals("the agent is no text of the chat", "", relaunched.draft(second))
+        assertEquals("each chat is listed once", listOf("new-1", "new-2"), relaunched.newChats("ws").sorted())
+
+        relaunched.moveDraft(first, named)
+        relaunched.setAgent(null, second)
+        val again = ChatDraftStore(file)
+        assertEquals("Typed", again.draft(named))
+        assertEquals("a named chat's key says who answers", listOf(null, null, null), listOf(first, second, named).map(again::agent))
+        assertTrue(again.newChats("ws").isEmpty())
+    }
+
+    @Test
+    fun agentNoChatCouldNameIsReadAsNoneAndSignOutRemovesIt() {
+        file.parentFile.mkdirs()
+        file.writeText("""{"ws\u001Fnew-1":"Typed","ws\u001Fnew-1\u001Fagent":"not a key!","ws\u001Fnew-2":"Older"}""")
+        val store = ChatDraftStore(file)
+        val first = ChatDraftStore.key("ws", "new-1")
+        assertNull(store.agent(first))
+        assertEquals("Typed", store.draft(first))
+        assertNull(store.agent(ChatDraftStore.key("ws", "new-2")))
+
+        store.setAgent("writer", first)
+        store.removeAll { true }
+        assertNull(store.agent(first))
+        assertFalse(file.exists())
     }
 
     @Test

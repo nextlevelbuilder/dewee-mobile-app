@@ -204,13 +204,13 @@ class ChatStore(
         return chat
     }
 
-    /** A conversation by its local id: an open one, or a new chat whose text was kept from an earlier run. */
+    /** A conversation by its local id: an open one, or a new chat whose text or agent was kept from an earlier run. */
     fun conversationById(id: String): ChatConversation? {
         if (state.value.access == Access.Ready) openKeptNewChats()
         return conversations[id]
     }
 
-    /** Opens every new chat whose text was kept from an earlier run of the app or workspace visit. */
+    /** Opens every new chat whose text or agent was kept from an earlier run of the app or workspace visit. */
     private fun openKeptNewChats() {
         drafts.newChats(workspaceId).filter { it !in conversations }.forEach {
             register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools, localId = it))

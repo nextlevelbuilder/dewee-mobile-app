@@ -827,6 +827,116 @@ class ChatStoreTest {
         assertEquals(emptySet<String>(), requireNotNull(readyStore(drafts).newConversation()).words())
     }
 
+    // The agent chosen for a new chat
+
+    @Test
+    fun chosenAgentComesBackWithItsTextAndGetsTheMessage() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(store.newConversation("writer"))
+        chat.updateDraft("For the writer")
+        store.shutdown()
+
+        replySessions()
+        val drafts = ChatDraftStore(file)
+        val other = ChatStore("ws_other", relay, drafts, chatScope(), chatTools("ws_other"))
+        other.load()
+        assertNull("another workspace has its own", requireNotNull(other.newConversation()).now.agentKey)
+        other.shutdown()
+
+        val back = readyStore(drafts)
+        val restored = requireNotNull(back.newConversation())
+        assertEquals("writer" to "For the writer", restored.now.agentKey to restored.now.draft)
+        restored.send()
+        advanceUntilIdle()
+        assertEquals(listOf<String?>("writer"), relay.streamTurns.map { it.agentKey })
+
+        replySessions()
+        relay.feed(0, ChatStreamEvent.Started("run_n", "agent:writer:app:direct:usr_synthetic_0001-n1", "writer"))
+        advanceUntilIdle()
+        back.shutdown()
+        val next = readyStore(ChatDraftStore(file))
+        assertNull("the next new chat starts with the default agent", requireNotNull(next.newConversation()).now.agentKey)
+        next.shutdown()
+    }
+
+    @Test
+    fun chosenAgentComesBackBeforeAnythingIsTyped() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(store.newConversation())
+        chat.chooseAgent("writer")
+        store.shutdown()
+        val relaunched = readyStore(ChatDraftStore(file))
+        val restored = requireNotNull(relaunched.conversationById(chat.id))
+        assertEquals("writer", restored.now.agentKey)
+        assertSame("it is still the empty chat a new one starts in", restored, relaunched.newConversation())
+
+        restored.chooseAgent(null)
+        restored.updateDraft("For Super Agent")
+        relaunched.shutdown()
+        val again = readyStore(ChatDraftStore(file))
+        assertNull(requireNotNull(again.conversationById(chat.id)).now.agentKey)
+        again.shutdown()
+    }
+
+    @Test
+    fun messageOfAChatThatWasNeverNamedKeepsItsAgent() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(store.newConversation("writer"))
+        chat.updateDraft("For the writer")
+        chat.send()
+        advanceUntilIdle()
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val restored = requireNotNull(relaunched.conversationById(chat.id))
+        restored.dismissFailure()
+        restored.useReturned(restored.now.returned.single().id)
+        restored.send()
+        advanceUntilIdle()
+        assertEquals(listOf<String?>("writer", "writer"), relay.streamTurns.map { it.agentKey })
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun restoredAgentThatIsGoneLeavesTheChatUsable() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val id = requireNotNull(store.newConversation("gone")).also { it.updateDraft("Hello") }.id
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val chat = requireNotNull(relaunched.conversationById(id))
+        val agents = ChatStore.Agents.Ready(SOME_AGENTS)
+        assertEquals("it is not shown as Super Agent", ChatAgent.Unknown, ChatAgent.of(chat.now, null, agents))
+        relay.failNextStream(RelayError.Server(404, "not_found", "", null, "r"))
+        chat.send()
+        advanceUntilIdle()
+        assertEquals(ChatFailure(Kind.AGENT_UNAVAILABLE, Recovery.None, "r"), chat.now.failure)
+        assertEquals("Hello", chat.now.draft)
+
+        chat.chooseAgent(null)
+        chat.send()
+        advanceUntilIdle()
+        assertEquals("only the person sends it to another agent", listOf("gone", null), relay.streamTurns.map { it.agentKey })
+        relaunched.shutdown()
+    }
+
+    @Test
+    fun signOutRemovesTheChosenAgentAndALateChoiceIsNotKept() = runTest {
+        val file = draftsFile()
+        val drafts = ChatDraftStore(file)
+        val store = readyStore(drafts)
+        val chat = requireNotNull(store.newConversation("writer"))
+        store.shutdown()
+        ChatStore.removeAllDrafts(drafts)
+        chat.chooseAgent("quiet")
+        assertFalse(file.exists())
+        assertNull(requireNotNull(readyStore(drafts).newConversation()).now.agentKey)
+    }
+
     @Test
     fun sharedSlotOfAnOlderVersionIsStillFound() = runTest {
         val turns = listOf(

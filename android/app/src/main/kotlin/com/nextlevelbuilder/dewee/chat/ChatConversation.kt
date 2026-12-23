@@ -129,7 +129,9 @@ class ChatConversation(
     private var draftText = drafts.draft(draftKey)
     private var runId: String? = null
     private var streamJob: Job? = null
-    private var agentKey: String? = null
+
+    /** Who a new chat goes to; a named one keeps the agent its session key names. */
+    private var agentKey: String? = if (sessionKey == null) drafts.agent(draftKey) else null
     private var consentRequest: ConsentRequest? = null
     private var activity = Activity.STARTING
 
@@ -603,8 +605,9 @@ class ChatConversation(
 
     /** Chooses who a new chat goes to; null is the workspace's Super Agent. */
     fun chooseAgent(key: String?) {
-        if (!state.value.canChooseAgent || (key != null && !AgentKeys.isValid(key))) return
+        if (isShutDown || !state.value.canChooseAgent || (key != null && !AgentKeys.isValid(key))) return
         agentKey = key
+        drafts.setAgent(key, draftKey)
         if (failure?.kind == ChatFailure.Kind.AGENT_UNAVAILABLE) failure = null
         publish()
     }
