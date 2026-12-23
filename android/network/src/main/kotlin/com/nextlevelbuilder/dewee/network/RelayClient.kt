@@ -1,7 +1,9 @@
 package com.nextlevelbuilder.dewee.network
 
 import com.nextlevelbuilder.dewee.core.ChatAbortResult
+import com.nextlevelbuilder.dewee.core.ChatFiles
 import com.nextlevelbuilder.dewee.core.ChatHistoryPage
+import com.nextlevelbuilder.dewee.core.ChatMediaRef
 import com.nextlevelbuilder.dewee.core.ChatSessionList
 import com.nextlevelbuilder.dewee.core.ChatStreamEvent
 import com.nextlevelbuilder.dewee.core.RelayJson
@@ -12,13 +14,13 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import okhttp3.HttpUrl
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
@@ -40,7 +42,13 @@ data class ChatTurn(
     val message: String,
     @SerialName("agent_key") val agentKey: String? = null,
     @SerialName("session_key") val sessionKey: String? = null,
-)
+    /** Files uploaded with [ChatFilesRelay.uploadChatFile], sent back as the server answered them. */
+    val media: List<ChatMediaRef>? = null,
+) {
+    init {
+        require(media == null || media.size in 1..ChatFiles.MAX_UPLOADS_PER_MESSAGE) { "too many files in one message" }
+    }
+}
 
 /** `POST /workspaces/{id}/chat/history`: one page of one own chat, read forward from [cursor]. */
 @Serializable
@@ -79,42 +87,50 @@ interface ChatRelay {
     fun openChatStream(workspaceId: String, turn: ChatTurn): ChatStreamHandle
 }
 
-/** Member routes of the client relay. */
-class RelayClient(
+/** Member routes of the client relay. Each route group has its own file; chat and its stream are here. */
+class RelayClient private constructor(
     private val transport: RelayTransport,
     private val tokens: AccessTokenSource,
-) : ChatRelay {
+    private val calls: MemberCalls,
+) : ChatRelay,
+    ChatFilesRelay by ChatFilesRoutes(calls),
+    AccountRelay by AccountRoutes(calls),
+    InboxRelay by InboxRoutes(calls),
+    WorkRelay by WorkRoutes(calls),
+    WorkspaceDataRelay by WorkspaceDataRoutes(calls),
+    WorkspaceControlRelay by WorkspaceControlRoutes(calls) {
+    constructor(transport: RelayTransport, tokens: AccessTokenSource) :
+        this(transport, tokens, MemberCalls(transport, tokens))
+
     /** Public server check; sent without a token. */
     suspend fun meta(): RelayMeta =
         transport.call(transport.request(transport.url("meta")).get().build(), RelayMeta.serializer())
 
     override suspend fun workspaces(): WorkspaceList =
-        authorized(WorkspaceList.serializer(), transport.url("workspaces"), body = null)
+        calls.get(calls.url("workspaces"), WorkspaceList.serializer())
 
     override suspend fun capabilities(workspaceId: String): WorkspaceCapabilities =
-        authorized(WorkspaceCapabilities.serializer(), transport.url("workspaces", requireId(workspaceId), "capabilities"), body = null)
+        calls.get(calls.workspaceUrl(workspaceId, "capabilities"), WorkspaceCapabilities.serializer())
 
     /** `GET /workspaces/{id}/sessions`: the member's own app chats, one page. */
-    override suspend fun sessions(workspaceId: String, limit: Int, offset: Int): ChatSessionList {
-        val url = transport.url("workspaces", requireId(workspaceId), "sessions").newBuilder()
-            .addQueryParameter("limit", limit.toString())
-            .addQueryParameter("offset", offset.toString())
-            .build()
-        return authorized(ChatSessionList.serializer(), url, body = null)
-    }
+    override suspend fun sessions(workspaceId: String, limit: Int, offset: Int): ChatSessionList =
+        calls.get(
+            calls.workspaceUrl(workspaceId, "sessions").with("limit" to limit, "offset" to offset),
+            ChatSessionList.serializer(),
+        )
 
     override suspend fun chatHistory(workspaceId: String, request: ChatHistoryRequest): ChatHistoryPage =
-        authorized(
+        calls.post(
+            calls.workspaceUrl(workspaceId, "chat", "history"),
+            jsonBody(ChatHistoryRequest.serializer(), request),
             ChatHistoryPage.serializer(),
-            transport.url("workspaces", requireId(workspaceId), "chat", "history"),
-            body = RelayJson.json.encodeToString(ChatHistoryRequest.serializer(), request),
         )
 
     override suspend fun chatAbort(workspaceId: String, request: ChatAbortRequest): ChatAbortResult =
-        authorized(
+        calls.post(
+            calls.workspaceUrl(workspaceId, "chat", "abort"),
+            jsonBody(ChatAbortRequest.serializer(), request),
             ChatAbortResult.serializer(),
-            transport.url("workspaces", requireId(workspaceId), "chat", "abort"),
-            body = RelayJson.json.encodeToString(ChatAbortRequest.serializer(), request),
         )
 
     /**
@@ -135,7 +151,7 @@ class RelayClient(
     }
 
     private fun streamFlow(workspaceId: String, turn: ChatTurn, requestId: String): Flow<ChatStreamEvent> = callbackFlow {
-        val url = transport.url("workspaces", requireId(workspaceId), "chat", "stream")
+        val url = calls.workspaceUrl(workspaceId, "chat", "stream")
         val json = RelayJson.json.encodeToString(ChatTurn.serializer(), turn)
         val source = AtomicReference<EventSource?>(null)
 
@@ -151,6 +167,8 @@ class RelayClient(
                 launch {
                     try {
                         val fresh = tokens.refreshAfterUnauthorized(rejectedWith401) ?: throw RelayError.SignedOut()
+                        // The refresh may outlive a person who left; their turn must not be sent then.
+                        ensureActive()
                         open(fresh, mayRefresh = false)
                     } catch (e: RelayError) {
                         channel.close(e)
@@ -159,6 +177,7 @@ class RelayClient(
                 true
             }
             source.getAndSet(EventSources.createFactory(transport.http).newEventSource(request, listener))?.cancel()
+            if (!isActive) source.get()?.cancel()
         }
 
         open(tokens.accessToken() ?: throw RelayError.SignedOut(), mayRefresh = true)
@@ -222,28 +241,5 @@ class RelayClient(
                 channel.close(error)
             }
         }
-    }
-
-    /** A GET (no [body]) or a JSON POST with the bearer token; a 401 refreshes once and repeats. */
-    private suspend fun <T> authorized(deserializer: DeserializationStrategy<T>, url: HttpUrl, body: String?): T {
-        val token = tokens.accessToken() ?: throw RelayError.SignedOut()
-        return try {
-            transport.call(authorizedRequest(url, body, token), deserializer)
-        } catch (e: RelayError.Server) {
-            if (e.status != 401) throw e
-            val fresh = tokens.refreshAfterUnauthorized(token) ?: throw RelayError.SignedOut()
-            transport.call(authorizedRequest(url, body, fresh), deserializer)
-        }
-    }
-
-    private fun authorizedRequest(url: HttpUrl, body: String?, token: String): Request {
-        val builder = transport.request(url).header("Authorization", "Bearer $token")
-        if (body == null) builder.get() else builder.post(body.toRequestBody(RelayTransport.JSON))
-        return builder.build()
-    }
-
-    private fun requireId(id: String): String {
-        require(id.isNotBlank() && id.length <= 128) { "Invalid workspace id." }
-        return id
     }
 }

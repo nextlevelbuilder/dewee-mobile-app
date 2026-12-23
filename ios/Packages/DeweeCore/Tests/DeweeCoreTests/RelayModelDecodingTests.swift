@@ -75,4 +75,20 @@ final class RelayModelDecodingTests: XCTestCase {
         XCTAssertEqual(replay.error.code, "token_revoked")
         XCTAssertNil(replay.error.retryAfterSeconds)
     }
+
+    func testAConsoleOriginThatIsNotABareHTTPSOriginIsDropped() throws {
+        for name in ["with-path", "plain-http", "loopback-http"] {
+            XCTAssertNil(try decode(RelayMeta.self, "fixtures/http/meta-reject-console-origin-\(name).json").consoleOrigin, name)
+        }
+        func origin(_ text: String) throws -> URL? {
+            let body: [String: Any] = [
+                "contract_version": "1", "sign_in": ["authorize_path": "/a"], "console_origin": text,
+            ]
+            return try JSONDecoder().decode(RelayMeta.self, from: JSONSerialization.data(withJSONObject: body)).consoleOrigin
+        }
+        for text in ["https://u:p@console.example", "https://console.example?x=1", "https://console.example#x", "https://", ""] {
+            XCTAssertNil(try origin(text), text)
+        }
+        XCTAssertEqual(try origin("https://console.example:8443")?.absoluteString, "https://console.example:8443")
+    }
 }

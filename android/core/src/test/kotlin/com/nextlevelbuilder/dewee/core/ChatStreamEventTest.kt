@@ -14,6 +14,7 @@ class ChatStreamEventTest {
             ChatStreamEvent.decode("chat.started", """{"run_id":"run_1","session_key":"sess_1","agent_key":"super-agent","extra":1}"""),
         )
         assertEquals(ChatStreamEvent.Delta("hi"), ChatStreamEvent.decode("message.delta", """{"delta":"hi"}"""))
+        assertEquals("a fragment without text adds none", ChatStreamEvent.Delta(""), ChatStreamEvent.decode("message.delta", "{}"))
         assertEquals(ChatStreamEvent.Stopped, ChatStreamEvent.decode("chat.stopped", "{}"))
         val completed = ChatStreamEvent.decode(
             "message.completed",
@@ -44,8 +45,15 @@ class ChatStreamEventTest {
         assertEquals(ChatStreamEvent.Violation("message.delta: data is not JSON"), ChatStreamEvent.decode("message.delta", "{\"delta\":"))
         val wrongRole = ChatStreamEvent.decode("message.completed", """{"message":{"role":"user","content":"x","created_at":"t"}}""")
         assertTrue(wrongRole is ChatStreamEvent.Violation && wrongRole.isTerminal)
-        val badAction = ChatStreamEvent.decode("chat.error", """{"code":"x","recovery_action":"open_url"}""")
-        assertTrue(badAction is ChatStreamEvent.Violation && badAction.detail.contains("recovery_action"))
+    }
+
+    @Test
+    fun unknownOrMissingRecoveryActionStillEndsTheStreamAndOffersNothingSpecial() {
+        val unknown = ChatStreamEvent.decode("chat.error", """{"code":"x","recovery_action":"open_url","turn_accepted":true}""")
+        assertEquals(ChatStreamEvent.Failed("x", RecoveryAction.UNKNOWN, true, null), unknown)
+        assertTrue(unknown.isTerminal)
+        val bare = ChatStreamEvent.decode("chat.error", """{"message":"The run failed."}""")
+        assertEquals(ChatStreamEvent.Failed("", RecoveryAction.UNKNOWN, false, null), bare)
     }
 
     @Test

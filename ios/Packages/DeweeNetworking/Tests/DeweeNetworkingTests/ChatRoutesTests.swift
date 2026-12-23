@@ -2,6 +2,9 @@ import DeweeCore
 @testable import DeweeNetworking
 import DeweeTestSupport
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 final class ChatRoutesTests: XCTestCase {
     private let base = URL(string: "https://relay.staging.example.invalid/api/client/v1")!

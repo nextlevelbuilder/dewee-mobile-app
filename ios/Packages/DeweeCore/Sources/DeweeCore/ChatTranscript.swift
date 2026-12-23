@@ -23,12 +23,21 @@ public struct ChatMessage: Equatable, Identifiable, Sendable {
     public let role: Role
     public var content: String
     public var delivery: Delivery
+    /// Files the agent delivered with this reply.
+    public var files: [ChatFileRef]
+    /// Files the person attached to this message.
+    public var attachments: [ChatAttachment]
 
-    public init(id: String, role: Role, content: String, delivery: Delivery) {
+    public init(
+        id: String, role: Role, content: String, delivery: Delivery,
+        files: [ChatFileRef] = [], attachments: [ChatAttachment] = []
+    ) {
         self.id = id
         self.role = role
         self.content = content
         self.delivery = delivery
+        self.files = files
+        self.attachments = attachments
     }
 }
 
@@ -56,8 +65,8 @@ public struct ChatTranscript: Equatable, Sendable {
     public mutating func applyHistory(_ page: ChatHistoryPage) -> Bool {
         let incoming = page.messages.compactMap { message -> ChatMessage? in
             switch message.role {
-            case .user: return ChatMessage(id: message.id, role: .user, content: message.content, delivery: .stored)
-            case .assistant: return ChatMessage(id: message.id, role: .assistant, content: message.content, delivery: .stored)
+            case .user: return ChatMessage(id: message.id, role: .user, content: message.content, delivery: .stored, attachments: message.attachments)
+            case .assistant: return ChatMessage(id: message.id, role: .assistant, content: message.content, delivery: .stored, files: message.files)
             case .tool: return nil // tool output is internal; the assistant's reply carries the outcome
             }
         }
@@ -75,9 +84,17 @@ public struct ChatTranscript: Equatable, Sendable {
     }
 
     /// Adds the person's own message as sent and opens an empty streaming reply after it.
-    public mutating func beginTurn(_ text: String) {
-        local.append(ChatMessage(id: nextLocalID(), role: .user, content: text, delivery: .sent))
+    public mutating func beginTurn(_ text: String, attachments: [ChatAttachment] = []) {
+        local.append(ChatMessage(id: nextLocalID(), role: .user, content: text, delivery: .sent, attachments: attachments))
         local.append(ChatMessage(id: nextLocalID(), role: .assistant, content: "", delivery: .streaming))
+    }
+
+    /// Applies one stream event and the files that came with it to the open reply.
+    public mutating func apply(_ update: ChatStreamUpdate) {
+        if !update.files.isEmpty, let index = local.lastIndex(where: { $0.delivery == .streaming }) {
+            local[index].files = update.files
+        }
+        apply(update.event)
     }
 
     /// Applies one stream event to the open reply.

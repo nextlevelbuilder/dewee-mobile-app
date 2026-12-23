@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(Security)
 import Security
+#endif
 
 /// Durable storage for the current sign-in's credentials.
 public protocol TokenStore: Sendable {
@@ -8,6 +10,7 @@ public protocol TokenStore: Sendable {
     func clear() throws
 }
 
+#if canImport(Security)
 /// Keychain-backed store: a generic password item readable after first unlock on this device only,
 /// never synced to iCloud Keychain and never restored to another device.
 public struct KeychainTokenStore: TokenStore {
@@ -87,3 +90,4 @@ public struct KeychainTokenStore: TokenStore {
         }
     }
 }
+#endif

@@ -2,7 +2,7 @@ import Foundation
 
 /// `GET /api/client/v1/meta`: the public server check shown before anyone signs in.
 ///
-/// Hand-written against the published `Meta` schema (contract 2026-12-15, pinned in
+/// Hand-written against the published `Meta` schema (contract 2026-12-16, pinned in
 /// `contracts/manifest.json`). Unknown fields are ignored; a missing or non-boolean `supports` entry
 /// reads as unsupported, never as on. Mobile sign-in is not advertised here: the server decides it
 /// at the authorize step.
@@ -23,6 +23,9 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
         public let sessionRunStatus: Bool
         public let runsContinueAfterDisconnect: Bool
         public let chatAttachments: Bool
+        /// Files an agent delivered can be opened.
+        public let chatFiles: Bool
+        public let workspaceSearch: Bool
 
         public static let none = Supports(sessionRunStatus: false, runsContinueAfterDisconnect: false, chatAttachments: false)
 
@@ -30,12 +33,19 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
             case sessionRunStatus = "session_run_status"
             case runsContinueAfterDisconnect = "runs_continue_after_disconnect"
             case chatAttachments = "chat_attachments"
+            case chatFiles = "chat_files"
+            case workspaceSearch = "workspace_search"
         }
 
-        public init(sessionRunStatus: Bool, runsContinueAfterDisconnect: Bool, chatAttachments: Bool) {
+        public init(
+            sessionRunStatus: Bool, runsContinueAfterDisconnect: Bool, chatAttachments: Bool,
+            chatFiles: Bool = false, workspaceSearch: Bool = false
+        ) {
             self.sessionRunStatus = sessionRunStatus
             self.runsContinueAfterDisconnect = runsContinueAfterDisconnect
             self.chatAttachments = chatAttachments
+            self.chatFiles = chatFiles
+            self.workspaceSearch = workspaceSearch
         }
 
         public init(from decoder: Decoder) throws {
@@ -45,13 +55,15 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
             sessionRunStatus = flag(.sessionRunStatus)
             runsContinueAfterDisconnect = flag(.runsContinueAfterDisconnect)
             chatAttachments = flag(.chatAttachments)
+            chatFiles = flag(.chatFiles)
+            workspaceSearch = flag(.workspaceSearch)
         }
     }
 
     public let contractVersion: String
     public let signIn: SignIn
     public let supports: Supports
-    /// Origin every console link is pinned to; `nil` when unset or not https.
+    /// Origin every console link is pinned to; `nil` when unset or anything but a bare https origin.
     public let consoleOrigin: URL?
 
     enum CodingKeys: String, CodingKey {
@@ -74,8 +86,13 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
         signIn = try container.decode(SignIn.self, forKey: .signIn)
         supports = (try? container.decodeIfPresent(Supports.self, forKey: .supports)) ?? .none
         let origin = try? container.decodeIfPresent(String.self, forKey: .consoleOrigin)
-        consoleOrigin = origin.flatMap(URL.init(string:)).flatMap { url in
-            url.scheme == "https" && url.host?.isEmpty == false ? url : nil
-        }
+        consoleOrigin = origin.flatMap(Self.bareHTTPSOrigin)
+    }
+
+    private static func bareHTTPSOrigin(_ text: String) -> URL? {
+        guard let parts = URLComponents(string: text), parts.scheme == "https", parts.host?.isEmpty == false,
+              parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
+              parts.path.isEmpty || parts.path == "/" else { return nil }
+        return parts.url
     }
 }

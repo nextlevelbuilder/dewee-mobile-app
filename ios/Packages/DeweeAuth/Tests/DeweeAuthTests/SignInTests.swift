@@ -1,9 +1,12 @@
 import DeweeCore
 @testable import DeweeAuth
 import DeweeTestSupport
-import Security
 import XCTest
+#if canImport(Security)
+import Security
+#endif
 
+#if canImport(CryptoKit) && canImport(Security)
 final class PKCETests: XCTestCase {
     func testRFC7636AppendixBVector() throws {
         let pkce = try PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
@@ -26,6 +29,7 @@ final class PKCETests: XCTestCase {
         XCTAssertThrowsError(try PKCE(verifier: String(repeating: "a", count: 42) + "+"))
     }
 }
+#endif
 
 final class SignInFlowTests: XCTestCase {
     private let base = URL(string: "https://relay.staging.example.invalid/api/client/v1")!
@@ -59,6 +63,7 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertEqual(flow(clientID: "", supportsHTTPSCallback: false).availability, .notConfigured)
     }
 
+    #if canImport(CryptoKit) && canImport(Security)
     func testUnavailableFlowRefusesToRun() async throws {
         do {
             _ = try await flow(clientID: "").run(meta: try meta("fixtures/http/meta-ok.json"))
@@ -82,6 +87,7 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertEqual(query["state"], "st")
         XCTAssertNil(query["code_verifier"], "the verifier never leaves the device before the exchange")
     }
+    #endif
 
     func testCallbackValidation() throws {
         let redirectURL = URL(string: redirect)!
@@ -125,6 +131,7 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertFalse(SignInFlow.constantTimeEquals("", "a"))
     }
 
+    #if canImport(CryptoKit) && canImport(Security)
     func testConfiguredBuildRunsFullFlowAgainstScriptedBrowser() async throws {
         let authenticator = ScriptedAuthenticator { authorizeURL in
             let state = URLComponents(url: authorizeURL, resolvingAgainstBaseURL: false)?
@@ -134,6 +141,7 @@ final class SignInFlowTests: XCTestCase {
         let grant = try await flow(authenticator: authenticator).run(meta: try meta("fixtures/http/meta-ok.json"))
         XCTAssertEqual(grant.accessToken, "dfa_exchanged")
     }
+    #endif
 }
 
 final class SessionScopeTests: XCTestCase {
@@ -166,6 +174,7 @@ final class SessionScopeTests: XCTestCase {
     }
 }
 
+#if canImport(Security)
 final class KeychainAttributeTests: XCTestCase {
     func testStoreUsesDeviceOnlyAfterFirstUnlockAndNoSync() {
         let attributes = KeychainTokenStore.protectionAttributes
@@ -176,3 +185,4 @@ final class KeychainAttributeTests: XCTestCase {
         XCTAssertEqual(identity[kSecUseDataProtectionKeychain as String] as? Bool, true)
     }
 }
+#endif

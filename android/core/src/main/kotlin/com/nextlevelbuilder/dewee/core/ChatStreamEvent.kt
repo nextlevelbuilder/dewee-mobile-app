@@ -38,11 +38,12 @@ sealed interface ChatStreamEvent {
         val droppedUiAction: String?,
     ) : ChatStreamEvent
 
-    data class Completed(val content: String) : ChatStreamEvent {
+    /** [media] are the files the agent delivered with this turn. */
+    data class Completed(val content: String, val media: List<ChatFileRef> = emptyList()) : ChatStreamEvent {
         override val isTerminal: Boolean get() = true
     }
 
-    /** The server's `chat.error`. */
+    /** The server's `chat.error`. [code] is empty when the server named none. */
     data class Failed(
         val code: String,
         val recoveryAction: RecoveryAction,
@@ -92,12 +93,13 @@ sealed interface ChatStreamEvent {
             "message.delta" -> Delta(parse(DeltaFrame.serializer(), data).delta)
             "thinking.delta" -> Thinking(parse(DeltaFrame.serializer(), data).delta)
             "tool.call.started", "tool.call.completed", "tool.call.error" -> toolCall(name, data)
-            "message.completed" -> Completed(parse(CompletedFrame.serializer(), data).message.content)
+            "message.completed" -> parse(CompletedFrame.serializer(), data).let {
+                Completed(it.message.content, it.media.take(ChatFiles.MAX_FILES_PER_MESSAGE))
+            }
             "chat.error" -> parse(ErrorFrame.serializer(), data).let {
                 Failed(
-                    code = it.code,
-                    recoveryAction = RecoveryAction.fromWire(it.recoveryAction)
-                        ?: throw IllegalArgumentException("recovery_action is not a known action"),
+                    code = it.code.orEmpty(),
+                    recoveryAction = RecoveryAction.fromWire(it.recoveryAction),
                     turnAccepted = it.turnAccepted ?: false,
                     retryAfterSeconds = it.retryAfterSeconds,
                 )
@@ -130,6 +132,7 @@ sealed interface ChatStreamEvent {
     }
 }
 
+/** What the server suggests after a failed turn. The frame ends the stream whatever this says. */
 enum class RecoveryAction(val wire: String) {
     RETRY("retry"),
     WAIT_AND_RETRY("wait_and_retry"),
@@ -137,15 +140,17 @@ enum class RecoveryAction(val wire: String) {
     REVIEW_PROVIDER_SETTINGS("review_provider_settings"),
     CONTACT_WORKSPACE_ADMIN("contact_workspace_admin"),
     CONTINUE_IN_CHAT("continue_in_chat"),
+
+    /** Missing, or a suggestion this build does not know: offer no special action. */
+    UNKNOWN("unknown"),
     ;
 
     companion object {
-        fun fromWire(value: String): RecoveryAction? = entries.firstOrNull { it.wire == value }
+        fun fromWire(value: String?): RecoveryAction = entries.firstOrNull { it.wire == value } ?: UNKNOWN
     }
 }
 
-private val AGENT_KEY = Regex("^[a-z0-9][a-z0-9_-]{0,63}$")
-private val ERROR_CODE = Regex("^[a-z][a-z0-9_]*$")
+private val ERROR_CODE = Regex("^[A-Za-z][A-Za-z0-9_]*$")
 
 @Serializable
 private data class StartedFrame(
@@ -156,12 +161,12 @@ private data class StartedFrame(
     init {
         require(runId.isNotEmpty()) { "run_id is empty" }
         require(sessionKey.isNotEmpty()) { "session_key is empty" }
-        require(AGENT_KEY.matches(agentKey)) { "agent_key is malformed" }
+        require(AgentKeys.isValid(agentKey)) { "agent_key is malformed" }
     }
 }
 
 @Serializable
-private data class DeltaFrame(val delta: String)
+private data class DeltaFrame(val delta: String = "")
 
 @Serializable
 private data class CompletedMessage(
@@ -176,17 +181,21 @@ private data class CompletedMessage(
 }
 
 @Serializable
-private data class CompletedFrame(val message: CompletedMessage)
+private data class CompletedFrame(
+    val message: CompletedMessage,
+    @Serializable(with = ChatFileRefsSerializer::class)
+    val media: List<ChatFileRef> = emptyList(),
+)
 
 @Serializable
 private data class ErrorFrame(
-    val code: String,
-    @SerialName("recovery_action") val recoveryAction: String,
+    val code: String? = null,
+    @SerialName("recovery_action") val recoveryAction: String? = null,
     @SerialName("turn_accepted") val turnAccepted: Boolean? = null,
     @SerialName("retry_after_seconds") val retryAfterSeconds: Long? = null,
 ) {
     init {
-        require(ERROR_CODE.matches(code)) { "code is malformed" }
+        require(code == null || ERROR_CODE.matches(code)) { "code is malformed" }
         require(retryAfterSeconds == null || retryAfterSeconds in 1..900) { "retry_after_seconds is out of range" }
     }
 }

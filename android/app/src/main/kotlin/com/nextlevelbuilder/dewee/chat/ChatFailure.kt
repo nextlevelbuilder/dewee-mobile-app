@@ -113,7 +113,7 @@ data class ChatFailure(val kind: Kind, val recovery: Recovery, val requestId: St
                 RecoveryAction.REVIEW_PROVIDER_SETTINGS, RecoveryAction.CONTACT_WORKSPACE_ADMIN ->
                     ChatFailure(Kind.PROVIDER_SETTINGS, Recovery.None, requestId)
                 // Nothing is acted on, but an accepted turn may still be read back from history.
-                RecoveryAction.CONTINUE_IN_CHAT -> ChatFailure(
+                RecoveryAction.CONTINUE_IN_CHAT, RecoveryAction.UNKNOWN -> ChatFailure(
                     Kind.REPLY_FAILED,
                     if (frame.turnAccepted) Recovery.Reconcile(turnText) else Recovery.None,
                     requestId,

@@ -40,15 +40,28 @@ public struct RelayConfiguration: Equatable, Sendable {
 
     /// `baseURL` + validated path segments. A segment that could change the path (empty, `.`,
     /// `..`, or containing `/`, `?`, `#`, `%`) is refused rather than encoded.
+    ///
+    /// Everything outside the unreserved characters is percent-encoded, so an id that holds a `:`
+    /// arrives as one segment.
     public func url(_ segments: [String]) throws -> URL {
-        var url = baseURL
-        for segment in segments {
-            guard !segment.isEmpty, segment != ".", segment != "..",
-                  segment.rangeOfCharacter(from: CharacterSet(charactersIn: "/?#%\\")) == nil,
-                  segment.unicodeScalars.allSatisfy({ $0.isASCII && !CharacterSet.controlCharacters.contains($0) && $0 != " " }) else {
-                throw RelayError.invalidInput("path segment")
-            }
-            url.appendPathComponent(segment, isDirectory: false)
+        try url(encoded: segments.map(Self.encodedSegment))
+    }
+
+    static func encodedSegment(_ segment: String) throws -> String {
+        guard !segment.isEmpty, segment != ".", segment != "..",
+              segment.rangeOfCharacter(from: CharacterSet(charactersIn: "/?#%\\")) == nil,
+              segment.unicodeScalars.allSatisfy({ $0.isASCII && !CharacterSet.controlCharacters.contains($0) && $0 != " " }) else {
+            throw RelayError.invalidInput("path segment")
+        }
+        return RelayInput.percentEncoded(segment)
+    }
+
+    /// `baseURL` + path segments that are already percent-encoded.
+    func url(encoded segments: [String]) throws -> URL {
+        let base = baseURL.absoluteString
+        let root = base.hasSuffix("/") ? String(base.dropLast()) : base
+        guard let url = URL(string: ([root] + segments).joined(separator: "/")) else {
+            throw RelayError.invalidInput("path segment")
         }
         return url
     }

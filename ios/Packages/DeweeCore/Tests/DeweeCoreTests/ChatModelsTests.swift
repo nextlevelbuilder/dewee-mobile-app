@@ -49,13 +49,13 @@ final class ChatModelsTests: XCTestCase {
         XCTAssertThrowsError(try decode(ChatHistoryPage.self, "fixtures/http/chat-history-reject-unknown-role.json"))
     }
 
-    func testHistoryRefusesNonDecimalCursor() {
-        XCTAssertThrowsError(try decode(ChatHistoryPage.self, "fixtures/http/chat-history-reject-non-decimal-cursor.json"))
-        XCTAssertTrue(ChatHistoryPage.isCursor("0"))
-        XCTAssertTrue(ChatHistoryPage.isCursor("123456789"))
-        XCTAssertFalse(ChatHistoryPage.isCursor(""))
-        XCTAssertFalse(ChatHistoryPage.isCursor("abc"))
-        XCTAssertFalse(ChatHistoryPage.isCursor("1234567890"))
+    func testHistoryKeepsAnOpaqueCursorUnchanged() throws {
+        let page = try decode(ChatHistoryPage.self, "fixtures/http/chat-history-opaque-cursor.json")
+        XCTAssertEqual(page.cursor, "c1.eyJwIjoxMn0_-synthetic")
+        XCTAssertEqual(page.nextCursor, "c1.eyJwIjoyNH0_-synthetic")
+        XCTAssertThrowsError(try decode(ChatHistoryPage.self, "fixtures/http/chat-history-reject-overlong-cursor.json"))
+        XCTAssertTrue(ChatHistoryPage.isCursor(String(repeating: "c", count: 512)))
+        XCTAssertFalse(ChatHistoryPage.isCursor(String(repeating: "c", count: 513)))
     }
 
     func testSessionWithoutMessageCountIsRefusedLikeAndroid() {

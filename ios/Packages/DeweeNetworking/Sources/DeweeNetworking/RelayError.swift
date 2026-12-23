@@ -1,5 +1,8 @@
 import DeweeCore
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Every failure of a relay call, each carrying the request id a person can copy for support.
 public enum RelayError: Error, Equatable, Sendable {
@@ -14,13 +17,15 @@ public enum RelayError: Error, Equatable, Sendable {
     /// A chat stream closed without `message.completed`, `chat.error` or `chat.stopped`: the
     /// turn's outcome is unknown and must be reconciled, never assumed.
     case streamEndedWithoutTerminal(requestID: String)
+    /// The answer passed the size this app reads; nothing of it was used.
+    case responseTooLarge(requestID: String)
     /// Refused locally before sending (for example an unsafe path segment). No request id.
     case invalidInput(String)
 
     public var requestID: String? {
         switch self {
         case .server(_, _, _, _, let id), .unexpectedStatus(_, let id), .decoding(let id), .transport(_, let id),
-             .streamEndedWithoutTerminal(let id):
+             .streamEndedWithoutTerminal(let id), .responseTooLarge(let id):
             return id
         case .invalidInput:
             return nil
@@ -51,8 +56,7 @@ public enum RelayError: Error, Equatable, Sendable {
 
     /// Builds the error for a non-2xx answer. Prefers the server's echoed request id when present.
     static func from(status: Int, body: Data, response: HTTPURLResponse, sentRequestID: String) -> RelayError {
-        let requestID = response.value(forHTTPHeaderField: RequestCorrelation.requestIDHeader)
-            .flatMap { $0.isEmpty ? nil : $0 } ?? sentRequestID
+        let requestID = requestID(of: response, sent: sentRequestID)
         guard let envelope = try? JSONDecoder().decode(RelayErrorEnvelope.self, from: body) else {
             return .unexpectedStatus(status: status, requestID: requestID)
         }
@@ -63,5 +67,9 @@ public enum RelayError: Error, Equatable, Sendable {
             retryAfterSeconds: envelope.error.retryAfterSeconds,
             requestID: requestID
         )
+    }
+
+    static func requestID(of response: HTTPURLResponse, sent: String) -> String {
+        response.value(forHTTPHeaderField: RequestCorrelation.requestIDHeader).flatMap { $0.isEmpty ? nil : $0 } ?? sent
     }
 }

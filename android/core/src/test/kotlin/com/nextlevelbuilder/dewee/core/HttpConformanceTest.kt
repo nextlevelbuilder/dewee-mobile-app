@@ -1,12 +1,11 @@
 package com.nextlevelbuilder.dewee.core
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
 /** Every HTTP fixture of the golden suite: accept decodes, reject fails on the same field. */
@@ -20,35 +19,81 @@ class HttpConformanceTest {
         "schemas/sessions.schema.json" to ChatSessionList.serializer(),
         "schemas/chat-history.schema.json" to ChatHistoryPage.serializer(),
         "schemas/chat-abort.schema.json" to ChatAbortResult.serializer(),
+        "schemas/approvals.schema.json#/$DEFS/list" to ApprovalList.serializer(),
+        "schemas/approvals.schema.json#/$DEFS/envelope" to ApprovalEnvelope.serializer(),
+        "schemas/approvals.schema.json#/$DEFS/conflict" to ApprovalConflict.serializer(),
+        "schemas/interactions.schema.json#/$DEFS/list" to InteractionList.serializer(),
+        "schemas/interactions.schema.json#/$DEFS/envelope" to InteractionEnvelope.serializer(),
+        "schemas/interactions.schema.json#/$DEFS/conflict" to InteractionConflict.serializer(),
+        "schemas/tasks.schema.json#/$DEFS/list" to NativeTaskList.serializer(),
+        "schemas/tasks.schema.json#/$DEFS/envelope" to NativeTaskEnvelope.serializer(),
+        "schemas/tasks.schema.json#/$DEFS/team-list" to TeamList.serializer(),
+        "schemas/tasks.schema.json#/$DEFS/team-task-list" to TeamTaskList.serializer(),
+        "schemas/tasks.schema.json#/$DEFS/team-task-conflict" to ErrorEnvelope.serializer(),
+        "schemas/run-timeline.schema.json#/$DEFS/timeline" to RunTimeline.serializer(),
+        "schemas/account-deletion.schema.json#/$DEFS/overview" to AccountDeletionOverview.serializer(),
+        "schemas/account-deletion.schema.json#/$DEFS/code-sent" to AccountDeletionCodeSent.serializer(),
+        "schemas/account-deletion.schema.json#/$DEFS/submitted" to AccountDeletionSubmitted.serializer(),
+        "schemas/account-deletion.schema.json#/$DEFS/cancelled" to AccountDeletionCancelled.serializer(),
+        "schemas/usage.schema.json#/$DEFS/usage" to Usage.serializer(),
+        "schemas/usage.schema.json#/$DEFS/caps" to UsageCaps.serializer(),
+        "schemas/usage.schema.json#/$DEFS/quota" to UsageQuota.serializer(),
+        "schemas/search.schema.json#/$DEFS/results" to WorkspaceSearchResults.serializer(),
+        "schemas/devices.schema.json#/$DEFS/list" to DeviceList.serializer(),
+        "schemas/devices.schema.json#/$DEFS/grant-list" to DeviceGrantList.serializer(),
+        "schemas/devices.schema.json#/$DEFS/envelope" to DeviceEnvelope.serializer(),
+        "schemas/devices.schema.json#/$DEFS/grant-envelope" to DeviceGrantEnvelope.serializer(),
+        "schemas/feature-flags.schema.json#/$DEFS/flags" to WorkspaceFeatureFlags.serializer(),
+        "schemas/agents.schema.json#/$DEFS/list" to AgentList.serializer(),
+        "schemas/media-upload.schema.json#/$DEFS/upload" to ChatMediaRef.serializer(),
+        "schemas/session-status.schema.json#/$DEFS/status" to ChatSessionStatus.serializer(),
     )
 
-    private fun decode(entry: ConformanceSuite.Entry): Any? {
-        val serializer = serializers[entry.schema] ?: error("No decoder for ${entry.schema}")
-        return RelayJson.json.decodeFromString(serializer, ConformanceSuite.read(entry))
+    private fun serializer(entry: ConformanceSuite.Entry): KSerializer<*> =
+        serializers[entry.schema] ?: error("No decoder for ${entry.schema}")
+
+    private fun check(entry: ConformanceSuite.Entry, decode: () -> Any?) {
+        if (entry.accepted) {
+            decode()
+            return
+        }
+        val blamed = ConformanceSuite.blamedField(requireNotNull(entry.expectError) { "${entry.file} has no expect_error" })
+        // SerializationException extends IllegalArgumentException, so this covers both decode paths.
+        val refusal = runCatching(decode).exceptionOrNull() as? IllegalArgumentException
+            ?: throw AssertionError("${entry.file} must be rejected: ${entry.case}")
+        val message = refusal.message.orEmpty()
+        // For a wrong type the validator names the rule; the field is in the path before it.
+        val field = if (blamed == "expected type") requireNotNull(entry.expectError).substringBefore(':').substringAfterLast('.') else blamed
+        assertTrue("${entry.file}: '$message' should blame $field", ConformanceSuite.blames(message, field))
     }
 
     @Test
     fun everyHttpFixtureMatchesItsExpectation() {
         val http = ConformanceSuite.entries.filter { it.file.startsWith("fixtures/http/") }
         assertTrue("the suite has HTTP fixtures", http.size >= 20)
-        http.forEach { entry ->
-            if (entry.accepted) {
-                decode(entry)
-            } else {
-                val blamed = ConformanceSuite.blamedField(requireNotNull(entry.expectError) { "${entry.file} has no expect_error" })
-                try {
-                    decode(entry)
-                    fail("${entry.file} was accepted but must be rejected: ${entry.case}")
-                } catch (e: SerializationException) {
-                    assertTrue("${entry.file}: '${e.message}' should blame $blamed", blames(e, blamed))
-                } catch (e: IllegalArgumentException) {
-                    assertTrue("${entry.file}: '${e.message}' should blame $blamed", blames(e, blamed))
+        (http + ConformanceSuite.relayEntries).forEach { entry ->
+            check(entry) { RelayJson.json.decodeFromString(serializer(entry), ConformanceSuite.read(entry)) }
+        }
+    }
+
+    @Test
+    fun everyPublishedFixtureMatchesItsExpectation() {
+        assertTrue("the suite has published fixtures", ConformanceSuite.upstreamEntries.isNotEmpty())
+        ConformanceSuite.upstreamEntries.forEach { entry ->
+            val body = ConformanceSuite.readUpstream(entry)
+            check(entry) {
+                when {
+                    // The request this app sends itself; it only ever writes it.
+                    entry.schema.startsWith("schemas/auth-exchange-request.") -> Unit
+                    entry.schema == "schemas/chat-stream-frame.schema.json" -> {
+                        val frame = ChatStreamEvent.decode(body.getValue("event").jsonPrimitive.content, body.getValue("data").toString())
+                        assertFalse("${entry.file}: $frame", frame is ChatStreamEvent.Violation)
+                    }
+                    else -> RelayJson.json.decodeFromJsonElement(serializer(entry), body)
                 }
             }
         }
     }
-
-    private fun blames(e: Exception, field: String): Boolean = ConformanceSuite.blames(e.message.orEmpty(), field)
 
     @Test
     fun everyIndexEntryIsHandledByAPlatformTest() {
@@ -56,6 +101,7 @@ class HttpConformanceTest {
             (it.file.startsWith("fixtures/http/") && it.schema in serializers) || it.file.startsWith("fixtures/sse/")
         }
         assertEquals(emptyList<ConformanceSuite.Entry>(), unhandled)
+        assertEquals(emptyList<ConformanceSuite.Entry>(), ConformanceSuite.relayEntries.filterNot { it.schema in serializers })
     }
 
     @Test
@@ -103,10 +149,24 @@ class HttpConformanceTest {
     }
 
     @Test
-    fun unknownGroupWithAnUnknownStateRejectsTheWholeAnswer() {
-        val answer = """{"contract_version":"2026-12-03","features":{"chat":{"state":"on"},"future_group":{"state":"paused"}}}"""
-        val result = runCatching { RelayJson.json.decodeFromString(WorkspaceCapabilities.serializer(), answer) }
-        // SerializationException extends IllegalArgumentException, so this covers both decode paths.
-        assertTrue("got $result", result.exceptionOrNull() is IllegalArgumentException)
+    fun unknownStateOrReasonMakesOnlyThatGroupUnusable() {
+        val answer = """{"contract_version":"2026-12-16","features":{
+            "chat":{"state":"on","children":{"attachments":{"state":"beta"},"history":{"state":"on"}}},
+            "work":{"state":"paused","children":{"tasks":{"state":"on"}}},
+            "usage":{"state":"on","reason":"later"}},"computer_use":{"state":"maybe"}}"""
+        val caps = RelayJson.json.decodeFromString(WorkspaceCapabilities.serializer(), answer)
+        assertTrue(caps.isUsable(CapabilityGroup.CHAT))
+        assertTrue(caps.isUsable(CapabilityGroup.CHAT, "history"))
+        assertFalse(caps.isUsable(CapabilityGroup.CHAT, "attachments"))
+        assertFalse(caps.isUsable(CapabilityGroup.CHAT, "not_mentioned"))
+        assertFalse(caps.isUsable(CapabilityGroup.WORK))
+        assertFalse("a child is not usable without its group", caps.isUsable(CapabilityGroup.WORK, "tasks"))
+        assertFalse(caps.isUsable(CapabilityGroup.USAGE))
+        assertFalse(caps.computerUse.isUsable)
+        assertFalse("a missing group is not usable", caps.featureFlags.isUsable)
+    }
+
+    private companion object {
+        const val DEFS = "\$defs"
     }
 }

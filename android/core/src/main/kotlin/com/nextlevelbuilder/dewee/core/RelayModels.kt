@@ -8,10 +8,11 @@ import kotlinx.serialization.json.JsonObject
 /**
  * Wire models of the Dewee client relay (`/api/client/v1`).
  *
- * Hand-written until the relay publishes its schema (dewee#4257). They follow the provisional
- * schemas of the shared golden suite in `tests/conformance/` and are meant to be replaced by
- * generated code. Unknown fields are ignored; security-relevant values are closed and a value
- * outside them makes decoding fail (an `IllegalArgumentException` naming the field).
+ * Hand-written from the relay's published OpenAPI document and checked against the shared golden
+ * suite in `tests/conformance/`. Required fields are required and unknown fields are ignored. A
+ * value outside a known set reads as an explicit unknown case that is never usable or actionable;
+ * a value that would weaken sign-in (an origin, a token type) makes decoding fail with an
+ * `IllegalArgumentException` naming the field.
  */
 object RelayJson {
     val json: Json = Json {
@@ -21,7 +22,8 @@ object RelayJson {
 }
 
 private val CONTRACT_VERSION = Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
-private val ERROR_CODE = Regex("^[a-z][a-z0-9_]*$")
+// Relay codes are lower case; a code passed on from the runtime behind it is upper case.
+private val ERROR_CODE = Regex("^[A-Za-z][A-Za-z0-9_]*$")
 private val CONSOLE_ORIGIN = Regex("^https://[^/?#@\\s]+$")
 
 /** `GET /meta`: the pre-sign-in server check. */
@@ -55,6 +57,8 @@ data class RelaySupports(
     @SerialName("session_run_status") val sessionRunStatus: Boolean = false,
     @SerialName("runs_continue_after_disconnect") val runsContinueAfterDisconnect: Boolean = false,
     @SerialName("chat_attachments") val chatAttachments: Boolean = false,
+    @SerialName("chat_files") val chatFiles: Boolean = false,
+    @SerialName("workspace_search") val workspaceSearch: Boolean = false,
 )
 
 /** `GET /workspaces`. Role and status are display hints; the server enforces access. */
@@ -73,6 +77,16 @@ data class Workspace(
     init {
         require(id.isNotEmpty()) { "id is empty" }
     }
+
+    val memberRole: WorkspaceRole
+        get() = WorkspaceRole.fromWire(role)
+
+    val lifecycle: WorkspaceStatus
+        get() = WorkspaceStatusSerializer.fromWire(status)
+
+    /** Whether the app may open this workspace. An unknown status is not open. */
+    val isOpen: Boolean
+        get() = lifecycle == WorkspaceStatus.ACTIVE
 }
 
 /** Success body of `auth/exchange` and `auth/refresh`. Tokens are opaque and never parsed. */

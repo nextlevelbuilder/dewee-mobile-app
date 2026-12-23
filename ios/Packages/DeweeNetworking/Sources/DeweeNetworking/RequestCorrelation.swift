@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Correlation headers sent on every relay call: `X-Request-Id` (UUIDv4, which the relay echoes in
 /// its logs today) and a W3C `traceparent` so traces join once the relay forwards it (dewee#4258).
