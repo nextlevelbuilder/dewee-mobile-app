@@ -1,6 +1,6 @@
 # Dewee Mobile
 
-Official native iOS/iPadOS and Android clients for Dewee. **Design / pre-alpha; no executable release yet.** Apache-2.0.
+Official native iOS/iPadOS and Android clients for Dewee. **Version 1.0.0 is built and tested in this repository; it is not in the stores yet, and no result on a physical device is recorded.** Apache-2.0.
 
 Swift/SwiftUI/UIKit (`iOS 17.4+`) and Kotlin/Compose/Views (`Android API 26+`), independent native UI and client logic using a symmetric layered architecture. One authoritative Dewee Gateway. Developed in parallel with [Dewee Desktop and Chat](https://github.com/nextlevelbuilder/dewee-desktop-app), with independent mobile release gates. V1: 4-tab agent command center for existing workspaces; V2: standalone workspace; V3: remote operations; V4: evidence-led native features.
 

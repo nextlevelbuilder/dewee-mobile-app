@@ -34,14 +34,14 @@ The Gateway registers the native apps as public first-party clients of the clien
   loopback redirect. The redirect must be on the host that serves the sign-in, so a staging build
   points its relay at `https://staging.app.dewee.sh/api/client/v1`. The committed relay stays a
   reserved `.invalid` placeholder until someone sets it locally.
-- iOS requests the scopes `workspaces chat work usage knowledge connectors` (`SignInScopes`). A server
-  refuses the whole sign-in over a scope it does not know, so the app adds the newer scopes only for a
-  server that has shown it knows them: `devices search` once its `/meta` offers workspace search, and
-  `workspace_controls` (workspace features, stopping a task) once it has also reported workspace
-  features. A sign-in refused with `invalid_scope` makes the app forget that last fact, so the next one
-  asks for less. A known scope that is switched off is only left out. A sign-in made with fewer scopes
-  reports the group as `scope_required`, and the screen asks the person to sign in again. Neither
-  mobile client may hold `computer`.
+- Both apps request the scopes `workspaces chat work usage knowledge connectors`, one for each group
+  their tabs and More read (iOS: `SignInScopes`). A server refuses the whole sign-in over a scope it does
+  not know, so the apps add the newer scopes only for a server that has shown it knows them: `devices
+  search` once its `/meta` offers workspace search, and `workspace_controls` (workspace features,
+  stopping a task) once it has also reported workspace features. A sign-in refused with `invalid_scope`
+  makes the app forget that last fact, so the next one asks for less. A known scope that is switched off
+  is only left out. A sign-in made with fewer scopes reports the group as `scope_required`, and the
+  screen asks the person to sign in again. Neither mobile client may hold `computer`.
 - A `401` from the relay means the token was refused before anything was done. The app refreshes once,
   however many requests were refused, and repeats each of them once under the same request id and
   idempotency key; a chat turn is repeated only when it was refused before its stream opened. A refused

@@ -19,6 +19,7 @@ object DeweePalette {
         "accentSoft" to 0xFFE5E7FF,
         "danger" to 0xFFCC272E,
         "dangerSoft" to 0xFFFFE7E4,
+        "seal" to 0xFFC22823,
     )
 
     val dark: Map<String, Long> = mapOf(
@@ -35,5 +36,6 @@ object DeweePalette {
         "accentSoft" to 0xFF292850,
         "danger" to 0xFFF97770,
         "dangerSoft" to 0xFF4D2623,
+        "seal" to 0xFFF17260,
     )
 }

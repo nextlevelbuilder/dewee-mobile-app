@@ -13,7 +13,7 @@ KEEP AN EYE ON USAGE
 If your role allows it, see how much your workspace uses and the limits that are set. The app only shows them; it sells nothing.
 
 YOU CHOOSE WHAT AI READS
-Before your first message in a workspace is sent, Dewee explains that an AI model will read it and asks for your permission. You can change your answer in Settings at any time.
+Before your first message in a workspace is sent, Dewee explains that an AI model will read it and asks for your permission. You can change your answer at any time in More, under Privacy and AI.
 
 YOUR ACCOUNT, YOUR CHOICE
 Sign in on Dewee's own page in a secure browser sheet, so the app does not see what you type to sign in. Your session is kept in the device's secure storage. You can ask for your account to be deleted from inside the app.

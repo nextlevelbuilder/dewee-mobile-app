@@ -13,7 +13,7 @@ NẮM RÕ MỨC SỬ DỤNG
 Nếu vai trò của bạn cho phép, hãy xem không gian làm việc đã dùng bao nhiêu và các giới hạn đang áp dụng. Ứng dụng chỉ hiển thị, không bán gì cả.
 
 BẠN CHỌN ĐIỀU AI ĐƯỢC ĐỌC
-Trước khi tin nhắn đầu tiên trong một không gian làm việc được gửi đi, Dewee giải thích rằng một mô hình AI sẽ đọc tin nhắn và xin phép bạn. Bạn có thể đổi câu trả lời trong phần Cài đặt bất cứ lúc nào.
+Trước khi tin nhắn đầu tiên trong một không gian làm việc được gửi đi, Dewee giải thích rằng một mô hình AI sẽ đọc tin nhắn và xin phép bạn. Bạn có thể đổi câu trả lời bất cứ lúc nào trong mục Thêm, phần Quyền riêng tư và AI.
 
 TÀI KHOẢN CỦA BẠN, QUYỀN CỦA BẠN
 Bạn đăng nhập trên trang của Dewee trong trình duyệt an toàn, nên ứng dụng không thấy những gì bạn nhập khi đăng nhập. Phiên đăng nhập được giữ trong vùng lưu trữ bảo mật của thiết bị. Bạn có thể yêu cầu xoá tài khoản ngay trong ứng dụng.

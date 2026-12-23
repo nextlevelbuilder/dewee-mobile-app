@@ -67,6 +67,37 @@ Every screen of the iPhone and iPad app and where it opens. Tabs and routes are 
 
 These artboards have no iOS screen yet: `Room`, `Thread`, `NewRoom` ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)); `MediaReview`, `ShareExt` ([#3234](https://github.com/nextlevelbuilder/dewee/issues/3234)); `Notify`, `Lock`, `Live` ([#3345](https://github.com/nextlevelbuilder/dewee/issues/3345)); `AppSheet`, `AppStore`, `AppInstall` ([#3233](https://github.com/nextlevelbuilder/dewee/issues/3233)); `Setup` ([#3229](https://github.com/nextlevelbuilder/dewee/issues/3229)); `DevBox` ([#3235](https://github.com/nextlevelbuilder/dewee/issues/3235)); `Shared` ([#3236](https://github.com/nextlevelbuilder/dewee/issues/3236)).
 
+## Android: what the app draws
+
+Every screen of the Android app and where it opens. Routes are in `navigation/AppRoute.kt` and `navigation/MoreRoutes.kt`; `RouteContent` in `ui/AppShell.kt` maps each to its screen. A tab or route whose capability is not exactly `on` shows one sentence that says why. [android/README.md](../android/README.md) explains the rules behind each area.
+
+| Artboard | Android screen | Opens from | Needs | What it leaves out |
+|---|---|---|---|---|
+| `Main`, `SignIn` | Sign-in | No sign-in | None | Self-hosted server (`Server`, `ServerSignIn`), language toggle: the app follows the device language, or the one chosen for it in Android's settings |
+| `Workspace` | Workspace list in More | More | An account | Creating a workspace, partner invites |
+| `Chats` | Chats tab | Tab | `chat` | Rooms and DMs ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)) |
+| `AgentChat`, `Composer` | `Chat`, `NewChat`; dialogs for AI data consent, links that name another site, reporting an answer; opening or saving a delivered file | Chats, a task, an approval, an agent | `chat` | Voice to draft, slash commands, thumbs up or down (the relay has no feedback route) |
+| `Consent` | AI data consent dialog; withdrawn under Privacy | First message, Privacy | None | Microphone, camera and screen: the app asks for none of them |
+| `Inbox` | Inbox tab, `DecidedApprovals` | Tab, Inbox | `work` | Snooze |
+| `Approve` | `Approval`, `Case` | Inbox | `work` | Biometric step-up |
+| `Tasks` | Tasks tab | Tab | `work` | |
+| `Task` | `Task`, `Run` | Tasks, Search; a run from its task or case | `work`; stopping also needs owner or admin, `task_stop` and the `workspace_controls` scope | MCP forms ([#3232](https://github.com/nextlevelbuilder/dewee/issues/3232)) |
+| `Review` | `TeamTask` | Tasks, Search | `work`, owner or admin | Revision comparison |
+| `More` | More tab | Tab | None; each entry has its own capability | |
+| `Search` | `Search` | More | `search` | Search on the device (rule 4) |
+| `Agent` | `Agents`, `Agent` | More, Search | `chat` | Creating or changing an agent |
+| `Knowledge` | `Knowledge`, `Document` | More, Search | `knowledge` | Editing |
+| `Admin` | `Usage` | More | `usage` | Member management, changing a limit, any purchase link |
+| `Controls` | `Features` | More | `workspace_controls` | Pause all and Resume |
+| `Devices` | `Devices` | More | `devices` | Remote control and Emergency Stop |
+| None | `Connectors` | More | `connectors` | Connecting a new one |
+| `Settings` | `Privacy`, `Support`, `About`, `Licences`, sign out | More | None | App lock, notification settings, theme choice |
+| `DeleteAccount` | `AccountDeletion` | More, also without a workspace | An account | |
+| `States` | Loading, empty, offline, refused and stale states in each screen; unknown outcomes in chats and decisions | Every screen | None | Offline send queue |
+| `TabletChat`, `TabletInboxApprove` | Navigation rail from medium width; list and detail side by side at expanded width | Window size | None | |
+
+These artboards have no Android screen yet: `Room`, `Thread`, `NewRoom` ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)); `MediaReview`, `ShareExt` ([#3234](https://github.com/nextlevelbuilder/dewee/issues/3234)); `Notify`, `Lock`, `Live` ([#3345](https://github.com/nextlevelbuilder/dewee/issues/3345)); `AppSheet`, `AppStore`, `AppInstall` ([#3233](https://github.com/nextlevelbuilder/dewee/issues/3233)); `Setup` ([#3229](https://github.com/nextlevelbuilder/dewee/issues/3229)); `DevBox` ([#3235](https://github.com/nextlevelbuilder/dewee/issues/3235)); `Shared` ([#3236](https://github.com/nextlevelbuilder/dewee/issues/3236)).
+
 ## Repository asset hygiene note
 
 The raw HTML design canvas export (`docs/Dewee Mobile UI (iOS & Android)/`) contains third-party browser preview runtime files (`_runtime/`) and uploaded image/SVG assets (`assets/`). Before committing any design bundle into this public Apache-2.0 repository:

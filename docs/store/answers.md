@@ -62,7 +62,8 @@ the manifest.
 - Account creation: yes. The app has no sign-up screen, but the sign-in page it opens makes an account for a new email
   address, and Play counts a flow the app sends people to.
 - People can request deletion: yes, in the app. Play therefore also asks for a **web address** where a person can request
-  deletion without the app. `https://dewee.sh/delete-account` does not exist yet ([checklist](checklist.md)).
+  deletion without the app. `https://dewee.sh/delete-account` is that page. It is on the staging site and still has to be
+  published on production ([checklist](checklist.md)).
 
 | Data type | Collected | Processed only in memory | Required | Purpose |
 |---|---|---|---|---|

@@ -46,6 +46,8 @@ REQUIRED_REASON = {
         r"\b(volumeAvailableCapacity\w*|volumeTotalCapacity\w*|systemFreeSize|systemSize|f?statv?fs)\b",
     "NSPrivacyAccessedAPICategoryActiveKeyboards": r"\bactiveInputModes\b",
 }
+# Play: 4 to 8 for each device, so that the listing may be recommended and appear for tablets.
+PLAY_SHOTS = {"phone": (1080, 1920), "tablet-7": (1440, 2560), "tablet-10": (2560, 1440)}
 problems: list = []
 rows: list = []
 
@@ -102,7 +104,8 @@ def png(path: pathlib.Path, size: tuple, alpha: bool, max_bytes: int = 0) -> Non
     data = path.read_bytes()
     width, height, depth, color = struct.unpack(">IIBB", data[16:26])
     has_alpha = color in (4, 6)
-    rows.append(f"{path.name:48} {width} x {height}, {'alpha' if has_alpha else 'opaque'}, {len(data)} bytes")
+    name = str(label).removeprefix("docs/store/") if STORE in path.parents else path.name
+    rows.append(f"{name:48} {width} x {height}, {'alpha' if has_alpha else 'opaque'}, {len(data)} bytes")
     check(data[:8] == b"\x89PNG\r\n\x1a\n" and (width, height) == size and depth == 8, f"{label}: not an 8-bit {size} PNG")
     check(has_alpha == alpha, f"{label}: alpha channel should be {'present' if alpha else 'absent'}")
     check(not max_bytes or len(data) <= max_bytes, f"{label}: larger than {max_bytes} bytes")
@@ -117,6 +120,22 @@ def graphics() -> None:
     png(catalog / "AppIcon-Tinted.png", (1024, 1024), alpha=False)
     png(STORE / "graphics/play-icon-512.png", (512, 512), alpha=True, max_bytes=1024 * 1024)
     png(STORE / "graphics/play-feature-1024x500.png", (1024, 500), alpha=False, max_bytes=15 * 1024 * 1024)
+
+
+def screenshots() -> None:
+    root = STORE / "screenshots/play"
+    expected = {f"{locale}/{device}" for locale in LOCALES for device in PLAY_SHOTS}
+    found = {str(p.parent.relative_to(root)) for p in root.rglob("*") if p.is_file()}
+    check(found <= expected, f"screenshots/play: files in unexpected folders {sorted(found - expected)}")
+    for device, size in PLAY_SHOTS.items():
+        names = {}
+        for locale in LOCALES:
+            shots = sorted(p for p in (root / locale / device).glob("*") if p.is_file())
+            names[locale] = [p.name for p in shots]
+            check(4 <= len(shots) <= 8, f"screenshots/play/{locale}/{device}: {len(shots)} files, Play takes 4 to 8")
+            for shot in shots:
+                png(shot, size, alpha=False, max_bytes=8 * 1024 * 1024)
+        check(len({tuple(n) for n in names.values()}) == 1, f"screenshots/play: {device} shots differ between languages")
 
 
 def privacy_manifest() -> None:
@@ -186,6 +205,7 @@ def app_store_screenshots() -> None:
 
 listing()
 graphics()
+screenshots()
 privacy_manifest()
 app_store_screenshots()
 print("\n".join(rows))

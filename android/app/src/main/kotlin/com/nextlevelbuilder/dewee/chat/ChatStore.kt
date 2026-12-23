@@ -1,48 +1,38 @@
 package com.nextlevelbuilder.dewee.chat
 
-import com.nextlevelbuilder.dewee.core.CapabilityGroup
+import com.nextlevelbuilder.dewee.core.AgentKeys
+import com.nextlevelbuilder.dewee.core.AgentList
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.core.ChatSessionSummary
-import com.nextlevelbuilder.dewee.core.FeatureState
-import com.nextlevelbuilder.dewee.core.Workspace
 import com.nextlevelbuilder.dewee.network.ChatRelay
 import com.nextlevelbuilder.dewee.network.RelayError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Remembers the workspace the person last chose, across relaunch. */
-interface WorkspacePreference {
-    var selectedWorkspaceId: String?
-}
-
 /**
- * The signed-in Chats section: the workspace, whether chat is allowed there, the member's own
- * chats, and every open conversation.
+ * The member's own chats in one open workspace, and every open conversation.
  *
- * Chat is shown only when the workspace's `chat` capability is exactly `on`. Any other state keeps
- * chat closed and explains why in one sentence (fail closed). The app never decides access itself;
- * the Gateway checks every call again.
+ * The shell opens this only where the workspace's `chat` capability is exactly `on`; the app never
+ * decides access itself, and the Gateway checks every call again. The workspace's
+ * [com.nextlevelbuilder.dewee.workspace.WorkspaceFeatures] owns it and calls [shutdown] when the
+ * workspace closes.
  *
  * Every method is called on [scope]'s dispatcher (the main thread in the app).
  */
 class ChatStore(
+    private val workspaceId: String,
     private val relay: ChatRelay,
     private val drafts: ChatDraftStore,
-    private val preference: WorkspacePreference,
     private val scope: CoroutineScope,
+    val tools: ChatTools,
 ) {
     sealed interface Access {
         data object Loading : Access
-
-        /** The account has no workspace yet. */
-        data object NoWorkspace : Access
-
-        /** The Gateway reports chat as not usable here (any state other than `on`). */
-        data class Unavailable(val state: FeatureState) : Access
 
         data class Offline(val requestId: String?) : Access
 
@@ -54,20 +44,38 @@ class ChatStore(
         data object Ready : Access
     }
 
+    sealed interface Agents {
+        data object Loading : Agents
+
+        /** The list couldn't be read; a new chat still goes to Super Agent. */
+        data class Failed(val requestId: String?) : Agents
+
+        data class Ready(val list: AgentList) : Agents
+    }
+
     data class State(
         val access: Access = Access.Loading,
-        val workspaces: List<Workspace> = emptyList(),
-        val workspace: Workspace? = null,
         val sessions: List<ChatSessionSummary> = emptyList(),
         /** A failed refresh of an already shown list (the list stays visible). */
         val listFailure: ChatFailure? = null,
         val isRefreshing: Boolean = false,
         /** Session keys of the chats replying right now. */
         val running: Set<String> = emptySet(),
+        /** Counts the open conversations a chat started here took over; a shown one is then looked up again. */
+        val takenOver: Int = 0,
     )
 
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState.asStateFlow()
+
+    /** The delivered file being opened from any of the chats. */
+    val fileOpener = ChatFileOpener(workspaceId, tools, scope)
+
+    private val mutableAgents = MutableStateFlow<Agents>(Agents.Loading)
+
+    /** Who a new chat can go to. */
+    val agents: StateFlow<Agents> = mutableAgents.asStateFlow()
+    private var agentsJob: Job? = null
 
     private val conversations = linkedMapOf<String, ChatConversation>()
     private var loadGeneration = 0
@@ -79,11 +87,9 @@ class ChatStore(
 
     // Loading
 
-    /** Loads once per sign-in; later calls keep what is shown. */
+    /** Loads once per open workspace; later calls keep what is shown. */
     fun ensureLoaded() {
-        if (loaded) return
-        loaded = true
-        scope.launch { load() }
+        if (!loaded) reload()
     }
 
     fun reload() {
@@ -91,54 +97,14 @@ class ChatStore(
         scope.launch { load() }
     }
 
-    /** Reads the memberships, picks the last used workspace (or the first), then its capabilities and chats. */
+    /** Reads the first page of the member's own chats. */
     suspend fun load() {
         loaded = true
         loadGeneration += 1
         val generation = loadGeneration
-        update { it.copy(access = Access.Loading) }
+        update { it.copy(access = Access.Loading, listFailure = null) }
         try {
-            val list = relay.workspaces()
-            if (generation != loadGeneration) return
-            update { it.copy(workspaces = list.workspaces) }
-            val saved = preference.selectedWorkspaceId
-            val chosen = list.workspaces.firstOrNull { it.id == saved } ?: list.workspaces.firstOrNull()
-            if (chosen == null) {
-                update { it.copy(workspace = null, sessions = emptyList(), access = Access.NoWorkspace) }
-                return
-            }
-            open(chosen, generation)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (generation == loadGeneration) update { it.copy(access = accessFor(e)) }
-        }
-    }
-
-    fun selectWorkspace(id: String) {
-        val chosen = state.value.workspaces.firstOrNull { it.id == id } ?: return
-        if (chosen.id == state.value.workspace?.id) return
-        loadGeneration += 1
-        val generation = loadGeneration
-        scope.launch { open(chosen, generation) }
-    }
-
-    private suspend fun open(chosen: Workspace, generation: Int) {
-        if (state.value.workspace?.id != chosen.id) {
-            shutdownConversations()
-            update { it.copy(sessions = emptyList(), running = emptySet()) }
-        }
-        preference.selectedWorkspaceId = chosen.id
-        update { it.copy(workspace = chosen, access = Access.Loading, listFailure = null) }
-        try {
-            val capabilities = relay.capabilities(chosen.id)
-            if (generation != loadGeneration) return
-            val chat = capabilities.feature(CapabilityGroup.CHAT).state
-            if (chat != FeatureState.ON) {
-                update { it.copy(access = Access.Unavailable(chat)) }
-                return
-            }
-            val list = relay.sessions(chosen.id, limit = SESSION_PAGE_SIZE)
+            val list = relay.sessions(workspaceId, limit = SESSION_PAGE_SIZE)
             if (generation != loadGeneration) return
             update { it.copy(sessions = list.sessions, access = Access.Ready) }
         } catch (e: CancellationException) {
@@ -148,11 +114,18 @@ class ChatStore(
         }
     }
 
+    /** The app is visible again: a shown list is read in place, a failed one is read again. */
+    suspend fun onForeground() {
+        when (state.value.access) {
+            Access.Ready -> refreshSessions()
+            is Access.Offline, is Access.Failed, is Access.Revoked -> load()
+            Access.Loading -> Unit
+        }
+    }
+
     /** Reloads the chat list in place (refresh action, after a reply). */
     suspend fun refreshSessions() {
-        val current = state.value
-        val workspaceId = current.workspace?.id
-        if (current.access != Access.Ready || workspaceId == null) return
+        if (state.value.access != Access.Ready) return
         val generation = loadGeneration
         update { it.copy(isRefreshing = true) }
         try {
@@ -179,6 +152,21 @@ class ChatStore(
         scope.launch { refreshSessions() }
     }
 
+    /** Reads who a new chat can go to, unless that is known or being read. */
+    fun loadAgents() {
+        if (agents.value is Agents.Ready || agentsJob?.isActive == true) return
+        mutableAgents.value = Agents.Loading
+        agentsJob = scope.launch {
+            mutableAgents.value = try {
+                Agents.Ready(tools.readAgents())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Agents.Failed((e as? RelayError)?.requestId)
+            }
+        }
+    }
+
     // Conversations
 
     /** An open conversation by its session key; a chat started here is registered under its local id. */
@@ -189,32 +177,73 @@ class ChatStore(
      * The conversation of a chat, kept while the app runs so its draft, progress and stream survive
      * leaving the screen. [title] is used only when the chat is not open yet.
      */
-    fun conversation(sessionKey: String, title: String = ""): ChatConversation? {
-        val workspaceId = state.value.workspace?.id ?: return null
-        find(sessionKey)?.let { return it }
-        return register(ChatConversation(workspaceId, sessionKey, title, relay, drafts, scope))
+    fun conversation(sessionKey: String, title: String = ""): ChatConversation =
+        find(sessionKey) ?: register(ChatConversation(workspaceId, sessionKey, title, relay, drafts, scope, tools))
+
+    fun conversation(session: ChatSessionSummary): ChatConversation = conversation(session.key, session.title)
+
+    /**
+     * A new chat. One that holds a sent message, typed text or files comes first, as nothing else
+     * leads back to it; of several, the one that was opened here longest ago, so each is reached in
+     * turn. Then an empty one is reused. It goes to [agentKey] when one is named, and otherwise to
+     * whom it went before. What was written for one agent is not given to another that is named here.
+     */
+    fun newConversation(agentKey: String? = null): ChatConversation? {
+        if (state.value.access != Access.Ready) return null
+        openKeptNewChats()
+        val named = agentKey?.takeIf(AgentKeys::isValid)
+        val open = conversations.values.filter { chat ->
+            val chosen = chat.state.value.agentKey
+            named == null || chosen == null || chosen == named || !chat.isNewChatWithUnsentWork
+        }
+        val chat = open.firstOrNull { it.isNewChatWithUnsentWork }
+            ?: open.firstOrNull { it.isUnstartedNewChat }
+            ?: register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools))
+        // To the end of the line.
+        conversations.remove(chat.id)
+        conversations[chat.id] = chat
+        if (named != null) {
+            // A message still shown as sent holds the agent it went to; it is handed back first.
+            if (!chat.state.value.canChooseAgent) chat.dismissFailure()
+            chat.chooseAgent(named)
+        }
+        return chat
     }
 
-    fun conversation(session: ChatSessionSummary): ChatConversation? = conversation(session.key, session.title)
-
-    /** A new chat. The one unsent new chat is reused, so its draft is not split across copies. */
-    fun newConversation(): ChatConversation? {
-        val current = state.value
-        val workspaceId = current.workspace?.id
-        if (current.access != Access.Ready || workspaceId == null) return null
-        conversations.values.firstOrNull { it.workspaceId == workspaceId && it.isUnstartedNewChat }?.let { return it }
-        return register(ChatConversation(workspaceId, null, "", relay, drafts, scope))
+    /** A conversation by its local id: an open one, or a new chat whose text or agent was kept from an earlier run. */
+    fun conversationById(id: String): ChatConversation? {
+        if (state.value.access == Access.Ready) openKeptNewChats()
+        return conversations[id]
     }
 
-    /** An open conversation by its local id. */
-    fun conversationById(id: String): ChatConversation? = conversations[id]
+    /** Opens every new chat whose text or agent was kept from an earlier run of the app or workspace visit. */
+    private fun openKeptNewChats() {
+        drafts.newChats(workspaceId).filter { it !in conversations }.forEach {
+            register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools, localId = it))
+        }
+    }
 
     private fun register(conversation: ChatConversation): ChatConversation {
         conversations[conversation.id] = conversation
-        conversation.onSessionStarted = { refresh() }
+        conversation.onSessionNaming = { key -> takeOver(key) }
+        conversation.onSessionStarted = {
+            updateRunning()
+            refresh()
+        }
         conversation.onTurnEnded = { refresh() }
         conversation.onRunningChanged = { updateRunning() }
         return conversation
+    }
+
+    /**
+     * A new chat may be opened from the list before the Gateway named it here. It stays one chat: the
+     * conversation that follows the reply takes the key, and the other one gives up what it kept there
+     * first, so neither writes over the other's text.
+     */
+    private fun takeOver(sessionKey: String) {
+        val other = conversations.remove(sessionKey) ?: return
+        other.shutdown()
+        update { it.copy(takenOver = it.takenOver + 1) }
     }
 
     private fun updateRunning() {
@@ -227,11 +256,15 @@ class ChatStore(
         conversations.clear()
     }
 
-    /** Stops every open stream and forgets what was shown (sign-out). Late results are dropped. */
+    /** Stops every open stream and forgets what was shown (switch or sign-out). Late results are dropped. */
     fun shutdown() {
         loadGeneration += 1
         loaded = false
         shutdownConversations()
+        agentsJob?.cancel()
+        mutableAgents.value = Agents.Loading
+        fileOpener.close()
+        tools.fileCache.clear()
         mutableState.value = State()
     }
 

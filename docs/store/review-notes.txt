@@ -2,18 +2,18 @@ WHAT THE APP IS
 Dewee is the mobile companion to a business service. A company runs AI agents in a Dewee workspace; its members use this app to chat with those agents, approve or deny what the agents ask to do, follow tasks and view usage. The app has no function without a workspace.
 
 SIGN-IN
-The account for review is in the sign-in fields of this submission. "Sign in" opens the system browser sheet, where the user signs in on our site; the app does not see what is typed there. If our site then shows a page that lists what the app may do, continue there to return to the app. The app has no sign-up screen of its own. On iPhone and iPad, sign-in needs iOS or iPadOS 17.4 or later.
+The account for review is in the sign-in fields of this submission. "Sign in" (iPhone, iPad) or "Continue in browser" (Android) opens the system browser, where the user signs in on our site; the app does not see what is typed there. If our site then shows a page that lists what the app may do, continue there to return to the app. The app has no sign-up screen of its own. On iPhone and iPad, sign-in needs iOS or iPadOS 17.4 or later.
 
 WALKTHROUGH
-1. Open the app and tap Sign in. Use the review account. The app returns to the Chats tab.
+1. Open the app and sign in with the review account. The app returns to the Chats tab.
 2. Chats: type a question and send it. Before the first message leaves the device, the app says that an AI model will read it and asks for permission. Tap "Allow and send". "Not now" sends nothing and keeps the text. The answer appears as it is written.
-3. Inbox: open the waiting request. It shows the full action and who asked. Approve needs a permitted role; Deny asks for a reason. The review workspace holds sample requests that affect only sample data.
+3. Inbox: open a waiting request. It shows the full action and who asked. Approve needs a permitted role; Deny asks for a reason. On Android the system leaves these screens out of screenshots and recordings. The review workspace holds sample requests that affect only sample data.
 4. Tasks: open a sample task to see its state and details.
 5. More, then Privacy and AI: change the AI permission of the workspace. "In this workspace" lists what the workspace offers this account, such as search, knowledge, agents, connectors, devices, and usage and limits (read only). If More says that some features need another permission, sign out and sign in once more: the app asks for the newest permissions only after it has seen that the server knows them.
 6. Account deletion: More, then Delete account. The app shows what will be removed and asks for an emailed code or the account password before it sends the request. The request signs the account out everywhere. To cancel it during the waiting period, sign in again and open the same screen. Please do so, or the account stops working for further review.
 
 AI
-Messages go to the AI provider the workspace owner configured. The app asks for permission before the first message in each workspace, and the user can withdraw it in More, under Privacy and AI.
+Messages go to the AI provider the workspace owner configured. The app asks for permission before the first message in each workspace, and the user can withdraw it in More, under Privacy and AI. "Report this answer" under an answer prepares a report that the user can send to us.
 
 PAYMENTS
 The app sells nothing, unlocks nothing by payment, and contains no price, purchase button or link to buy. Usage and limits are shown read only.

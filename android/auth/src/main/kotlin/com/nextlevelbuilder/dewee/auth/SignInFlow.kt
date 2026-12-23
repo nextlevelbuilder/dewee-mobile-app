@@ -48,7 +48,7 @@ class SignInFlow(
     private val config: OAuthClientConfig,
     private val random: SecureRandom = SecureRandom(),
 ) {
-    fun start(scopes: List<String> = DEFAULT_SCOPES, launcher: BrowserLauncher): PendingSignIn {
+    fun start(scopes: List<String> = SignInScopes.BASE, launcher: BrowserLauncher): PendingSignIn {
         check(config.isConfigured) { "No mobile OAuth client is configured for this build." }
         val verifier = Pkce.newVerifier(random)
         val state = Pkce.randomToken(random)
@@ -82,10 +82,6 @@ class SignInFlow(
 
     private fun constantTimeEquals(a: String?, b: String): Boolean =
         a != null && java.security.MessageDigest.isEqual(a.toByteArray(), b.toByteArray())
-
-    companion object {
-        val DEFAULT_SCOPES = listOf("workspaces", "chat")
-    }
 }
 
 /**

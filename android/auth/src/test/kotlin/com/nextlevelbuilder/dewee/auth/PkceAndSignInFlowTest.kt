@@ -42,7 +42,7 @@ class PkceAndSignInFlowTest {
         assertEquals("S256", url.queryParameter("code_challenge_method"))
         assertEquals(Pkce.challenge(pending.codeVerifier), url.queryParameter("code_challenge"))
         assertEquals(pending.state, url.queryParameter("state"))
-        assertEquals("workspaces chat", url.queryParameter("scope"))
+        assertEquals("workspaces chat work usage knowledge connectors", url.queryParameter("scope"))
         assertEquals(config.redirectUri, url.queryParameter("redirect_uri"))
         assertFalse(url.toString().contains(pending.codeVerifier))
     }
