@@ -235,9 +235,9 @@ private struct ApprovalActions: View {
                     deny
                 } footer: {
                     if case .denyOnly(let reason) = approval.actionability(at: now) {
-                        Text(approveBlockedText(reason))
+                        Text(approveBlockedText(reason)).footerNote()
                     } else if review.earlierRuns != nil {
-                        Text("Approving stays closed here, because nobody knows how an earlier run of this command ended.")
+                        Text("Approving stays closed here, because nobody knows how an earlier run of this command ended.").footerNote()
                     }
                 }
             } else {

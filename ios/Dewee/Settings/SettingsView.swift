@@ -152,7 +152,7 @@ struct SettingsView: View {
             } header: {
                 Text("Workspaces")
             } footer: {
-                Text("Workspaces you belong to on this server.")
+                Text("Workspaces you belong to on this server.").footerNote()
             }
         }
     }
@@ -178,9 +178,9 @@ private struct WorkspaceEntries: View {
                 Text("In this workspace")
             } footer: {
                 if missing.contains(where: { model.asksAtSignIn($0.scope) }) {
-                    Text("Some features need another permission. Sign out and sign in again to allow them on your device.")
+                    Text("Some features need another permission. Sign out and sign in again to allow them on your device.").footerNote()
                 } else if !missing.isEmpty {
-                    Text("Some features aren't included in this sign-in. You can use them in Dewee on the web.")
+                    Text("Some features aren't included in this sign-in. You can use them in Dewee on the web.").footerNote()
                 }
             }
         }

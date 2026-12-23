@@ -40,6 +40,7 @@ private struct ConnectorsFooter: View {
                 Text("Some connectors aren't shown here. See all of them in Dewee on the web.")
             }
         }
+        .footerNote()
     }
 }
 

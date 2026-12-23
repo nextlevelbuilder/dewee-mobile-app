@@ -70,7 +70,7 @@ private struct DeviceList: View {
         }
         if !store.groups.isEmpty {
             Section {} footer: {
-                Text("Agents get access to a device only when you approve a request. Approved access appears here, and you can revoke it at any time.")
+                Text("Agents get access to a device only when you approve a request. Approved access appears here, and you can revoke it at any time.").footerNote()
             }
         }
     }

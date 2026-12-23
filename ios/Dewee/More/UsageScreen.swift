@@ -37,7 +37,7 @@ private struct SpendSection: View {
                 SpendRows(report: report, monthlyCapUSD: store.monthlyCapUSD)
             }
         } footer: {
-            footer
+            footer.footerNote()
         }
     }
 

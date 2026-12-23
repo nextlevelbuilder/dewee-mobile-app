@@ -71,6 +71,7 @@ private struct IgnoredChoicesNote: View {
     var body: some View {
         Text("This server ignores workspace choices at the moment. They are kept, but have no effect and can't be changed.")
             .font(.callout)
+            .footerNote()
     }
 }
 

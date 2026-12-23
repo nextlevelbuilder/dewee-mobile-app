@@ -66,7 +66,7 @@ struct TeamTasksList: View {
             }
         } footer: {
             if store.hasUnlistedTeams {
-                Text("Some teams aren't shown here. See all of them in Dewee on the web.")
+                Text("Some teams aren't shown here. See all of them in Dewee on the web.").footerNote()
             }
         }
     }
@@ -133,7 +133,7 @@ private struct TeamTaskRows: View {
             }
         } footer: {
             if store.hasUnreadable {
-                Text("Some tasks can't be shown in this version of the app.")
+                Text("Some tasks can't be shown in this version of the app.").footerNote()
             }
         }
     }

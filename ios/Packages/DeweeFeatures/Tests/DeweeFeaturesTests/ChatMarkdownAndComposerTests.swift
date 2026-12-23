@@ -105,6 +105,25 @@ final class ChatScrollFollowerTests: XCTestCase {
         XCTAssertFalse(follower.isFollowing)
     }
 
+    func testAListThatCorrectsItsPositionIsNotThePersonScrolling() async {
+        let follower = ChatScrollFollower()
+        let start = ContinuousClock.now
+        follower.measured(top: -1_000, bottom: 600, height: 600, byPerson: false, at: start)
+        follower.follow(at: start)
+        follower.measured(top: -1_200, bottom: 600, height: 600, byPerson: false, at: start)
+        let soon = start + .milliseconds(100)
+        XCTAssertTrue(follower.measured(top: -1_100, bottom: 700, height: 600, byPerson: false, at: soon))
+        XCTAssertTrue(follower.isFollowing, "the list moved by itself")
+        XCTAssertFalse(follower.measured(top: -1_050, bottom: 750, height: 600, byPerson: true, at: soon))
+        XCTAssertFalse(follower.isFollowing, "a finger always wins, even while text arrives")
+
+        follower.follow(at: start)
+        follower.measured(top: -1_200, bottom: 600, height: 600, byPerson: false, at: start)
+        let later = start + .seconds(5)
+        XCTAssertFalse(follower.measured(top: -1_100, bottom: 700, height: 600, byPerson: false, at: later))
+        XCTAssertFalse(follower.isFollowing, "nothing changed, so a tap on the status bar or a key moved it")
+    }
+
     func testAskingForTheEndFollowsAgain() async {
         let follower = ChatScrollFollower()
         follower.measured(top: -500, bottom: 1000, height: 600)

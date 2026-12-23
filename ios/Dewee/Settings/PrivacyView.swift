@@ -23,7 +23,7 @@ struct PrivacyView: View {
                 } header: {
                     Text("Let Super Agent read my messages")
                 } footer: {
-                    Text("When this is off, nothing you type is sent; Dewee asks again before your next message.")
+                    Text("When this is off, nothing you type is sent; Dewee asks again before your next message.").footerNote()
                 }
             }
             if let privacy = model.links.privacy {

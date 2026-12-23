@@ -222,7 +222,7 @@ struct ReasonSheet: View {
                     Text("Reason")
                 } footer: {
                     if text.utf16.count > limit {
-                        Text("Keep it under \(limit) characters.")
+                        Text("Keep it under \(limit) characters.").footerNote()
                     }
                 }
             }

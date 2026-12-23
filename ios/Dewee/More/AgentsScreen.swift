@@ -23,7 +23,7 @@ struct AgentsScreen: View {
                 }
             } footer: {
                 if list.agents.unreadableCount > 0 {
-                    Text("Some agents can't be shown in this version of the app.")
+                    Text("Some agents can't be shown in this version of the app.").footerNote()
                 }
             }
         }

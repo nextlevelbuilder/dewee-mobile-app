@@ -254,7 +254,7 @@ private struct PendingDeletion: View {
                 Text("The deletion has started and can't be cancelled any more.")
             }
         } footer: {
-            if plan.mayCancel { Text("This cancels the deletion.") }
+            if plan.mayCancel { Text("This cancels the deletion.").footerNote() }
         }
     }
 }

@@ -59,6 +59,19 @@ extension View {
     func sheetHeights() -> some View {
         modifier(SheetHeights())
     }
+
+    /// The small text under a section, dark enough to read: the system's footer gray is not.
+    func footerNote() -> some View {
+        modifier(FooterNote())
+    }
+}
+
+private struct FooterNote: ViewModifier {
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(theme.inkSecondary)
+    }
 }
 
 private struct SheetHeights: ViewModifier {

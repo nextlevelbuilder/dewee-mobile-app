@@ -65,7 +65,7 @@ private struct KnowledgeList: View {
             documents
         } footer: {
             if store.hasUnreadable {
-                Text("Some documents can't be shown in this version of the app.")
+                Text("Some documents can't be shown in this version of the app.").footerNote()
             }
         }
     }
@@ -135,10 +135,10 @@ private struct KnowledgeMatches: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     if store.mayHaveMoreMatches {
-                        Text("These are the best matches. There may be more; use more words to narrow them down.")
+                        Text("These are the best matches. There may be more; use more words to narrow them down.").footerNote()
                     }
                     if hasUnreadable {
-                        Text("Some documents can't be shown in this version of the app.")
+                        Text("Some documents can't be shown in this version of the app.").footerNote()
                     }
                 }
             }
@@ -220,7 +220,7 @@ private struct DocumentSections: View {
         } header: {
             Text("Content")
         } footer: {
-            Text("Anything that looks like a secret is hidden by your server.")
+            Text("Anything that looks like a secret is hidden by your server.").footerNote()
         }
         Section {
             TechnicalDetails(rows: [

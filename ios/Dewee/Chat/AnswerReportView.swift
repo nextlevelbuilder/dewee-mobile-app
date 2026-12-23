@@ -68,7 +68,7 @@ struct AnswerReportView: View {
         } header: {
             Text("What to include")
         } footer: {
-            Text("Nothing from this chat is included unless you turn it on. Technical details are ids that help support find this answer.")
+            Text("Nothing from this chat is included unless you turn it on. Technical details are ids that help support find this answer.").footerNote()
         }
     }
 
@@ -96,7 +96,7 @@ struct AnswerReportView: View {
                     .frame(minHeight: theme.minimumTouchTarget)
             }
         } footer: {
-            footer
+            footer.footerNote()
         }
         .disabled(!report.isReady)
     }

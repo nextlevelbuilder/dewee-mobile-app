@@ -35,7 +35,7 @@ struct SupportView: View {
                 }
                 .frame(minHeight: 44)
             } footer: {
-                Text("If something fails, the message on screen also has a request id you can copy and send with these details.")
+                Text("If something fails, the message on screen also has a request id you can copy and send with these details.").footerNote()
             }
             if let support = model.links.support {
                 Section {

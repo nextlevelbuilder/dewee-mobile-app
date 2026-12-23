@@ -106,7 +106,7 @@ private struct AgentPicker: View {
                 Section {
                     ForEach(choices) { choice in row(choice) }
                 } footer: {
-                    Text("An agent stays with its chat. To talk to another one later, start a new chat.")
+                    Text("An agent stays with its chat. To talk to another one later, start a new chat.").footerNote()
                 }
             }
             .navigationTitle("Choose an agent")

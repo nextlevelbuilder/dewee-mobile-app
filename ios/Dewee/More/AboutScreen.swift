@@ -18,7 +18,7 @@ struct AboutScreen: View {
             } header: {
                 Text("Licence")
             } footer: {
-                Text("This app contains no third-party packages or fonts.")
+                Text("This app contains no third-party packages or fonts.").footerNote()
             }
         }
         .navigationTitle("About Dewee")

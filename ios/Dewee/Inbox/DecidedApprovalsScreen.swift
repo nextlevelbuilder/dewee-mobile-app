@@ -46,7 +46,7 @@ struct DecidedApprovalsScreen: View {
                 }
             } footer: {
                 if store.hasUnlisted {
-                    Text("Older ones aren't shown here. See all of them in Dewee on the web.")
+                    Text("Older ones aren't shown here. See all of them in Dewee on the web.").footerNote()
                 }
             }
         }

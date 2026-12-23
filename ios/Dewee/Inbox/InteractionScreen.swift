@@ -163,7 +163,7 @@ private struct InteractionActions: View {
                     if decisions.contains(.deny) { deny }
                 } footer: {
                     if offersApproval, !interaction.isFullyShown {
-                        Text("Part of this request can't be shown here, so it can't be approved here. You can still deny it.")
+                        Text("Part of this request can't be shown here, so it can't be approved here. You can still deny it.").footerNote()
                     }
                 }
             }
@@ -216,7 +216,7 @@ private struct InteractionActions: View {
             Text("Your answer")
         } footer: {
             if response.utf16.count > InteractionAnswer.maxResponseLength {
-                Text("Keep it under \(InteractionAnswer.maxResponseLength) characters.")
+                Text("Keep it under \(InteractionAnswer.maxResponseLength) characters.").footerNote()
             }
         }
     }
@@ -227,7 +227,7 @@ private struct InteractionActions: View {
                 Task { await review.decide(.askMore) }
             }
         } footer: {
-            Text("The agent explains more first. The request stays open.")
+            Text("The agent explains more first. The request stays open.").footerNote()
         }
     }
 

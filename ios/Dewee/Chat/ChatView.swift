@@ -134,6 +134,7 @@ private struct ChatMessages: View {
     let report: (ChatMessage) -> Void
 
     @State private var follower = ChatScrollFollower()
+    @State private var touch = ScrollTouch()
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -147,6 +148,7 @@ private struct ChatMessages: View {
                 ScrollView {
                     list
                         .background { position(in: visible.size.height, proxy) }
+                        .background { ScrollTouchReader(touch: touch).accessibilityHidden(true) }
                 }
                 .coordinateSpace(.named(Self.space))
                 .scrollDismissesKeyboard(.interactively)
@@ -208,7 +210,8 @@ private struct ChatMessages: View {
         GeometryReader { content in
             let frame = content.frame(in: .named(Self.space))
             Color.clear.onChange(of: frame, initial: true) { _, new in
-                if follower.measured(top: new.minY, bottom: new.maxY, height: height) {
+                if follower.measured(
+                    top: new.minY, bottom: new.maxY, height: height, byPerson: touch.mayBePerson) {
                     // After this layout pass; scrolling inside it is ignored.
                     Task { if follower.isFollowing { showEnd(proxy) } }
                 }
@@ -241,6 +244,42 @@ private struct ChatMessages: View {
     @ViewBuilder private var jumpLabel: some View {
         let label = Label("Jump to latest", systemImage: "arrow.down")
         if typeSize.isAccessibilitySize { label.labelStyle(.iconOnly) } else { label }
+    }
+}
+
+/// Whether a person may be scrolling. SwiftUI only tells this from iOS 18 on, so it is read from the
+/// scroll view around the messages.
+@MainActor
+private final class ScrollTouch {
+    weak var scrollView: UIScrollView?
+
+    var mayBePerson: Bool {
+        guard let scrollView, !UIAccessibility.isVoiceOverRunning else { return true }
+        return scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating
+    }
+}
+
+private struct ScrollTouchReader: UIViewRepresentable {
+    let touch: ScrollTouch
+
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.touch = touch
+        probe.isUserInteractionEnabled = false
+        return probe
+    }
+
+    func updateUIView(_ probe: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        var touch: ScrollTouch?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var view = superview
+            while let current = view, !(current is UIScrollView) { view = current.superview }
+            touch?.scrollView = view as? UIScrollView
+        }
     }
 }
 

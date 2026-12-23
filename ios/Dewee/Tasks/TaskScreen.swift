@@ -136,7 +136,7 @@ private struct TaskLinks: View {
             }
         } footer: {
             if task.runID == nil {
-                Text("The steps show here once your server links this task to its run.")
+                Text("The steps show here once your server links this task to its run.").footerNote()
             }
         }
     }

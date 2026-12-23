@@ -81,7 +81,7 @@ private struct OwnTasksList: View {
                 }
             } footer: {
                 if store.hasUnreadable {
-                    Text("Some tasks can't be shown in this version of the app.")
+                    Text("Some tasks can't be shown in this version of the app.").footerNote()
                 }
             }
         }
