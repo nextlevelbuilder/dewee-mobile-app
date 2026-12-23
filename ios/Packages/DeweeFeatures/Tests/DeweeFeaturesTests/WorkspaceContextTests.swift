@@ -114,7 +114,7 @@ final class WorkspaceContextTests: XCTestCase {
             XCTAssertEqual(DecisionResult(failure: error).outcome, .refused(.signedOut, reason: nil))
         }
         XCTAssertEqual(relay.requests.map { $0.value(forHTTPHeaderField: "Authorization") }, ["Bearer dfa_SYNTHETIC", "Bearer dfa_RENEWED"])
-        XCTAssertEqual(relay.requests.map { $0.value(forHTTPHeaderField: "Idempotency-Key") }, ["key-12345678", "key-12345678"])
+        XCTAssertEqual(relay.requests.map { $0.value(forHTTPHeaderField: "Idempotency-Key") }, ["key-1", "key-1"])
     }
 
     func testADecisionIsNotSentWhenTheWorkspaceClosedDuringTheReadBeforeIt() async throws {
