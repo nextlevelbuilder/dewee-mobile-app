@@ -1,15 +1,13 @@
 package com.nextlevelbuilder.dewee.ui.work
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -24,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
@@ -43,6 +42,7 @@ import com.nextlevelbuilder.dewee.ui.UnavailableMessage
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
 import com.nextlevelbuilder.dewee.ui.rememberNow
+import com.nextlevelbuilder.dewee.ui.titleLines
 import com.nextlevelbuilder.dewee.work.TasksStore
 import com.nextlevelbuilder.dewee.work.teamWork
 import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
@@ -83,7 +83,7 @@ private fun OwnTasks(store: TasksStore, onOpen: (AppRoute) -> Unit) {
 @Composable
 private fun TaskRow(task: NativeTask, now: Instant, onOpen: (AppRoute) -> Unit) {
     ListItem(
-        headlineContent = { Text(task.subject.ifBlank { stringResource(R.string.tasks_untitled) }, maxLines = 3) },
+        headlineContent = { Text(task.subject.ifBlank { stringResource(R.string.tasks_untitled) }, maxLines = titleLines(3), overflow = TextOverflow.Ellipsis) },
         overlineContent = { Text(stringResource(taskStateLabel(task.state))) },
         supportingContent = {
             Column {
@@ -98,7 +98,7 @@ private fun TaskRow(task: NativeTask, now: Instant, onOpen: (AppRoute) -> Unit) 
 
 @Composable
 private fun Progress(step: String?, percent: Int) {
-    if (!step.isNullOrBlank()) Text(step, maxLines = 2)
+    if (!step.isNullOrBlank()) Text(step, maxLines = titleLines(), overflow = TextOverflow.Ellipsis)
     if (percent > 0) Text(stringResource(R.string.tasks_progress, percent))
 }
 
@@ -147,7 +147,7 @@ private fun TeamTasks(session: WorkspaceSession, relay: WorkRelay, teams: List<T
 @Composable
 private fun TeamTaskRow(teamId: String, task: TeamTask, now: Instant, onOpen: (AppRoute) -> Unit) {
     ListItem(
-        headlineContent = { Text(task.subject.ifBlank { stringResource(R.string.tasks_untitled) }, maxLines = 3) },
+        headlineContent = { Text(task.subject.ifBlank { stringResource(R.string.tasks_untitled) }, maxLines = titleLines(3), overflow = TextOverflow.Ellipsis) },
         overlineContent = { Text(listOf(task.identifier, stringResource(teamTaskStatusLabel(task.status))).filter { it.isNotBlank() }.joinToString(" · ")) },
         supportingContent = {
             Column {
@@ -163,15 +163,14 @@ private fun TeamTaskRow(teamId: String, task: TeamTask, now: Instant, onOpen: (A
 @Composable
 private fun teamName(team: Team): String = team.name.ifBlank { stringResource(R.string.team_untitled) }
 
-/** One choice out of a few, named for TalkBack, on one line that scrolls when it does not fit. */
+/** One choice out of a few, named for TalkBack, wrapping when they do not fit on one line. */
 @Composable
 private fun Choices(@StringRes label: Int, chips: @Composable () -> Unit) {
     val name = stringResource(label)
-    Row(
+    FlowRow(
         modifier = Modifier
             .semantics { contentDescription = name }
             .selectableGroup()
-            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { chips() }

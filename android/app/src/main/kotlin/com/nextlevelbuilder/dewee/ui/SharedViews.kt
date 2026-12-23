@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +42,10 @@ import com.nextlevelbuilder.dewee.R
 @Composable
 internal fun stacksPairs(): Boolean = LocalDensity.current.fontScale >= 1.5f
 
+/** Lines a title in a list or header may take: [usual], and as many as a long title needs with large text. */
+@Composable
+internal fun titleLines(usual: Int = 2): Int = if (stacksPairs()) 6 else usual
+
 /** One fact with its name, read by TalkBack as one item. Nothing is cut short. */
 @Composable
 internal fun Fact(@StringRes label: Int, value: String, modifier: Modifier = Modifier) = Fact(stringResource(label), value, modifier)
@@ -60,7 +65,7 @@ fun copyText(context: Context, label: String, text: String) {
 
 /** Says that it copied, because older Android versions show nothing themselves. */
 @Composable
-internal fun CopyButton(label: String, onCopy: () -> Unit) {
+internal fun CopyButton(label: String, colors: ButtonColors = ButtonDefaults.textButtonColors(), onCopy: () -> Unit) {
     var isCopied by remember { mutableStateOf(false) }
     TextButton(
         onClick = {
@@ -68,6 +73,7 @@ internal fun CopyButton(label: String, onCopy: () -> Unit) {
             isCopied = true
         },
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        colors = colors,
     ) { Text(if (isCopied) stringResource(R.string.more_copied) else label) }
 }
 

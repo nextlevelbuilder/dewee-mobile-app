@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -23,16 +24,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.AppGraph
@@ -95,7 +99,7 @@ fun AppShell(graph: AppGraph, width: WindowWidthSizeClass) {
                             selected = tab == place.tab,
                             onClick = { graph.navigator.select(tab) },
                             icon = { TabIcon(tab, waiting) },
-                            label = { Text(stringResource(tab.label)) },
+                            label = { TabLabel(tab) },
                         )
                     }
                 }
@@ -109,7 +113,7 @@ fun AppShell(graph: AppGraph, width: WindowWidthSizeClass) {
                         selected = tab == place.tab,
                         onClick = { graph.navigator.select(tab) },
                         icon = { TabIcon(tab, waiting) },
-                        label = { Text(stringResource(tab.label)) },
+                        label = { TabLabel(tab) },
                     )
                 }
             }
@@ -130,6 +134,22 @@ private fun waitingInInbox(open: OpenWorkspace): Int {
     return if (isOn) (items as? LoadState.Content)?.value?.waitingForMe(now) ?: 0 else 0
 }
 
+/**
+ * Tab names grow with the text size only as far as four of them fit side by side, as in Android's
+ * own bottom bars; everything the tabs open grows all the way.
+ */
+@Composable
+private fun WithTabTextSize(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_TAB_FONT_SCALE)),
+        content = content,
+    )
+}
+
+@Composable
+private fun TabLabel(tab: ShellTab) = WithTabTextSize { Text(stringResource(tab.label), maxLines = 1) }
+
 @Composable
 private fun TabIcon(tab: ShellTab, waiting: Int) {
     val icon = @Composable { Icon(painterResource(tab.icon), contentDescription = null) }
@@ -139,15 +159,18 @@ private fun TabIcon(tab: ShellTab, waiting: Int) {
     }
     val colors = LocalAttentionColors.current
     val spoken = pluralStringResource(R.plurals.tab_inbox_waiting, waiting, waiting)
-    BadgedBox(
-        badge = {
-            Badge(
-                containerColor = colors.container,
-                contentColor = colors.content,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
-            ) { Text(if (waiting > MAX_BADGE) "$MAX_BADGE+" else waiting.toString()) }
-        },
-    ) { icon() }
+    WithTabTextSize {
+        BadgedBox(
+            badge = {
+                Badge(
+                    containerColor = colors.container,
+                    contentColor = colors.content,
+                    // Beside the icon rather than over it: both have to be recognisable.
+                    modifier = Modifier.offset(x = 8.dp, y = (-2).dp).clearAndSetSemantics { contentDescription = spoken },
+                ) { Text(if (waiting > MAX_BADGE) "$MAX_BADGE+" else waiting.toString()) }
+            },
+        ) { icon() }
+    }
 }
 
 /** The tab's own list and the screen opened from it: one at a time, or side by side where there is room. */
@@ -250,3 +273,4 @@ private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute, 
 
 private const val LIST_PANE_DP = 360
 private const val MAX_BADGE = 99
+private const val MAX_TAB_FONT_SCALE = 1.3f

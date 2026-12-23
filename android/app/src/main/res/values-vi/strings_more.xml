@@ -30,7 +30,7 @@
 
     <string name="more_search">Tìm kiếm</string>
     <string name="more_search_body">Tri thức, công việc và agent</string>
-    <string name="more_search_label">Tìm trong không gian làm việc này</string>
+    <string name="more_search_label">Từ cần tìm</string>
     <string name="more_search_action">Tìm</string>
     <string name="more_search_hint">Gõ ít nhất 2 ký tự. Không cần dấu. Chỉ hiện những gì bạn được mở.</string>
     <string name="more_search_tasks">Công việc của bạn</string>

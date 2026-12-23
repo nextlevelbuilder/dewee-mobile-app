@@ -40,6 +40,7 @@ import com.nextlevelbuilder.dewee.more.usedShare
 import com.nextlevelbuilder.dewee.more.windowOf
 import com.nextlevelbuilder.dewee.ui.FailureBanner
 import com.nextlevelbuilder.dewee.ui.TechnicalDetails
+import com.nextlevelbuilder.dewee.ui.appLocale
 import com.nextlevelbuilder.dewee.ui.problemBody
 import com.nextlevelbuilder.dewee.workspace.LiveRead
 import com.nextlevelbuilder.dewee.workspace.LoadState

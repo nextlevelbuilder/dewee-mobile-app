@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.core.RunState
@@ -23,6 +24,7 @@ import com.nextlevelbuilder.dewee.network.WorkRelay
 import com.nextlevelbuilder.dewee.ui.DetailHeader
 import com.nextlevelbuilder.dewee.ui.LiveReadView
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
+import com.nextlevelbuilder.dewee.ui.titleLines
 import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 
 /** What one run did, step by step, as the server recorded it. */
@@ -45,7 +47,7 @@ fun RunScreen(session: WorkspaceSession, relay: WorkRelay, runId: String, onBack
                 }
                 items(run.steps, key = { it.key }) { step ->
                     ListItem(
-                        headlineContent = { Text(step.title?.ifBlank { null } ?: stringResource(R.string.run_step_unnamed), maxLines = 3) },
+                        headlineContent = { Text(step.title?.ifBlank { null } ?: stringResource(R.string.run_step_unnamed), maxLines = titleLines(3), overflow = TextOverflow.Ellipsis) },
                         supportingContent = { Text(stringResource(stepStateLabel(step.state))) },
                     )
                     HorizontalDivider()

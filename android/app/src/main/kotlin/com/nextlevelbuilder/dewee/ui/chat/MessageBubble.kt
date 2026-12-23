@@ -65,6 +65,7 @@ fun MessageBubble(
     val status = when (message.delivery) {
         ChatMessage.Delivery.STOPPED -> stringResource(R.string.chat_stopped)
         ChatMessage.Delivery.NOT_CONFIRMED -> stringResource(R.string.chat_not_confirmed)
+        ChatMessage.Delivery.NOT_SENT -> stringResource(R.string.chat_not_sent)
         else -> null
     }
     // Words still arriving can hold a signed file address; it is a key to the file, never shown.
@@ -84,10 +85,10 @@ fun MessageBubble(
             Text(
                 text = status,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (message.delivery == ChatMessage.Delivery.NOT_CONFIRMED) {
-                    MaterialTheme.colorScheme.error
-                } else {
+                color = if (message.delivery == ChatMessage.Delivery.STOPPED) {
                     MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.error
                 },
                 // Spoken with the message itself.
                 modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics {},
@@ -149,8 +150,8 @@ private fun UserText(message: ChatMessage, text: String, status: String?, action
     }
     FlowRow {
         TextButton(onClick = { copyText(context, copyLabel, text) }) { Text(copyLabel) }
-        // A message of unknown outcome may come back to the composer by itself, so it is not quoted.
-        if (message.delivery != ChatMessage.Delivery.NOT_CONFIRMED) {
+        // A message that did not go out, or may not have, can come back to the composer, so it is not quoted.
+        if (message.delivery != ChatMessage.Delivery.NOT_CONFIRMED && message.delivery != ChatMessage.Delivery.NOT_SENT) {
             TextButton(onClick = { actions.onQuote(message) }) { Text(quoteLabel) }
         }
     }
@@ -202,7 +203,7 @@ private fun AgentText(text: String, agentName: String, status: String?, actions:
 }
 
 @Composable
-private fun FileCard(name: String, size: Long?, content: @Composable () -> Unit = {}) {
+private fun FileCard(name: String, size: Long?, content: (@Composable () -> Unit)? = null) {
     val context = LocalContext.current
     OutlinedCard(Modifier.padding(top = 4.dp).widthIn(max = BUBBLE_WIDTH)) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -214,7 +215,7 @@ private fun FileCard(name: String, size: Long?, content: @Composable () -> Unit 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+            if (content != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
         }
     }
 }

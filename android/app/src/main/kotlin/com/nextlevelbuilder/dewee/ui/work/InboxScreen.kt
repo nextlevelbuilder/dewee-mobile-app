@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
@@ -34,6 +35,7 @@ import com.nextlevelbuilder.dewee.ui.StatusMessage
 import com.nextlevelbuilder.dewee.ui.problemBody
 import com.nextlevelbuilder.dewee.ui.relativeTime
 import com.nextlevelbuilder.dewee.ui.rememberNow
+import com.nextlevelbuilder.dewee.ui.titleLines
 import com.nextlevelbuilder.dewee.work.InboxEntry
 import com.nextlevelbuilder.dewee.work.InboxStore
 import com.nextlevelbuilder.dewee.workspace.LoadState
@@ -92,7 +94,7 @@ fun DecidedApprovalsScreen(store: InboxStore, onOpen: (AppRoute) -> Unit, onBack
                 items(approvals, key = { it.id }) { approval ->
                     val label = approvalStatusLabel(approval, approval.actionabilityAt(now, canDecide = false), ownRequest = true)
                     ListItem(
-                        headlineContent = { Text(approval.summary, maxLines = 3) },
+                        headlineContent = { Text(approval.summary, maxLines = titleLines(3), overflow = TextOverflow.Ellipsis) },
                         overlineContent = { Text(stringResource(label)) },
                         supportingContent = approval.resolvedAt?.let { at ->
                             { Text(stringResource(R.string.approval_decided_at, relativeTime(at, now))) }
@@ -137,7 +139,7 @@ private fun InboxRow(entry: InboxEntry, canManageWorkspace: Boolean, now: Instan
         }
     }
     ListItem(
-        headlineContent = { Text(title.ifBlank { stringResource(kind) }, maxLines = 3) },
+        headlineContent = { Text(title.ifBlank { stringResource(kind) }, maxLines = titleLines(3), overflow = TextOverflow.Ellipsis) },
         overlineContent = { Text("${stringResource(kind)} · ${stringResource(queueLabel(entry, canManageWorkspace, now))}") },
         supportingContent = {
             Column {

@@ -1,9 +1,11 @@
 package com.nextlevelbuilder.dewee.core
 
 import com.nextlevelbuilder.dewee.core.MarkdownBlock.Code
+import com.nextlevelbuilder.dewee.core.MarkdownBlock.Heading
 import com.nextlevelbuilder.dewee.core.MarkdownBlock.ListItem
 import com.nextlevelbuilder.dewee.core.MarkdownBlock.Paragraph
 import com.nextlevelbuilder.dewee.core.MarkdownBlock.Quote
+import com.nextlevelbuilder.dewee.core.MarkdownBlock.Table
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -259,5 +261,41 @@ class MarkdownBlocksTest {
         assertEquals(false, MarkdownInline.isMisleading("dewee.sh", "https://www.dewee.sh/docs"))
         assertEquals(false, MarkdownInline.isMisleading("dewee.sh", "https://docs.dewee.sh"))
         assertEquals(false, MarkdownInline.isMisleading("Read version 1.5 here", "https://dewee.sh"))
+    }
+
+    @Test
+    fun headingsStandAlone() {
+        assertEquals(
+            listOf(Heading(2, "Week 51"), Paragraph("All sold."), Heading(3, "Next *steps*"), ListItem("•", 0, "Order")),
+            MarkdownBlock.split("## Week 51\nAll sold.\n### Next *steps* ##\n- Order"),
+        )
+        // No space after the marks, too many of them, or code: not a heading.
+        assertEquals(listOf(Paragraph("#51 is open\n####### seven")), MarkdownBlock.split("#51 is open\n####### seven"))
+        assertEquals(listOf(Code(null, "# comment")), MarkdownBlock.split("```\n# comment\n```"))
+        assertEquals("Week 51\nAll sold.", MarkdownBlock.plainText("## Week **51**\nAll sold."))
+    }
+
+    @Test
+    fun pipeTableHasHeaderAlignmentAndRows() {
+        assertEquals(
+            listOf(
+                Paragraph("Sales:"),
+                Table(listOf("Product", "Sold"), listOf(false, true), listOf(listOf("**Tea**", "12"), listOf("A \\| B", "3"), listOf("Cup", ""))),
+                Paragraph("Done."),
+            ),
+            MarkdownBlock.split("Sales:\n| Product | Sold |\n|:---|---:|\n| **Tea** | 12 |\n| A \\| B | 3 |\n| Cup |\n\nDone."),
+        )
+        assertEquals("Product\tSold\nTea\t12", MarkdownBlock.plainText("Product | Sold\n--- | ---\n**Tea** | 12"))
+        assertEquals(
+            listOf(Table(listOf("a", "b"), listOf(false, false), listOf(listOf("1", "2 3")))),
+            MarkdownBlock.split("| a | b |\n|---|---|\n| 1 | 2 | 3 |"),
+        )
+    }
+
+    @Test
+    fun wordsWithPipesAndUnfinishedTablesStayText() {
+        for (text in listOf("| Product | Sold |", "| Product | Sold |\n|---", "this | that\nor | those", "||secret||\n---", "a | b\n---")) {
+            assertEquals(listOf(Paragraph(text)), MarkdownBlock.split(text))
+        }
     }
 }

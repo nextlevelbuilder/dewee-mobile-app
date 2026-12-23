@@ -30,7 +30,7 @@
 
     <string name="more_search">Search</string>
     <string name="more_search_body">Knowledge, tasks and agents</string>
-    <string name="more_search_label">Search this workspace</string>
+    <string name="more_search_label">Words to find</string>
     <string name="more_search_action">Search</string>
     <string name="more_search_hint">Type at least 2 characters. Accents are optional. Only shows what you can open.</string>
     <string name="more_search_tasks">Your tasks</string>

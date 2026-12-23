@@ -82,6 +82,7 @@ private fun ApprovalContent(
     val actionability = approval.actionabilityAt(now, detail.canDecide)
     val open = actionability as? ApprovalActionability.Open
     val requester = requesterName(approval, agents, userId)
+    val agent = agentName(agents, (approval.requester as? ApprovalRequester.Agent)?.id ?: approval.agentId.orEmpty())
 
     // Not saved: after the process died the request is read, and confirmed, again.
     var confirming by remember { mutableStateOf<ApprovalConfirm?>(null) }
@@ -151,7 +152,7 @@ private fun ApprovalContent(
     if (confirmed != null && stillAsRead) {
         ConfirmApproval(
             confirm = confirmed,
-            requester = requester,
+            agent = agent,
             onCancel = { confirming = null },
             onDecide = { reason ->
                 confirming = null
@@ -187,11 +188,12 @@ private fun ApprovalFacts(approval: Approval, requester: String, now: Instant) {
     Fact(R.string.approval_effects, approval.expectedEffects)
     approvalRiskLabel(approval.riskClass)?.let { Fact(R.string.approval_risk, stringResource(it)) }
     approval.createdAt?.let { Fact(R.string.approval_asked, relativeTime(it, now)) }
-    approval.expiresAt?.let { Fact(R.string.approval_expires, relativeTime(it, now)) }
+    // Once decided nothing is left to run out.
+    approval.expiresAt?.takeIf { approval.resolvedAt == null }?.let { Fact(if (it.isAfter(now)) R.string.approval_expires else R.string.approval_expired_at, relativeTime(it, now)) }
 }
 
 @Composable
-private fun ConfirmApproval(confirm: ApprovalConfirm, requester: String, onCancel: () -> Unit, onDecide: (reason: String) -> Unit) {
+private fun ConfirmApproval(confirm: ApprovalConfirm, agent: String, onCancel: () -> Unit, onDecide: (reason: String) -> Unit) {
     val approval = confirm.read
     var reason by rememberSaveable(approval.id) { mutableStateOf("") }
     val exact = approval.command.ifBlank { approval.summary }
@@ -202,7 +204,7 @@ private fun ConfirmApproval(confirm: ApprovalConfirm, requester: String, onCance
                 when {
                     approval.isWorkflowPublish -> stringResource(R.string.approval_confirm_publish)
                     approval.isWorkflow -> stringResource(R.string.approval_confirm_step)
-                    else -> stringResource(R.string.approval_confirm_body, requester)
+                    else -> stringResource(R.string.approval_confirm_body, agent)
                 },
             ),
             confirmLabel = stringResource(if (approval.isWorkflow) R.string.approval_confirm_button_workflow else R.string.approval_confirm_button),
@@ -221,7 +223,7 @@ private fun ConfirmApproval(confirm: ApprovalConfirm, requester: String, onCance
             when {
                 approval.isWorkflowPublish -> stringResource(R.string.approval_deny_body_publish)
                 approval.isWorkflow -> stringResource(R.string.approval_deny_body_step)
-                else -> stringResource(R.string.approval_deny_body, requester)
+                else -> stringResource(R.string.approval_deny_body, agent)
             },
         ),
         confirmLabel = stringResource(R.string.approval_deny_button),

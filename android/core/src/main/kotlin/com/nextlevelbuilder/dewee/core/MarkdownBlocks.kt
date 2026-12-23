@@ -1,7 +1,7 @@
 package com.nextlevelbuilder.dewee.core
 
 /**
- * A reply split into paragraphs, list items and fenced code, so code renders monospaced and
+ * A reply split into paragraphs, headings, list items, tables and fenced code, so code renders monospaced and
  * scrolls sideways while prose keeps inline Markdown (bold, italic, inline code, links).
  *
  * The fence rules match the iOS client's `MarkdownBlock.split`. Model output is untrusted text:
@@ -15,7 +15,13 @@ sealed interface MarkdownBlock {
     /** One list item: its marker ("•", or the item's own number such as "2."), nesting depth and inline Markdown. */
     data class ListItem(val marker: String, val depth: Int, val text: String) : MarkdownBlock
 
+    /** A line that starts with one to six `#`; [text] is inline Markdown. */
+    data class Heading(val level: Int, val text: String) : MarkdownBlock
+
     data class Code(val language: String?, val code: String) : MarkdownBlock
+
+    /** A pipe table. Every row has as many cells of inline Markdown as [header]; [alignEnd] marks number-like columns. */
+    data class Table(val header: List<String>, val alignEnd: List<Boolean>, val rows: List<List<String>>) : MarkdownBlock
 
     /**
      * Lines that start with `>`. [callout] is set when the first line names one this build knows;
@@ -103,7 +109,11 @@ sealed interface MarkdownBlock {
             when (block) {
                 is Paragraph -> MarkdownInline.plain(block.text, hiddenAs)
                 is ListItem -> "${block.marker} ${MarkdownInline.plain(block.text, hiddenAs)}"
+                is Heading -> MarkdownInline.plain(block.text, hiddenAs)
                 is Code -> block.code
+                is Table -> (listOf(block.header) + block.rows).joinToString("\n") { row ->
+                    row.joinToString("\t") { MarkdownInline.plain(it, hiddenAs) }
+                }
                 is Quote -> listOfNotNull(
                     block.callout?.let(calloutName),
                     block.title?.let { MarkdownInline.plain(it, hiddenAs) },
@@ -117,7 +127,9 @@ sealed interface MarkdownBlock {
             when (block) {
                 is Paragraph -> listOf(block.text)
                 is ListItem -> listOf(block.text)
+                is Heading -> listOf(block.text)
                 is Code -> emptyList()
+                is Table -> block.header + block.rows.flatten()
                 is Quote -> listOfNotNull(block.title) + inlineTexts(block.blocks)
             }
         }
@@ -127,7 +139,7 @@ sealed interface MarkdownBlock {
             when (block) {
                 is Code -> listOf(block)
                 is Quote -> codeBlocks(block.blocks)
-                is Paragraph, is ListItem -> emptyList()
+                is Paragraph, is Heading, is ListItem, is Table -> emptyList()
             }
         }
 
@@ -146,7 +158,46 @@ sealed interface MarkdownBlock {
 
         private val LIST_ITEM = Regex("""^( *)([-*+]|\d{1,9}[.)])[ \t]+(.*)$""")
 
-        /** Blank lines end a paragraph or item; a list marker starts an item; any other line right after an item continues it. */
+        private val HEADING = Regex("""^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$""")
+        private val TABLE_RULE = Regex("""^ *\|?(?: *:?-+:? *\|)* *:?-+:? *\|? *$""")
+
+        /**
+         * The table that starts at [at] and the number of lines it takes, or null. It needs its rule
+         * line with as many columns as the header, so words with a pipe in them, and a table whose
+         * rule is still to arrive, stay text.
+         */
+        private fun table(lines: List<String>, at: Int): Pair<Table, Int>? {
+            val rule = lines.getOrNull(at + 1) ?: return null
+            if ('|' !in lines[at] || '|' !in rule || !TABLE_RULE.matches(rule)) return null
+            val header = cells(lines[at])
+            val columns = cells(rule)
+            if (columns.size != header.size) return null
+            val body = lines.drop(at + 2).takeWhile { it.isNotBlank() && '|' in it }
+            val rows = body.map { line ->
+                val row = cells(line)
+                // A row with too many cells keeps its words in the last one.
+                if (row.size > header.size) {
+                    row.take(header.size - 1) + row.drop(header.size - 1).joinToString(" ").trim()
+                } else {
+                    row + List(header.size - row.size) { "" }
+                }
+            }
+            return Table(header, columns.map { it.endsWith(':') && !it.startsWith(':') }, rows) to body.size + 2
+        }
+
+        /** The cells of one table line; an escaped pipe belongs to its cell. */
+        private fun cells(line: String): List<String> {
+            val cells = mutableListOf(StringBuilder())
+            var escaped = false
+            for (char in line.trim().removePrefix("|")) {
+                if (char == '|' && !escaped) cells += StringBuilder() else cells.last().append(char)
+                escaped = char == '\\' && !escaped
+            }
+            if (cells.size > 1 && cells.last().isBlank()) cells.removeAt(cells.lastIndex)
+            return cells.map { it.toString().trim() }
+        }
+
+        /** Blank lines end a paragraph or item; a heading or table stands alone; a list marker starts an item; any other line right after an item continues it. */
         private fun splitProse(lines: List<String>, into: MutableList<MarkdownBlock>) {
             val paragraph = mutableListOf<String>()
             fun flush() {
@@ -155,10 +206,25 @@ sealed interface MarkdownBlock {
                 paragraph.clear()
             }
             var inItem = false
-            for (line in lines) {
+            var index = 0
+            while (index < lines.size) {
+                val line = lines[index]
+                val table = table(lines, index)
+                index += table?.second ?: 1
                 val item = LIST_ITEM.matchEntire(line)
+                val heading = HEADING.matchEntire(line)
                 val last = into.lastOrNull()
                 when {
+                    table != null -> {
+                        flush()
+                        into += table.first
+                        inItem = false
+                    }
+                    heading != null -> {
+                        flush()
+                        into += Heading(heading.groupValues[1].length, heading.groupValues[2])
+                        inItem = false
+                    }
                     line.isBlank() -> {
                         flush()
                         inItem = false

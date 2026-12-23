@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The language of the words in this folder; dates, times and amounts are written in it too. -->
+    <string name="language_tag">en</string>
+    <string name="time_just_now">just now</string>
+    <string name="time_soon">in less than a minute</string>
     <string name="app_name" translatable="false">Dewee</string>
 
     <string name="tab_chats">Chats</string>
@@ -17,7 +21,7 @@
     <string name="signin_rejected">That sign-in link didn\'t match the request from this app, so it was ignored.</string>
     <string name="signed_out_revoked">You were signed out on the server. Sign in again to continue.</string>
     <string name="server_checking">Checking the server…</string>
-    <string name="server_ok">Server reachable (contract %1$s).</string>
+    <string name="server_ok">Server reachable.</string>
     <string name="server_unreachable">Can\'t reach the server right now.</string>
 
     <string name="state_loading">Loading…</string>

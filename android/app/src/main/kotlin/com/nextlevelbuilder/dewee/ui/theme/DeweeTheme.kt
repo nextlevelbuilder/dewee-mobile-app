@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 
 private fun Map<String, Long>.color(name: String): Color = Color(getValue(name))
 
+/** Every colour role a component can fall back on, so none shows a baseline Material colour. */
 private fun scheme(tokens: Map<String, Long>, dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
@@ -20,20 +21,37 @@ private fun scheme(tokens: Map<String, Long>, dark: Boolean): ColorScheme {
         onPrimary = tokens.color("accentContrast"),
         primaryContainer = tokens.color("accentSoft"),
         onPrimaryContainer = tokens.color("accentInk"),
+        inversePrimary = tokens.color("accentSoft"),
+        secondary = tokens.color("accentInk"),
+        onSecondary = tokens.color("accentContrast"),
         secondaryContainer = tokens.color("accentSoft"),
         onSecondaryContainer = tokens.color("accentInk"),
+        tertiary = tokens.color("accentInk"),
+        onTertiary = tokens.color("accentContrast"),
+        tertiaryContainer = tokens.color("accentSoft"),
+        onTertiaryContainer = tokens.color("accentInk"),
         background = tokens.color("paper"),
         onBackground = tokens.color("ink"),
         surface = tokens.color("paper"),
         onSurface = tokens.color("ink"),
         surfaceVariant = tokens.color("paper2"),
         onSurfaceVariant = tokens.color("ink2"),
+        surfaceTint = tokens.color("accent"),
+        surfaceBright = tokens.color("surface"),
+        surfaceDim = tokens.color("paper2"),
+        surfaceContainerLowest = tokens.color("surface"),
+        surfaceContainerLow = tokens.color("surface"),
         surfaceContainer = tokens.color("paper2"),
         surfaceContainerHigh = tokens.color("surface"),
+        surfaceContainerHighest = tokens.color("paper2"),
+        inverseSurface = tokens.color("ink"),
+        inverseOnSurface = tokens.color("paper"),
         outline = tokens.color("ink3"),
         outlineVariant = tokens.color("rule"),
         error = tokens.color("danger"),
+        onError = tokens.color("accentContrast"),
         errorContainer = tokens.color("dangerSoft"),
+        onErrorContainer = tokens.color("ink"),
     )
 }
 

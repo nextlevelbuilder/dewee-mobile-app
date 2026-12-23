@@ -19,22 +19,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nextlevelbuilder.dewee.ui.DetailHeader
 import com.nextlevelbuilder.dewee.ui.openSafeLink
 import com.nextlevelbuilder.dewee.ui.stacksPairs
-import java.util.Locale
-
-/** The language numbers and dates are written in: the one the app is shown in. */
-@Composable
-internal fun appLocale(): Locale = LocalConfiguration.current.locales[0]
 
 /** A screen opened from More: its title, the way back, and what it shows. */
 @Composable
@@ -55,16 +50,16 @@ internal fun ScrollingText(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** A row of a list: a name, what it is, and what tapping it does. */
+/** A row of a list: a name, what it is, and what tapping it does. Inside [ScrollingText], which has its own margin, [inset] is 0. */
 @Composable
-internal fun MoreRow(title: String, body: String? = null, onClick: (() -> Unit)? = null) =
-    MoreRowText(AnnotatedString(title), body?.let(::AnnotatedString), onClick)
+internal fun MoreRow(title: String, body: String? = null, inset: Dp = 16.dp, onClick: (() -> Unit)? = null) =
+    MoreRowText(AnnotatedString(title), body?.let(::AnnotatedString), inset, onClick)
 
 @Composable
-internal fun MoreRowText(title: AnnotatedString, body: AnnotatedString?, onClick: (() -> Unit)?) {
+internal fun MoreRowText(title: AnnotatedString, body: AnnotatedString?, inset: Dp = 16.dp, onClick: (() -> Unit)?) {
     val action = if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.clickable(role = Role.Button, onClick = onClick)
     Column(
-        modifier = Modifier.fillMaxWidth().then(action).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().then(action).heightIn(min = 56.dp).padding(horizontal = inset, vertical = 10.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -107,7 +102,7 @@ internal fun ValueRow(label: String, value: String) {
 /** One choice out of a few; wraps instead of scrolling sideways. */
 @Composable
 internal fun <T> Choices(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
-    FlowRow(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { (option, label) ->
             FilterChip(
                 selected = option == selected,
@@ -119,9 +114,9 @@ internal fun <T> Choices(options: List<Pair<T, String>>, selected: T, modifier: 
     }
 }
 
-/** A page on the web. The address is shown, so the person knows where the link goes before opening it. */
+/** A page on the web, inside [ScrollingText]. The address is shown, so the person knows where the link goes before opening it. */
 @Composable
 internal fun WebLinkRow(label: String, address: String) {
     val uriHandler = LocalUriHandler.current
-    MoreRow(label, address.removePrefix("https://")) { openSafeLink(uriHandler, address) }
+    MoreRow(label, address.removePrefix("https://"), inset = 0.dp) { openSafeLink(uriHandler, address) }
 }

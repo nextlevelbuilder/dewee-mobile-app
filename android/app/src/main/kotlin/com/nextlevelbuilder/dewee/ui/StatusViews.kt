@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
@@ -47,7 +49,7 @@ import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 
 /**
  * One centred message with at most one next action. Scrolls so 200% font scale never clips, and
- * keeps the request id selectable so it can be copied into a support request.
+ * offers the request id so it can be copied into a support request.
  */
 @Composable
 fun StatusMessage(
@@ -58,6 +60,7 @@ fun StatusMessage(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -86,9 +89,12 @@ fun StatusMessage(
                 Text(
                     text = stringResource(R.string.state_request_id, requestId),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
+            val label = stringResource(R.string.chat_copy_request_id)
+            key(requestId) { CopyButton(label) { copyText(context, label, requestId) } }
         }
         if (actionLabel != null && onAction != null) {
             Button(onClick = onAction) { Text(actionLabel) }
@@ -184,12 +190,15 @@ fun DetailHeader(title: String, onBack: () -> Unit, backLabel: String = stringRe
         IconButton(onClick = onBack) {
             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = backLabel)
         }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 2,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
+        if (title.isNotEmpty()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = titleLines(),
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+        }
     }
     HorizontalDivider()
 }
@@ -210,18 +219,20 @@ fun FailureBanner(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            if (requestId != null) {
+            // With large text the button to copy it is enough; the screen behind needs the room.
+            if (requestId != null && !stacksPairs()) {
                 SelectionContainer {
                     Text(stringResource(R.string.state_request_id, requestId), style = MaterialTheme.typography.bodySmall)
                 }
             }
+            val quiet = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 if (actionLabel != null && onAction != null) Button(onClick = onAction) { Text(actionLabel) }
                 if (requestId != null) {
                     val label = stringResource(R.string.chat_copy_request_id)
-                    key(requestId) { CopyButton(label) { copyText(context, label, requestId) } }
+                    key(requestId) { CopyButton(label, quiet) { copyText(context, label, requestId) } }
                 }
-                if (onDismiss != null) TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_dismiss)) }
+                if (onDismiss != null) TextButton(onClick = onDismiss, colors = quiet) { Text(stringResource(R.string.chat_dismiss)) }
             }
         }
     }

@@ -26,8 +26,11 @@ data class ChatMessage(
         /** The reply was stopped before it finished. */
         STOPPED,
 
-        /** Not delivered, or its outcome is unknown until history is read again. */
+        /** Its outcome is unknown until history is read again. */
         NOT_CONFIRMED,
+
+        /** The person's message certainly did not go out; it is here to be sent again. */
+        NOT_SENT,
     }
 }
 
@@ -132,9 +135,17 @@ class ChatTranscript {
         if (user >= 0) local[user] = local[user].copy(delivery = ChatMessage.Delivery.NOT_CONFIRMED)
     }
 
+    /** The last turn is known not to have gone out. An older unconfirmed one keeps its own doubt. */
+    fun markNotSent() {
+        val last = local.indexOfLast { it.role == ChatMessage.Role.USER }
+        if (last >= 0 && local[last].delivery == ChatMessage.Delivery.NOT_CONFIRMED) {
+            local[last] = local[last].copy(delivery = ChatMessage.Delivery.NOT_SENT)
+        }
+    }
+
     /** Removes the last unconfirmed turn (before resending it, or after history shows it never landed). */
     fun dropUnconfirmedTurn() {
-        local.removeAll { it.delivery == ChatMessage.Delivery.NOT_CONFIRMED }
+        local.removeAll { it.delivery == ChatMessage.Delivery.NOT_CONFIRMED || it.delivery == ChatMessage.Delivery.NOT_SENT }
     }
 
     private fun nextLocalId(): String {

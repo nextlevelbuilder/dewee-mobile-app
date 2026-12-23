@@ -4,12 +4,14 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -33,6 +37,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -45,8 +50,8 @@ import com.nextlevelbuilder.dewee.core.MarkdownInline
 import com.nextlevelbuilder.dewee.core.MarkdownRun
 
 /**
- * Renders a reply: paragraphs and list items with inline Markdown, fenced code monospaced with a
- * copy action. Matches the iOS client's `MarkdownText`.
+ * Renders a reply: paragraphs, headings, list items and tables with inline Markdown, fenced code monospaced with a
+ * copy action.
  *
  * Model output is untrusted. Nothing is rendered as HTML, and only `https`/`http` links open (in
  * the system browser); any other scheme keeps its text without a link. Text sizes come from the
@@ -78,6 +83,12 @@ fun MarkdownText(
             key(index) {
                 when (block) {
                     is MarkdownBlock.Paragraph -> Text(words(block.text), style = body)
+                    is MarkdownBlock.Heading -> Text(
+                        words(block.text),
+                        style = if (block.level <= 2) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    is MarkdownBlock.Table -> TableBlock(block, words)
                     is MarkdownBlock.ListItem -> Row(Modifier.padding(start = (16 * block.depth).dp)) {
                         Text(block.marker, style = body, modifier = Modifier.widthIn(min = 24.dp).padding(end = 4.dp))
                         Text(words(block.text), style = body)
@@ -91,6 +102,50 @@ fun MarkdownText(
         }
     }
 }
+
+/**
+ * Columns side by side while they have room. With large text or many columns each row becomes a
+ * short list that names its columns, so nothing is squeezed or has to be scrolled sideways.
+ */
+@Composable
+private fun TableBlock(table: MarkdownBlock.Table, words: @Composable (String) -> AnnotatedString) {
+    val body = MaterialTheme.typography.bodyMedium
+    val strong = MaterialTheme.typography.labelLarge
+    Column(Modifier.fillMaxWidth()) {
+        if (stacksPairs() || table.header.size > WIDEST_TABLE) {
+            table.rows.forEach { row ->
+                HorizontalDivider()
+                Column(Modifier.padding(vertical = 6.dp)) {
+                    Text(words(row.first()), style = strong)
+                    row.drop(1).forEachIndexed { index, cell ->
+                        if (cell.isNotEmpty()) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(words(table.header[index + 1] + ":"), style = body)
+                                Text(words(cell), style = body)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            (listOf(table.header) + table.rows).forEachIndexed { index, row ->
+                if (index > 0) HorizontalDivider()
+                Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEachIndexed { column, cell ->
+                        Text(
+                            words(cell),
+                            style = if (index == 0) strong else body,
+                            textAlign = if (table.alignEnd[column]) TextAlign.End else TextAlign.Start,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val WIDEST_TABLE = 3
 
 /** A quote behind a line at its side; a callout also names its kind, so colour is never the only sign. */
 @Composable

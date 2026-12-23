@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -43,21 +44,40 @@ import com.nextlevelbuilder.dewee.chat.AttachmentProblem
 import com.nextlevelbuilder.dewee.chat.ChatConversation
 import com.nextlevelbuilder.dewee.chat.StagedFile
 import com.nextlevelbuilder.dewee.core.ChatFiles
+import com.nextlevelbuilder.dewee.ui.stacksPairs
 import kotlinx.coroutines.launch
 
 @Composable
 fun Composer(conversation: ChatConversation, state: ChatConversation.State, canAttach: Boolean) {
     Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (state.files.isNotEmpty() || state.filesLeftOut) StagedFiles(conversation, state)
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (canAttach) AttachButton(conversation, enabled = state.files.size < ChatFiles.MAX_UPLOADS_PER_MESSAGE)
+        val hint = when {
+            state.files.any { it.status is StagedFile.Status.Failed } -> R.string.chat_files_blocked
+            state.files.isNotEmpty() && state.draft.isBlank() -> R.string.chat_files_need_message
+            else -> null
+        }
+        if (hint != null) {
+            Text(
+                stringResource(hint),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        val message = @Composable { modifier: Modifier ->
             OutlinedTextField(
                 value = state.draft,
                 onValueChange = conversation::updateDraft,
                 label = { Text(stringResource(R.string.chat_message_label)) },
                 maxLines = 6,
-                modifier = Modifier.weight(1f),
+                modifier = modifier,
             )
+        }
+        // With large text the buttons would leave the words no room, so they go under them.
+        val stacks = stacksPairs()
+        if (stacks) message(Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canAttach) AttachButton(conversation, enabled = state.files.size < ChatFiles.MAX_UPLOADS_PER_MESSAGE)
+            if (stacks) Spacer(Modifier.weight(1f)) else message(Modifier.weight(1f))
             if (state.isRunning) {
                 Button(onClick = conversation::stop, enabled = state.phase != ChatConversation.Phase.STOPPING) {
                     Text(stringResource(if (state.phase == ChatConversation.Phase.STOPPING) R.string.chat_stopping else R.string.chat_stop))
@@ -119,9 +139,6 @@ private fun StagedFiles(conversation: ChatConversation, state: ChatConversation.
             )
         }
         state.files.forEach { file -> StagedFileRow(file, conversation) }
-        if (state.files.isNotEmpty() && state.draft.isBlank()) {
-            Text(stringResource(R.string.chat_files_need_message), style = MaterialTheme.typography.bodySmall)
-        }
     }
 }
 

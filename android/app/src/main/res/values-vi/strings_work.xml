@@ -96,6 +96,7 @@
     <string name="approval_risk">Mức rủi ro</string>
     <string name="approval_asked">Đã hỏi</string>
     <string name="approval_expires">Hết hạn</string>
+    <string name="approval_expired_at">Đã hết hạn</string>
     <string name="approval_kind">Loại yêu cầu</string>
     <string name="approval_kind_step">Bước trong quy trình</string>
     <string name="approval_kind_publish">Xuất bản quy trình</string>
@@ -119,7 +120,7 @@
     <string name="approval_status_closed">Không còn chờ nữa</string>
     <string name="approval_status_unknown">Chưa rõ trạng thái</string>
     <string name="approval_decision_reason">Lý do kèm theo quyết định</string>
-    <string name="approval_decided_at">Quyết định %1$s</string>
+    <string name="approval_decided_at">Đã quyết định %1$s</string>
     <string name="approval_waiting_others">Chủ sở hữu hoặc quản trị viên của không gian làm việc này quyết định yêu cầu này. Bạn thấy được vì bạn là người yêu cầu.</string>
     <string name="approval_manager_cannot_decide">Dewee không cho phép lần đăng nhập này quyết định yêu cầu duyệt ở đây. Bạn chỉ có thể xem yêu cầu này.</string>
     <string name="approval_expired_note">Yêu cầu này đã hết hạn. Hãy nhờ agent thử lại.</string>

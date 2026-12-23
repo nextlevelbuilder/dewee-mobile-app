@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.AppGraph
@@ -72,11 +73,12 @@ private fun SignInScreen(graph: AppGraph, reason: SignOutReason) {
         Text(
             text = stringResource(R.string.signin_body),
             style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 480.dp),
         )
         Text(
-            text = when (val check = server) {
-                is LoadState.Content -> stringResource(R.string.server_ok, check.value.contractVersion)
+            text = when (server) {
+                is LoadState.Content -> stringResource(R.string.server_ok)
                 LoadState.Loading -> stringResource(R.string.server_checking)
                 else -> stringResource(R.string.server_unreachable)
             },

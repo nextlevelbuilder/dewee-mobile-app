@@ -33,6 +33,7 @@ import com.nextlevelbuilder.dewee.ui.LiveReadView
 import com.nextlevelbuilder.dewee.ui.LoadStateView
 import com.nextlevelbuilder.dewee.ui.MarkdownText
 import com.nextlevelbuilder.dewee.ui.TechnicalDetails
+import com.nextlevelbuilder.dewee.ui.appLocale
 import com.nextlevelbuilder.dewee.ui.chat.rememberLinkOpener
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
 import com.nextlevelbuilder.dewee.workspace.LiveRead

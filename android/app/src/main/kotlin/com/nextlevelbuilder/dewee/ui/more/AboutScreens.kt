@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.AppGraph
 import com.nextlevelbuilder.dewee.BuildConfig
@@ -61,7 +62,7 @@ fun AboutScreen(serverHost: String, onLicences: () -> Unit, onBack: () -> Unit) 
             HorizontalDivider()
             WebLinkRow(stringResource(R.string.more_about_source), WebLinks.SOURCE)
             WebLinkRow(stringResource(R.string.more_privacy_policy), WebLinks.PRIVACY)
-            MoreRow(stringResource(R.string.more_licences), onClick = onLicences)
+            MoreRow(stringResource(R.string.more_licences), inset = 0.dp, onClick = onLicences)
         }
     }
 }
@@ -81,7 +82,7 @@ fun LicencesScreen(onBack: () -> Unit) {
     MoreDetail(stringResource(R.string.more_licences), onBack) {
         ScrollingText {
             Text(stringResource(R.string.more_licences_body))
-            LIBRARIES.forEach { (name, author) -> MoreRow(name, author) }
+            LIBRARIES.forEach { (name, author) -> MoreRow(name, author, inset = 0.dp) }
             HorizontalDivider()
             WebLinkRow("Apache License 2.0", WebLinks.LICENCE)
         }

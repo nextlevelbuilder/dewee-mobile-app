@@ -101,6 +101,38 @@ class ChatTranscriptTest {
     }
 
     @Test
+    fun onlyTheLastTurnIsMarkedNotSent() {
+        val transcript = ChatTranscript()
+        transcript.beginTurn("Outcome unknown")
+        transcript.endTurn(stopped = false)
+        transcript.beginTurn("Never left")
+        transcript.endTurn(stopped = false)
+        transcript.markNotSent()
+        assertEquals(
+            listOf(ChatMessage.Delivery.NOT_CONFIRMED, ChatMessage.Delivery.NOT_SENT),
+            transcript.messages.map { it.delivery },
+        )
+    }
+
+    @Test
+    fun turnThatWasNotSentCanBeDropped() {
+        val transcript = ChatTranscript()
+        transcript.beginTurn("Hi")
+        transcript.endTurn(stopped = false)
+        transcript.markNotSent()
+        transcript.dropUnconfirmedTurn()
+        assertTrue(transcript.messages.isEmpty())
+    }
+
+    @Test
+    fun deliveredTurnIsNeverMarkedNotSent() {
+        val transcript = ChatTranscript()
+        transcript.applyHistory(page("0", "1", "user" to "Stored"))
+        transcript.markNotSent()
+        assertEquals(listOf(ChatMessage.Delivery.STORED), transcript.messages.map { it.delivery })
+    }
+
+    @Test
     fun followWithoutUserMessageReportsTurnNotLanded() {
         val transcript = ChatTranscript()
         transcript.applyHistory(page("0", "0"))

@@ -55,7 +55,7 @@ private fun WorkspaceSwitcher(selected: Workspace, workspaces: List<Workspace>, 
             workspaces.forEach { workspace ->
                 DropdownMenuItem(
                     text = {
-                        Column {
+                        Column(Modifier.padding(vertical = 6.dp)) {
                             Text(if (workspace.id == selected.id) stringResource(R.string.workspace_current, workspace.name) else workspace.name)
                             Text(
                                 text = stringResource(statusLabel(workspace)),

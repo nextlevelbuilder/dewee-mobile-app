@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The language of the words in this folder; dates, times and amounts are written in it too. -->
+    <string name="language_tag">vi</string>
+    <string name="time_just_now">vừa xong</string>
+    <string name="time_soon">sau chưa đầy 1 phút</string>
     <string name="tab_chats">Trò chuyện</string>
     <string name="tab_inbox">Hộp thư</string>
     <string name="tab_tasks">Việc</string>
@@ -15,7 +19,7 @@
     <string name="signin_rejected">Liên kết đăng nhập không khớp với yêu cầu từ ứng dụng này nên đã bị bỏ qua.</string>
     <string name="signed_out_revoked">Bạn đã bị đăng xuất từ máy chủ. Hãy đăng nhập lại để tiếp tục.</string>
     <string name="server_checking">Đang kiểm tra máy chủ…</string>
-    <string name="server_ok">Kết nối được máy chủ (hợp đồng %1$s).</string>
+    <string name="server_ok">Kết nối được máy chủ.</string>
     <string name="server_unreachable">Hiện không kết nối được máy chủ.</string>
 
     <string name="state_loading">Đang tải…</string>

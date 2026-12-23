@@ -56,6 +56,7 @@ import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.FailureBanner
 import com.nextlevelbuilder.dewee.ui.LoadStateView
 import com.nextlevelbuilder.dewee.ui.SecureScreen
+import com.nextlevelbuilder.dewee.ui.appLocale
 
 /**
  * What deleting the account does, what stands in its way, the proof it needs, and the way back

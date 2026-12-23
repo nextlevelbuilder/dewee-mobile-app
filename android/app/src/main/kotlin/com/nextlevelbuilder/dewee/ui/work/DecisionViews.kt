@@ -1,7 +1,6 @@
 package com.nextlevelbuilder.dewee.ui.work
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -106,7 +105,12 @@ internal fun <D> DecisionStatus(attempt: Attempt<D>, stillOpen: Boolean, text: (
         }
         DecisionOutcome.Resolved -> Notice(stringResource(text(outcome)))
         else -> if (stillOpen || outcome != DecisionOutcome.Unknown) {
-            val review = if (outcome == DecisionOutcome.Unknown) R.string.action_check_again else R.string.decision_review_again
+            val review = when {
+                outcome == DecisionOutcome.Unknown -> R.string.action_check_again
+                stillOpen -> R.string.decision_review_again
+                // Nothing is left to review: the facts below already say how it ended.
+                else -> R.string.chat_dismiss
+            }
             FailureBanner(
                 message = stringResource(text(outcome)),
                 requestId = attempt.requestId,
@@ -161,8 +165,10 @@ internal fun DecisionTextField(
     val tooLong = value.trim().length > max
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (suggestions.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                suggestions.forEach { text -> SuggestionChip(onClick = { onChange(text) }, label = { Text(text) }) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                suggestions.forEach { text ->
+                    SuggestionChip(onClick = { onChange(text) }, label = { Text(text, Modifier.padding(vertical = 6.dp)) })
+                }
             }
         }
         OutlinedTextField(

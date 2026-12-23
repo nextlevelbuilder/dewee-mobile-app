@@ -1,6 +1,7 @@
 package com.nextlevelbuilder.dewee.ui.more
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +46,7 @@ import com.nextlevelbuilder.dewee.more.SearchStore
 import com.nextlevelbuilder.dewee.more.route
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.ui.LoadStateView
+import com.nextlevelbuilder.dewee.ui.stacksPairs
 
 /** Search over what this member may open. The server decides what is found; nothing is searched here. */
 @Composable
@@ -82,6 +84,8 @@ internal fun SearchField(initial: String, label: String, hint: String, onSearch:
         isRefused = !onSearch(text)
         if (!isRefused) focus.clearFocus()
     }
+    val stacks = stacksPairs()
+    val button = @Composable { TextButton(onClick = search) { Text(stringResource(R.string.more_search_action)) } }
     OutlinedTextField(
         value = text,
         onValueChange = {
@@ -94,9 +98,11 @@ internal fun SearchField(initial: String, label: String, hint: String, onSearch:
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { search() }),
-        trailingIcon = { TextButton(onClick = search) { Text(stringResource(R.string.more_search_action)) } },
+        trailingIcon = if (stacks) null else button,
         modifier = Modifier.fillMaxWidth().padding(16.dp),
     )
+    // Large text needs the whole width of the field for the words.
+    if (stacks) Box(Modifier.padding(horizontal = 8.dp)) { button() }
 }
 
 private fun LazyListScope.section(section: SearchSection, store: SearchStore, isRefreshing: Boolean, onOpen: (AppRoute) -> Unit) {
@@ -132,7 +138,7 @@ private fun HitRow(hit: SearchHit, onOpen: (AppRoute) -> Unit) {
     val route = hit.target?.route
     val open: (() -> Unit)? = route?.let { { onOpen(it) } }
     Column {
-        MoreRowText(highlighted(hit.title), highlighted(hit.snippet).takeIf { it.isNotBlank() }, open)
+        MoreRowText(highlighted(hit.title), highlighted(hit.snippet).takeIf { it.isNotBlank() }, onClick = open)
         if (route == null) {
             // A kind this build has no screen for is named as such instead of being a dead row.
             Supporting(

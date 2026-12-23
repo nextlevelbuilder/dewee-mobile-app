@@ -534,7 +534,7 @@ class ChatConversation(
         // A new chat waiting for its session key keeps its draft in the workspace's "new" slot,
         // the one slot a relaunch looks in, until `adopt` moves it under the Gateway's key.
         userMessagesBeforeTurn = transcript.messages.count {
-            it.role == ChatMessage.Role.USER && it.delivery != ChatMessage.Delivery.NOT_CONFIRMED
+            it.role == ChatMessage.Role.USER && it.delivery !in NOT_DELIVERED
         }
         // Kept before anything is sent, in the same write that empties the composer.
         val sent = SentTurn(text, userMessagesBeforeTurn)
@@ -687,10 +687,13 @@ class ChatConversation(
     private fun end(outcome: ChatFailure) {
         failure = outcome
         when (outcome.recovery) {
-            is ChatFailure.Recovery.Resend -> sentTurn?.let {
-                val unsent = it.copy(neverLeft = true)
-                if (!isShutDown && drafts.sentTurn(draftKey) == it) drafts.beginTurn(draftKey, unsent, draftText)
-                sentTurn = unsent
+            is ChatFailure.Recovery.Resend -> {
+                transcript.markNotSent()
+                sentTurn?.let {
+                    val unsent = it.copy(neverLeft = true)
+                    if (!isShutDown && drafts.sentTurn(draftKey) == it) drafts.beginTurn(draftKey, unsent, draftText)
+                    sentTurn = unsent
+                }
             }
             is ChatFailure.Recovery.Reconcile -> Unit // Kept until history decides.
             else -> settleTurn()
@@ -921,6 +924,7 @@ class ChatConversation(
 
         /** The chat has no status for this member: signed out, not allowed, or not known to this Gateway. */
         private val STATUS_REFUSALS = setOf(401, 403, 404)
+        private val NOT_DELIVERED = setOf(ChatMessage.Delivery.NOT_CONFIRMED, ChatMessage.Delivery.NOT_SENT)
         private val WHITESPACE = Regex("\\s+")
     }
 }

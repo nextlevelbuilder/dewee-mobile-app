@@ -3,7 +3,6 @@ package com.nextlevelbuilder.dewee.ui.chat
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,13 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -160,14 +160,16 @@ private fun Messages(
         // The person's own new message always comes into view.
         if (state.phase == ChatConversation.Phase.STREAMING) follow = true
     }
-    LaunchedEffect(state.messages.size, last?.content?.length, suggestions.size, follow) {
+    // A banner, picked files or the keyboard make the list shorter: its end stays in view then too.
+    val height by remember { derivedStateOf { listState.layoutInfo.viewportSize.height } }
+    LaunchedEffect(state.messages.size, last?.content?.length, last?.delivery, suggestions.size, follow, height) {
         val count = state.messages.size + if (suggestions.isEmpty()) 0 else 1
         if (follow && state.messages.isNotEmpty()) listState.scrollToItem(count - 1, END_OFFSET)
     }
-    Box(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -189,15 +191,16 @@ private fun Messages(
             }
             if (suggestions.isNotEmpty()) item(key = "suggestions") { Suggestions(suggestions, onSuggestion) }
         }
+        // Under the messages, never over their words.
         if (!follow && listState.canScrollForward) {
-            ElevatedButton(
+            TextButton(
                 onClick = {
                     scope.launch {
                         listState.scrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0), END_OFFSET)
                         follow = true
                     }
                 },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
             ) { Text(stringResource(R.string.chat_jump_to_latest)) }
         }
     }
@@ -208,7 +211,7 @@ private const val END_OFFSET = 1_000_000
 
 @Composable
 private fun Suggestions(suggestions: List<ChatSuggestion>, onSuggestion: (String) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         suggestions.forEach { suggestion ->
             val text = stringResource(suggestionText(suggestion))
             SuggestionChip(

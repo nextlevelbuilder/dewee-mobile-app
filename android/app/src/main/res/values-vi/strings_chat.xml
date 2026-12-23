@@ -21,6 +21,7 @@
     <string name="chat_open_link">Mở liên kết: %1$s</string>
     <string name="chat_stopped">Đã dừng</string>
     <string name="chat_not_confirmed">Chưa xác nhận</string>
+    <string name="chat_not_sent">Chưa gửi</string>
     <string name="chat_loading_history">Đang tải tin nhắn…</string>
     <string name="chat_message_label">Tin nhắn</string>
     <string name="chat_send">Gửi</string>
@@ -36,7 +37,7 @@
     <string name="chat_failure_offline">Bạn đang ngoại tuyến. Tin nhắn chưa được gửi.</string>
     <string name="chat_failure_access_ended">Quyền truy cập đã thay đổi nên cuộc trò chuyện này đã dừng.</string>
     <string name="chat_failure_rate_limited">Đang có quá nhiều tin nhắn. Hãy đợi một lát rồi thử lại.</string>
-    <string name="chat_failure_unknown_outcome">Kết nối bị ngắt trước khi trả lời xong. Thử lại để kiểm tra nội dung đã lưu.</string>
+    <string name="chat_failure_unknown_outcome">Kết nối bị ngắt trước khi trả lời xong. Hãy kiểm tra nội dung đã lưu trước khi gửi lại.</string>
     <string name="chat_failure_reply_failed">Không hoàn tất được câu trả lời.</string>
     <string name="chat_failure_start_new_chat">Cuộc trò chuyện này không thể tiếp tục. Hãy bắt đầu cuộc trò chuyện mới.</string>
     <string name="chat_failure_provider_settings">Nhà cung cấp AI của không gian làm việc cần được kiểm tra trong phần cài đặt không gian làm việc.</string>
@@ -77,6 +78,7 @@
     <string name="chat_attach_files">Tệp</string>
     <string name="chat_files_left_out">Mỗi tin gửi được tối đa %1$d tệp. Các tệp còn lại đã được bỏ ra.</string>
     <string name="chat_files_need_message">Hãy viết tin nhắn để gửi kèm tệp.</string>
+    <string name="chat_files_blocked">Hãy gỡ hoặc thử lại các tệp chưa gửi được để gửi tin nhắn.</string>
     <string name="chat_file_waiting">Đang chờ…</string>
     <string name="chat_file_uploading">Đang tải lên…</string>
     <string name="chat_file_ready">Sẵn sàng gửi</string>

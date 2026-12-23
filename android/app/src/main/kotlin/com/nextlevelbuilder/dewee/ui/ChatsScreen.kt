@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
@@ -115,6 +116,7 @@ private fun ChatList(
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(onClick = onNewChat) { Text(stringResource(R.string.chat_new)) }
             OutlinedButton(onClick = onRefresh, enabled = !state.isRefreshing) {
@@ -142,7 +144,7 @@ private fun ChatList(
                     val title = session.title.ifEmpty { stringResource(R.string.chat_untitled) }
                     val replying = session.key in state.running
                     ListItem(
-                        headlineContent = { Text(title, maxLines = 2) },
+                        headlineContent = { Text(title, maxLines = titleLines(), overflow = TextOverflow.Ellipsis) },
                         supportingContent = if (replying) {
                             { Text(stringResource(R.string.chat_replying)) }
                         } else {

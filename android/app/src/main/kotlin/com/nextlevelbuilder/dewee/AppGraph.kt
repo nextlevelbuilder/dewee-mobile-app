@@ -15,6 +15,7 @@ import com.nextlevelbuilder.dewee.auth.SessionManager
 import com.nextlevelbuilder.dewee.auth.SignInCallback
 import com.nextlevelbuilder.dewee.auth.SignInFlow
 import com.nextlevelbuilder.dewee.auth.SignInScopes
+import com.nextlevelbuilder.dewee.auth.TokenStore
 import com.nextlevelbuilder.dewee.chat.AiConsentStore
 import com.nextlevelbuilder.dewee.chat.ChatFileCache
 import com.nextlevelbuilder.dewee.chat.ChatStore
@@ -39,14 +40,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
-class DeweeApplication : Application() {
-    val graph: AppGraph by lazy { AppGraph(this) }
+open class DeweeApplication : Application() {
+    open val graph: AppGraph by lazy { AppGraph(this) }
 }
 
 /** Process-wide wiring: one HTTP client, one session, one relay client, one open workspace. */
-class AppGraph(context: Context) {
-    private val transport = RelayTransport(BuildConfig.RELAY_BASE_URL.toHttpUrl(), RelayTransport.defaultHttpClient())
-
+class AppGraph(
+    context: Context,
+    private val transport: RelayTransport = RelayTransport(BuildConfig.RELAY_BASE_URL.toHttpUrl(), RelayTransport.defaultHttpClient()),
+    tokens: TokenStore = AndroidTokenStorage.create(context),
+) {
     /** The server this build talks to, for the person and for support. */
     val serverHost: String = transport.baseUrl.host
 
@@ -57,7 +60,7 @@ class AppGraph(context: Context) {
     )
 
     val session = SessionManager(
-        AndroidTokenStorage.create(context),
+        tokens,
         RelayAuthApi(transport),
         BuildConfig.OAUTH_CLIENT_ID,
         clearAccountState = ::accountChanging,

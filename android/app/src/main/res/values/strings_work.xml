@@ -97,6 +97,7 @@
     <string name="approval_risk">Risk</string>
     <string name="approval_asked">Asked</string>
     <string name="approval_expires">Expires</string>
+    <string name="approval_expired_at">Expired</string>
     <string name="approval_kind">Request</string>
     <string name="approval_kind_step">Workflow step</string>
     <string name="approval_kind_publish">Workflow publish</string>

@@ -21,6 +21,7 @@
     <string name="chat_open_link">Open link: %1$s</string>
     <string name="chat_stopped">Stopped</string>
     <string name="chat_not_confirmed">Not confirmed</string>
+    <string name="chat_not_sent">Not sent</string>
     <string name="chat_loading_history">Loading messages…</string>
     <string name="chat_message_label">Message</string>
     <string name="chat_send">Send</string>
@@ -36,7 +37,7 @@
     <string name="chat_failure_offline">You\'re offline. Your message wasn\'t sent.</string>
     <string name="chat_failure_access_ended">Your access changed, so this chat stopped.</string>
     <string name="chat_failure_rate_limited">Too many messages right now. Wait a moment, then retry.</string>
-    <string name="chat_failure_unknown_outcome">The connection dropped before the reply finished. Retry to check what was saved.</string>
+    <string name="chat_failure_unknown_outcome">The connection dropped before the reply finished. Check what was saved before sending it again.</string>
     <string name="chat_failure_reply_failed">The reply couldn\'t be completed.</string>
     <string name="chat_failure_start_new_chat">This chat can\'t continue. Start a new chat to keep going.</string>
     <string name="chat_failure_provider_settings">The workspace\'s AI provider needs attention in workspace settings.</string>
@@ -77,6 +78,7 @@
     <string name="chat_attach_files">Files</string>
     <string name="chat_files_left_out">A message takes up to %1$d files. The rest were left out.</string>
     <string name="chat_files_need_message">Write a message to send with the files.</string>
+    <string name="chat_files_blocked">Remove the files that can\'t be sent, or try them again, to send your message.</string>
     <string name="chat_file_waiting">Waiting…</string>
     <string name="chat_file_uploading">Uploading…</string>
     <string name="chat_file_ready">Ready to send</string>
