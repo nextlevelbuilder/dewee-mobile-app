@@ -1,0 +1,144 @@
+name: Release candidate
+
+# Started by hand only. Builds the release configuration of both apps without a signature and runs the
+# store checks. It reads no secret, and never signs, uploads to a store or submits. The files keep the
+# placeholder server, so they cannot reach any real one.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  store-files:
+    name: Listing, graphics and privacy manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check store files
+        run: python3 docs/store/tools/check_store_files.py
+
+  android:
+    name: Android release bundle (unsigned)
+    needs: store-files
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: The placeholder server is refused
+        run: |
+          if ./gradlew --no-daemon :app:checkReleaseConfiguration > "$RUNNER_TEMP/guard.log" 2>&1; then
+            echo "::error::A release build accepted the placeholder relay"; exit 1
+          fi
+          grep -q "still the .invalid placeholder" "$RUNNER_TEMP/guard.log" || { cat "$RUNNER_TEMP/guard.log"; exit 1; }
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon :core:test :network:test testDebugUnitTest
+
+      - name: Release lint and bundle
+        run: ./gradlew --no-daemon :app:lintRelease :app:bundleRelease -Pdewee.allowPlaceholderRelay=true
+
+      - name: The bundle is unsigned
+        run: |
+          bundle=app/build/outputs/bundle/release/app-release.aab
+          if unzip -l "$bundle" | grep -Eq 'META-INF/[^/]+\.(RSA|DSA|EC)$'; then echo "::error::The bundle is signed"; exit 1; fi
+          ls -l "$bundle"
+          sha256sum "$bundle"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dewee-android-release-unsigned
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/mapping/release/mapping.txt
+            android/app/build/reports/lint-results-release.html
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: iOS archive (unsigned)
+    needs: store-files
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain versions
+        run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Package tests
+        run: |
+          for package in Packages/*/; do
+            echo "::group::swift test ${package}"
+            swift test --package-path "$package"
+            echo "::endgroup::"
+          done
+
+      - name: Generate Xcode project
+        run: brew install xcodegen && xcodegen generate --spec project.yml
+
+      - name: The placeholder server is refused
+        run: |
+          mkdir -p build
+          if ACTION=install DEWEE_RELAY_BASE_URL=https://relay.staging.example.invalid/api/client/v1 \
+            sh Config/check-release-config.sh > build/guard.log; then
+            echo "::error::An archive accepted the placeholder relay"; exit 1
+          fi
+          grep -q "still the .invalid placeholder" build/guard.log
+
+      - name: Archive
+        run: |
+          status=0
+          xcodebuild archive \
+            -project Dewee.xcodeproj \
+            -scheme Dewee \
+            -destination "generic/platform=iOS" \
+            -archivePath build/Dewee.xcarchive \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            DEWEE_ALLOW_PLACEHOLDER_RELAY=YES \
+            > build/xcodebuild-archive.log 2>&1 || status=$?
+          grep -E "error:|warning: this archive|\*\* ARCHIVE" build/xcodebuild-archive.log || true
+          if [ "$status" -ne 0 ]; then tail -n 80 build/xcodebuild-archive.log; fi
+          exit "$status"
+
+      - name: Check the archived app
+        run: |
+          app=build/Dewee.xcarchive/Products/Applications/Dewee.app
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
+          test -f "$app/Assets.car"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" \
+            -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$app/Info.plist"
+          if /usr/libexec/PlistBuddy -c "Print" "$app/Info.plist" | grep "UsageDescription"; then
+            echo "::error::A permission purpose string appeared; update docs/store/answers.md"; exit 1
+          fi
+          ditto -c -k --keepParent build/Dewee.xcarchive build/Dewee-unsigned.xcarchive.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dewee-ios-archive-unsigned
+          path: |
+            ios/build/Dewee-unsigned.xcarchive.zip
+            ios/build/xcodebuild-archive.log
+          if-no-files-found: error
+          retention-days: 14

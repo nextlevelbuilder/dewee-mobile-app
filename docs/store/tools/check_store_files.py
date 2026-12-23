@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Check the store listing, graphics and iOS privacy manifest in this repository.
+
+Limits are the stores' published ones (sources in docs/store/README.md). Needs only Python 3.
+Run from anywhere: python3 docs/store/tools/check_store_files.py
+"""
+import json
+import pathlib
+import plistlib
+import re
+import struct
+import sys
+import unicodedata
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+STORE = ROOT / "docs/store"
+# file -> (limit, unit, minimum)
+LIMITS = {
+    "app-store": {
+        "name.txt": (30, "characters", 2),
+        "subtitle.txt": (30, "characters", 1),
+        "promotional_text.txt": (170, "characters", 1),
+        "description.txt": (4000, "characters", 1),
+        "keywords.txt": (100, "bytes", 1),
+    },
+    "google-play": {
+        "title.txt": (30, "characters", 1),
+        "short_description.txt": (80, "characters", 1),
+        "full_description.txt": (4000, "characters", 1),
+    },
+}
+LOCALES = ("en-US", "vi")
+# Features the app does not have, and wording the stores refuse in metadata.
+CLAIMS = re.compile(
+    r"\b(push|notif\w*|voice|calls?|rooms?|offline|free|best|top|new|sale|coming soon|"
+    r"thông báo|giọng nói|cuộc gọi|phòng|ngoại tuyến|miễn phí|tốt nhất|hàng đầu|sắp ra mắt)\b|#1", re.I)
+CREDENTIALS = re.compile(r"[\w.+-]+@[\w-]+\.\w+|password\s*[:=]|mật khẩu\s*[:=]", re.I)
+# Apple's required-reason API categories and the Swift symbols that reach them.
+REQUIRED_REASON = {
+    "NSPrivacyAccessedAPICategoryUserDefaults": r"\bUserDefaults\b|@AppStorage\b|@SceneStorage\b",
+    "NSPrivacyAccessedAPICategoryFileTimestamp":
+        r"\b(creationDate|modificationDate|contentModificationDateKey|creationDateKey|fileModificationDate|"
+        r"getattrlist\w*|f?stat|fstatat|lstat|attributesOfItem)\b",
+    "NSPrivacyAccessedAPICategorySystemBootTime": r"\b(systemUptime|mach_absolute_time)\b",
+    "NSPrivacyAccessedAPICategoryDiskSpace":
+        r"\b(volumeAvailableCapacity\w*|volumeTotalCapacity\w*|systemFreeSize|systemSize|f?statv?fs)\b",
+    "NSPrivacyAccessedAPICategoryActiveKeyboards": r"\bactiveInputModes\b",
+}
+problems: list = []
+rows: list = []
+
+
+def check(condition: bool, message: str) -> None:
+    if not condition:
+        problems.append(message)
+
+
+def read(path: pathlib.Path) -> str:
+    if not path.is_file():
+        problems.append(f"{path.relative_to(ROOT)}: missing")
+        return ""
+    return path.read_text(encoding="utf-8").rstrip("\n")
+
+
+def size_of(text: str, unit: str) -> int:
+    return len(text.encode("utf-8")) if unit == "bytes" else len(text)
+
+
+def listing() -> None:
+    for store, files in LIMITS.items():
+        for locale in LOCALES:
+            folder = STORE / "listing" / store / locale
+            for name, (limit, unit, minimum) in files.items():
+                text, label = read(folder / name), f"{store}/{locale}/{name}"
+                size = size_of(text, unit)
+                rows.append(f"{label:48} {size:5} / {limit} {unit}")
+                check(minimum <= size <= limit, f"{label}: {size} {unit}, allowed {minimum} to {limit}")
+                check(text == unicodedata.normalize("NFC", text), f"{label}: not in composed Unicode form")
+                found = CLAIMS.search(text)
+                check(not found, f"{label}: claim or wording to avoid: {found.group(0) if found else ''}")
+                check(not CREDENTIALS.search(text), f"{label}: looks like an address or a credential")
+                if store == "app-store":
+                    check(not re.search(r"\b(android|google)\b", text, re.I), f"{label}: names another platform")
+            if store == "app-store":
+                words = read(folder / "keywords.txt").split(",")
+                check(len({w.casefold() for w in words}) == len(words), f"{store}/{locale}: repeated keyword")
+                for word in words:
+                    check(len(word) > 2 and word == word.strip(), f"{store}/{locale}: keyword '{word}' too short or padded")
+                    check("dewee" not in word.casefold(), f"{store}/{locale}: keyword repeats the app name")
+    notes = read(STORE / "review-notes.txt")
+    size = size_of(notes, "bytes")
+    rows.append(f"{'review-notes.txt':48} {size:5} / 4000 bytes")
+    check(0 < size <= 4000, f"review-notes.txt: {size} bytes, allowed 4000")
+    check(not CREDENTIALS.search(notes), "review-notes.txt: looks like an address or a credential")
+
+
+def png(path: pathlib.Path, size: tuple, alpha: bool, max_bytes: int = 0) -> None:
+    label = path.relative_to(ROOT)
+    if not path.is_file():
+        problems.append(f"{label}: missing")
+        return
+    data = path.read_bytes()
+    width, height, depth, color = struct.unpack(">IIBB", data[16:26])
+    has_alpha = color in (4, 6)
+    rows.append(f"{path.name:48} {width} x {height}, {'alpha' if has_alpha else 'opaque'}, {len(data)} bytes")
+    check(data[:8] == b"\x89PNG\r\n\x1a\n" and (width, height) == size and depth == 8, f"{label}: not an 8-bit {size} PNG")
+    check(has_alpha == alpha, f"{label}: alpha channel should be {'present' if alpha else 'absent'}")
+    check(not max_bytes or len(data) <= max_bytes, f"{label}: larger than {max_bytes} bytes")
+
+
+def graphics() -> None:
+    catalog = ROOT / "ios/Dewee/Resources/Assets.xcassets/AppIcon.appiconset"
+    named = {i["filename"] for i in json.loads(read(catalog / "Contents.json") or '{"images": []}')["images"]}
+    check(named == {"AppIcon.png", "AppIcon-Dark.png", "AppIcon-Tinted.png"}, f"AppIcon set names {sorted(named)}")
+    png(catalog / "AppIcon.png", (1024, 1024), alpha=False)
+    png(catalog / "AppIcon-Dark.png", (1024, 1024), alpha=True)
+    png(catalog / "AppIcon-Tinted.png", (1024, 1024), alpha=False)
+    png(STORE / "graphics/play-icon-512.png", (512, 512), alpha=True, max_bytes=1024 * 1024)
+    png(STORE / "graphics/play-feature-1024x500.png", (1024, 500), alpha=False, max_bytes=15 * 1024 * 1024)
+
+
+def privacy_manifest() -> None:
+    path = ROOT / "ios/Dewee/Resources/PrivacyInfo.xcprivacy"
+    manifest = plistlib.loads(path.read_bytes())
+    check(manifest["NSPrivacyTracking"] is False and manifest["NSPrivacyTrackingDomains"] == [], "manifest declares tracking")
+    for entry in manifest["NSPrivacyCollectedDataTypes"]:
+        check(entry["NSPrivacyCollectedDataTypeTracking"] is False, "manifest declares tracking for a data type")
+    declared = {e["NSPrivacyAccessedAPIType"] for e in manifest["NSPrivacyAccessedAPITypes"]}
+    used = set()
+    sources = [p for p in (ROOT / "ios").rglob("*.swift")
+               if not any(part.endswith("Tests") or part.startswith(".") for part in p.relative_to(ROOT).parts)]
+    for source in sources:
+        code = re.sub(r"//[^\n]*", "", source.read_text(encoding="utf-8"))
+        for category, pattern in REQUIRED_REASON.items():
+            if re.search(pattern, code):
+                used.add(category)
+    rows.append(f"{'required-reason APIs':48} {len(sources)} Swift files use {', '.join(sorted(used)) or 'none'}")
+    for category in sorted(used - declared):
+        problems.append(f"PrivacyInfo.xcprivacy: {category} is used in the source but not declared")
+    for category in sorted(declared - used):
+        problems.append(f"PrivacyInfo.xcprivacy: {category} is declared but not used in the source")
+
+
+listing()
+graphics()
+privacy_manifest()
+print("\n".join(rows))
+if problems:
+    print("\n" + "\n".join(f"error: {p}" for p in problems), file=sys.stderr)
+    sys.exit(1)
+print("\nAll store files are within the published limits.")

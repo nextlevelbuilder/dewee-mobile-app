@@ -1,0 +1,25 @@
+WHAT THE APP IS
+Dewee is the mobile companion to a business service. A company runs AI agents in a Dewee workspace; its members use this app to chat with those agents, approve or deny what the agents ask to do, follow tasks and view usage. The app has no function without a workspace.
+
+SIGN-IN
+The account for review is in the sign-in fields of this submission. "Sign in" opens the system browser sheet, where the user signs in on our site; the app does not see what is typed there. The app has no sign-up screen of its own. On iPhone and iPad, sign-in needs iOS or iPadOS 17.4 or later.
+
+WALKTHROUGH
+1. Open the app and tap Sign in. Use the review account. The app returns to the Chats tab.
+2. Chats: type a question and send it. Before the first message leaves the device, the app says that an AI model will read it and asks for permission. Tap "Allow and send". "Not now" sends nothing and keeps the text. The answer appears as it is written.
+3. Inbox: open the waiting request. It shows the full action and who asked. Approve needs a permitted role; Deny asks for a reason. The review workspace holds sample requests that affect only sample data.
+4. Tasks: open a sample task to see its state and details.
+5. More: view usage and limits (read only), and change the AI permission in Settings.
+6. Account deletion: More, then account settings, then delete account. The app shows what will be removed and asks for an emailed code or the account password before it sends the request. The request signs the account out everywhere. To cancel it during the waiting period, sign in again and open the same screen. Please do so, or the account stops working for further review.
+
+AI
+Messages go to the AI provider the workspace owner configured. The app asks for permission before the first message in each workspace, and the user can withdraw it in Settings.
+
+PAYMENTS
+The app sells nothing, unlocks nothing by payment, and contains no price, purchase button or link to buy. Usage and limits are shown read only.
+
+PERMISSIONS
+The app asks for no device permission. Attachments use the system photo and document pickers, which give access only to the items the user picks.
+
+ENCRYPTION
+The app uses only the encryption in the operating system (HTTPS and secure storage).

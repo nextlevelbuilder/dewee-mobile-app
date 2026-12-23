@@ -1,0 +1,24 @@
+Dewee is the mobile app for teams that already run AI agents in a Dewee workspace. Use it to talk to your agents, decide what they may do, and see how work is going when you are away from your desk.
+
+CHAT WITH YOUR AGENTS
+Ask a question or hand over a job and read the answer as it is written. Your conversations are the same ones you see in Dewee on the web and on your computer.
+
+DECIDE WHAT AGENTS MAY DO
+When an agent needs permission, the request waits in your inbox. You see what it wants to do and who asked before you approve or deny it. The server checks every decision again, so a request that has expired or changed is not carried out.
+
+FOLLOW THE WORK
+See your tasks and their current state, open one for details, and stop your own running task when it should not continue. If your role allows it, you also see your teams' tasks.
+
+KEEP AN EYE ON USAGE
+If your role allows it, see how much your workspace uses and the limits that are set. The app only shows them; it sells nothing.
+
+YOU CHOOSE WHAT AI READS
+Before your first message in a workspace is sent, Dewee explains that an AI model will read it and asks for your permission. You can change your answer in Settings at any time.
+
+YOUR ACCOUNT, YOUR CHOICE
+Sign in on Dewee's own page in a secure browser sheet, so the app does not see what you type to sign in. Your session is kept in the device's secure storage. You can ask for your account to be deleted from inside the app.
+
+BEFORE YOU START
+You need a Dewee account and a workspace that is already set up. What you can see and do depends on your role and on what your workspace has turned on. AI answers can be wrong, so check anything important before you rely on it.
+
+The app is available in English and Vietnamese.

@@ -1,0 +1,24 @@
+Dewee là ứng dụng di động dành cho các nhóm đang vận hành AI agent trong không gian làm việc Dewee. Dùng ứng dụng để trao đổi với agent, quyết định agent được làm gì và nắm tiến độ công việc khi bạn không ngồi trước máy tính.
+
+TRÒ CHUYỆN VỚI AGENT
+Đặt câu hỏi hoặc giao việc và đọc câu trả lời ngay khi agent đang viết. Các cuộc trò chuyện cũng chính là những cuộc trò chuyện bạn thấy trong Dewee trên web và trên máy tính.
+
+QUYẾT ĐỊNH AGENT ĐƯỢC LÀM GÌ
+Khi agent cần xin phép, yêu cầu sẽ chờ trong hộp thư của bạn. Bạn thấy rõ agent muốn làm gì và ai là người yêu cầu trước khi duyệt hoặc từ chối. Máy chủ kiểm tra lại mọi quyết định, nên yêu cầu đã hết hạn hoặc đã thay đổi sẽ không được thực hiện.
+
+THEO DÕI CÔNG VIỆC
+Xem các công việc của bạn và trạng thái hiện tại, mở từng việc để xem chi tiết và dừng việc đang chạy của mình khi không nên tiếp tục. Nếu vai trò của bạn cho phép, bạn còn xem được công việc của các nhóm.
+
+NẮM RÕ MỨC SỬ DỤNG
+Nếu vai trò của bạn cho phép, hãy xem không gian làm việc đã dùng bao nhiêu và các giới hạn đang áp dụng. Ứng dụng chỉ hiển thị, không bán gì cả.
+
+BẠN CHỌN ĐIỀU AI ĐƯỢC ĐỌC
+Trước khi tin nhắn đầu tiên trong một không gian làm việc được gửi đi, Dewee giải thích rằng một mô hình AI sẽ đọc tin nhắn và xin phép bạn. Bạn có thể đổi câu trả lời trong phần Cài đặt bất cứ lúc nào.
+
+TÀI KHOẢN CỦA BẠN, QUYỀN CỦA BẠN
+Bạn đăng nhập trên trang của Dewee trong trình duyệt an toàn, nên ứng dụng không thấy những gì bạn nhập khi đăng nhập. Phiên đăng nhập được giữ trong vùng lưu trữ bảo mật của thiết bị. Bạn có thể yêu cầu xoá tài khoản ngay trong ứng dụng.
+
+TRƯỚC KHI BẮT ĐẦU
+Bạn cần có tài khoản Dewee và một không gian làm việc đã được thiết lập. Những gì bạn xem và làm được tùy thuộc vào vai trò của bạn và những gì không gian làm việc đã bật. Câu trả lời của AI có thể sai, vì vậy hãy kiểm tra lại những điều quan trọng trước khi dựa vào đó.
+
+Ứng dụng có tiếng Anh và tiếng Việt.

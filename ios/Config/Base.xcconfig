@@ -1,10 +1,11 @@
-// Build configuration for the Dewee iOS app. No secrets belong here: the mobile OAuth client is
-// public (PKCE), and the relay URL is not confidential.
+// Settings shared by Debug.xcconfig and Release.xcconfig. No secrets belong here: the mobile OAuth
+// client is public (PKCE), and the relay URL is not confidential.
 //
-// DEWEE_RELAY_BASE_URL: the staging client relay, `https://staging.app.dewee.sh/api/client/v1`.
+// DEWEE_RELAY_BASE_URL: the client relay, `https://<host>/api/client/v1`.
 //   The committed value is a placeholder on the reserved `.invalid` domain, so a fresh checkout
-//   never talks to a real server; the app shows "can't reach the server". Put the staging relay in
-//   an untracked `Config/Local.xcconfig`. Never point a build at production (owner decision).
+//   never talks to a real server; the app shows "can't reach the server". Set a real relay only in
+//   the untracked override of the configuration you build (see Debug.xcconfig, Release.xcconfig).
+//   Never commit a production value here (owner decision).
 //   `$()` keeps `//` from starting an xcconfig comment.
 //
 // Mobile OAuth client, published by the Gateway (nextlevelbuilder/dewee 3629c47, staging only):
@@ -17,17 +18,13 @@
 //   `dewee-client:dewee-ios`; tokens are opaque to the app, which never sends or checks it.
 // The Apple Team ID (BX6AY8FKFQ) is DEVELOPMENT_TEAM in project.yml; the staging server's
 // apple-app-site-association names BX6AY8FKFQ.com.nextlevelbuilder.dewee.
-// DEWEE_SUPPORT_URL, DEWEE_PRIVACY_URL: the https support and privacy-policy pages Settings links
-//   to. Empty until the owner publishes them (#33); Settings then leaves those links out rather
-//   than open a page that does not exist. The in-app Privacy and Help screens work without them.
-//   Write them like the relay URL above (`https:/$()/host/path`).
+// DEWEE_SUPPORT_URL, DEWEE_PRIVACY_URL: the public https support and privacy-policy pages Settings
+//   links to, the same pages the store listing names. Settings leaves an empty one out.
 
 DEWEE_RELAY_BASE_URL = https:/$()/relay.staging.example.invalid/api/client/v1
 DEWEE_OAUTH_CLIENT_ID = dewee-ios
 DEWEE_OAUTH_REDIRECT_HOST = staging.app.dewee.sh
 DEWEE_OAUTH_REDIRECT_URI = https:/$()/$(DEWEE_OAUTH_REDIRECT_HOST)/oauth/client/ios/callback
 DEWEE_OAUTH_AUDIENCE = dewee-client:$(DEWEE_OAUTH_CLIENT_ID)
-DEWEE_SUPPORT_URL =
-DEWEE_PRIVACY_URL =
-
-#include? "Local.xcconfig"
+DEWEE_SUPPORT_URL = https:/$()/dewee.sh/contact
+DEWEE_PRIVACY_URL = https:/$()/dewee.sh/privacy

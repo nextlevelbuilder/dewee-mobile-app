@@ -41,9 +41,8 @@ The Gateway registers the native apps as public first-party clients of the clien
   `error=temporarily_unavailable` and every workspace route answers `client_unavailable`, while an
   existing sign-in keeps refreshing. A Gateway release that does not know the client answers the
   exchange with `invalid_client`. Both apps say each case in one plain sentence.
-- iOS: `ASWebAuthenticationSession` returns to an https callback only on iOS 17.4 and later. The
-  deployment target stays 17.0; on 17.0 to 17.3 the app asks for an iOS update instead of falling
-  back to a custom scheme the relay refuses.
+- iOS: `ASWebAuthenticationSession` returns to an https callback only on iOS 17.4 and later, and the
+  relay refuses a custom scheme, so the deployment target is 17.4.
 - The association files answer 404 until the owner records the Apple Team ID and the Android
   signing certificate fingerprint in the staging Worker. The apps never carry either value; the
   Team ID arrives with signing, an owner gate. Until then the OS does not open the callback in the
