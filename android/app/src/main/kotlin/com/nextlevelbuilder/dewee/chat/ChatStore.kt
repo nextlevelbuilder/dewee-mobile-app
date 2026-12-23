@@ -1,5 +1,6 @@
 package com.nextlevelbuilder.dewee.chat
 
+import com.nextlevelbuilder.dewee.core.AgentKeys
 import com.nextlevelbuilder.dewee.core.AgentList
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.core.ChatSessionSummary
@@ -185,21 +186,26 @@ class ChatStore(
      * A new chat. One that holds a sent message, typed text or files comes first, as nothing else
      * leads back to it; of several, the one that was opened here longest ago, so each is reached in
      * turn. Then an empty one is reused. It goes to [agentKey] when one is named, and otherwise to
-     * whom it went before.
+     * whom it went before. What was written for one agent is not given to another that is named here.
      */
     fun newConversation(agentKey: String? = null): ChatConversation? {
         if (state.value.access != Access.Ready) return null
         openKeptNewChats()
-        val chat = conversations.values.firstOrNull { it.isNewChatWithUnsentWork }
-            ?: conversations.values.firstOrNull { it.isUnstartedNewChat }
+        val named = agentKey?.takeIf(AgentKeys::isValid)
+        val open = conversations.values.filter { chat ->
+            val chosen = chat.state.value.agentKey
+            named == null || chosen == null || chosen == named || !chat.isNewChatWithUnsentWork
+        }
+        val chat = open.firstOrNull { it.isNewChatWithUnsentWork }
+            ?: open.firstOrNull { it.isUnstartedNewChat }
             ?: register(ChatConversation(workspaceId, null, "", relay, drafts, scope, tools))
         // To the end of the line.
         conversations.remove(chat.id)
         conversations[chat.id] = chat
-        if (agentKey != null) {
+        if (named != null) {
             // A message still shown as sent holds the agent it went to; it is handed back first.
             if (!chat.state.value.canChooseAgent) chat.dismissFailure()
-            chat.chooseAgent(agentKey)
+            chat.chooseAgent(named)
         }
         return chat
     }

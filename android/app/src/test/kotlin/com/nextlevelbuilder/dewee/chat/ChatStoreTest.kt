@@ -925,6 +925,25 @@ class ChatStoreTest {
     }
 
     @Test
+    fun textKeptForOneAgentIsNotGivenToAnother() = runTest {
+        val file = draftsFile()
+        val store = readyStore(ChatDraftStore(file))
+        val id = requireNotNull(store.newConversation("writer")).also { it.updateDraft("For the writer") }.id
+        store.shutdown()
+
+        val relaunched = readyStore(ChatDraftStore(file))
+        val other = requireNotNull(relaunched.newConversation("research"))
+        assertEquals("research" to "", other.now.agentKey to other.now.draft)
+        val kept = requireNotNull(relaunched.conversationById(id))
+        assertEquals("writer" to "For the writer", kept.now.agentKey to kept.now.draft)
+        assertSame("the writer's page leads back to it", kept, relaunched.newConversation("writer"))
+        assertSame("so does a new chat that names nobody", kept, relaunched.newConversation())
+        assertSame("an empty chat can go to anyone", other, relaunched.newConversation("quiet"))
+        assertEquals("quiet", other.now.agentKey)
+        relaunched.shutdown()
+    }
+
+    @Test
     fun signOutRemovesTheChosenAgentAndALateChoiceIsNotKept() = runTest {
         val file = draftsFile()
         val drafts = ChatDraftStore(file)
