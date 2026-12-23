@@ -16,6 +16,7 @@ object ArrivedTurns {
      * Each stored message counts for one turn only, and only if it came after the ones known before
      * that turn. Messages already known to be there take theirs first. Only the same words count:
      * another message may well hold a short one's words, and taking it for that one would lose it.
+     * A shortened message that two turns begin with stands for neither, as the other one would be lost.
      */
     fun among(stored: List<String>, turns: List<SentTurn>): Set<String> {
         val messages = stored.map(::comparable)
@@ -36,7 +37,18 @@ object ArrivedTurns {
 
         turns.filter { it.settled }.asReversed().forEach(::take)
         turns.filterNot { it.settled }.asReversed().forEach(::take)
-        return taken.keys
+
+        val left = turns.filter { it.id !in taken }
+        val unclear = turns.filter { turn ->
+            val index = taken[turn.id]
+            val words = comparable(turn.text)
+            !turn.settled && index != null && messages[index] != words && left.any {
+                val isAfter = stored.size >= it.messagesBefore && it.messagesBefore > index
+                val others = comparable(it.text)
+                !isAfter && others != words && isSame(messages[index], others)
+            }
+        }
+        return taken.keys - unclear.map { it.id }.toSet()
     }
 
     private fun isSame(stored: String, words: String): Boolean {
@@ -45,7 +57,10 @@ object ArrivedTurns {
         return notice.range.first > 0 && words.startsWith(stored.substring(0, notice.range.first))
     }
 
-    /** Spacing, line ends, accent composition and a file link's token are not part of the words. */
-    private fun comparable(text: String) = Normalizer.normalize(ChatFiles.withoutFileTokens(text), Normalizer.Form.NFC)
+    /**
+     * Spacing, line ends, accent composition and a file link's token are not part of the words. Accents
+     * stand by themselves, so a letter that was cut from its accent is still the same.
+     */
+    private fun comparable(text: String) = Normalizer.normalize(ChatFiles.withoutFileTokens(text), Normalizer.Form.NFD)
         .split(WHITESPACE).filter { it.isNotEmpty() }.joinToString(" ")
 }

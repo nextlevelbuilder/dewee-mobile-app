@@ -40,6 +40,24 @@ class ArrivedTurnsTest {
     }
 
     @Test
+    fun messageShortenedBetweenALetterAndItsAccentDidArrive() {
+        val notice = "\n\n[System: Message was truncated from 40000 to 32000 characters due to size limit.]"
+        assertEquals(setOf("a"), arrived(listOf("Xin cha$notice"), turn("a", "Xin cha\u0300o")))
+    }
+
+    @Test
+    fun shortenedMessageThatCouldBeEitherOfTwoIsTakenForNeither() {
+        val notice = "\n\n[System: Message was truncated from 40000 to 32000 characters due to size limit.]"
+        val first = turn("a", "The same start. First question")
+        val second = turn("b", "The same start. Second question")
+        val stored = "The same start.$notice"
+        assertEquals(emptySet<String>(), arrived(listOf(stored), first, second))
+        assertEquals(setOf("a", "b"), arrived(listOf(stored, stored), first, second))
+        assertEquals("the settled one is known to be there", setOf("a"), arrived(listOf(stored), first.copy(settled = true), second))
+        assertEquals("the later one came after it", setOf("a"), arrived(listOf(stored), first, second.copy(messagesBefore = 1)))
+    }
+
+    @Test
     fun settledMessageTakesItsOwnStoredOneFirst() {
         assertEquals(setOf("b"), arrived(listOf("Hi"), turn("a", "Hi"), turn("b", "Hi", settled = true)))
     }
