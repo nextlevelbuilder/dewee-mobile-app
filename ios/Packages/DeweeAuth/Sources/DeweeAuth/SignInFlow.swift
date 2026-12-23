@@ -36,11 +36,6 @@ public struct SignInFlow: Sendable {
     private let authenticator: WebAuthenticator
     private let endpoint: TokenEndpoint
 
-    /// What a sign-in asks for: the workspace list, chat, and `work` (approvals, questions, tasks and
-    /// runs). The server leaves out what it does not offer. Someone who signed in before a scope was
-    /// added here has to sign in again to get it.
-    static let scope = "workspaces chat work"
-
     /// - Parameters:
     ///   - relayBaseURL: The relay base; the authorize page is on the same origin.
     ///   - redirectURI: The registered https Universal Link callback, empty when the build has none.
@@ -69,8 +64,8 @@ public struct SignInFlow: Sendable {
     }
 
     #if canImport(CryptoKit) && canImport(Security)
-    /// The authorize URL for `pkce` and `state`, on the relay's origin at the advertised path.
-    public func authorizeURL(meta: RelayMeta, redirectURI: URL, pkce: PKCE, state: String) throws -> URL {
+    /// The authorize URL for `pkce`, `state` and `scopes` (see `SignInScopes`), on the relay's origin at the advertised path.
+    public func authorizeURL(meta: RelayMeta, redirectURI: URL, pkce: PKCE, state: String, scopes: [SignInScope]) throws -> URL {
         let path = meta.signIn.authorizePath
         guard path.hasPrefix("/"), !path.hasPrefix("//"),
               var components = URLComponents(url: configurationOrigin, resolvingAgainstBaseURL: false) else {
@@ -84,7 +79,7 @@ public struct SignInFlow: Sendable {
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
             URLQueryItem(name: "code_challenge_method", value: pkce.method),
             URLQueryItem(name: "state", value: state),
-            URLQueryItem(name: "scope", value: Self.scope),
+            URLQueryItem(name: "scope", value: scopes.map(\.rawValue).joined(separator: " ")),
         ]
         guard let url = components.url else { throw SignInError.unavailable }
         return url
@@ -128,11 +123,11 @@ public struct SignInFlow: Sendable {
 
     #if canImport(CryptoKit) && canImport(Security)
     /// Runs the whole flow and returns the tokens to hand to `AuthSession.signIn(with:)`.
-    public func run(meta: RelayMeta) async throws -> TokenGrant {
+    public func run(meta: RelayMeta, scopes: [SignInScope]) async throws -> TokenGrant {
         guard case .available(let redirect) = availability else { throw SignInError.unavailable }
         let pkce = try PKCE.generate()
         let state = try PKCE.randomURLSafeString(byteCount: 16)
-        let url = try authorizeURL(meta: meta, redirectURI: redirect, pkce: pkce, state: state)
+        let url = try authorizeURL(meta: meta, redirectURI: redirect, pkce: pkce, state: state, scopes: scopes)
         let callback = try await authenticator.authenticate(authorizeURL: url, redirectURI: redirect)
         let code = try Self.authorizationCode(from: callback, redirectURI: redirect, expectedState: state)
         return try await endpoint.exchange(code: code, verifier: pkce.verifier, redirectURI: redirect.absoluteString)

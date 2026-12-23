@@ -47,6 +47,12 @@ is the latest, so a finished turn never ends or trims the next one. Drafts are k
 Application Support with complete file protection, and every draft is removed when a signed-in session ends,
 including one the server ended (not when a stored sign-in cannot be read yet).
 
+A message leaves the composer and enters the same file as a sent turn in one write, and stays there
+until its outcome is known. After a relaunch or a workspace switch, one that never left the device is
+back in the composer; any other is decided from history as above, and nothing else is sent in that
+chat until then. Picked files are not kept: they are attached again. Stopping again after an
+unconfirmed stop names the run that was stopped, never a newer one.
+
 Coming back to the foreground, and every retry, first reads the run's status and the history, so a
 reply finished elsewhere appears and an accepted turn is never sent twice. History cursors are opaque:
 the app sends one back unchanged and never reads meaning into it.
@@ -67,15 +73,16 @@ shares them. Switching workspace closes the old one first: its stores stop, its 
 way are dropped and its screens are left. Coming back to the foreground refreshes the shell and then
 every store of the open workspace. A feature store conforms to `WorkspaceStore` and is created with
 `open.store { ... }`; a screen opens another one with `ShellNavigator.open(_:)`. A new sign-in asks
-for the scopes `workspaces chat work`; one made before that has no `work` and says so in Inbox and Tasks
-until the person signs out and in again.
+for the scopes of `SignInScopes`: a fixed set every server knows, `devices` and `search` where `/meta`
+offers workspace search, and `workspace_controls` once this server has reported workspace features. A
+sign-in without a scope says so on the screens that need it until the person signs out and in again, so
+workspace features and stopping a task open with the second sign-in on a server new to the device.
 
 ## More
 
 More lists a workspace feature only while the server reports it `on`; Usage, Devices and the others
-check again when they open. Search, knowledge, connectors, usage, devices and workspace features need
-scopes that sign-in does not ask for yet (`SignInFlow`), so they stay hidden and More says that some
-features are not included in this sign-in. Usage and spend caps are read-only and link to no purchase.
+check again when they open. When one is missing only because this sign-in has no permission for it, More
+says to sign in again. Usage and spend caps are read-only and link to no purchase.
 
 Revoking a device or access and changing a feature are confirmed first, and the result shown is the
 server's. A request whose answer is unclear is repeated only with the same idempotency key, or not

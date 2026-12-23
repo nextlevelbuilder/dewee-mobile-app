@@ -1,3 +1,4 @@
+import DeweeAuth
 import DeweeCore
 import Foundation
 
@@ -24,12 +25,25 @@ public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
         }
     }
 
+    /// The permission a sign-in needs for this entry.
+    public var scope: SignInScope {
+        switch self {
+        case .search: return .search
+        case .knowledge: return .knowledge
+        case .agents: return .chat
+        case .connectors: return .connectors
+        case .usage: return .usage
+        case .devices: return .devices
+        case .features: return .workspaceControls
+        }
+    }
+
     public static func offered(in context: WorkspaceContext) -> [MoreEntry] {
         allCases.filter { $0.state(in: context).isUsable }
     }
 
-    /// Something is left out only because this sign-in was not given the permission for it.
-    public static func needsWiderSignIn(in context: WorkspaceContext) -> Bool {
-        allCases.contains { $0.state(in: context) == .scopeRequired }
+    /// The entries left out only because this sign-in was not given the permission for them.
+    public static func needingWiderSignIn(in context: WorkspaceContext) -> [MoreEntry] {
+        allCases.filter { $0.state(in: context) == .scopeRequired }
     }
 }

@@ -263,8 +263,16 @@ private struct SignedInTokens: AccessTokenProviding {
     let isCurrent: @Sendable () async -> Bool
 
     func accessToken() async throws -> String {
+        try await whileCurrent { try await tokens.accessToken() }
+    }
+
+    func refreshAfterUnauthorized(rejected: String) async throws -> String {
+        try await whileCurrent { try await tokens.refreshAfterUnauthorized(rejected: rejected) }
+    }
+
+    private func whileCurrent(_ ask: () async throws -> String) async throws -> String {
         guard await isCurrent() else { throw AuthError.signedOut }
-        let token = try await tokens.accessToken()
+        let token = try await ask()
         guard await isCurrent() else { throw AuthError.signedOut }
         return token
     }

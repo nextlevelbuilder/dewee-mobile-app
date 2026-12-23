@@ -27,15 +27,25 @@ The Gateway registers the native apps as public first-party clients of the clien
 | Claimed by | Universal Link: entitlement `applinks:staging.app.dewee.sh` | Verified App Link: `android:autoVerify="true"` intent filter for that host and path |
 | Server association file | `/.well-known/apple-app-site-association` (Team ID + bundle id) | `/.well-known/assetlinks.json` (package + signing certificate SHA-256) |
 | Token audience | `dewee-client:dewee-ios` | `dewee-client:dewee-android` |
-| Consent page | None for a signed-in person | On every sign-in (Android 11 and earlier may offer an unverified app in a chooser) |
+| Consent page | None for a signed-in person, until the app asks for `workspace_controls`; then the page lists the permissions | On every sign-in (Android 11 and earlier may offer an unverified app in a chooser) |
 | Build configuration | `ios/Config/Base.xcconfig` | `android/app/build.gradle.kts` properties |
 
 - Authorization Code with PKCE S256 is required; there is no client secret, custom scheme or
   loopback redirect. The redirect must be on the host that serves the sign-in, so a staging build
   points its relay at `https://staging.app.dewee.sh/api/client/v1`. The committed relay stays a
   reserved `.invalid` placeholder until someone sets it locally.
-- iOS requests the scopes `workspaces chat work`, Android `workspaces chat`. Neither mobile client
-  may hold `computer`.
+- iOS requests the scopes `workspaces chat work usage knowledge connectors` (`SignInScopes`). A server
+  refuses the whole sign-in over a scope it does not know, so the app adds the newer scopes only for a
+  server that has shown it knows them: `devices search` once its `/meta` offers workspace search, and
+  `workspace_controls` (workspace features, stopping a task) once it has also reported workspace
+  features. A sign-in refused with `invalid_scope` makes the app forget that last fact, so the next one
+  asks for less. A known scope that is switched off is only left out. A sign-in made with fewer scopes
+  reports the group as `scope_required`, and the screen asks the person to sign in again. Neither
+  mobile client may hold `computer`.
+- A `401` from the relay means the token was refused before anything was done. The app refreshes once,
+  however many requests were refused, and repeats each of them once under the same request id and
+  idempotency key; a chat turn is repeated only when it was refused before its stream opened. A refused
+  refresh ends the sign-in and says so; one that could not be made keeps it.
 - `GET /meta` does not advertise mobile sign-in. The apps offer it when the build has a client id
   and an https redirect. The Gateway's system switch `first_party_clients_mobile` (default on,
   follows `first_party_clients`) gates it: while off, a new sign-in returns to the app with

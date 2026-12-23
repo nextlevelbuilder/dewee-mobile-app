@@ -139,6 +139,78 @@ final class AuthSessionTests: XCTestCase {
         }
     }
 
+    private func freshCredentials(refresh: String = "dfr_initial", clock: TestClock) -> Credentials {
+        Credentials(accessToken: "dfa_old", refreshToken: refresh, accessTokenExpiresAt: clock.now.addingTimeInterval(600), scope: "")
+    }
+
+    func testManyRefusedCallsShareOneRefresh() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(freshCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+        let tokens = try await withThrowingTaskGroup(of: String.self) { group in
+            for _ in 0..<50 { group.addTask { try await session.refreshAfterUnauthorized(rejected: "dfa_old") } }
+            return try await group.reduce(into: [String]()) { $0.append($1) }
+        }
+        XCTAssertEqual(tokens, Array(repeating: "dfa_access_1", count: 50))
+        let late = try await session.refreshAfterUnauthorized(rejected: "dfa_old")
+        XCTAssertEqual(late, "dfa_access_1", "a refusal of an older token says nothing about the current one")
+        let calls = await relay.refreshCalls
+        XCTAssertEqual(calls, 1)
+    }
+
+    func testARefusedTokenWhoseRefreshIsRefusedEndsTheSignInWithItsReason() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(freshCredentials(refresh: "dfr_ended_elsewhere", clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_live")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+        do {
+            _ = try await session.refreshAfterUnauthorized(rejected: "dfa_old")
+            XCTFail("expected the sign-in to end")
+        } catch {
+            XCTAssertEqual(error as? AuthError, .sessionEnded(requestID: "req-replay"))
+        }
+        let state = await session.state
+        XCTAssertEqual(state, .signedOut(.sessionEnded))
+        XCTAssertNil(store.current)
+    }
+
+    func testARefusedTokenWhileOfflineKeepsTheSignIn() async throws {
+        let clock = TestClock()
+        let original = freshCredentials(clock: clock)
+        let store = MemoryTokenStore(original)
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        await relay.setMode(.offline)
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+        do {
+            _ = try await session.refreshAfterUnauthorized(rejected: "dfa_old")
+            XCTFail("expected refreshUnavailable")
+        } catch let AuthError.refreshUnavailable(underlying) {
+            XCTAssertTrue(underlying.isOffline)
+        }
+        XCTAssertEqual(store.current, original)
+        await relay.setMode(.normal)
+        let token = try await session.refreshAfterUnauthorized(rejected: "dfa_old")
+        XCTAssertEqual(token, "dfa_access_1")
+    }
+
+    func testARefusalUnderAnEarlierSignInNeverGetsTheNextOnesToken() async throws {
+        let clock = TestClock()
+        let store = MemoryTokenStore(freshCredentials(clock: clock))
+        let relay = RotatingRelay(initialRefreshToken: "dfr_initial")
+        let session = try await makeSession(store: store, relay: relay, clock: clock)
+        await session.signOut()
+        try await session.signIn(with: TokenGrant(accessToken: "dfa_next", expiresIn: 900, refreshToken: "dfr_next", scope: ""))
+        do {
+            _ = try await session.refreshAfterUnauthorized(rejected: "dfa_old")
+            XCTFail("a request of the last sign-in must not go out for the next one")
+        } catch {
+            XCTAssertEqual(error as? AuthError, .signedOut)
+        }
+        let calls = await relay.refreshCalls
+        XCTAssertEqual(calls, 0)
+    }
+
     func testOfflineOrServerFailureKeepsCredentials() async throws {
         let clock = TestClock()
         let original = expiredCredentials(clock: clock)

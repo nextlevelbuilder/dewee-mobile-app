@@ -53,6 +53,9 @@ public actor AuthSession: AccessTokenProviding {
     private let refreshLeeway: TimeInterval
     private var credentials: Credentials?
     private var refreshTask: Task<Credentials, Error>?
+    /// Access tokens this sign-in had before its current one. A request refused with any other token
+    /// belongs to an earlier sign-in.
+    private var replacedTokens: Set<String> = []
 
     public init(
         store: TokenStore,
@@ -89,6 +92,7 @@ public actor AuthSession: AccessTokenProviding {
         let fresh = Credentials(grant: grant, receivedAt: now())
         try store.save(fresh)
         refreshTask = nil
+        replacedTokens = []
         credentials = fresh
         persistencePending = false
         generation &+= 1
@@ -104,6 +108,15 @@ public actor AuthSession: AccessTokenProviding {
         return try await refreshed().accessToken
     }
 
+    /// The server refused `rejected`, for example because the person ended this sign-in elsewhere. Its
+    /// answer to the refresh decides: a new token, or the end of the sign-in.
+    public func refreshAfterUnauthorized(rejected: String) async throws -> String {
+        guard let current = credentials else { throw AuthError.signedOut }
+        if current.accessToken == rejected { return try await refreshed().accessToken }
+        guard replacedTokens.contains(rejected) else { throw AuthError.signedOut }
+        return try await accessToken()
+    }
+
     /// Joins the in-flight refresh or starts the only one.
     private func refreshed() async throws -> Credentials {
         if let refreshTask { return try await refreshTask.value }
@@ -111,11 +124,12 @@ public actor AuthSession: AccessTokenProviding {
         let startedGeneration = generation
         let task = Task { try await self.performRefresh(using: current.refreshToken, generation: startedGeneration) }
         refreshTask = task
-        defer { if generation == startedGeneration { refreshTask = nil } }
         return try await task.value
     }
 
     private func performRefresh(using refreshToken: String, generation startedGeneration: UInt64) async throws -> Credentials {
+        // Cleared together with the result, so nobody joins a refresh whose token is already in use.
+        defer { if generation == startedGeneration { refreshTask = nil } }
         let grant: TokenGrant
         do {
             grant = try await endpoint.refresh(refreshToken: refreshToken)
@@ -132,6 +146,7 @@ public actor AuthSession: AccessTokenProviding {
         let fresh = Credentials(grant: grant, receivedAt: now())
         // The old refresh token is spent: adopt the new tokens first so it is never presented again,
         // then persist. A failed save is not fatal; it is retried on the next access.
+        if let replaced = credentials?.accessToken { replacedTokens.insert(replaced) }
         credentials = fresh
         persist(fresh)
         return fresh
@@ -170,6 +185,7 @@ public actor AuthSession: AccessTokenProviding {
     private func endSession(reason: SignOutReason) {
         credentials = nil
         refreshTask = nil
+        replacedTokens = []
         persistencePending = false
         generation &+= 1
         state = .signedOut(reason)

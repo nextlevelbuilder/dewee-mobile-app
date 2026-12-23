@@ -59,7 +59,7 @@ final class SignInFlowTests: XCTestCase {
     #if canImport(CryptoKit) && canImport(Security)
     func testUnavailableFlowRefusesToRun() async throws {
         do {
-            _ = try await flow(clientID: "").run(meta: try meta("fixtures/http/meta-ok.json"))
+            _ = try await flow(clientID: "").run(meta: try meta("fixtures/http/meta-ok.json"), scopes: SignInScopes.base)
             XCTFail("expected unavailable")
         } catch {
             XCTAssertEqual(error as? SignInError, .unavailable)
@@ -68,7 +68,7 @@ final class SignInFlowTests: XCTestCase {
 
     func testAuthorizeURLCarriesPKCEAndState() throws {
         let pkce = try PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
-        let url = try flow().authorizeURL(meta: try meta("fixtures/http/meta-ok.json"), redirectURI: URL(string: redirect)!, pkce: pkce, state: "st")
+        let url = try flow().authorizeURL(meta: try meta("fixtures/http/meta-ok.json"), redirectURI: URL(string: redirect)!, pkce: pkce, state: "st", scopes: SignInScopes.base + [.workspaceControls])
         let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
         XCTAssertEqual(components.host, "relay.staging.example.invalid")
         XCTAssertEqual(components.path, "/oauth/client/authorize")
@@ -78,7 +78,7 @@ final class SignInFlowTests: XCTestCase {
         XCTAssertEqual(query["response_type"], "code")
         XCTAssertEqual(query["redirect_uri"], redirect)
         XCTAssertEqual(query["state"], "st")
-        XCTAssertEqual(query["scope"], "workspaces chat work")
+        XCTAssertEqual(query["scope"], "workspaces chat work usage knowledge connectors workspace_controls")
         XCTAssertNil(query["code_verifier"], "the verifier never leaves the device before the exchange")
     }
     #endif
@@ -132,7 +132,7 @@ final class SignInFlowTests: XCTestCase {
                 .queryItems?.first { $0.name == "state" }?.value ?? ""
             return URL(string: "https://sso.staging.example.invalid/mobile/callback?code=dfc_SYNTHETIC&state=\(state)")!
         }
-        let grant = try await flow(authenticator: authenticator).run(meta: try meta("fixtures/http/meta-ok.json"))
+        let grant = try await flow(authenticator: authenticator).run(meta: try meta("fixtures/http/meta-ok.json"), scopes: SignInScopes.base)
         XCTAssertEqual(grant.accessToken, "dfa_exchanged")
     }
     #endif
