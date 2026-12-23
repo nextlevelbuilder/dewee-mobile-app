@@ -113,7 +113,7 @@ private struct InteractionOutcome: View {
         }
         if !detail.runID.isEmpty {
             Section {
-                NavigationLink(value: AppRoute.run(id: detail.runID)) {
+                NavigationLink(value: ShellStep.app(.run(id: detail.runID))) {
                     Label("See the run", systemImage: "list.bullet.rectangle").frame(minHeight: 44)
                 }
             }

@@ -123,7 +123,7 @@ private struct TaskLinks: View {
     var body: some View {
         Section {
             if let runID = task.runID {
-                NavigationLink(value: AppRoute.run(id: runID)) {
+                NavigationLink(value: ShellStep.app(.run(id: runID))) {
                     Label("See the steps", systemImage: "list.bullet.rectangle").frame(minHeight: 44)
                 }
             }

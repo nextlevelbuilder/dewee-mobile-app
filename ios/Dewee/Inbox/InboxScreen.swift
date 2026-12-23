@@ -66,7 +66,7 @@ struct InboxScreen: View {
     }
 
     private var decided: some View {
-        NavigationLink(value: WorkRoute.decidedApprovals) {
+        StepLink(step: .work(.decidedApprovals)) {
             Label("Recently decided", systemImage: "clock.arrow.circlepath")
                 .frame(minWidth: 44, minHeight: 44)
         }
@@ -81,7 +81,7 @@ private struct InboxLink: View {
     let item: InboxItem
 
     var body: some View {
-        NavigationLink(value: WorkRoute(item)) { InboxRow(item: item) }
+        StepLink(step: .work(WorkRoute(item))) { InboxRow(item: item) }
     }
 }
 

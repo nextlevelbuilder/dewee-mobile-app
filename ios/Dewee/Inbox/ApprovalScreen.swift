@@ -313,7 +313,7 @@ struct NextInboxItem: View {
         let binding = navigator.path(in: .inbox)
         var path = binding.wrappedValue
         if !path.isEmpty { path.removeLast() }
-        path.append(route)
+        path.append(.work(route))
         binding.wrappedValue = path
     }
 }

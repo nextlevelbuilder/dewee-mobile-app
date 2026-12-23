@@ -164,7 +164,7 @@ private struct SessionListView: View {
                     }
                     Section {
                         ForEach(store.sessions) { session in
-                            NavigationLink(value: ChatRoute(conversationID: store.conversation(for: session).id)) {
+                            StepLink(step: .chat(ChatRoute(conversationID: store.conversation(for: session).id))) {
                                 SessionRow(session: session, isRunning: store.isRunning(sessionKey: session.key))
                             }
                         }
@@ -190,7 +190,7 @@ private struct SessionListView: View {
 
     private func openNewChat() {
         guard let conversation = store.newConversation() else { return }
-        navigator.push(ChatRoute(conversationID: conversation.id), in: .chats)
+        navigator.choose(.chat(ChatRoute(conversationID: conversation.id)))
     }
 }
 

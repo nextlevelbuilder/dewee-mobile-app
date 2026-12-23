@@ -5,21 +5,22 @@ import SwiftUI
 /// The person's own tasks and, for roles that manage teams, what the teams work on.
 struct TasksScreen: View {
     let open: OpenWorkspace
-    @State private var showsTeams = false
+    @Environment(ShellNavigator.self) private var navigator
 
     var body: some View {
+        @Bindable var navigator = navigator
         if open.context.teamTasksClosed == .forbidden {
             own
         } else {
             VStack(spacing: 0) {
-                Picker("Whose tasks", selection: $showsTeams) {
+                Picker("Whose tasks", selection: $navigator.showsTeamTasks) {
                     Text("Mine").tag(false)
                     Text("Teams").tag(true)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
                 .padding(.vertical, 8)
-                if showsTeams {
+                if navigator.showsTeamTasks {
                     TeamTasksList(store: open.store { TeamTasksStore($0) })
                 } else {
                     own
@@ -72,7 +73,7 @@ private struct OwnTasksList: View {
             }
             Section {
                 ForEach(store.tasks) { task in
-                    NavigationLink(value: AppRoute.task(id: task.id)) { TaskRow(task: task) }
+                    StepLink(step: .app(.task(id: task.id))) { TaskRow(task: task) }
                 }
                 if store.hasMore {
                     ShowMoreButton(isLoading: store.isLoadingMore) { Task { await store.loadMore() } }

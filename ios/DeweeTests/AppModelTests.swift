@@ -363,6 +363,32 @@ final class ShellNavigatorTests: XCTestCase {
         XCTAssertTrue(ShellTab.allCases.allSatisfy { navigator.path(in: $0).wrappedValue.isEmpty })
         XCTAssertEqual(navigator.selection, .tasks, "the person stays on their tab")
     }
+
+    func testAChosenItemReplacesWhatWasOpenBesideTheList() {
+        let navigator = ShellNavigator()
+        navigator.selection = .tasks
+        XCTAssertNil(navigator.chosen(in: .tasks))
+        navigator.choose(.app(.task(id: "a")))
+        navigator.open(.run(id: "r"))
+        XCTAssertEqual(navigator.chosen(in: .tasks), .app(.task(id: "a")))
+        XCTAssertEqual(navigator.pathAboveChosen(in: .tasks).wrappedValue, [.app(.run(id: "r"))])
+
+        navigator.pathAboveChosen(in: .tasks).wrappedValue = []
+        XCTAssertEqual(navigator.path(in: .tasks).wrappedValue, [.app(.task(id: "a"))], "Back keeps the chosen task")
+        navigator.choose(.app(.task(id: "b")))
+        XCTAssertEqual(navigator.path(in: .tasks).wrappedValue, [.app(.task(id: "b"))])
+    }
+
+    func testLeavingAWorkspaceKeepsOnlyWhatIsOpenUnderMore() {
+        let navigator = ShellNavigator()
+        navigator.showsTeamTasks = true
+        navigator.choose(.app(.task(id: "a")))
+        navigator.choose(.more(.privacy))
+        navigator.leaveWorkspace()
+        XCTAssertNil(navigator.chosen(in: .tasks))
+        XCTAssertEqual(navigator.chosen(in: .more), .more(.privacy))
+        XCTAssertFalse(navigator.showsTeamTasks)
+    }
 }
 
 final class AppResourceTests: XCTestCase {

@@ -19,9 +19,9 @@ struct KnowledgeScreen: View {
         let key = SearchKey(store: ObjectIdentifier(store), text: text)
         List {
             if case .idle = store.search {
-                KnowledgeList(store: store, open: open)
+                KnowledgeList(store: store)
             } else {
-                KnowledgeMatches(store: store, open: open)
+                KnowledgeMatches(store: store)
             }
         }
         .searchable(text: $text, prompt: Text("Search documents"))
@@ -47,7 +47,6 @@ struct KnowledgeScreen: View {
 
 private struct KnowledgeList: View {
     let store: KnowledgeStore
-    let open: OpenWorkspace
 
     var body: some View {
         Section {
@@ -81,7 +80,7 @@ private struct KnowledgeList: View {
             if store.documents.isEmpty, !store.hasMore, !store.hasUnreadable {
                 empty
             }
-            ForEach(store.documents) { DocumentLink(document: $0, open: open) }
+            ForEach(store.documents) { DocumentLink(document: $0) }
             if store.hasMore {
                 ShowMoreButton(isLoading: store.isLoadingMore) { Task { await store.loadMore() } }
             }
@@ -110,7 +109,6 @@ private struct KnowledgeList: View {
 
 private struct KnowledgeMatches: View {
     let store: KnowledgeStore
-    let open: OpenWorkspace
 
     var body: some View {
         switch store.search {
@@ -133,7 +131,7 @@ private struct KnowledgeMatches: View {
                         message: "Try other words. Search looks through every document you may read."
                     )
                 }
-                ForEach(documents) { DocumentLink(document: $0, open: open) }
+                ForEach(documents) { DocumentLink(document: $0) }
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     if store.mayHaveMoreMatches {
@@ -150,13 +148,10 @@ private struct KnowledgeMatches: View {
 
 private struct DocumentLink: View {
     let document: KnowledgeDocument
-    let open: OpenWorkspace
     @Environment(\.theme) private var theme
 
     var body: some View {
-        NavigationLink {
-            DocumentScreen(id: document.id, open: open)
-        } label: {
+        NavigationLink(value: ShellStep.more(.document(id: document.id))) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(document.displayTitle)
                     .font(.body.weight(.medium))

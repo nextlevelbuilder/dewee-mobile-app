@@ -44,9 +44,7 @@ private struct FeatureList: View {
             ForEach(groups, id: \.self) { group in
                 Section {
                     ForEach(store.flags.filter { $0.group == group }) { flag in
-                        NavigationLink {
-                            FeatureScreen(id: flag.id, store: store, open: open)
-                        } label: {
+                        NavigationLink(value: ShellStep.more(.feature(id: flag.id))) {
                             FeatureRow(flag: flag)
                         }
                     }
@@ -93,7 +91,7 @@ private struct FeatureRow: View {
 }
 
 /// One feature: its state, why, and the workspace's own choice, changed only after a question.
-private struct FeatureScreen: View {
+struct FeatureScreen: View {
     let id: String
     let store: FeatureControlsStore
     let open: OpenWorkspace

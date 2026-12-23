@@ -42,7 +42,7 @@ struct DecidedApprovalsScreen: View {
             }
             Section {
                 ForEach(store.approvals) { approval in
-                    NavigationLink(value: WorkRoute.approval(id: approval.id)) { DecidedRow(approval: approval) }
+                    NavigationLink(value: ShellStep.work(.approval(id: approval.id))) { DecidedRow(approval: approval) }
                 }
             } footer: {
                 if store.hasUnlisted {

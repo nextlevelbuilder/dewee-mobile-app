@@ -126,7 +126,7 @@ private struct TeamTaskRows: View {
                     .foregroundStyle(theme.inkSecondary)
             }
             ForEach(store.tasks) { task in
-                NavigationLink(value: WorkRoute.teamTask(team: team, id: task.id)) { TeamTaskRow(task: task) }
+                StepLink(step: .work(.teamTask(team: team, id: task.id))) { TeamTaskRow(task: task) }
             }
             if store.hasMore {
                 ShowMoreButton(isLoading: store.isLoadingMore) { Task { await store.loadMore() } }

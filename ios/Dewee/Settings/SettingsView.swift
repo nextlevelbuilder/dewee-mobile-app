@@ -8,6 +8,8 @@ import UIKit
 enum MoreRoute: Hashable {
     case privacy, support, about, deleteAccount
     case entry(MoreEntry)
+    case document(id: String)
+    case feature(id: String)
 }
 
 struct MoreRouteScreen: View {
@@ -20,6 +22,23 @@ struct MoreRouteScreen: View {
         case .about: AboutScreen()
         case .deleteAccount: AccountDeletionScreen()
         case .entry(let entry): MoreEntryScreen(entry: entry)
+        case .document(let id): OpenWorkspaceScreen { DocumentScreen(id: id, open: $0) }
+        case .feature(let id):
+            OpenWorkspaceScreen { FeatureScreen(id: id, store: $0.store { FeatureControlsStore($0) }, open: $0) }
+        }
+    }
+}
+
+/// A screen that belongs to the workspace it was opened in.
+private struct OpenWorkspaceScreen<Content: View>: View {
+    @ViewBuilder let content: (OpenWorkspace) -> Content
+    @Environment(AppModel.self) private var model
+    @State private var openedIn: OpenWorkspace?
+
+    var body: some View {
+        WorkspaceGate(tab: .more) { open in
+            // Kept from the first time, so the screen can tell that another workspace is open now.
+            content(openedIn ?? open).onAppear { openedIn = openedIn ?? open }
         }
     }
 }
@@ -40,7 +59,7 @@ struct SettingsView: View {
             }
             Section {
                 if model.isSignedIn {
-                    NavigationLink(value: MoreRoute.privacy) {
+                    StepLink(step: .more(.privacy)) {
                         Label("Privacy and AI", systemImage: "hand.raised")
                     }
                     .frame(minHeight: 44)
@@ -50,7 +69,7 @@ struct SettingsView: View {
                     }
                     .frame(minHeight: 44)
                 }
-                NavigationLink(value: MoreRoute.support) {
+                StepLink(step: .more(.support)) {
                     Label("Help and support", systemImage: "questionmark.circle")
                 }
                 .frame(minHeight: 44)
@@ -62,7 +81,7 @@ struct SettingsView: View {
                     }
                 }
                 .frame(minHeight: 44)
-                NavigationLink(value: MoreRoute.about) {
+                StepLink(step: .more(.about)) {
                     Label("About Dewee", systemImage: "info.circle")
                 }
                 .frame(minHeight: 44)
@@ -74,7 +93,7 @@ struct SettingsView: View {
                     }
                     .frame(minHeight: 44)
                 }
-                NavigationLink(value: MoreRoute.deleteAccount) {
+                StepLink(step: .more(.deleteAccount)) {
                     Label("Delete account", systemImage: "person.crop.circle.badge.minus")
                 }
                 .frame(minHeight: 44)
@@ -138,7 +157,7 @@ private struct WorkspaceEntries: View {
         if !entries.isEmpty || !missing.isEmpty {
             Section {
                 ForEach(entries) { entry in
-                    NavigationLink(value: MoreRoute.entry(entry)) {
+                    StepLink(step: .more(.entry(entry))) {
                         Label(entry.title, systemImage: entry.systemImage)
                     }
                     .frame(minHeight: 44)

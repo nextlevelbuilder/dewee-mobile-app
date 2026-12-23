@@ -12,7 +12,7 @@ struct WorkspaceSearchScreen: View {
     var body: some View {
         let store = open.store { WorkspaceSearchStore($0) }
         let key = SearchKey(store: ObjectIdentifier(store), text: text)
-        List { SearchAnswer(store: store, open: open) }
+        List { SearchAnswer(store: store) }
             .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search this workspace"))
             .refreshable { await store.refresh() }
             .task(id: key) { await find(key, store) }
@@ -30,7 +30,6 @@ struct WorkspaceSearchScreen: View {
 
 private struct SearchAnswer: View {
     let store: WorkspaceSearchStore
-    let open: OpenWorkspace
 
     var body: some View {
         switch store.phase {
@@ -61,7 +60,7 @@ private struct SearchAnswer: View {
             EmptyNote(title: "Nothing matches your search", message: "Try fewer or other words.")
         } else {
             ForEach(store.sections) { section in
-                SearchSectionView(section: section, open: open) {
+                SearchSectionView(section: section) {
                     Task { await store.loadMore(section.scope) }
                 }
             }
@@ -71,7 +70,6 @@ private struct SearchAnswer: View {
 
 private struct SearchSectionView: View {
     let section: WorkspaceSearchStore.Section
-    let open: OpenWorkspace
     let loadMore: () -> Void
     @Environment(\.theme) private var theme
 
@@ -89,7 +87,7 @@ private struct SearchSectionView: View {
                     .frame(minHeight: theme.minimumTouchTarget, alignment: .leading)
             }
             ForEach(section.results) { result in
-                SearchResultLink(result: result, open: open)
+                SearchResultLink(result: result)
             }
             if let failure = section.moreFailure {
                 SectionFailure(failure: failure, retry: loadMore)
@@ -115,15 +113,12 @@ private struct SearchSectionView: View {
 
 private struct SearchResultLink: View {
     let result: SearchResult
-    let open: OpenWorkspace
     @Environment(ShellNavigator.self) private var navigator
 
     var body: some View {
         switch result.destination {
         case .document(let id):
-            NavigationLink {
-                DocumentScreen(id: id, open: open)
-            } label: {
+            NavigationLink(value: ShellStep.more(.document(id: id))) {
                 SearchResultRow(result: result)
             }
         case .teamTask(let team, let id):

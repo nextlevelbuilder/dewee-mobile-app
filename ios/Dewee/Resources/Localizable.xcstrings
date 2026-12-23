@@ -1021,12 +1021,42 @@
         }
       }
     },
+    "Choose a chat": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn một cuộc trò chuyện"
+          }
+        }
+      }
+    },
     "Choose a reason first.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Hãy chọn lý do trước."
+          }
+        }
+      }
+    },
+    "Choose a request": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn một yêu cầu"
+          }
+        }
+      }
+    },
+    "Choose a task": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn một công việc"
           }
         }
       }
@@ -1047,6 +1077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chọn agent khác"
+          }
+        }
+      }
+    },
+    "Choose what to open": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn mục cần mở"
           }
         }
       }
@@ -3197,6 +3237,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chỉ chủ sở hữu hoặc quản trị viên không gian làm việc mới xem được hạn mức chi tiêu."
+          }
+        }
+      }
+    },
+    "Open a chat from the list, or start a new one.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở một cuộc trò chuyện trong danh sách hoặc bắt đầu cuộc mới."
+          }
+        }
+      }
+    },
+    "Open a request from the list to read it and answer.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở một yêu cầu trong danh sách để đọc và trả lời."
+          }
+        }
+      }
+    },
+    "Open a task from the list to follow its steps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở một công việc trong danh sách để theo dõi các bước."
           }
         }
       }
@@ -7087,6 +7157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tài khoản của bạn sẽ bị xóa"
+          }
+        }
+      }
+    },
+    "Your account, workspace and settings are in the list.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài khoản, không gian làm việc và cài đặt nằm trong danh sách."
           }
         }
       }
