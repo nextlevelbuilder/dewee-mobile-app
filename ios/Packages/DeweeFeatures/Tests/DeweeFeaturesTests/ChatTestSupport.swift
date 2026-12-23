@@ -196,6 +196,7 @@ class ChatRuleTestCase: XCTestCase {
     let transport = ControlledTransport()
     let clock = ChatClock()
     let consent = ConsentAnswers()
+    let drafts = ChatDraftStore(fileURL: nil)
     let sessionKey = "agent:super-agent:app:direct:usr_synthetic_0001-a1"
     static let empty = #"{"session_key":"s","cursor":"c0","next_cursor":"c0","reset":false,"messages":[]}"#
 
@@ -215,7 +216,7 @@ class ChatRuleTestCase: XCTestCase {
                 workspaceID: "ws_synthetic_0001", userID: "usr_synthetic_0001", role: .member,
                 capabilities: WorkspaceCapabilities(contractVersion: "1", features: ["chat": .init(state: .on)]),
                 relay: client, tokens: ChatTestTokens(), isCurrent: { true }),
-            client: client, drafts: ChatDraftStore(fileURL: nil), consent: consent,
+            client: client, drafts: drafts, consent: consent,
             now: { [clock] in clock.now }, sleep: { [clock] in try await clock.sleep($0) })
         await store.load()
         try await until("the agents answer") { store.agents != .loading }

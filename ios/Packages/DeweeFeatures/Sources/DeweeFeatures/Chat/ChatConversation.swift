@@ -46,6 +46,9 @@ public final class ChatConversation: Identifiable {
     public var draft: String {
         get { draftText }
         set {
+            // A text field may write once more after the workspace closed; the stored draft (kept on
+            // a switch, wiped on sign-out) is no longer this chat's to change.
+            guard !isClosed else { return }
             draftText = newValue
             services.drafts.setDraft(newValue, for: draftKey)
         }
@@ -53,7 +56,7 @@ public final class ChatConversation: Identifiable {
 
     /// Sending waits for the chat's history, so the outcome of a dropped turn can be decided.
     public var canSend: Bool {
-        phase == .idle && historyLoaded && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !isClosed && phase == .idle && historyLoaded && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public var isRunning: Bool {
@@ -77,6 +80,8 @@ public final class ChatConversation: Identifiable {
     /// The agent this chat talks to, as far as this device knows; nil is the main agent or unknown.
     public private(set) var agentKey: String?
 
+    /// The workspace closed: nothing is stored, attached or sent from here any more.
+    @ObservationIgnored private var isClosed = false
     private let services: ChatServices
     private var client: RelayClient { services.client }
     private var tokens: AccessTokenProviding { services.tokens }
@@ -389,7 +394,7 @@ public final class ChatConversation: Identifiable {
 
     /// Adds chosen files to the next message, or says why one was not added. Nothing is uploaded yet.
     public func attach(_ files: [ChatDraftAttachment]) {
-        guard phase != .uploading, !files.isEmpty else { return }
+        guard !isClosed, phase != .uploading, !files.isEmpty else { return }
         guard services.supports.chatAttachments else {
             attachmentProblems = [ChatAttachmentProblem(kind: .unsupported, fileName: nil)]
             return
@@ -399,6 +404,7 @@ public final class ChatConversation: Identifiable {
 
     /// Reports files the device could not read, or that were too large to read at all.
     public func reportAttachmentProblems(_ problems: [ChatAttachmentProblem]) {
+        guard !isClosed else { return }
         attachmentProblems += problems
     }
 
@@ -486,12 +492,10 @@ public final class ChatConversation: Identifiable {
     }
 
     private func uploadAndStart(_ files: [ChatDraftAttachment], text: String, token: Int) async {
+        guard owns(token) else { return }
         for file in files where uploads[file.id] == nil {
             // Consent can be withdrawn while files are going up.
-            guard !needsAIConsent else {
-                phase = .idle
-                return
-            }
+            guard !needsAIConsent else { return endUpload() }
             do {
                 let upload = try await client.uploadChatMedia(
                     workspaceID: workspaceID, data: file.data, fileName: file.fileName, contentType: file.mimeType,
@@ -500,16 +504,12 @@ public final class ChatConversation: Identifiable {
                 uploads[file.id] = upload
             } catch {
                 guard owns(token) else { return }
-                phase = .idle
-                streamTask = nil
+                endUpload()
                 attachmentProblems = [ChatAttachmentProblem(uploading: file.fileName, error)]
                 return
             }
         }
-        guard !needsAIConsent else {
-            phase = .idle
-            return
-        }
+        guard !needsAIConsent else { return endUpload() }
         let media = files.compactMap { uploads[$0.id] }
         uploads = [:]
         _ = tray.takeAll()
@@ -518,8 +518,15 @@ public final class ChatConversation: Identifiable {
         start(text, files: files, media: media)
     }
 
+    /// The files did not all go up; text and files are still in the composer.
+    private func endUpload() {
+        phase = .idle
+        streamTask = nil
+    }
+
     /// Records the person's yes for this workspace, then sends the draft.
     public func allowAIAndSend() {
+        guard !isClosed else { return }
         services.consent.setAllowed(true, workspaceID: workspaceID)
         send()
     }
@@ -727,7 +734,7 @@ public final class ChatConversation: Identifiable {
 
     /// Acts on the failure shown. Only a message that provably was not taken is sent again.
     public func retry() {
-        guard let failure else { return }
+        guard !isClosed, let failure else { return }
         // Reconcile may start while a history read is under way (it waits for that read);
         // every other recovery needs the chat to be idle.
         if case .reconcile = failure.recovery {
@@ -870,6 +877,7 @@ public final class ChatConversation: Identifiable {
     /// Ends this conversation's work (workspace switch, sign-out). The relay aborts a run whose
     /// client went away.
     func shutdown() {
+        isClosed = true
         flushDeltas()
         turn += 1
         streamTask?.cancel()

@@ -29,9 +29,16 @@ public final class ChatStore: WorkspaceStore {
     /// A failed refresh of an already shown list (the list stays visible).
     public private(set) var listFailure: ChatFailure?
     public private(set) var isRefreshing = false
+    /// Whether the server holds older chats than the ones listed.
+    public private(set) var hasMoreSessions = false
+    public private(set) var isLoadingMoreSessions = false
 
     @ObservationIgnored private var conversations: [String: ChatConversation] = [:]
     @ObservationIgnored private var loadGeneration = 0
+    /// Counts reads that replace the list; only the latest one may change it.
+    @ObservationIgnored private var listGeneration = 0
+    /// How many of the server's rows were read, listed or not.
+    @ObservationIgnored private var nextSessionOffset = 0
 
     /// The agents a new chat can name. Read with the chats; a failure leaves the main agent only.
     public private(set) var agents: ChatAgentsState = .loading
@@ -85,7 +92,7 @@ public final class ChatStore: WorkspaceStore {
         case .ready:
             conversations.values.forEach { $0.catchUp() }
             await refreshSessions()
-            await readServerOffers()
+            await readServerOffers(isRefresh: true)
         default: await load()
         }
     }
@@ -101,11 +108,15 @@ public final class ChatStore: WorkspaceStore {
     /// Stops every open stream (sign-out, workspace switch). Late results are dropped.
     public func close() {
         loadGeneration += 1
+        listGeneration += 1
         conversations.values.forEach { $0.shutdown() }
         conversations.removeAll()
         isClosed = true
         files.close()
         sessions = []
+        hasMoreSessions = false
+        isRefreshing = false
+        isLoadingMoreSessions = false
         agents = .loading
     }
 
@@ -124,7 +135,11 @@ public final class ChatStore: WorkspaceStore {
         do {
             let list = try await client.sessions(workspaceID: workspaceID, limit: Self.sessionPageSize, tokens: tokens)
             guard generation == loadGeneration else { return }
-            sessions = list.sessions
+            listGeneration += 1
+            isRefreshing = false
+            isLoadingMoreSessions = false
+            sessions = []
+            append(list, from: 0)
             access = .ready
             Task { [weak self] in await self?.readServerOffers() }
         } catch {
@@ -134,38 +149,84 @@ public final class ChatStore: WorkspaceStore {
         }
     }
 
-    /// Reloads the chat list in place (pull to refresh, after a reply).
-    public func refreshSessions() async {
-        guard access == .ready else { return }
-        let generation = loadGeneration
-        isRefreshing = true
-        defer { isRefreshing = false }
+    /// Adds one page read at `offset`. The list is ordered by last use, so a chat used between two
+    /// reads can move and come twice: it is shown once. More is offered only while the server's
+    /// total says so.
+    private func append(_ page: ChatSessionList, from offset: Int) {
+        let shown = Set(sessions.map(\.key))
+        sessions += page.sessions.filter { !shown.contains($0.key) }
+        nextSessionOffset = offset + page.sessions.count
+        hasMoreSessions = !page.sessions.isEmpty && nextSessionOffset < page.total
+    }
+
+    /// Reads the next older chats.
+    public func loadMoreSessions() async {
+        guard access == .ready, hasMoreSessions, !isLoadingMoreSessions, !isRefreshing, !isClosed else { return }
+        let generation = listGeneration
+        let offset = nextSessionOffset
+        isLoadingMoreSessions = true
+        defer { if generation == listGeneration { isLoadingMoreSessions = false } }
         do {
-            let list = try await client.sessions(workspaceID: workspaceID, limit: Self.sessionPageSize, tokens: tokens)
-            guard generation == loadGeneration else { return }
-            sessions = list.sessions
+            let page = try await client.sessions(
+                workspaceID: workspaceID, limit: Self.sessionPageSize, offset: offset, tokens: tokens)
+            guard generation == listGeneration else { return }
+            append(page, from: offset)
             listFailure = nil
-            for session in list.sessions {
+        } catch {
+            guard generation == listGeneration, !Task.isCancelled else { return }
+            show(listError: error)
+        }
+    }
+
+    /// Reloads the chat list in place (pull to refresh, after a reply), as far as it was read.
+    public func refreshSessions() async {
+        guard access == .ready, !isClosed else { return }
+        listGeneration += 1
+        let generation = listGeneration
+        isRefreshing = true
+        isLoadingMoreSessions = false
+        defer { if generation == listGeneration { isRefreshing = false } }
+        do {
+            let wanted = nextSessionOffset
+            var pages: [(offset: Int, page: ChatSessionList)] = []
+            var offset = 0
+            repeat {
+                let page = try await client.sessions(
+                    workspaceID: workspaceID, limit: Self.sessionPageSize, offset: offset, tokens: tokens)
+                guard generation == listGeneration else { return }
+                pages.append((offset, page))
+                offset += page.sessions.count
+                if page.sessions.isEmpty || offset >= page.total { break }
+            } while offset < wanted
+            sessions = []
+            pages.forEach { append($0.page, from: $0.offset) }
+            listFailure = nil
+            for session in sessions {
                 // A chat started here is registered under its local id; match it by session key.
                 let open = conversations[session.key] ?? conversations.values.first { $0.sessionKey == session.key }
                 open?.update(from: session)
             }
         } catch {
-            guard generation == loadGeneration, !Task.isCancelled else { return }
-            let failure = ChatFailure.from(error, turnText: nil, mayHaveLanded: false)
-            if failure.kind == .accessEnded {
-                access = .revoked(requestID: failure.requestID)
-            } else {
-                listFailure = failure
-            }
+            guard generation == listGeneration, !Task.isCancelled else { return }
+            show(listError: error)
+        }
+    }
+
+    /// A read of an already shown list failed: the list stays unless access to it ended.
+    private func show(listError error: Error) {
+        let failure = ChatFailure.from(error, turnText: nil, mayHaveLanded: false)
+        if failure.kind == .accessEnded {
+            access = .revoked(requestID: failure.requestID)
+        } else {
+            listFailure = failure
         }
     }
 
     /// What the server offers beside plain chat, and the agents. Neither holds up the chats: until an
     /// answer says otherwise nothing extra is offered, and a failed read is tried again on refresh.
-    private func readServerOffers() async {
+    private func readServerOffers(isRefresh: Bool = false) async {
         async let offers: Void = readSupports()
-        async let agents: Void = loadAgents()
+        async let agents: Void = isRefresh ? refreshAgents() : loadAgents()
         _ = await (offers, agents)
     }
 
@@ -187,6 +248,14 @@ public final class ChatStore: WorkspaceStore {
             guard !isClosed else { return }
             agents = .failed(LoadFailure(error))
         }
+    }
+
+    /// Reads the agents again in place, so one added or removed meanwhile shows; a failed read keeps
+    /// the known ones.
+    private func refreshAgents() async {
+        guard case .loaded = agents else { return await loadAgents() }
+        guard let list = try? await client.agents(workspaceID: workspaceID, tokens: tokens), !isClosed else { return }
+        agents = .loaded(ChatAgentChoice.list(list))
     }
 
     /// The agent a chat talks to, when its name is known.
@@ -241,7 +310,7 @@ public final class ChatStore: WorkspaceStore {
     /// Otherwise the one unsent new chat is reused, so its draft is not split across copies; only
     /// then is a fresh one started.
     public func newConversation(agentKey: String? = nil) -> ChatConversation? {
-        guard access == .ready, agentKey.map(ChatTurnRequest.isAgentKey) ?? true else { return nil }
+        guard !isClosed, access == .ready, agentKey.map(ChatTurnRequest.isAgentKey) ?? true else { return nil }
         let prefix = ChatDraftStore.key(workspaceID: workspaceID, chat: "")
         let keptID = drafts.keys(withPrefix: prefix)
             .map { String($0.dropFirst(prefix.count)) }

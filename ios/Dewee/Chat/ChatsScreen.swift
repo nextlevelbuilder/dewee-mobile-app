@@ -168,6 +168,11 @@ private struct SessionListView: View {
                                 SessionRow(session: session, isRunning: store.isRunning(sessionKey: session.key))
                             }
                         }
+                        if store.hasMoreSessions {
+                            ShowMoreButton(isLoading: store.isLoadingMoreSessions) {
+                                Task { await store.loadMoreSessions() }
+                            }
+                        }
                     }
                 }
                 .refreshable { await store.refreshSessions() }
