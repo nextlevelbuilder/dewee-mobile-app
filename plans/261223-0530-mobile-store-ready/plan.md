@@ -1,6 +1,7 @@
 # Mobile store-ready run
 
-Status: in progress. Branch: `claude/confident-fermi-joika1`. Gateway reference: `nextlevelbuilder/dewee@807df9f8`
+Status: code complete, merged to `main` in #64. Device proof, signing, the production server and submission stay open
+in `docs/store/checklist.md`. Gateway reference: `nextlevelbuilder/dewee@807df9f8`
 (`dev`, client relay contract `2026-12-16`). Desktop reference: `nextlevelbuilder/dewee-desktop-app@d88bc1d` (`dev`).
 
 Outcome: both native apps are feature-complete against what the client relay really serves today,
