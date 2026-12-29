@@ -139,6 +139,21 @@ is never sent again by itself. Deletion works without a workspace; signed out, t
 to `https://dewee.sh/delete-account`. The details in Help and support are built by `DiagnosticsText`
 from named facts only: no token, email, name, workspace name or message.
 
+Owners and admins create agents and change their tools and human oversight from Agents. Each of these
+may wait for approval: the request is kept with its idempotency key and sent again with the approval
+id once the case is approved, and nothing is reported done before the server says so. Waiting requests
+are held in memory only; after a relaunch the approval stays in the inbox and the change is sent anew.
+The client API has no read of the current oversight settings, so the app saves over an unset one and
+asks before replacing anything else.
+
+Signing a connector in again, connecting Google and choosing a spreadsheet happen in the system
+browser. A console link is opened only on `meta.console_origin`, Google sign-in only on
+`accounts.google.com`, and every link only over HTTPS. What happened is read from the server when the
+person comes back.
+
+Installed skills and the activity log are read-only; activity rows open their trace. Knowledge links
+to the people, places and things it names.
+
 ## AI consent
 
 Before the first message in a workspace leaves the device, one screen explains in plain words that
