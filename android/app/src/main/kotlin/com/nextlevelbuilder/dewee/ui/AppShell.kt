@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import com.nextlevelbuilder.dewee.auth.CustomTabsBrowserLauncher
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -261,7 +263,12 @@ private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute, 
     }
     val features = open.features
     when (route) {
-        is AppRoute.Chat, is AppRoute.NewChat -> ChatRoute(features.chats, access.workspace.name, route, navigator)
+        is AppRoute.Chat, is AppRoute.NewChat -> {
+            val context = LocalContext.current
+            ChatRoute(features.chats, access.workspace.name, route, navigator) {
+                graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports)
+            }
+        }
         is AppRoute.Run -> key(route) { RunScreen(open.session, features.relay, route.runId, back) }
         is AppRoute.Approval -> key(route) { ApprovalScreen(features, route.id, userId, navigator) }
         is AppRoute.Case -> key(route) { CaseScreen(features, route.id, navigator) }

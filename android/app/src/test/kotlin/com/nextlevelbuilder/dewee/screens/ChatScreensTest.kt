@@ -197,4 +197,61 @@ class ChatScreensTest : ScreenTest() {
             button(R.string.chat_send).assertIsEnabled()
         }
     }
+
+    @Test
+    fun aSetupAnswerIsSentOnceAndHandedToTheAgentWithoutAMessage() {
+        val respond = "POST actions/${SampleWorkspace.ACTION}/respond"
+        robot.server.on(respond) {
+            robot.sample.actions = listOf(robot.sample.choiceCard(status = "resolved"))
+            Answer.ok(
+                obj(
+                    "action" to robot.sample.actions.single(),
+                    "replayed" to false,
+                    "continuation" to obj("session_key" to robot.sample.chat, "agent_key" to "super-agent", "setup_action_id" to SampleWorkspace.ACTION),
+                ),
+            )
+        }
+        robot.sample.answerWith(robot.server, "Noted.")
+        show(Scene.SETUP_CHOICE)
+        with {
+            tap(t("Friendly", "Thân thiện"))
+            tap(R.string.setup_send_answer)
+            waitFor("the hand-over") { server.sent("POST chat/stream").size == 1 }
+            sees(R.string.setup_answered)
+            assertEquals(1, server.sent(respond).size)
+            val turn = server.sent("POST chat/stream").single()
+            assertEquals(SampleWorkspace.ACTION, turn.text("setup_action_id"))
+            assertEquals(null, turn.text("message"))
+        }
+    }
+
+    @Test
+    fun aCommandRunsOnlyAfterItIsConfirmedAgain() {
+        show(Scene.SETUP_COMMAND)
+        with {
+            val respond = "POST actions/${SampleWorkspace.ACTION}/respond"
+            tap(R.string.setup_run_command)
+            sees(R.string.setup_run_title)
+            assertTrue(server.sent(respond).isEmpty())
+            tap(R.string.setup_not_now)
+            assertTrue(server.sent(respond).isEmpty())
+        }
+    }
+
+    @Test
+    fun aSecretIsNeverTypedInTheApp() {
+        show(Scene.SETUP_SECRET)
+        with {
+            sees(R.string.setup_secret)
+            doesNotSee(R.string.setup_send_answer)
+        }
+    }
+
+    @Test
+    fun aRunLostFromSightSaysHowItEndedAndSendsNothingAgain() {
+        show(Scene.RUN_ENDED)
+        with {
+            assertEquals(1, server.sent("POST chat/stream").size)
+        }
+    }
 }

@@ -3,7 +3,11 @@ package com.nextlevelbuilder.dewee.workspace
 import com.nextlevelbuilder.dewee.chat.AiConsentStore
 import com.nextlevelbuilder.dewee.chat.ChatFileCache
 import com.nextlevelbuilder.dewee.chat.ChatStore
+import com.nextlevelbuilder.dewee.chat.SetupAccess
+import com.nextlevelbuilder.dewee.core.CapabilityGroup
+import com.nextlevelbuilder.dewee.core.FeatureState
 import com.nextlevelbuilder.dewee.chat.ChatTools
+import com.nextlevelbuilder.dewee.chat.SetupTools
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.more.MoreStores
 import com.nextlevelbuilder.dewee.network.RelayClient
@@ -34,6 +38,14 @@ class WorkspaceFeatures(
         fileCache = chatFiles,
         supports = { session.access.value.supports },
         readAgents = { relay.agents(session.workspaceId) },
+        setup = SetupTools(
+            relay = relay,
+            access = { session.access.value.setupAccess },
+            isManager = { session.access.value.role.canManageWorkspace },
+            consoleOrigin = { session.access.value.consoleOrigin },
+            upload = { relay.uploadChatFile(session.workspaceId, it) },
+            canUpload = { session.access.value.supports.chatAttachments },
+        ),
     )
     val chats = ChatStore(session.workspaceId, relay, drafts, session.scope, chatTools)
     val inbox = InboxStore(session, relay)
@@ -52,3 +64,12 @@ class WorkspaceFeatures(
         chats.shutdown()
     }
 }
+
+/** Cards need the server's switch and the workspace's group; only the sign-in's lack is named. */
+private val WorkspaceAccess.setupAccess: SetupAccess
+    get() = when {
+        !supports.setupActions -> SetupAccess.OFF
+        feature(CapabilityGroup.ACTIONS) == FeatureState.ON -> SetupAccess.ON
+        feature(CapabilityGroup.ACTIONS) == FeatureState.SCOPE_REQUIRED -> SetupAccess.SIGN_IN
+        else -> SetupAccess.OFF
+    }

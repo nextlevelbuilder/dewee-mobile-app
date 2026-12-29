@@ -108,6 +108,31 @@ next cursor stops moving; a chat longer than one load says so and reads on when 
   sees the exact text, chooses what it includes, and the app copies it and opens the public contact
   page. Nothing is sent by the app.
 
+### Setup cards
+
+Where the server says `setup_actions` and the workspace's `actions` capability is `on`, a chat lists
+its cards (`GET actions?session_key=`) below the messages (`ChatSetup`). The list is the one truth: it
+is read when the chat is shown, when a reply ends or streams a card, after each answer, and while an
+open card is on screen. A card is never answered from the stream. A sign-in without the scope is
+offered to sign in again once a reply shows a card.
+
+A card whose kind or payload holds anything this build does not know is read-only and points to the
+Dewee console. So does a secret request: a password or key is never typed into the app, and a console
+link is followed only under the `console_origin` the server names. A member answers only an open
+`choice_request`. A command is confirmed a second time, by its exact text. Answers and files are sent
+only after the chat's AI consent.
+
+A taken answer reaches the agent through its own turn (`chat/stream` with `setup_action_id` and no
+message). Such a turn is never resent by the app. The card offers it again only while the list says
+`continuation_owed`, including after the 409 reasons `continuation_sent`, `continuation_in_progress`
+and `action_closed`.
+
+### How a run ended
+
+A run that was not seen to its end is described from `last_run` of the session status
+(`supports.session_last_run`), and only when its `run_id` is the one followed here. An absent
+`last_run` means unknown, never completed.
+
 ## More
 
 The More tab holds search, usage, agents, knowledge, connectors, devices and features, each shown

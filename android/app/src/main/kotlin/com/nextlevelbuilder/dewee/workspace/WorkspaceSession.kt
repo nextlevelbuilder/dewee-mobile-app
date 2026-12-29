@@ -31,6 +31,8 @@ data class WorkspaceAccess(
     val capabilities: WorkspaceCapabilities,
     /** Optional routes of this relay; all false while unknown. */
     val supports: RelaySupports,
+    /** Where this server's console lives; null when unknown or it names none. */
+    val consoleOrigin: String? = null,
 ) {
     val role: WorkspaceRole get() = workspace.memberRole
 

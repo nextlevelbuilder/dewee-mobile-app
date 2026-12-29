@@ -5,9 +5,12 @@ import com.nextlevelbuilder.dewee.core.ArrivedTurns
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.core.ChatHistoryPage
 import com.nextlevelbuilder.dewee.core.ChatMessage
+import com.nextlevelbuilder.dewee.core.ChatSessionStatus
 import com.nextlevelbuilder.dewee.core.ChatStreamEvent
 import com.nextlevelbuilder.dewee.core.ChatTranscript
 import com.nextlevelbuilder.dewee.core.SentTurn
+import com.nextlevelbuilder.dewee.core.SessionLastRun
+import com.nextlevelbuilder.dewee.core.SetupContinuation
 import com.nextlevelbuilder.dewee.network.ChatAbortRequest
 import com.nextlevelbuilder.dewee.network.ChatHistoryRequest
 import com.nextlevelbuilder.dewee.network.ChatRelay
@@ -62,7 +65,7 @@ class ChatConversation(
     enum class Activity { STARTING, THINKING, USING_TOOLS, WRITING }
 
     /** What the person was about to send when they had not agreed yet. */
-    enum class ConsentRequest { MESSAGE, FILES }
+    enum class ConsentRequest { MESSAGE, FILES, ANSWER }
 
     /** A message the person has back, beside a composer that holds something else. */
     data class ReturnedMessage(
@@ -95,6 +98,8 @@ class ChatConversation(
         val returned: List<ReturnedMessage> = emptyList(),
         /** As many messages as a chat keeps wait for their outcome or for the person; none is dropped for a new one. */
         val keepsTooMany: Boolean = false,
+        /** How the run this chat was following ended, when the server said so after it was out of sight. */
+        val runEnd: SessionLastRun? = null,
     ) {
         /** Sending waits for the chat's history, so the outcome of a dropped turn can be decided. */
         val canSend: Boolean
@@ -147,6 +152,19 @@ class ChatConversation(
 
     private var runsElsewhere = false
     private var elsewhereRunId: String? = null
+
+    /** The run followed here whose end this device has not seen; only its `last_run` counts. */
+    private var followedRunId: String? = null
+    private var runEnd: SessionLastRun? = null
+
+    /** The turn under way hands a card's answer to the agent and has no message of the person's. */
+    private var isHandOver = false
+
+    /** A card's answer that waits for the person to agree to what leaves the device. */
+    private var pendingAnswer: (() -> Unit)? = null
+
+    /** The setup cards of this chat. */
+    val setup = ChatSetup(workspaceId, tools.setup, scope, { this.sessionKey }, ::handOver)
 
     /** The request id of the last run read that failed. */
     private var runReadRequestId: String? = null
@@ -226,6 +244,7 @@ class ChatConversation(
         earlierTurnOpen = waitsForEarlierTurns,
         returned = returnedTurns().map { ReturnedMessage(it.id, it.text, mayHaveArrived = !it.neverLeft) },
         keepsTooMany = turns.size >= MAXIMUM_KEPT_MESSAGES,
+        runEnd = runEnd,
     )
 
     private fun publish() {
@@ -502,11 +521,13 @@ class ChatConversation(
      */
     fun onShown() {
         isShown = true
+        setup.onShown()
         catchUp()
     }
 
     fun onHidden() {
         isShown = false
+        setup.onHidden()
     }
 
     /** Reads again what may have changed while nobody was following this chat. */
@@ -539,6 +560,7 @@ class ChatConversation(
         return try {
             val status = tools.files.sessionStatus(workspaceId, key)
             elsewhereRunId = status.runId
+            follow(status)
             if (status.running) RunAnswer.RUNNING else RunAnswer.NONE
         } catch (e: CancellationException) {
             throw e
@@ -551,6 +573,27 @@ class ChatConversation(
             runReadRequestId = (e as? RelayError)?.requestId
             RunAnswer.UNKNOWN
         }
+    }
+
+    /** A run seen going is followed; once it is over, `last_run` with the same id says how it ended. */
+    private fun follow(status: ChatSessionStatus) {
+        if (status.running) {
+            status.runId?.takeIf { it.isNotEmpty() }?.let { followedRunId = it }
+            runEnd = null
+            return
+        }
+        val last = status.lastRun ?: return
+        if (!tools.supports().sessionLastRun || last.runId != followedRunId) return
+        followedRunId = null
+        // A stop the person asked for here needs no telling.
+        if (last.outcome == SessionLastRun.Outcome.CANCELLED && last.runId == stoppedRunId) return
+        runEnd = last
+        publish()
+    }
+
+    fun dismissRunEnd() {
+        runEnd = null
+        publish()
     }
 
     /** Follows a run started elsewhere, or whose stream was lost, until it ends; then history has the answer. */
@@ -593,7 +636,10 @@ class ChatConversation(
         }
         if (token != turn) return
         setRunsElsewhere(false)
-        if (wasRunning) onTurnEnded?.invoke(this)
+        if (wasRunning) {
+            onTurnEnded?.invoke(this)
+            setup.onIdle()
+        }
     }
 
     private fun setRunsElsewhere(running: Boolean) {
@@ -639,13 +685,24 @@ class ChatConversation(
         publish()
         attachments.start()
         if (request == ConsentRequest.MESSAGE) send()
+        if (request == ConsentRequest.ANSWER) pendingAnswer?.invoke()
+        pendingAnswer = null
     }
 
     /** "Not now": the text stays in the composer; files that were never sent are let go. */
     fun declineConsent() {
         consentRequest = null
+        pendingAnswer = null
         attachments.removeWaiting()
         publish()
+    }
+
+    /** Runs [answer], which sends a card's answer, once the person agreed that it leaves the device. */
+    fun whenAllowed(answer: () -> Unit) {
+        if (isShutDown) return
+        if (tools.consent.isAllowed(workspaceId)) return answer()
+        pendingAnswer = answer
+        ask(ConsentRequest.ANSWER)
     }
 
     /** Puts [message] into the composer as a quote, above what is already typed. */
@@ -683,6 +740,123 @@ class ChatConversation(
         start(text, attachments.take())
     }
 
+    /** Starts the turn that hands a card's answer to the agent; false while this chat is busy. */
+    private fun handOver(next: SetupContinuation): Boolean {
+        val free = !isShutDown && next.sessionKey == sessionKey && phase == Phase.IDLE && historyLoaded &&
+            !runsElsewhere && !waitsForEarlierTurns
+        if (!free || !tools.consent.isAllowed(workspaceId)) return false
+        turns.firstOrNull { it.id == currentTurnId && !it.isUndecided }?.let { dropBubble(it.id) }
+        currentTurnId = null
+        undecidedRequestId = null
+        failure = null
+        runEnd = null
+        isHandOver = true
+        transcript.beginReply()
+        phase = Phase.STREAMING
+        activity = Activity.STARTING
+        runId = null
+        followedRunId = null
+        turn += 1
+        val token = turn
+        publish()
+        streamJob = scope.launch { runHandOver(next, token) }
+        return true
+    }
+
+    private suspend fun runHandOver(next: SetupContinuation, token: Int) {
+        val request = ChatTurn(sessionKey = next.sessionKey, agentKey = next.agentKey, setupActionId = next.actionId)
+        val handle = relay.openChatStream(workspaceId, request)
+        var opened = false
+        fun broken() {
+            transcript.endTurn(stopped = false, confirmed = true)
+            endHandOver(ChatFailure(ChatFailure.Kind.HAND_OVER_UNFINISHED, ChatFailure.Recovery.None, handle.requestId))
+            // The agent may still be replying: the live state says so, and then history has the reply.
+            watchRun()
+        }
+        try {
+            handle.events.collect { event ->
+                opened = true
+                if (token != turn) return@collect
+                when (event) {
+                    is ChatStreamEvent.Started -> {
+                        runId = event.runId
+                        followedRunId = event.runId
+                    }
+                    is ChatStreamEvent.Delta -> {
+                        activity = Activity.WRITING
+                        transcript.apply(event)
+                        publish()
+                    }
+                    is ChatStreamEvent.Completed -> {
+                        transcript.apply(event)
+                        isHandOver = false
+                        followedRunId = null
+                        setup.handOverEnded()
+                        finishTurn(token)
+                    }
+                    is ChatStreamEvent.Failed -> {
+                        transcript.endTurn(stopped = false, confirmed = true)
+                        followedRunId = null
+                        endHandOver(ChatFailure(ChatFailure.Kind.HAND_OVER_UNFINISHED, ChatFailure.Recovery.None, handle.requestId))
+                    }
+                    ChatStreamEvent.Stopped -> {
+                        transcript.endTurn(stopped = true)
+                        followedRunId = null
+                        endHandOver(ChatFailure(ChatFailure.Kind.ACCESS_ENDED, ChatFailure.Recovery.None, handle.requestId))
+                    }
+                    is ChatStreamEvent.Violation -> broken()
+                    is ChatStreamEvent.Thinking -> show(Activity.THINKING)
+                    is ChatStreamEvent.ToolCall -> {
+                        show(Activity.USING_TOOLS)
+                        if (event.uiAction != null) setup.onStreamedCard()
+                    }
+                    is ChatStreamEvent.Skipped -> Unit
+                }
+            }
+            if (token == turn && phase == Phase.STREAMING) broken()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (token != turn) return
+            if (opened) return broken()
+            refusedHandOver(e)
+        }
+    }
+
+    /** The turn was refused, or never left: nothing is sent again here, and the card says what is left. */
+    private suspend fun refusedHandOver(error: Exception) {
+        transcript.endTurn(stopped = false, confirmed = true)
+        val server = error as? RelayError.Server
+        val requestId = (error as? RelayError)?.requestId
+        when {
+            server?.status == 409 && server.reason == "continuation_sent" -> {
+                endHandOver(null)
+                continueHistory(turn)
+            }
+            server?.status == 409 && server.reason == "continuation_in_progress" ->
+                endHandOver(null, after = IN_PROGRESS_RECHECK)
+            server?.status == 409 && server.reason == "action_closed" -> endHandOver(null)
+            server?.status == 409 && server.code == "run_in_progress" -> {
+                endHandOver(ChatFailure(ChatFailure.Kind.HAND_OVER_BUSY, ChatFailure.Recovery.None, requestId))
+                watchRun()
+            }
+            else -> {
+                endHandOver(ChatFailure(ChatFailure.Kind.HAND_OVER_UNFINISHED, ChatFailure.Recovery.None, requestId))
+                if (mayHaveReachedServer(error)) watchRun()
+            }
+        }
+    }
+
+    private fun endHandOver(outcome: ChatFailure?, after: Duration = Duration.ZERO) {
+        isHandOver = false
+        failure = outcome
+        phase = Phase.IDLE
+        streamJob = null
+        publish()
+        setup.handOverEnded(after)
+        onTurnEnded?.invoke(this)
+    }
+
     private fun start(text: String, files: List<StagedFile>) {
         // A new chat waiting for its session key keeps its text under its local id, where a relaunch
         // finds it, until `adopt` moves it under the Gateway's key.
@@ -700,6 +874,9 @@ class ChatConversation(
         phase = Phase.STREAMING
         activity = Activity.STARTING
         runId = null
+        runEnd = null
+        followedRunId = null
+        isHandOver = false
         turn += 1
         val token = turn
         publish()
@@ -724,6 +901,7 @@ class ChatConversation(
                 when (event) {
                     is ChatStreamEvent.Started -> {
                         runId = event.runId
+                        followedRunId = event.runId
                         if (sessionKey == null) adopt(event.sessionKey)
                     }
                     is ChatStreamEvent.Delta -> {
@@ -733,10 +911,12 @@ class ChatConversation(
                     }
                     is ChatStreamEvent.Completed -> {
                         transcript.apply(event)
+                        followedRunId = null
                         finishTurn(token)
                     }
                     is ChatStreamEvent.Failed -> {
                         transcript.endTurn(stopped = false)
+                        followedRunId = null
                         end(ChatFailure.from(event, text, handle.requestId), mayHaveLanded = event.turnAccepted)
                     }
                     ChatStreamEvent.Stopped -> {
@@ -748,7 +928,11 @@ class ChatConversation(
                         end(ChatFailure(ChatFailure.Kind.UNKNOWN_OUTCOME, ChatFailure.Recovery.Reconcile(text), handle.requestId), mayHaveLanded = true)
                     }
                     is ChatStreamEvent.Thinking -> show(Activity.THINKING)
-                    is ChatStreamEvent.ToolCall -> show(Activity.USING_TOOLS)
+                    is ChatStreamEvent.ToolCall -> {
+                        show(Activity.USING_TOOLS)
+                        // A streamed card is never answered; it only says the list has a new one.
+                        if (event.uiAction != null) setup.onStreamedCard()
+                    }
                     is ChatStreamEvent.Skipped -> Unit
                 }
             }
@@ -824,6 +1008,7 @@ class ChatConversation(
         streamJob = null
         publish()
         onTurnEnded?.invoke(this)
+        setup.onIdle()
         // Read the stored turn back so ids are the Gateway's and nothing shows twice. If the read
         // fails, the reply stays as sent from this device; if a new turn starts meanwhile, the
         // read is dropped rather than trimming that turn.
@@ -853,6 +1038,7 @@ class ChatConversation(
         streamJob = null
         publish()
         onTurnEnded?.invoke(this)
+        setup.onIdle()
     }
 
     // Stop
@@ -870,7 +1056,12 @@ class ChatConversation(
         streamJob = null
         if (!elsewhere) {
             // It may have been stopped before the chat had it, so its copy stays until history was read.
-            transcript.endTurn(stopped = true, confirmed = false)
+            // A hand-over has no message of the person's that could be in doubt.
+            transcript.endTurn(stopped = true, confirmed = isHandOver)
+            if (isHandOver) {
+                isHandOver = false
+                setup.handOverEnded()
+            }
             // A chat that was never named has no history to read.
             if (key == null) handOverLatest()
         }
@@ -1047,6 +1238,8 @@ class ChatConversation(
         consentRequest = null
         turnFiles.clear()
         drafts.releaseTurns(ownTurns)
+        setup.shutdown()
+        pendingAnswer = null
         attachments.clear()
         if (phase == Phase.STREAMING) transcript.endTurn(stopped = true)
         phase = Phase.IDLE
@@ -1076,6 +1269,9 @@ class ChatConversation(
         /** A run followed by status is read again after this long; each wait is twice the last, up to the cap. */
         val FIRST_RUN_CHECK: Duration = 5.seconds
         val LAST_RUN_CHECK: Duration = 30.seconds
+
+        /** Another request is sending a card's answer; the list is read again after this long. */
+        val IN_PROGRESS_RECHECK: Duration = 3.seconds
 
         /** The chat has no status for this member: signed out, not allowed, or not known to this Gateway. */
         private val STATUS_REFUSALS = setOf(401, 403, 404)

@@ -78,7 +78,7 @@ fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () 
 
 /** An open chat, or a new one that has no session key yet. */
 @Composable
-fun ChatRoute(store: ChatStore, workspaceName: String, route: AppRoute, navigator: ShellNavigator) {
+fun ChatRoute(store: ChatStore, workspaceName: String, route: AppRoute, navigator: ShellNavigator, onSignIn: () -> Unit) {
     val state by store.state.collectAsStateWithLifecycle()
     LaunchedEffect(store) { store.ensureLoaded() }
     // A key opens at once; a new chat needs the list read first, because only then may one start.
@@ -107,6 +107,7 @@ fun ChatRoute(store: ChatStore, workspaceName: String, route: AppRoute, navigato
             onNewChat = { store.newConversation()?.let { navigator.replace(route, AppRoute.NewChat(it.id)) } },
             // A new chat named by the Gateway reopens under its key after a relaunch.
             onSessionKey = { key -> if (route is AppRoute.NewChat) navigator.replace(route, AppRoute.Chat(key)) },
+            onSignIn = onSignIn,
         )
     }
 }
