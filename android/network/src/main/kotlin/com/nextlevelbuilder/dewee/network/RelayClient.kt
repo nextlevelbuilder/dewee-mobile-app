@@ -105,7 +105,8 @@ class RelayClient private constructor(
     InboxRelay by InboxRoutes(calls),
     WorkRelay by WorkRoutes(calls),
     WorkspaceDataRelay by WorkspaceDataRoutes(calls),
-    WorkspaceControlRelay by WorkspaceControlRoutes(calls) {
+    WorkspaceControlRelay by WorkspaceControlRoutes(calls),
+    RoomRelay by RoomRoutes(calls) {
     constructor(transport: RelayTransport, tokens: AccessTokenSource) :
         this(transport, tokens, MemberCalls(transport, tokens))
 
