@@ -134,7 +134,9 @@ public struct RelayClient: Sendable {
         workspaceID: String, request: ChatTurnRequest, tokens: AccessTokenProviding
     ) async throws -> ChatTurnHandle {
         guard request.isSendable else { throw RelayError.invalidInput("chat message") }
-        let (requestID, updates) = try await openStream(workspaceID: workspaceID, body: request, tokens: tokens) {
+        let (requestID, updates) = try await openStream(
+            workspaceID: workspaceID, body: request, tokens: tokens, isContinuation: request.setupActionID != nil
+        ) {
             let update = ChatStreamUpdate(frame: $0)
             return (update, update.event.isTerminal)
         }
@@ -142,7 +144,7 @@ public struct RelayClient: Sendable {
     }
 
     private func openStream<Body: Encodable, Element: Sendable>(
-        workspaceID: String, body: Body, tokens: AccessTokenProviding,
+        workspaceID: String, body: Body, tokens: AccessTokenProviding, isContinuation: Bool = false,
         read: @escaping @Sendable (SSEFrame) -> (element: Element, isTerminal: Bool)
     ) async throws -> (String, AsyncThrowingStream<Element, Error>) {
         let call = RelayCall(
@@ -153,10 +155,10 @@ public struct RelayClient: Sendable {
         let sentID = made.correlation.requestID
         let chunks: AsyncThrowingStream<Data, Error>
         do {
-            chunks = try await openChunks(made.request, sentID: sentID)
+            chunks = try await openChunks(made.request, sentID: sentID, isContinuation: isContinuation)
         } catch let error as RelayError {
             guard let renewed = try await renewed(made, tokens: tokens, after: error) else { throw error }
-            chunks = try await openChunks(renewed, sentID: sentID)
+            chunks = try await openChunks(renewed, sentID: sentID, isContinuation: isContinuation)
         }
         let elements = AsyncThrowingStream<Element, Error> { continuation in
             let task = Task {
@@ -183,7 +185,9 @@ public struct RelayClient: Sendable {
     }
 
     /// Opens a stream, or throws why the server did not take the request.
-    private func openChunks(_ request: URLRequest, sentID: String) async throws -> AsyncThrowingStream<Data, Error> {
+    private func openChunks(
+        _ request: URLRequest, sentID: String, isContinuation: Bool
+    ) async throws -> AsyncThrowingStream<Data, Error> {
         let response: HTTPURLResponse
         let chunks: AsyncThrowingStream<Data, Error>
         do {
@@ -194,7 +198,13 @@ public struct RelayClient: Sendable {
         guard (200..<300).contains(response.statusCode) else {
             let body = await Self.refusalBody(chunks)
             try Task.checkCancellation()
-            throw RelayError.from(status: response.statusCode, body: body, response: response, sentRequestID: sentID)
+            let error = RelayError.from(status: response.statusCode, body: body, response: response, sentRequestID: sentID)
+            // Only the turn that hands over a card's answer is refused with a reason.
+            if isContinuation, response.statusCode == 409,
+               let reason = (try? JSONDecoder().decode(RelayErrorEnvelope.self, from: body))?.error.reason {
+                throw ChatContinuationRefusal(relayError: error, reason: reason)
+            }
+            throw error
         }
         return chunks
     }

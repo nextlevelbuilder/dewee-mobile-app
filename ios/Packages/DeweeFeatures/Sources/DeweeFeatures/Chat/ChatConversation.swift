@@ -36,6 +36,10 @@ public final class ChatConversation: Identifiable {
     public private(set) var transcript = ChatTranscript()
     public private(set) var phase: Phase = .idle
     public private(set) var failure: ChatFailure?
+    /// How a reply that was followed without its stream ended, until the next one begins.
+    public private(set) var runEnding: ChatRunEnding?
+    /// The setup cards of this chat.
+    public let setup: ChatSetupCards
     public private(set) var historyLoaded = false
     public private(set) var draftText: String
     /// Files that go with the next message.
@@ -95,6 +99,8 @@ public final class ChatConversation: Identifiable {
     private var tokens: AccessTokenProviding { services.tokens }
     @ObservationIgnored private var draftKey: String
     @ObservationIgnored private var runID: String?
+    /// The run that was last seen going and whose end nobody told yet.
+    @ObservationIgnored private var untoldRunID: String?
     @ObservationIgnored private var streamTask: Task<Void, Never>?
     /// The full history read under way, if any. Every caller joins it instead of starting a
     /// second read, and reconcile waits for it before reading again.
@@ -179,9 +185,14 @@ public final class ChatConversation: Identifiable {
         draftKey = key
         draftText = services.drafts.draft(for: key)
         historyLoaded = sessionKey == nil
+        setup = ChatSetupCards(services: services)
         turns = services.drafts.sentTurns(for: key)
+        setup.conversation = self
         if !turns.isEmpty { resume() }
     }
+
+    /// Whether some screen shows this chat.
+    var isOnScreen: Bool { viewers > 0 }
 
     /// Local ids of new chats start with this, so their kept drafts can be found after relaunch.
     public static let newChatPrefix = "new-"
@@ -230,6 +241,7 @@ public final class ChatConversation: Identifiable {
         }
         await decideEarlierTurns()
         followRunIfAny()
+        await setup.turnEnded()
     }
 
     /// The chat left the screen: its state is no longer asked for. A reply streaming to this device
@@ -237,6 +249,7 @@ public final class ChatConversation: Identifiable {
     public func leave() {
         viewers = max(0, viewers - 1)
         guard viewers == 0 else { return }
+        setup.leave()
         statusTask?.cancel()
         statusTask = nil
         guard phase == .following else { return }
@@ -246,6 +259,7 @@ public final class ChatConversation: Identifiable {
 
     /// The app came back to the foreground.
     func catchUp() {
+        if viewers > 0 { Task { [weak self] in await self?.setup.turnEnded() } }
         switch phase {
         case .streaming:
             turnAtReturn = turn
@@ -500,6 +514,7 @@ public final class ChatConversation: Identifiable {
             case .running(let runID):
                 let previous = followedRunID
                 followedRunID = runID ?? previous
+                untoldRunID = runID ?? untoldRunID
                 phase = .following
                 // Another run is going, so the one that was to be stopped is over. When that one never had
                 // a name, nothing tells it from this one, so the run is shown with its own Stop instead.
@@ -509,7 +524,8 @@ public final class ChatConversation: Identifiable {
                     _ = try? await followHistory(for: token)
                     guard owns(token) else { return }
                 }
-            case .idle:
+            case .idle(let lastRun):
+                tellEnding(lastRun)
                 await runEnded(token)
                 return
             case .refused:
@@ -536,6 +552,14 @@ public final class ChatConversation: Identifiable {
         }
     }
 
+    /// Says how the followed run ended. Only the server's word about that very run counts: with no
+    /// word the outcome is unknown, never completed.
+    private func tellEnding(_ lastRun: ChatLastRun?) {
+        guard let untoldRunID, services.supports.sessionLastRun else { return }
+        self.untoldRunID = nil
+        runEnding = lastRun.flatMap { $0.runID == untoldRunID ? ChatRunEnding($0) : nil } ?? .unknown
+    }
+
     /// No run is going any more (or the server stopped saying): history has the outcome.
     private func runEnded(_ token: Int) async {
         statusTask = nil
@@ -552,6 +576,7 @@ public final class ChatConversation: Identifiable {
             onTurnEnded?(self)
             await decideEarlierTurns()
         }
+        await setup.turnEnded()
     }
 
     /// Undecided messages whose run is no longer watched stay undecided, never forgotten.
@@ -696,6 +721,12 @@ public final class ChatConversation: Identifiable {
         streamTask = nil
     }
 
+    /// Records the person's yes for this workspace without sending anything.
+    public func allowAI() {
+        guard !isClosed else { return }
+        services.consent.setAllowed(true, workspaceID: workspaceID)
+    }
+
     /// Records the person's yes for this workspace, then sends the draft.
     public func allowAIAndSend() {
         guard !isClosed else { return }
@@ -712,6 +743,8 @@ public final class ChatConversation: Identifiable {
         stoppedRunID = nil
         decidesAfterRun = false
         retryDate = nil
+        runEnding = nil
+        untoldRunID = nil
         self.phase = phase
     }
 
@@ -771,6 +804,7 @@ public final class ChatConversation: Identifiable {
                 switch update.event {
                 case .started(let runID, let key):
                     self.runID = runID
+                    untoldRunID = runID
                     if sessionKey == nil, let key, !key.isEmpty { adopt(sessionKey: key) }
                 case .messageDelta(let delta) where update.files.isEmpty:
                     buffer(delta, for: token)
@@ -780,15 +814,20 @@ public final class ChatConversation: Identifiable {
                 case .messageCompleted:
                     flushDeltas()
                     transcript.apply(update)
+                    untoldRunID = nil
                     await finishTurn(token)
                 case .error(let frame):
+                    untoldRunID = nil
                     flushDeltas()
                     transcript.endTurn(stopped: false)
                     end(with: ChatFailure.from(frame: frame, turnText: text, requestID: handle.requestID), mayHaveLanded: frame.turnAccepted)
                 case .stopped:
+                    untoldRunID = nil
                     flushDeltas()
                     transcript.endTurn(stopped: true)
                     end(with: ChatFailure(kind: .accessEnded, recovery: .none, requestID: handle.requestID), mayHaveLanded: true)
+                case .setupCard:
+                    setup.streamedCard()
                 case .thinkingDelta, .unknown, .malformed:
                     break
                 }
@@ -854,6 +893,8 @@ public final class ChatConversation: Identifiable {
     }
 
     private func finishTurn(_ token: Int) async {
+        // Runs after the stored turn was read back, so a card's turn never drops that read.
+        defer { Task { [weak self] in await self?.setup.turnEnded() } }
         phase = .idle
         streamTask = nil
         let answered = turns.first { $0.id == lastTurnID }
@@ -897,12 +938,119 @@ public final class ChatConversation: Identifiable {
             retry()
         }
         onTurnEnded?(self)
+        Task { [weak self] in await self?.setup.turnEnded() }
+    }
+
+    // MARK: A setup card's turn
+
+    /// Hands a card's stored answer to the agent, in a turn that carries no message. Returns false
+    /// when the chat is not free for it now.
+    func startContinuation(_ actionID: String, agentKey: String?) -> Bool {
+        guard !isClosed, phase == .idle, historyLoaded, let sessionKey, !needsAIConsent,
+              failure?.canRetry != true else { return false }
+        failure = nil
+        liftDecided()
+        transcript.beginReply()
+        beginWork(.streaming)
+        runID = nil
+        let token = turn
+        let request = ChatTurnRequest(
+            continuing: actionID, sessionKey: sessionKey,
+            agentKey: agentKey.flatMap { ChatTurnRequest.isAgentKey($0) ? $0 : nil })
+        streamTask = Task { [weak self] in await self?.runContinuation(request, actionID: actionID, token: token) }
+        return true
+    }
+
+    private func runContinuation(_ request: ChatTurnRequest, actionID: String, token: Int) async {
+        var requestID: String?
+        do {
+            let handle = try await client.openChatTurn(workspaceID: workspaceID, request: request, tokens: tokens)
+            requestID = handle.requestID
+            guard owns(token) else { return }
+            setup.handOverTaken(actionID)
+            for try await update in handle.updates {
+                guard owns(token) else { return }
+                switch update.event {
+                case .started(let runID, _):
+                    self.runID = runID
+                    untoldRunID = runID
+                case .messageDelta(let delta) where update.files.isEmpty:
+                    buffer(delta, for: token)
+                case .messageDelta:
+                    flushDeltas()
+                    transcript.apply(update)
+                case .messageCompleted:
+                    flushDeltas()
+                    transcript.apply(update)
+                    untoldRunID = nil
+                    phase = .idle
+                    streamTask = nil
+                    onTurnEnded?(self)
+                    _ = try? await followHistory(for: token)
+                    await setup.turnEnded()
+                case .error(let frame):
+                    untoldRunID = nil
+                    switch frame.code {
+                    case "continuation_sent": break
+                    case "setup_result_delivered": setup.handOverUnanswered(actionID)
+                    default:
+                        if frame.turnAccepted { setup.handOverUnanswered(actionID) } else { setup.handOverNotSent(actionID) }
+                    }
+                    endContinuation(ChatFailure(
+                        kind: .replyFailed, recovery: frame.turnAccepted ? .reloadHistory : .none, requestID: handle.requestID))
+                case .stopped:
+                    untoldRunID = nil
+                    endContinuation(ChatFailure(kind: .accessEnded, recovery: .none, requestID: handle.requestID))
+                case .setupCard:
+                    setup.streamedCard()
+                case .thinkingDelta, .unknown, .malformed:
+                    break
+                }
+            }
+            guard owns(token), phase == .streaming else { return }
+            endContinuation(ChatFailure(kind: .unknownOutcome, recovery: .reloadHistory, requestID: requestID))
+            followRunIfAny()
+        } catch {
+            guard owns(token), !(error is CancellationError) else { return }
+            if let refusal = error as? ChatContinuationRefusal {
+                endContinuation(nil)
+                await setup.handOverRefused(actionID, reason: refusal.reason)
+                return
+            }
+            if case .server(409, "run_in_progress", _, _, _)? = error as? RelayError {
+                setup.handOverBusy(actionID)
+                endContinuation(nil)
+                followRunIfAny()
+                return
+            }
+            if requestID == nil {
+                setup.handOverNotSent(actionID)
+                let failed = ChatFailure.from(error, turnText: nil, mayHaveLanded: false)
+                endContinuation(ChatFailure(kind: failed.kind, recovery: .none, requestID: failed.requestID))
+            } else {
+                endContinuation(ChatFailure(kind: .unknownOutcome, recovery: .reloadHistory, requestID: requestID))
+                followRunIfAny()
+            }
+            await setup.turnEnded()
+        }
+    }
+
+    /// Ends a card's turn without a finished reply; no message of the person is touched.
+    private func endContinuation(_ failure: ChatFailure?) {
+        flushDeltas()
+        transcript.failReply()
+        self.failure = failure
+        phase = .idle
+        streamTask = nil
+        onTurnEnded?(self)
     }
 
     // MARK: Stop
 
     /// Stops this chat's upload or reply, and only this one.
     public func stop() {
+        // The person asked for this end, so it needs no telling.
+        untoldRunID = nil
         switch phase {
         case .uploading:
             // No message was sent yet, so there is nothing to stop on the server.
@@ -1123,8 +1271,8 @@ public final class ChatConversation: Identifiable {
                 return
             case .refused:
                 isStatusRefused = true
-            case .idle:
-                break
+            case .idle(let lastRun):
+                tellEnding(lastRun)
             }
         }
         await decide(requestID: requestID, token: token)
@@ -1196,6 +1344,7 @@ public final class ChatConversation: Identifiable {
         if phase == .streaming { transcript.endTurn(stopped: true) }
         phase = .idle
         decidesAfterRun = false
+        setup.close()
         turns = []
         turnFiles = [:]
         uploads = [:]
