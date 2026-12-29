@@ -1,0 +1,21 @@
+{
+  "schema": "AutomationState",
+  "valid": true,
+  "body": {
+    "active": true,
+    "paused_at": "2026-12-29T09:00:00Z",
+    "partial_failure": false,
+    "can_manage": true,
+    "coverage": [
+      "cron"
+    ],
+    "totals": {
+      "paused": 3,
+      "failed": 0,
+      "restored": 0,
+      "skipped_modified": 0,
+      "restore_failed": 0
+    },
+    "categories": {}
+  }
+}

@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nextlevelbuilder.dewee.BuildConfig
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.core.AiProcessor
 import com.nextlevelbuilder.dewee.chat.AnswerReport
 import com.nextlevelbuilder.dewee.chat.ChatAgent
 import com.nextlevelbuilder.dewee.chat.ChatConversation
@@ -59,6 +60,7 @@ fun ConsentDialog(
     request: ChatConversation.ConsentRequest,
     workspaceName: String,
     mentionsFiles: Boolean,
+    processor: AiProcessor?,
     onAllow: () -> Unit,
     onDecline: () -> Unit,
 ) {
@@ -70,6 +72,10 @@ fun ConsentDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.chat_consent_workspace, workspaceName), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.chat_consent_body))
+                if (processor != null) Text(stringResource(R.string.chat_consent_processor, processor.name))
+                if (processor != null && processor.fallbackNames.isNotEmpty()) {
+                    Text(stringResource(R.string.chat_consent_processor_fallback, processor.fallbackNames.joinToString(", ")))
+                }
                 if (mentionsFiles) Text(stringResource(R.string.chat_consent_files))
                 Text(stringResource(R.string.chat_consent_change))
                 TextButton(onClick = { openSafeLink(uriHandler, WebLinks.PRIVACY) }, modifier = Modifier.outdented()) { Text(stringResource(R.string.chat_consent_privacy)) }

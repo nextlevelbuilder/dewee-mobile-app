@@ -904,6 +904,23 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         "outcome" to outcome,
     )
 
+    var automationsPaused = false
+
+    private fun automations(): JsonObject = obj(
+        "active" to automationsPaused,
+        "paused_at" to if (automationsPaused) at(minutes(2)) else null,
+        "partial_failure" to false,
+        "can_manage" to true,
+        "coverage" to arr("cron", "proactive"),
+        "totals" to obj("paused" to if (automationsPaused) 3 else 0, "failed" to 0, "restored" to 0, "skipped_modified" to 0, "restore_failed" to 0),
+        "categories" to obj(
+            "cron" to obj("running" to if (automationsPaused) 0 else 2, "paused" to if (automationsPaused) 2 else 0, "cancelled" to 0),
+            "proactive" to obj("running" to if (automationsPaused) 0 else 1, "paused" to if (automationsPaused) 1 else 0, "cancelled" to 0),
+        ),
+        "running" to if (automationsPaused) 0 else 3,
+        "spend" to obj("today_usd" to 1.25, "daily_cap_usd" to 10, "cap_known" to true, "budget_paused" to false),
+    )
+
     /** Puts the whole workspace behind [server]. */
     fun serve(server: FakeServer) = with(server) {
         on("GET meta") {
@@ -921,6 +938,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
                         "session_last_run" to true,
                         "devbox" to true,
                         "devbox_control" to true,
+                        "automation_controls" to true,
                     ),
                     "console_origin" to "https://console.example.com",
                 ),
@@ -945,6 +963,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
                     "features" to JsonObject(features),
                     "computer_use" to state("unsupported"),
                     "feature_flags" to on(),
+                    "ai_processor" to obj("name" to "Anthropic", "fallback_names" to arr("OpenAI")),
                 ),
             )
         }
@@ -952,6 +971,15 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         serveWork()
         serveAdmin()
         on("GET agents") { Answer.ok(agents) }
+        on("GET automation/status") { Answer.ok(automations()) }
+        on("POST automation/pause-all") {
+            automationsPaused = true
+            Answer.ok(automations())
+        }
+        on("POST automation/resume") {
+            automationsPaused = false
+            Answer.ok(automations())
+        }
         on("GET usage") { Answer.ok(usage) }
         on("GET usage/caps") { Answer.ok(caps) }
         on("GET usage/quota") { Answer.ok(quota) }

@@ -62,6 +62,8 @@ class HttpConformanceTest {
         "schemas/workspace-admin.schema.json#/$DEFS/sources-events" to SourceEvents.serializer(),
         "schemas/workspace-admin.schema.json#/$DEFS/sources-rows" to SourceRows.serializer(),
         "schemas/workspace-admin.schema.json#/$DEFS/knowledge-entities" to KnowledgeEntityList.serializer(),
+        "schemas/automation.schema.json#/$DEFS/state" to AutomationState.serializer(),
+        "schemas/automation.schema.json#/$DEFS/pause-request" to AutomationPauseRequest.serializer(),
     )
 
     /** Answers read by a parser of their own rather than a serializer. */
@@ -172,6 +174,26 @@ class HttpConformanceTest {
         val token = RelayJson.json.decodeFromString(TokenResponse.serializer(), ConformanceSuite.read("fixtures/http/auth-exchange-ok.json"))
         assertFalse(token.toString().contains(token.accessToken))
         assertFalse(token.toString().contains(token.refreshToken))
+    }
+
+    @Test
+    fun aiProcessorIsOnlyEverWhatTheServerNamed() {
+        fun read(file: String) = RelayJson.json.decodeFromJsonElement(
+            WorkspaceCapabilities.serializer(),
+            ConformanceSuite.readUpstream(ConformanceSuite.upstreamEntries.first { it.file.endsWith("/$file") }),
+        )
+        assertEquals(AiProcessor("Anthropic", listOf("OpenAI")), read("capabilities-ai-processor.json").aiProcessor)
+        assertNull(read("capabilities-reject-unnamed-ai-processor.json").aiProcessor)
+        assertNull(read("capabilities-ok.json").aiProcessor)
+    }
+
+    @Test
+    fun anUnreadDailyLimitIsNotNoLimit() {
+        fun limit(cap: String, known: Boolean) =
+            RelayJson.json.decodeFromString(AutomationSpend.serializer(), """{"daily_cap_usd":$cap,"cap_known":$known,"budget_paused":false}""").limit
+        assertEquals(DailyLimit.Unknown, limit("null", known = false))
+        assertEquals(DailyLimit.None, limit("null", known = true))
+        assertEquals(DailyLimit.Amount(10.0), limit("10", known = true))
     }
 
     @Test

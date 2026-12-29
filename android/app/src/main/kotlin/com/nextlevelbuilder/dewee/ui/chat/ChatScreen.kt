@@ -138,6 +138,7 @@ fun ChatScreen(
             request = request,
             workspaceName = workspaceName,
             mentionsFiles = supports.chatAttachments,
+            processor = store.tools.aiProcessor(),
             onAllow = conversation::allowConsent,
             onDecline = conversation::declineConsent,
         )

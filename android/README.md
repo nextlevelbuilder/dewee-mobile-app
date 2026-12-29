@@ -53,6 +53,16 @@ person's own tasks and, for owners and admins, the tasks their teams hand in for
   scope. Where one is missing, the task says which.
 - A task links to its chat and run only when the server names them.
 
+## Pause all
+
+Every tab's header and More open the Automations screen while the server's `/meta` has
+`automation_controls` (stores in `automation/`, screens in `ui/automation/`). It shows what is
+running and today's spend; owners and admins pause and resume after confirming. Each action has a
+new idempotency key, which only its own Retry sends again, and the status is read after every write.
+A daily limit the server could not read is shown as not known, never as no limit. The consent
+question names the workspace's AI processor and fallbacks when `capabilities.ai_processor` does, and
+names nobody otherwise.
+
 ## Chat
 
 The Chats tab opens only when the workspace's `chat` capability is exactly `on`. `ChatStore` owns

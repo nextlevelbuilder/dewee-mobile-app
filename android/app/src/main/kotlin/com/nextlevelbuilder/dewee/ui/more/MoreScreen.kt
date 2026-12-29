@@ -38,6 +38,8 @@ import com.nextlevelbuilder.dewee.core.Workspace
 import com.nextlevelbuilder.dewee.more.MoreEntry
 import com.nextlevelbuilder.dewee.more.moreEntries
 import com.nextlevelbuilder.dewee.navigation.AccountRoute
+import com.nextlevelbuilder.dewee.navigation.AppRoute
+import com.nextlevelbuilder.dewee.ui.automation.AutomationEntry
 import com.nextlevelbuilder.dewee.navigation.MoreRoute
 import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.FailureBanner
@@ -67,6 +69,9 @@ fun MoreScreen(graph: AppGraph, state: WorkspaceStore.State<WorkspaceFeatures>) 
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).semantics { heading() },
         )
         notice?.let { FailureBanner(stringResource(it), requestId = null, actionLabel = null, onAction = null) }
+        if (open != null) {
+            Column(Modifier.padding(horizontal = 16.dp)) { AutomationEntry(open) { graph.navigator.open(AppRoute.Automations) } }
+        }
         SectionHeading(R.string.more_account)
         Account(state.account, graph.workspaces::refresh)
         HorizontalDivider()

@@ -13,10 +13,10 @@
     },
     "ai_processor": {
       "type": "object",
-      "required": ["name"],
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "fallback_names": {"type": "array", "items": {"type": "string"}}
+        "fallback_names": {"type": "array", "items": {"type": "string"}},
+        "other_providers": {"type": "boolean"}
       }
     }
   },

@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.AppGraph
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.ui.automation.AutomationEntry
+import com.nextlevelbuilder.dewee.ui.automation.AutomationScreen
 import com.nextlevelbuilder.dewee.core.CapabilityGroup
 import com.nextlevelbuilder.dewee.navigation.AccountRoute
 import com.nextlevelbuilder.dewee.navigation.AppRoute
@@ -216,7 +218,9 @@ private fun TabRoot(graph: AppGraph, tab: ShellTab, state: ShellState) {
         MoreScreen(graph, state)
         return
     }
-    TabHeader(tab, state.selected, state.workspaces, graph.workspaces::select)
+    TabHeader(tab, state.selected, state.workspaces, graph.workspaces::select) {
+        (state.access as? OpenWorkspace)?.let { open -> AutomationEntry(open) { graph.navigator.open(AppRoute.Automations) } }
+    }
     when (val access = state.access) {
         WorkspaceStore.Access.NotLoaded, WorkspaceStore.Access.Loading -> LoadingView()
         WorkspaceStore.Access.NoWorkspace -> StatusMessage(
@@ -278,6 +282,7 @@ private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute, 
         AppRoute.DecidedApprovals -> DecidedApprovalsScreen(features.inbox, onOpen = { navigator.open(it) }, back)
         is AppRoute.Task -> key(route) { TaskScreen(features, route.id, navigator) }
         is AppRoute.TeamTask -> key(route) { TeamTaskScreen(features, route.teamId, route.id, back) }
+        AppRoute.Automations -> AutomationScreen(graph, open.session, features.automation, back)
         is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, onOpen = { navigator.open(it) }, back) }
         AppRoute.NewAgent -> NewAgentScreen(open.session, features.agentAdmin, onOpen = { navigator.open(it) }, back)
         is AppRoute.AgentTools -> key(route) {

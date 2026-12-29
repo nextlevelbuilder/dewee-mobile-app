@@ -112,7 +112,8 @@ class RelayClient private constructor(
     WorkspaceDataRelay by WorkspaceDataRoutes(calls),
     WorkspaceControlRelay by WorkspaceControlRoutes(calls),
     AgentAdminRelay by AgentAdminRoutes(calls),
-    IntegrationRelay by IntegrationRoutes(calls) {
+    IntegrationRelay by IntegrationRoutes(calls),
+    AutomationRelay by AutomationRoutes(calls) {
     constructor(transport: RelayTransport, tokens: AccessTokenSource) :
         this(transport, tokens, MemberCalls(transport, tokens))
 
