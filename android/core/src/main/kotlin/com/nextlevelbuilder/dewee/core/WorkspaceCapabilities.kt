@@ -78,4 +78,8 @@ object CapabilityGroup {
     const val SEARCH = "search"
     const val AGENTS = "agents"
     const val SOURCES = "sources"
+    const val ACTIONS = "actions"
+    const val DEVBOX = "devbox"
+    const val DEVBOX_CONTROL = "devbox_control"
+    const val COLLAB = "collab"
 }

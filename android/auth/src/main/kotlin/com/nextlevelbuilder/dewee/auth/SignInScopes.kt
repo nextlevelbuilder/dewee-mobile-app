@@ -1,7 +1,9 @@
 package com.nextlevelbuilder.dewee.auth
 
+import com.nextlevelbuilder.dewee.core.RelaySupports
+
 /**
- * What a sign-in asks for: exactly what the screens of this app read and change, and nothing a
+ * What a sign-in asks for: exactly what the features of this app read and change, and nothing a
  * server might not know. A server refuses the whole sign-in over one scope it does not know, while
  * a known scope that is turned off is only left out of the grant. Newer scopes are therefore asked
  * for only when that server has shown that it knows them.
@@ -14,16 +16,27 @@ object SignInScopes {
     val BASE = listOf("workspaces", "chat", "work", "usage", "knowledge", "connectors")
 
     /**
-     * @param offersSearch the server's `/meta` says it serves workspace search. The scopes `search`
-     *   and `devices` came with the same or an earlier release.
-     * @param offersWorkspaceControls a capabilities answer of this server spoke of workspace features.
+     * @param supports the server's `/meta`; null while it has not answered, which asks for [BASE] only.
+     *   The scopes `search` and `devices` came with workspace search or an earlier release.
+     * @param seen scopes `/meta` has no switch for, which a capabilities answer of this server showed
+     *   it knows ([KnownServer.seen]).
      */
-    fun request(offersSearch: Boolean, offersWorkspaceControls: Boolean): List<String> = buildList {
+    fun request(supports: RelaySupports?, seen: Set<String>): List<String> = buildList {
         addAll(BASE)
-        if (offersSearch) {
+        if (supports == null) return@buildList
+        if (supports.workspaceSearch) {
             add("devices")
             add("search")
-            if (offersWorkspaceControls) add("workspace_controls")
+            // A server without search is older than these, whatever was remembered of it.
+            addAll(KnownServer.SCOPES.filter { it in seen })
         }
+        if (supports.setupActions) add("actions")
+        if (supports.devbox) {
+            add("devbox")
+            // Control is never held without the reads.
+            if (supports.devboxControl) add("devbox_control")
+        }
+        // `collab` alone means the server grants rooms to Desktop and web chat, and refuses a phone.
+        if (supports.collabMobile) add("collab")
     }
 }

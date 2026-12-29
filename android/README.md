@@ -130,7 +130,23 @@ pages for privacy, support and account deletion. Stores are in `more/`, screens 
   is signed in. It never holds a token, an email address or an identifier of a person.
 
 `SignInScopes` in `:auth` lists the scopes a sign-in asks for;
-[AUTH-SYNC.md](../docs/AUTH-SYNC.md) explains why newer ones depend on the server.
+[AUTH-SYNC.md](../docs/AUTH-SYNC.md) explains why newer ones depend on the server. `actions`,
+`devbox`, `devbox_control` and `collab` follow the `/meta` switches `setup_actions`, `devbox`,
+`devbox_control` and `collab_mobile`. `agents`, `activity` and `workspace_controls` have no switch and
+are asked for once a capabilities answer of that server spoke of them (`KnownServer`).
+
+## Adding a feature
+
+- Wire models go in `:core`, relay calls in their own `…Routes.kt` file in `:network`. The capability
+  groups (`CapabilityGroup`) and `/meta` switches (`RelaySupports`) are already declared.
+- Stores go in their own package in `:app`, screens in one under `ui/`, and are created in
+  `WorkspaceFeatures`.
+- A screen is a route: a case of `AppRoute`, or of `MoreRoute` in `navigation/MoreRoutes.kt` when More
+  lists it. A new `AppRoute` also names its group in `AppRoute.capability` (`ui/ShellModel.kt`) and is
+  drawn in `RouteContent`. A new `MoreRoute` needs `ENTRIES` and `capabilityGroup` in
+  `more/MoreEntries.kt`, its title and line in `ui/more/MoreScreen.kt`, and `MoreRouteContent`.
+- Strings go in a file of the feature's own, `strings_<feature>.xml`, in both `values/` and
+  `values-vi/`.
 
 ## Build
 

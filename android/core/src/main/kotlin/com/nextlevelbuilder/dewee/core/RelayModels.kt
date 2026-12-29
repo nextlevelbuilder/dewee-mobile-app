@@ -59,6 +59,16 @@ data class RelaySupports(
     @SerialName("chat_attachments") val chatAttachments: Boolean = false,
     @SerialName("chat_files") val chatFiles: Boolean = false,
     @SerialName("workspace_search") val workspaceSearch: Boolean = false,
+    @SerialName("session_last_run") val sessionLastRun: Boolean = false,
+    @SerialName("setup_actions") val setupActions: Boolean = false,
+    val devbox: Boolean = false,
+    @SerialName("devbox_control") val devboxControl: Boolean = false,
+    /** Rooms for Dewee Desktop and web chat. It says nothing about the mobile apps. */
+    val collab: Boolean = false,
+    /** Rooms for the iOS and Android apps. */
+    @SerialName("collab_mobile") val collabMobile: Boolean = false,
+    /** Pause all and Resume. */
+    @SerialName("automation_controls") val automationControls: Boolean = false,
 )
 
 /** `GET /workspaces`. Role and status are display hints; the server enforces access. */

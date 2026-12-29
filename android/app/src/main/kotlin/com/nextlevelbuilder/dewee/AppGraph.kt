@@ -22,7 +22,6 @@ import com.nextlevelbuilder.dewee.chat.ChatFileCache
 import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.chat.ConsentStorage
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
-import com.nextlevelbuilder.dewee.core.FeatureStatus
 import com.nextlevelbuilder.dewee.core.RelaySupports
 import com.nextlevelbuilder.dewee.more.AccountDeletionStore
 import com.nextlevelbuilder.dewee.navigation.ShellNavigator
@@ -102,7 +101,7 @@ class AppGraph(
         parent = appScope,
     ) { opened ->
         navigator.enterWorkspace(opened.workspaceId)
-        if (opened.access.value.capabilities.featureFlags != FeatureStatus.ABSENT) knownServer.showedWorkspaceControls()
+        knownServer.note(opened.access.value.capabilities)
         WorkspaceFeatures(opened, relay, drafts, aiConsent, chatFiles)
     }
 
@@ -151,7 +150,7 @@ class AppGraph(
     /** [supports] is what the server says it serves; null while it has not answered, which asks for less. */
     fun startSignIn(launcher: BrowserLauncher, supports: RelaySupports?) {
         notice.value = null
-        val scopes = SignInScopes.request(supports?.workspaceSearch == true, knownServer.offersWorkspaceControls)
+        val scopes = SignInScopes.request(supports, knownServer.seen)
         pending.put(signInFlow.start(scopes, launcher))
     }
 
@@ -223,6 +222,15 @@ private class SharedPreferencesWorkspacePreference(context: Context) : Workspace
 
 private fun knownServer(context: Context, host: String): KnownServer {
     val preferences = context.getSharedPreferences("dewee.server", Context.MODE_PRIVATE)
-    val key = "workspaceControls:$host"
-    return KnownServer(read = { preferences.getBoolean(key, false) }, write = { preferences.edit { putBoolean(key, it) } })
+    val key = "seenScopes:$host"
+    // Read until the set is first written: what an earlier version of the app remembered.
+    val earlier = "workspaceControls:$host"
+    return KnownServer(
+        read = {
+            // Copied, because the set SharedPreferences returns must not be kept.
+            preferences.getStringSet(key, null)?.toSet()
+                ?: if (preferences.getBoolean(earlier, false)) setOf(KnownServer.WORKSPACE_CONTROLS) else emptySet()
+        },
+        write = { preferences.edit { putStringSet(key, it) } },
+    )
 }
