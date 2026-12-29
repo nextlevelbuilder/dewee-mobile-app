@@ -200,8 +200,9 @@ to the people, places and things it names.
 Before the first message in a workspace leaves the device, one screen explains in plain words that
 what the person types and the files they add are sent to the AI model their workspace uses. "Allow and send" sends the
 message already written; "Not now" keeps it in the composer and sends nothing. When the server names the workspace's AI processor
-(`ai_processor` in the capabilities, with any fallbacks), the screen and Privacy and AI name them;
-otherwise nobody is named. The answer is kept
+(`ai_processor` in the capabilities, with any fallbacks), the screen and Privacy and AI name them, and
+say there are others they cannot name with `other_providers`; otherwise nobody is named. A yes covers
+the processors named when it was given, so a new name, or `other_providers` appearing, asks again. The answer is kept
 per workspace and server, can be changed in More under Privacy and AI, and is removed with the
 drafts when the sign-in ends, so the next account on the device is asked again. The account id
 from `GET /me` guards the same boundary: when a sign-in turns out to belong to someone else than the

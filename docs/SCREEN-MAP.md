@@ -44,8 +44,9 @@ Every screen of the iPhone and iPad app and where it opens. Tabs and routes are 
 |---|---|---|---|---|
 | `Main`, `SignIn` | `SignInView` | Chats, Inbox and Tasks without a sign-in | None | Self-hosted server (`Server`, `ServerSignIn`), language toggle: the app follows the device language |
 | `Workspace` | Workspace list in More, workspace menu in each tab | More, tabs | An account | Creating a workspace, partner invites |
-| `Chats` | `ChatsScreen` | Tab | `chat` | Rooms and DMs ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)) |
-| `AgentChat`, `Composer` | `ChatView`; sheets for AI data consent and reporting an answer; preview or hand-over of a delivered file | Chats, a task, the person's own approval request, an agent, Search | `chat` | Voice to draft, slash commands, thumbs up or down (the relay has no feedback route) |
+| `Chats` | `ChatsHome`: `ChatsScreen`, and `RoomsList` under a filter | Tab | `chat`; rooms need `collab` and work with chat off | |
+| `Room`, `NewRoom` | `RoomScreen`, `NewConversationSheet`, `RoomMembersSheet` | Chats | `collab`; agents need `agent_adapter` | Threads, files, search inside rooms |
+| `AgentChat`, `Composer` | `ChatView` with setup cards (`SetupCardView`); sheets for AI data consent and reporting an answer; preview or hand-over of a delivered file | Chats, a task, the person's own approval request, an agent, Search | `chat`; answering a card needs `actions` | Voice to draft, slash commands, thumbs up or down (the relay has no feedback route) |
 | `Consent` | `AIConsentView`; withdrawn in `PrivacyView` | First message in a workspace; More, Privacy and AI | None | Microphone, camera and screen: the app asks for none of them |
 | `Inbox` | `InboxScreen`, `DecidedApprovalsScreen` | Tab, Inbox | `work` | Snooze |
 | `Approve` | `ApprovalScreen`, `InteractionScreen` | Inbox | `work` | Biometric step-up |
@@ -54,18 +55,21 @@ Every screen of the iPhone and iPad app and where it opens. Tabs and routes are 
 | `Review` | `TeamTaskScreen` in `TeamTasksList.swift` | Tasks, Search | `work`, owner or admin | Revision comparison |
 | `More` | `SettingsView` | Tab | None; each workspace entry has its own capability | |
 | `Search` | `WorkspaceSearchScreen` | More | `search` | Search on the device (rule 4) |
-| `Agent` | `AgentsScreen` | More; Search starts a chat with one | `chat` | Creating or changing an agent |
+| `Agent` | `AgentsScreen`, `NewAgentScreen`, `ManageAgentScreen` | More; Search starts a chat with one | `chat`; creating and changing need `agents`, owner or admin | Editing an agent's model or instructions |
 | `Knowledge` | `KnowledgeScreen`, `DocumentScreen` | More, Search | `knowledge` | Editing |
 | `Admin` | `UsageScreen` | More | `usage` | Member management, changing a limit, any purchase link |
-| `Controls` | `FeaturesScreen` | More, Workspace features | `feature_flags`, owner or admin | Pause all and Resume |
+| `Controls` | `AutomationSheet` (Pause all, Resume, today's spend); `FeaturesScreen` | Every tab's toolbar; More, Workspace features | `automation_controls` in `/meta`; `feature_flags` with owner or admin | Changing the daily limit |
 | `Devices` | `DevicesScreen` | More | `devices` | Remote control and Emergency Stop |
-| None | `ConnectorsScreen` | More | `connectors` | Connecting a new one |
+| `DevBox` | `DevBoxesScreen`, `DevBoxScreen` | More | `devbox`; wake, sleep and stop need `devbox_control` and a box that allows it | Terminal, files, creating a box |
+| None | `ConnectorsScreen`, `ConnectorScreen`, `InstalledSkillsScreen` | More | `connectors`; reconnect and skills need owner or admin | Connecting a new one, installing a skill |
+| None | `GoogleScreen`, `AddSheetScreen`, `SourceScreen` | More, Google and data | `sources` | Choosing columns of a sheet |
+| None | `ActivityScreen`, `TraceScreen`, `EntitiesScreen` | More, Activity; Knowledge | `activity`; entities need `knowledge` | Filters |
 | `Settings` | `PrivacyView`, `SupportView`, `AboutScreen`, sign out | More | None | App lock, notification settings, theme choice |
 | `DeleteAccount` | `AccountDeletionScreen` | More, also without a workspace | An account | |
 | `States` | Loading, empty, offline, refused and stale states in each screen; unknown outcomes in chats and decisions | Every screen | None | Offline send queue |
 | `TabletChat`, `TabletInboxApprove` | At regular width: the tabs in a sidebar, the tab's list, and what is open from it side by side. With nothing open the last column says what to choose. A narrower window hides the sidebar; in a compact one the open item lies on top of its list again | Window size | None | |
 
-These artboards have no iOS screen yet: `Room`, `Thread`, `NewRoom` ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)); `MediaReview`, `ShareExt` ([#3234](https://github.com/nextlevelbuilder/dewee/issues/3234)); `Notify`, `Lock`, `Live` ([#3345](https://github.com/nextlevelbuilder/dewee/issues/3345)); `AppSheet`, `AppStore`, `AppInstall` ([#3233](https://github.com/nextlevelbuilder/dewee/issues/3233)); `Setup` ([#3229](https://github.com/nextlevelbuilder/dewee/issues/3229)); `DevBox` ([#3235](https://github.com/nextlevelbuilder/dewee/issues/3235)); `Shared` ([#3236](https://github.com/nextlevelbuilder/dewee/issues/3236)).
+These artboards have no iOS screen yet: `Thread` ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)); `MediaReview`, `ShareExt` ([#3234](https://github.com/nextlevelbuilder/dewee/issues/3234)); `Notify`, `Lock`, `Live` ([#3345](https://github.com/nextlevelbuilder/dewee/issues/3345)); `AppSheet`, `AppStore`, `AppInstall` ([#3233](https://github.com/nextlevelbuilder/dewee/issues/3233)); `Setup` ([#3229](https://github.com/nextlevelbuilder/dewee/issues/3229)); `Shared` ([#3236](https://github.com/nextlevelbuilder/dewee/issues/3236)).
 
 ## Android: what the app draws
 
@@ -75,8 +79,9 @@ Every screen of the Android app and where it opens. Routes are in `navigation/Ap
 |---|---|---|---|---|
 | `Main`, `SignIn` | Sign-in | No sign-in | None | Self-hosted server (`Server`, `ServerSignIn`), language toggle: the app follows the device language, or the one chosen for it in Android's settings |
 | `Workspace` | Workspace list in More | More | An account | Creating a workspace, partner invites |
-| `Chats` | Chats tab | Tab | `chat` | Rooms and DMs ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)) |
-| `AgentChat`, `Composer` | `Chat`, `NewChat`; dialogs for AI data consent, links that name another site, reporting an answer; opening or saving a delivered file | Chats, a task, an approval, an agent | `chat` | Voice to draft, slash commands, thumbs up or down (the relay has no feedback route) |
+| `Chats` | Chats tab, `Rooms` | Tab | `chat`; rooms need `collab` and are the tab when chat is off | |
+| `Room`, `NewRoom` | `Room`, `NewRoom`, `RoomMembers` | Chats | `collab`; agents need `agent_adapter` | Threads, files, search inside rooms |
+| `AgentChat`, `Composer` | `Chat`, `NewChat` with setup cards; dialogs for AI data consent, links that name another site, reporting an answer; opening or saving a delivered file | Chats, a task, an approval, an agent | `chat`; answering a card needs `actions` | Voice to draft, slash commands, thumbs up or down (the relay has no feedback route) |
 | `Consent` | AI data consent dialog; withdrawn under Privacy | First message, Privacy | None | Microphone, camera and screen: the app asks for none of them |
 | `Inbox` | Inbox tab, `DecidedApprovals` | Tab, Inbox | `work` | Snooze |
 | `Approve` | `Approval`, `Case` | Inbox | `work` | Biometric step-up |
@@ -89,8 +94,9 @@ Every screen of the Android app and where it opens. Routes are in `navigation/Ap
 | None | `NewAgent`, `AgentTools`, `AgentOversight` | `Agents`, `Agent` | `agents`, owner or admin | Finer tool and oversight rules |
 | `Knowledge` | `Knowledge`, `Document`, `Entities` | More, Search | `knowledge` | Editing, the graph drawing |
 | `Admin` | `Usage` | More | `usage` | Member management, changing a limit, any purchase link |
-| `Controls` | `Features` | More | `feature_flags`, owner or admin | Pause all and Resume |
+| `Controls` | `Automations` (Pause all, Resume, today's spend); `Features` | Every tab's header and More; More | `automation_controls` in `/meta`; `feature_flags` with owner or admin | Changing the daily limit |
 | `Devices` | `Devices` | More | `devices` | Remote control and Emergency Stop |
+| `DevBox` | `DevBoxes`, `DevBox` | More | `devbox`; wake, sleep and stop need `devbox_control` and a box that allows it | Terminal, files, creating a box |
 | None | `Connectors`, `Connector`, `Skills` | More | `connectors`; reconnect and skills need owner or admin | Connecting a new one, installing a skill |
 | None | `Sources`, `Source` | More | `sources` | Choosing columns of a sheet |
 | None | `Activity`, `Trace` | More | `activity` | Filters |
@@ -99,7 +105,7 @@ Every screen of the Android app and where it opens. Routes are in `navigation/Ap
 | `States` | Loading, empty, offline, refused and stale states in each screen; unknown outcomes in chats and decisions | Every screen | None | Offline send queue |
 | `TabletChat`, `TabletInboxApprove` | Navigation rail from medium width; list and detail side by side at expanded width | Window size | None | |
 
-These artboards have no Android screen yet: `Room`, `Thread`, `NewRoom` ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)); `MediaReview`, `ShareExt` ([#3234](https://github.com/nextlevelbuilder/dewee/issues/3234)); `Notify`, `Lock`, `Live` ([#3345](https://github.com/nextlevelbuilder/dewee/issues/3345)); `AppSheet`, `AppStore`, `AppInstall` ([#3233](https://github.com/nextlevelbuilder/dewee/issues/3233)); `Setup` ([#3229](https://github.com/nextlevelbuilder/dewee/issues/3229)); `DevBox` ([#3235](https://github.com/nextlevelbuilder/dewee/issues/3235)); `Shared` ([#3236](https://github.com/nextlevelbuilder/dewee/issues/3236)).
+These artboards have no Android screen yet: `Thread` ([#3230](https://github.com/nextlevelbuilder/dewee/issues/3230)); `MediaReview`, `ShareExt` ([#3234](https://github.com/nextlevelbuilder/dewee/issues/3234)); `Notify`, `Lock`, `Live` ([#3345](https://github.com/nextlevelbuilder/dewee/issues/3345)); `AppSheet`, `AppStore`, `AppInstall` ([#3233](https://github.com/nextlevelbuilder/dewee/issues/3233)); `Setup` ([#3229](https://github.com/nextlevelbuilder/dewee/issues/3229)); `Shared` ([#3236](https://github.com/nextlevelbuilder/dewee/issues/3236)).
 
 ## Repository asset hygiene note
 

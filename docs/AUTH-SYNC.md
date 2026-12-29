@@ -27,7 +27,7 @@ The Gateway registers the native apps as public first-party clients of the clien
 | Claimed by | Universal Link: entitlement `applinks:staging.app.dewee.sh` | Verified App Link: `android:autoVerify="true"` intent filter for that host and path |
 | Server association file | `/.well-known/apple-app-site-association` (Team ID + bundle id) | `/.well-known/assetlinks.json` (package + signing certificate SHA-256) |
 | Token audience | `dewee-client:dewee-ios` | `dewee-client:dewee-android` |
-| Consent page | None for a signed-in person, until the app asks for `workspace_controls`; then the page lists the permissions | On every sign-in (Android 11 and earlier may offer an unverified app in a chooser) |
+| Consent page | None for a signed-in person, until the app asks for a permission beyond reading and chat (`workspace_controls`, `agents`, `actions`, `devbox_control`, `collab` among them); then the page lists the permissions | On every sign-in (Android 11 and earlier may offer an unverified app in a chooser) |
 | Build configuration | `ios/Config/Base.xcconfig` | `android/app/build.gradle.kts` properties |
 
 - Authorization Code with PKCE S256 is required; there is no client secret, custom scheme or
@@ -41,7 +41,8 @@ The Gateway registers the native apps as public first-party clients of the clien
   stopping a task) once it has also reported workspace features. The newer scopes follow the same rule: `actions`,
   `devbox` and `devbox_control` once `/meta` says so, `collab` only when it says `collab_mobile`, and
   `agents` and `activity` once a capabilities answer has shown the feature. A sign-in refused with `invalid_scope`
-  makes the app forget what capabilities answers showed, so the next one asks for less. A known scope that is switched off
+  makes the app forget what capabilities answers showed and read `/meta` again, so the next one asks for less. A capability
+  state the app cannot read shows nothing. A known scope that is switched off
   is only left out. A sign-in made with fewer scopes reports the group as `scope_required`, and the
   screen asks the person to sign in again. Neither mobile client may hold `computer`.
 - A `401` from the relay means the token was refused before anything was done. The app refreshes once,
