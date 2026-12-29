@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.core.AgentKeys
+import com.nextlevelbuilder.dewee.ui.more.canChangeAgents
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.network.WorkspaceDataRelay
 import com.nextlevelbuilder.dewee.ui.DetailHeader
@@ -50,6 +53,14 @@ fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: Strin
                 if (agent.status.isNotBlank()) Text(agentStatusText(agent.status), style = MaterialTheme.typography.bodyLarge)
                 val chat = AppRoute.NewChat(agentKey = agent.key)
                 if (chat.isValid) Button(onClick = { onOpen(chat) }) { Text(stringResource(R.string.agent_start_chat)) }
+                if (canChangeAgents(session) && AgentKeys.isValid(agent.key)) {
+                    OutlinedButton(onClick = { onOpen(AppRoute.AgentTools(agent.key)) }) {
+                        Text(stringResource(R.string.agent_tools_title))
+                    }
+                    OutlinedButton(onClick = { onOpen(AppRoute.AgentOversight(agent.key)) }) {
+                        Text(stringResource(R.string.agent_oversight_title))
+                    }
+                }
                 SelectionContainer {
                     Text(
                         text = stringResource(R.string.agent_key, agent.key),

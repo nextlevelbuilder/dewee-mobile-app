@@ -1,0 +1,6 @@
+{
+  "schema": "GoogleSheetPickRequest",
+  "valid": false,
+  "description": "The browser picks only the file: a spreadsheet id in the start request is refused.",
+  "body": { "name": "stock", "preset": "stock", "spreadsheet_id": "synthetic" }
+}

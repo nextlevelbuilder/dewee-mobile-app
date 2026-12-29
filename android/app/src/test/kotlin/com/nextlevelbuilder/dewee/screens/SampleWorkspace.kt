@@ -49,7 +49,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         "devices" to on(),
         "search" to on(),
         "agents" to on(),
-        "sources" to state("unsupported"),
+        "sources" to on("google"),
     )
 
     fun on(vararg children: String): JsonObject =
@@ -595,6 +595,189 @@ class SampleWorkspace(private val vietnamese: Boolean) {
     private fun connector(id: String, kind: String, name: String, transport: String, status: String): JsonObject =
         obj("id" to id, "kind" to kind, "name" to name, "transport" to transport, "enabled" to true, "status" to status, "needs_reconnect" to false, "last_error_code" to null)
 
+    val skill: String = t("Weekly report", "Báo cáo tuần")
+    val calendar: String = t("Workshop deliveries", "Lịch giao hàng của xưởng")
+    val delivery: String = t("Deliver oak shelves", "Giao kệ gỗ sồi")
+    val stockSheet: String = t("Timber stock", "Tồn kho gỗ")
+    val timber: String = t("Oak boards", "Ván gỗ sồi")
+    val supplier: String = t("Northern timber yard", "Bãi gỗ phía Bắc")
+    val accountEmail: String = "owner@example.com"
+
+    /** `connected`, `pending_confirmation` and the other states of the person's Google connection; null for none. */
+    var googleStatus: String? = "connected"
+
+    fun google(): JsonObject = obj(
+        "connections" to arr(
+            *listOfNotNull(googleStatus?.let { obj("scope" to "personal", "status" to it, "google_email" to accountEmail, "products" to arr("calendar", "sheets")) })
+                .toTypedArray(),
+        ),
+        "enabled_products" to arr("calendar", "sheets"),
+        "connectable_products" to arr("calendar", "sheets"),
+        "handoff_available" to true,
+        "picker_available" to true,
+    )
+
+    private fun FakeServer.serveAdmin() {
+        on("POST agents") { Answer.ok(obj("ok" to true, "agentId" to uuid(4), "name" to it.text("name"))) }
+        on("POST agents/bookkeeper/tools") {
+            if (it.json()["validate_only"] != null) {
+                Answer.ok(
+                    obj(
+                        "validateOnly" to true,
+                        "agentId" to BOOKKEEPER_ID,
+                        "version" to "v1",
+                        "changed" to false,
+                        "current" to obj("profile" to "coding", "allow" to arr(), "deny" to arr("group:web"), "also_allow" to arr()),
+                    ),
+                )
+            } else {
+                Answer.ok(obj("ok" to true, "agentId" to BOOKKEEPER_ID, "changed" to true))
+            }
+        }
+        on("POST agents/bookkeeper/oversight") { Answer.ok(obj("agent_key" to "bookkeeper", "set" to true, "hash" to HASH)) }
+        connectors.forEach { row ->
+            val id = row.getValue("id").jsonPrimitive.content
+            on("GET connectors/$id") { Answer.ok(obj("connector" to row, "tools_reported" to false)) }
+            on("POST connectors/$id/reconnect") {
+                Answer.ok(obj("handoff_url" to "https://console.example.com/connectors/reconnect", "expires_at" to now.plus(minutes(10)).toString()))
+            }
+        }
+        on("GET installed") {
+            Answer.ok(obj("items" to arr(obj("name" to skill, "version" to "1.2.0", "source" to "workspace", "status" to "active"))))
+        }
+        on("GET connectors/google") { Answer.ok(google()) }
+        on("POST connectors/google/connect") {
+            googleStatus = "pending_authorization"
+            Answer.ok(
+                obj(
+                    "authorization_url" to "https://accounts.google.com/o/oauth2/v2/auth?state=sample",
+                    "scope" to "personal",
+                    "products" to arr("calendar", "sheets"),
+                    "expires_at" to now.plus(minutes(10)).toString(),
+                ),
+            )
+        }
+        on("DELETE connectors/google") {
+            googleStatus = null
+            Answer.ok(obj("disconnected" to true))
+        }
+        on("POST connectors/google/sheets/pick") {
+            Answer.ok(
+                obj(
+                    "pick_id" to uuid(91),
+                    "picker_url" to "https://gateway.example.com/v1/integrations/google/picker#sample",
+                    "expires_at" to now.plus(minutes(10)).toString(),
+                ),
+            )
+        }
+        on("GET connectors/google/sheets/pick/${uuid(91)}") { Answer.ok(obj("status" to "completed", "binding_id" to uuid(93))) }
+        on("GET sources/bindings") {
+            Answer.ok(
+                obj(
+                    "bindings" to arr(
+                        binding(uuid(92), "deliveries", "calendar", "workspace", calendar),
+                        binding(uuid(93), "stock", "table", "personal", stockSheet),
+                    ),
+                ),
+            )
+        }
+        on("GET sources/events") {
+            Answer.ok(
+                obj(
+                    "source" to obj("name" to "deliveries"),
+                    "snapshot_at" to now.toString(),
+                    "from" to now.toString(),
+                    "to" to now.plus(days(30)).toString(),
+                    "events" to arr(
+                        obj("title" to delivery, "start" to now.plus(days(2)).toString(), "end" to now.plus(days(2)).plus(hours(1)).toString(), "all_day" to false, "attendees_count" to 2),
+                    ),
+                    "truncated" to false,
+                ),
+            )
+        }
+        on("GET sources/rows") {
+            val product = t("Product", "Sản phẩm")
+            val left = t("Left", "Còn lại")
+            Answer.ok(
+                obj(
+                    "source" to obj("name" to "stock"),
+                    "snapshot_at" to now.toString(),
+                    "range" to "A1:B3",
+                    "columns" to arr(obj("name" to product, "type" to "string"), obj("name" to left, "type" to "number")),
+                    "rows" to arr(obj(product to timber, left to 42)),
+                    "total_rows" to 1,
+                    "offset" to 0,
+                    "limit" to 100,
+                ),
+            )
+        }
+        on("GET activity") {
+            Answer.ok(
+                obj(
+                    "rows" to arr(
+                        activity("agent.run", "succeeded", uuid(94), minutes(5)),
+                        activity("message.send", "denied", null, hours(2)),
+                    ),
+                    "next_cursor" to null,
+                ),
+            )
+        }
+        on("GET traces/${uuid(94)}") {
+            Answer.ok(
+                obj(
+                    "trace" to obj(
+                        "id" to uuid(94),
+                        "name" to runningTask,
+                        "status" to "completed",
+                        "started_at" to at(minutes(5)),
+                        "duration_ms" to 4_200,
+                        "cost" to 0.04,
+                        "tokens" to obj("input" to 12_400, "output" to 900),
+                        "spans" to arr(
+                            span("s1", null, "agent", bookkeeper, 4_200),
+                            span("s2", "s1", "tool_call", "read_file", 320),
+                        ),
+                    ),
+                ),
+            )
+        }
+        on("GET knowledge/entities") {
+            Answer.ok(
+                obj(
+                    "entities" to arr(
+                        obj("id" to uuid(95), "name" to supplier, "entity_type" to "supplier", "description" to t("Delivers oak every second week.", "Giao gỗ sồi hai tuần một lần.")),
+                    ),
+                ),
+            )
+        }
+    }
+
+    private fun binding(id: String, name: String, kind: String, scope: String, title: String): JsonObject =
+        obj("id" to id, "name" to name, "source" to "google", "kind" to kind, "scope" to scope, "title" to title, "owned" to true)
+
+    private fun activity(action: String, outcome: String, trace: String?, ago: Duration): JsonObject = obj(
+        *listOfNotNull(
+            "at" to at(ago),
+            "action" to action,
+            "outcome" to outcome,
+            "target" to obj("type" to "agent"),
+            "actor_chain" to arr(obj("kind" to "agent", "name" to bookkeeper)),
+            trace?.let { "trace_ref" to it },
+        ).toTypedArray(),
+    )
+
+    private fun span(id: String, parent: String?, type: String, name: String, millis: Int): JsonObject = obj(
+        *listOfNotNull(
+            "id" to id,
+            parent?.let { "parent_id" to it },
+            "type" to type,
+            "name" to name,
+            "status" to "completed",
+            "started_at" to at(minutes(5)),
+            "duration_ms" to millis,
+        ).toTypedArray(),
+    )
+
     val feature: String = t("Agents may search the web", "Agent được tìm kiếm trên web")
 
     var flags: List<JsonObject> = listOf(
@@ -690,6 +873,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         }
         serveChat()
         serveWork()
+        serveAdmin()
         on("GET agents") { Answer.ok(agents) }
         on("GET usage") { Answer.ok(usage) }
         on("GET usage/caps") { Answer.ok(caps) }

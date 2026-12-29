@@ -1,0 +1,8 @@
+{
+  "schema": "AgentOversightRequest",
+  "valid": true,
+  "body": {
+    "action": "clear",
+    "expected_hash": "previous-hash"
+  }
+}

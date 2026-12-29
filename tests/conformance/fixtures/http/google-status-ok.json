@@ -1,0 +1,23 @@
+{
+  "connections": [
+    {
+      "scope": "personal",
+      "status": "pending_confirmation",
+      "google_email": "owner@example.com",
+      "products": [
+        "calendar",
+        "sheets"
+      ]
+    }
+  ],
+  "enabled_products": [
+    "calendar",
+    "sheets"
+  ],
+  "connectable_products": [
+    "calendar",
+    "sheets"
+  ],
+  "handoff_available": true,
+  "picker_available": true
+}

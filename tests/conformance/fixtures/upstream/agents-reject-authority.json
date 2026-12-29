@@ -1,0 +1,10 @@
+{
+  "schema": "AgentCreateRequest",
+  "valid": false,
+  "body": {
+    "name": "Customer support",
+    "owner_ids": [
+      "another-member"
+    ]
+  }
+}

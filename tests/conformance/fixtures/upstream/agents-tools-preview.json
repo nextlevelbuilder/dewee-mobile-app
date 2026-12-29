@@ -1,0 +1,11 @@
+{
+  "schema": "AgentToolsRequest",
+  "valid": true,
+  "body": {
+    "validate_only": true,
+    "deny_add": [
+      "exec"
+    ],
+    "expected_version": "2026-12-15T00:00:00Z"
+  }
+}

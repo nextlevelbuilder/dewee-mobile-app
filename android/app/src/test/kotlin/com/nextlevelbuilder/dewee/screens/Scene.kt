@@ -259,6 +259,78 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         openMore(R.string.more_connectors)
         sees(sample.connector)
     }),
+    NEW_AGENT({
+        openMore(R.string.more_agents)
+        tap(R.string.agent_new_title)
+        sees(R.string.agent_new_note)
+    }),
+    AGENT_TOOLS({
+        openAgentScreen(R.string.agent_tools_title)
+        sees(R.string.agent_tools_note)
+    }),
+    AGENT_OVERSIGHT({
+        openAgentScreen(R.string.agent_oversight_title)
+        sees(R.string.agent_oversight_unread)
+    }),
+    AGENT_CHANGE_WAITING({
+        server.on("POST agents/bookkeeper/oversight") {
+            Answer.Body(
+                202,
+                obj(
+                    "approval" to obj(
+                        "status" to "pending",
+                        "approval_id" to SampleWorkspace.uuid(11),
+                        "decision_deadline" to sample.now.plusSeconds(3_600).toString(),
+                        "self_decided" to true,
+                        "interaction_path" to "interactions/${SampleWorkspace.uuid(11)}",
+                    ),
+                ),
+            )
+        }
+        openAgentScreen(R.string.agent_oversight_title)
+        tap(R.string.agent_oversight_ask)
+        sees(R.string.agent_oversight_ask_title)
+        tap(R.string.agent_oversight_ask)
+        sees(R.string.agent_approval_finish)
+    }),
+    CONNECTOR({
+        openMore(R.string.more_connectors)
+        tapRow(sample.t("Delivery calendar", "Lịch giao hàng"))
+        sees(R.string.connector_reconnect)
+    }),
+    SKILLS({
+        openMore(R.string.more_connectors)
+        tapRow(string(R.string.skills_title))
+        sees(sample.skill)
+    }),
+    SOURCES({
+        openMore(R.string.sources_title)
+        sees(sample.calendar)
+    }),
+    SOURCE_EVENTS({
+        openMore(R.string.sources_title)
+        tapRow(sample.calendar)
+        sees(sample.delivery)
+    }),
+    SOURCE_ROWS({
+        openMore(R.string.sources_title)
+        tapRow(sample.stockSheet)
+        sees(sample.timber)
+    }),
+    ACTIVITY({
+        openMore(R.string.activity_title)
+        sees(R.string.activity_see_trace)
+    }),
+    TRACE({
+        openMore(R.string.activity_title)
+        tapRow(string(R.string.activity_see_trace))
+        sees(R.string.trace_steps)
+    }),
+    ENTITIES({
+        openMore(R.string.more_knowledge)
+        tap(R.string.entities_title)
+        sees(sample.supplier)
+    }),
     FEATURES({
         openMore(R.string.more_features)
         sees(sample.feature)
@@ -387,6 +459,12 @@ internal fun ScreenRobot.openMore(entry: Int) {
     launch()
     tapTab(ShellTab.MORE)
     tapRowTitled(string(entry))
+}
+
+private fun ScreenRobot.openAgentScreen(button: Int) {
+    openMore(R.string.more_agents)
+    tapRow(sample.bookkeeper)
+    tap(button)
 }
 
 internal fun ScreenRobot.search(words: String) {

@@ -36,9 +36,9 @@ Where the published schema gives another answer, `published` holds that answer a
 why the client differs. The names of mirrored files follow upstream, so a file named `…-reject-…` can
 have `expect: accept`. `upstream_sha256` pins each mirror; never edit one, mirror it again.
 
-Upstream golden files for routes the apps do not call are left out: creating agents, agent tools and
-oversight (with their pending approvals), feature change requests, sources and Google connections. Add
-them with the change that first calls those routes.
+Upstream golden files for routes the apps do not call are left out, such as feature change requests.
+Add them with the change that first calls those routes. The `*-request` mirrors of agent changes and of
+the Google sheet picker pin what an app may send, so there is nothing for it to decode.
 
 ## What the platforms must do with each fixture
 

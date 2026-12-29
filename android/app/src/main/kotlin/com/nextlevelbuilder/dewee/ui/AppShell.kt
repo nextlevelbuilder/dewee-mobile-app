@@ -47,7 +47,10 @@ import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.navigation.MoreRoute
 import com.nextlevelbuilder.dewee.navigation.ShellNavigator
 import com.nextlevelbuilder.dewee.ui.more.AccountRouteContent
+import com.nextlevelbuilder.dewee.ui.more.AgentOversightScreen
+import com.nextlevelbuilder.dewee.ui.more.AgentToolsScreen
 import com.nextlevelbuilder.dewee.ui.more.MoreRouteContent
+import com.nextlevelbuilder.dewee.ui.more.NewAgentScreen
 import com.nextlevelbuilder.dewee.ui.more.MoreScreen
 import com.nextlevelbuilder.dewee.ui.theme.LocalAttentionColors
 import com.nextlevelbuilder.dewee.ui.work.AgentScreen
@@ -269,6 +272,13 @@ private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute, 
         is AppRoute.Task -> key(route) { TaskScreen(features, route.id, navigator) }
         is AppRoute.TeamTask -> key(route) { TeamTaskScreen(features, route.teamId, route.id, back) }
         is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, onOpen = { navigator.open(it) }, back) }
+        AppRoute.NewAgent -> NewAgentScreen(open.session, features.agentAdmin, onOpen = { navigator.open(it) }, back)
+        is AppRoute.AgentTools -> key(route) {
+            AgentToolsScreen(open.session, features, route.key, onOpen = { navigator.open(it) }, back)
+        }
+        is AppRoute.AgentOversight -> key(route) {
+            AgentOversightScreen(open.session, features.agentAdmin, route.key, onOpen = { navigator.open(it) }, back)
+        }
         is MoreRoute -> MoreRouteContent(graph, open.session, features, route)
         is AccountRoute -> Unit // Drawn by AccountRouteContent, with or without a workspace.
     }

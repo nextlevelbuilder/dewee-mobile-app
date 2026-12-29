@@ -57,6 +57,11 @@ fun KnowledgeScreen(store: KnowledgeStore, onOpen: (AppRoute) -> Unit, onBack: (
             true
         }
         val results = found
+        if (results == null) {
+            TextButton(onClick = { onOpen(MoreRoute.Entities) }, modifier = Modifier.padding(horizontal = 4.dp)) {
+                Text(stringResource(R.string.entities_title))
+            }
+        }
         if (results != null) {
             TextButton(onClick = store.results::clear, modifier = Modifier.padding(horizontal = 4.dp)) { Text(stringResource(R.string.more_knowledge_all)) }
             val state by results.live.state.collectAsStateWithLifecycle()

@@ -130,9 +130,11 @@ private val MoreEntry.title: Int
     get() = when (route) {
         MoreRoute.Search -> R.string.more_search
         MoreRoute.Agents -> R.string.more_agents
-        MoreRoute.Knowledge, is MoreRoute.Document -> R.string.more_knowledge
+        MoreRoute.Knowledge, is MoreRoute.Document, MoreRoute.Entities -> R.string.more_knowledge
         MoreRoute.Usage -> R.string.more_usage
-        MoreRoute.Connectors -> R.string.more_connectors
+        MoreRoute.Connectors, is MoreRoute.Connector, MoreRoute.Skills -> R.string.more_connectors
+        MoreRoute.Sources, is MoreRoute.Source -> R.string.sources_title
+        MoreRoute.Activity, is MoreRoute.Trace -> R.string.activity_title
         MoreRoute.Devices -> R.string.more_devices
         MoreRoute.Features -> R.string.more_features
     }
@@ -142,9 +144,11 @@ private val MoreEntry.body: Int
     get() = when (route) {
         MoreRoute.Search -> R.string.more_search_body
         MoreRoute.Agents -> R.string.more_agents_body
-        MoreRoute.Knowledge, is MoreRoute.Document -> R.string.more_knowledge_body
+        MoreRoute.Knowledge, is MoreRoute.Document, MoreRoute.Entities -> R.string.more_knowledge_body
         MoreRoute.Usage -> R.string.more_usage_body
-        MoreRoute.Connectors -> R.string.more_connectors_body
+        MoreRoute.Connectors, is MoreRoute.Connector, MoreRoute.Skills -> R.string.more_connectors_body
+        MoreRoute.Sources, is MoreRoute.Source -> R.string.sources_title_body
+        MoreRoute.Activity, is MoreRoute.Trace -> R.string.activity_title_body
         MoreRoute.Devices -> R.string.more_devices_body
         MoreRoute.Features -> R.string.more_features_body
     }

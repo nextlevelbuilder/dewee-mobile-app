@@ -85,12 +85,15 @@ Every screen of the Android app and where it opens. Routes are in `navigation/Ap
 | `Review` | `TeamTask` | Tasks, Search | `work`, owner or admin | Revision comparison |
 | `More` | More tab | Tab | None; each entry has its own capability | |
 | `Search` | `Search` | More | `search` | Search on the device (rule 4) |
-| `Agent` | `Agents`, `Agent` | More, Search | `chat` | Creating or changing an agent |
-| `Knowledge` | `Knowledge`, `Document` | More, Search | `knowledge` | Editing |
+| `Agent` | `Agents`, `Agent` | More, Search | `chat` | Editing an agent's model or instructions |
+| None | `NewAgent`, `AgentTools`, `AgentOversight` | `Agents`, `Agent` | `agents`, owner or admin | Finer tool and oversight rules |
+| `Knowledge` | `Knowledge`, `Document`, `Entities` | More, Search | `knowledge` | Editing, the graph drawing |
 | `Admin` | `Usage` | More | `usage` | Member management, changing a limit, any purchase link |
 | `Controls` | `Features` | More | `feature_flags`, owner or admin | Pause all and Resume |
 | `Devices` | `Devices` | More | `devices` | Remote control and Emergency Stop |
-| None | `Connectors` | More | `connectors` | Connecting a new one |
+| None | `Connectors`, `Connector`, `Skills` | More | `connectors`; reconnect and skills need owner or admin | Connecting a new one, installing a skill |
+| None | `Sources`, `Source` | More | `sources` | Choosing columns of a sheet |
+| None | `Activity`, `Trace` | More | `activity` | Filters |
 | `Settings` | `Privacy`, `Support`, `About`, `Licences`, sign out | More | None | App lock, notification settings, theme choice |
 | `DeleteAccount` | `AccountDeletion` | More, also without a workspace | An account | |
 | `States` | Loading, empty, offline, refused and stale states in each screen; unknown outcomes in chats and decisions | Every screen | None | Offline send queue |

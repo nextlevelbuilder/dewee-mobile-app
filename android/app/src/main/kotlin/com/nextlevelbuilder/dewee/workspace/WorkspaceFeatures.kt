@@ -1,10 +1,13 @@
 package com.nextlevelbuilder.dewee.workspace
 
+import com.nextlevelbuilder.dewee.agents.AgentAdminStore
 import com.nextlevelbuilder.dewee.chat.AiConsentStore
 import com.nextlevelbuilder.dewee.chat.ChatFileCache
 import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.chat.ChatTools
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
+import com.nextlevelbuilder.dewee.integrations.ReconnectStore
+import com.nextlevelbuilder.dewee.integrations.SourcesStore
 import com.nextlevelbuilder.dewee.more.MoreStores
 import com.nextlevelbuilder.dewee.network.RelayClient
 import com.nextlevelbuilder.dewee.work.ApprovalDesk
@@ -42,6 +45,9 @@ class WorkspaceFeatures(
     val caseDesk = CaseDesk(session, relay)
     val taskDesk = TaskDesk(session, relay)
     val more = MoreStores(session, relay, relay)
+    val agentAdmin = AgentAdminStore(session, relay)
+    val reconnect = ReconnectStore(session, relay, consoleOrigin = { relay.meta().consoleOrigin })
+    val sources = SourcesStore(session, relay)
 
     init {
         session.onRefresh { chats.onForeground() }
