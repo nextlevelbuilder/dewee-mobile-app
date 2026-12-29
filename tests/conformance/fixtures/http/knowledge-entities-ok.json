@@ -1,12 +1,14 @@
 {
   "entities": [
     {
+      "id": "ent-1",
       "name": "Công ty Minh Anh",
       "entity_type": "organization",
       "description": "Nhà cung cấp",
       "confidence": 0.9
     },
     {
+      "id": "ent-2",
       "name": "SP-01",
       "entity_type": "product"
     }

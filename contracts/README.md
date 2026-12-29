@@ -26,18 +26,18 @@ fork of an upstream schema. See [docs/CONTRACTS.md](../docs/CONTRACTS.md).
 
 The Gateway publishes the client relay as OpenAPI 3.1
 ([dewee#4257](https://github.com/nextlevelbuilder/dewee/issues/4257)). Two sources are `pinned` to
-contract version `2026-12-28`, both at `nextlevelbuilder/dewee` `dev` commit
-`19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e`, under
+contract version `2026-12-29`, both at `nextlevelbuilder/dewee` `dev` commit
+`33f72aba39ceee919a6dcdb23810338ace76d495`, under
 `apps/dewee-app/contracts/client-api/v1/` (private repository):
 
 | Source | File | Digest |
 |---|---|---|
-| `dewee-client-relay-v1` | [`openapi.json`](https://github.com/nextlevelbuilder/dewee/blob/19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e/apps/dewee-app/contracts/client-api/v1/openapi.json) | `sha256:3af79462b2b2a8359d1de03bae07adde6bc2ab7e00088a4364d8953819a68980` |
-| `dewee-collab-rooms-v0` | [`collab-v0.schema.json`](https://github.com/nextlevelbuilder/dewee/blob/19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e/apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json) | `sha256:2e1c885768159f9b7168f394fd90897b53b88b5a639a804270f193cd6da1b202` |
+| `dewee-client-relay-v1` | [`openapi.json`](https://github.com/nextlevelbuilder/dewee/blob/33f72aba39ceee919a6dcdb23810338ace76d495/apps/dewee-app/contracts/client-api/v1/openapi.json) | `sha256:454673be85d55e1a5edd54c1e8421a03e7761c959888d5a10792ac3b5ad49f06` |
+| `dewee-collab-rooms-v0` | [`collab-v0.schema.json`](https://github.com/nextlevelbuilder/dewee/blob/33f72aba39ceee919a6dcdb23810338ace76d495/apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json) | `sha256:2e1c885768159f9b7168f394fd90897b53b88b5a639a804270f193cd6da1b202` |
 
 Both digests equal the entries of the upstream manifest. The room schema calls itself mutable until
-interoperability testing completes, and the relay does not yet let the iOS or Android client hold its
-`collab` scope: the apps must not request that scope.
+interoperability testing completes. The apps ask for the `collab` scope only where `/meta` says
+`collab_mobile`.
 
 To check a new upstream revision, export the file from that commit and compare its SHA-256 with
 `schema_digest` (`git show <commit>:<path> | sha256sum`).

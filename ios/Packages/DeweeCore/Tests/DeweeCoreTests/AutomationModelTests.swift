@@ -34,6 +34,16 @@ final class AutomationModelTests: XCTestCase {
         XCTAssertThrowsError(try state("automation-status-reject-missing-can-manage.json"))
     }
 
+    func testOtherProvidersMeansTheNamesAreNotTheWholeList() throws {
+        func others(_ field: String) throws -> Bool? {
+            try JSONDecoder().decode(AIProcessor.self, from: Data(#"{"name":"Example AI"\#(field)}"#.utf8)).otherProviders
+        }
+        XCTAssertEqual(try others(""), false)
+        XCTAssertEqual(try others(#","other_providers":false"#), false)
+        XCTAssertEqual(try others(#","other_providers":true"#), true)
+        XCTAssertEqual(try others(#","other_providers":"some""#), true, "anything unclear never claims a complete list")
+    }
+
     func testAIProcessorNamesFallbacksAndIsNeverGuessed() throws {
         func processor(_ file: String) throws -> AIProcessor? {
             try JSONDecoder().decode(WorkspaceCapabilities.self, from: ConformanceFixtures.data("fixtures/http/\(file)")).aiProcessor

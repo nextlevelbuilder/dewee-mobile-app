@@ -100,15 +100,19 @@ public struct AIProcessor: Decodable, Equatable, Sendable {
     public let name: String
     /// Other companies the same data can go to when the first cannot answer.
     public let fallbackNames: [String]
+    /// Data can also go to a provider the answer cannot name, so the names are not the whole list.
+    public let otherProviders: Bool
 
     enum CodingKeys: String, CodingKey {
         case name
         case fallbackNames = "fallback_names"
+        case otherProviders = "other_providers"
     }
 
-    public init(name: String, fallbackNames: [String] = []) {
+    public init(name: String, fallbackNames: [String] = [], otherProviders: Bool = false) {
         self.name = name
         self.fallbackNames = fallbackNames
+        self.otherProviders = otherProviders
     }
 
     /// A list of fallbacks that cannot be read refuses the whole value: naming one company while
@@ -118,5 +122,8 @@ public struct AIProcessor: Decodable, Equatable, Sendable {
         name = try container.decodeID(.name)
         fallbackNames = try container.decodeIfPresent([String].self, forKey: .fallbackNames)?
             .filter { !$0.isEmpty } ?? []
+        // Anything but an absence or `false` is read as "there are others": the list is never called complete.
+        let others = try container.decodeIfPresent(JSONValue.self, forKey: .otherProviders)
+        otherProviders = others.map { $0 != .null && $0.boolValue != false } ?? false
     }
 }

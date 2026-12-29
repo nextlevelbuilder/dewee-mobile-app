@@ -63,7 +63,18 @@ class HttpConformanceTest {
         "schemas/workspace-admin.schema.json#/$DEFS/sources-rows" to SourceRows.serializer(),
         "schemas/workspace-admin.schema.json#/$DEFS/knowledge-entities" to KnowledgeEntityList.serializer(),
         "schemas/automation.schema.json#/$DEFS/state" to AutomationState.serializer(),
-        "schemas/automation.schema.json#/$DEFS/pause-request" to AutomationPauseRequest.serializer(),
+        "schemas/automation.schema.json" to AutomationState.serializer(),
+        "schemas/agent-changes.schema.json#/$DEFS/created" to AgentCreated.serializer(),
+        "schemas/agent-changes.schema.json#/$DEFS/pending" to AgentApprovalEnvelope.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/reconnect" to ConnectorHandoff.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/googleStatus" to GoogleStatus.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/googleConnect" to GoogleConnectStart.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/pickStart" to SheetPickStart.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/pickStatus" to SheetPickStatus.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/bindings" to SourceBindingList.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/events" to SourceEvents.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/rows" to SourceRows.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/entities" to KnowledgeEntityList.serializer(),
     )
 
     /** Answers read by a parser of their own rather than a serializer. */
@@ -73,6 +84,11 @@ class HttpConformanceTest {
         "schemas/workspace-admin.schema.json#/$DEFS/installed" to InstalledList::parse,
         "schemas/workspace-admin.schema.json#/$DEFS/activity" to ActivityPage::parse,
         "schemas/workspace-admin.schema.json#/$DEFS/trace" to Trace::parse,
+        "schemas/agent-changes.schema.json#/$DEFS/toolsPreview" to ToolPolicy::parse,
+        "schemas/agent-changes.schema.json#/$DEFS/oversight" to AgentChangeAnswer::parse,
+        "schemas/integrations.schema.json#/$DEFS/connector" to ConnectorDetail::parse,
+        "schemas/integrations.schema.json#/$DEFS/installed" to InstalledList::parse,
+        "schemas/integrations.schema.json#/$DEFS/activity" to ActivityPage::parse,
     )
 
     /** What the app writes itself: a mirror here pins the fields it may send. */
@@ -81,6 +97,7 @@ class HttpConformanceTest {
         "schemas/workspace-admin.schema.json#/$DEFS/agent-tools-request" to SentTools.serializer(),
         "schemas/workspace-admin.schema.json#/$DEFS/agent-oversight-request" to SentOversight.serializer(),
         "schemas/workspace-admin.schema.json#/$DEFS/google-sheet-pick-request" to SheetPickRequest.serializer(),
+        "schemas/automation.schema.json#/$DEFS/pause-request" to AutomationPauseRequest.serializer(),
     )
 
     private val strict = Json { ignoreUnknownKeys = false }
@@ -182,7 +199,7 @@ class HttpConformanceTest {
             WorkspaceCapabilities.serializer(),
             ConformanceSuite.readUpstream(ConformanceSuite.upstreamEntries.first { it.file.endsWith("/$file") }),
         )
-        assertEquals(AiProcessor("Anthropic", listOf("OpenAI")), read("capabilities-ai-processor.json").aiProcessor)
+        assertEquals(AiProcessor("Anthropic", listOf("OpenAI"), otherProviders = true), read("capabilities-ai-processor.json").aiProcessor)
         assertNull(read("capabilities-reject-unnamed-ai-processor.json").aiProcessor)
         assertNull(read("capabilities-ok.json").aiProcessor)
     }

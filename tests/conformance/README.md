@@ -28,7 +28,7 @@ response, and every token value is a non-functional placeholder.
 | `relay_fixtures` | Approvals, interactions, tasks, teams, run timeline, account deletion, usage, search, devices, feature flags, agents, media upload, session status | A loader reads an entry once its app decodes that route |
 | `upstream_fixtures` | The upstream mirrors of routes the apps decode | Decode `body` of the file, not the file itself. For `ChatStreamFrame`, `body` is `{event, data}` |
 | `staged_fixtures` | Setup cards, the continuation turn and DevBoxes, hand-written and mirrored (`upstream_sha256`, read `body`) | No app has to decode them yet. A loader picks entries by `schema` once its app decodes that route |
-| `vectors` | Room contract vectors | None yet: the apps cannot request the `collab` scope |
+| `vectors` | Room contract vectors | Both apps check their room models against them |
 
 Entries share one shape: `file`, `route`, `schema`, `component` (the published OpenAPI component),
 `expect`, `case`, and for a `reject` entry `expect_error`. `expect` is always what the **client** does.
