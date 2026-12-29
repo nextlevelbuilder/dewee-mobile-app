@@ -12,4 +12,5 @@ class ChatTools(
     /** Read each time, because a refresh may turn an optional route on or off. */
     val supports: () -> RelaySupports,
     val readAgents: suspend () -> AgentList,
+    val setup: SetupTools? = null,
 )

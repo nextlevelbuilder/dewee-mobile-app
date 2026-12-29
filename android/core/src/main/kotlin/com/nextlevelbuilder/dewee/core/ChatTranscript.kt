@@ -104,6 +104,11 @@ class ChatTranscript {
         return id
     }
 
+    /** Opens an empty streaming reply with no message of the person's before it. */
+    fun beginReply() {
+        local += ChatMessage(nextLocalId(), ChatMessage.Role.ASSISTANT, "", ChatMessage.Delivery.STREAMING)
+    }
+
     /** Applies one stream event to the open reply. */
     fun apply(event: ChatStreamEvent) {
         val index = local.indexOfLast { it.delivery == ChatMessage.Delivery.STREAMING }

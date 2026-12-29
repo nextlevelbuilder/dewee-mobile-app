@@ -82,6 +82,7 @@ fun ConsentDialog(
                         when (request) {
                             ChatConversation.ConsentRequest.MESSAGE -> R.string.chat_consent_allow_send
                             ChatConversation.ConsentRequest.FILES -> R.string.chat_consent_allow
+                            ChatConversation.ConsentRequest.ANSWER -> R.string.chat_consent_allow_send
                         },
                     ),
                 )

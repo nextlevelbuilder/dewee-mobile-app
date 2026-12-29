@@ -50,6 +50,42 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
     CONVERSATION({
         openConversation()
     }),
+    SETUP_CHOICE({
+        sample.actions = listOf(sample.choiceCard())
+        openChatWithCard()
+        sees(R.string.setup_send_answer)
+    }),
+    SETUP_COMMAND({
+        sample.actions = listOf(sample.commandCard())
+        openChatWithCard()
+        sees(R.string.setup_run_command)
+    }),
+    SETUP_SECRET({
+        sample.actions = listOf(sample.secretCard())
+        openChatWithCard()
+        sees(R.string.setup_open_console)
+    }),
+    SETUP_OWED({
+        sample.actions = listOf(sample.choiceCard(status = "resolved", owed = true))
+        openChatWithCard()
+        sees(R.string.setup_send_to_agent)
+    }),
+    RUN_ENDED({
+        server.on("POST chat/stream") { sample.reply(t("The two suppliers", "Hai nhà cung cấp"), Answer.Events.End.BROKEN) }
+        openConversation()
+        server.on("GET sessions/${sample.chat}/status") {
+            Answer.ok(
+                obj(
+                    "running" to false,
+                    "run_id" to "",
+                    "last_run" to obj("run_id" to SampleWorkspace.RUN, "outcome" to "failed", "recovery_action" to "retry"),
+                ),
+            )
+        }
+        send(question)
+        tap(R.string.chat_retry_check)
+        sees(R.string.setup_run_failed_retry)
+    }),
     REPORT_ANSWER({
         openConversation()
         tap(R.string.chat_report_answer)
@@ -347,6 +383,13 @@ internal fun ScreenRobot.openConversation() {
     onActivity { graph.aiConsent.setAllowed(SampleWorkspace.HOME, true) }
     tapRow(sample.titles.first())
     sees(sample.lastWordsOfAnswer)
+}
+
+/** A card below the answer can push it off the screen, so this waits for nothing in particular. */
+private fun ScreenRobot.openChatWithCard() {
+    launch()
+    onActivity { graph.aiConsent.setAllowed(SampleWorkspace.HOME, true) }
+    tapRow(sample.titles.first())
 }
 
 internal fun ScreenRobot.send(message: String) {

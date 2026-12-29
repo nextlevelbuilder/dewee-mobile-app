@@ -74,6 +74,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
     private var account = accountScope()
     private var generation = 0
     private var supports: RelaySupports? = null
+    private var consoleOrigin: String? = null
 
     private fun accountScope() = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext.job))
 
@@ -148,7 +149,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
                 update { it.copy(workspaces = list, selected = now) }
                 val capabilities = relay.capabilities(now.id)
                 if (current != generation) return@launch
-                shown.session.update(WorkspaceAccess(now, capabilities, supports ?: RelaySupports()))
+                shown.session.update(WorkspaceAccess(now, capabilities, supports ?: RelaySupports(), consoleOrigin))
             } catch (e: RelayError) {
                 val problem = problemOf(e)
                 if (current != generation || !problem.endsAccess) return@launch
@@ -171,6 +172,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
         account.cancel()
         account = accountScope()
         supports = null
+        consoleOrigin = null
         mutableState.value = State()
     }
 
@@ -195,7 +197,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
         try {
             val capabilities = relay.capabilities(chosen.id)
             if (current != generation) return
-            val session = WorkspaceSession(WorkspaceAccess(chosen, capabilities, supports ?: RelaySupports()), account)
+            val session = WorkspaceSession(WorkspaceAccess(chosen, capabilities, supports ?: RelaySupports(), consoleOrigin), account)
             update { it.copy(access = Access.Ready(session, open(session))) }
         } catch (e: RelayError) {
             if (current == generation) update { it.copy(access = Access.Failed(problemOf(e))) }
@@ -214,14 +216,15 @@ class WorkspaceStore<F : WorkspaceScoped>(
         if (supports == null) {
             scope.launch {
                 val read = try {
-                    relay.meta().supports
+                    relay.meta()
                 } catch (_: RelayError) {
                     // Unknown stays closed; the next refresh asks again.
                     return@launch
                 }
                 if (scope !== account) return@launch
-                supports = read
-                ready?.session?.let { it.update(it.access.value.copy(supports = read)) }
+                supports = read.supports
+                consoleOrigin = read.consoleOrigin
+                ready?.session?.let { it.update(it.access.value.copy(supports = read.supports, consoleOrigin = read.consoleOrigin)) }
             }
         }
     }

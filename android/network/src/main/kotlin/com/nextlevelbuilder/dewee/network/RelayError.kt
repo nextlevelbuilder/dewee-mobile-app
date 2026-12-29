@@ -6,8 +6,10 @@ import com.nextlevelbuilder.dewee.core.DecisionOutcomes
 import com.nextlevelbuilder.dewee.core.ErrorBody
 import com.nextlevelbuilder.dewee.core.InteractionCase
 import com.nextlevelbuilder.dewee.core.RelayErrorKind
+import com.nextlevelbuilder.dewee.core.SetupAction
 import com.nextlevelbuilder.dewee.core.TeamTask
 import com.nextlevelbuilder.dewee.core.reason
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Every relay failure the UI can explain. Each carries the request id the person can copy into a
@@ -45,6 +47,16 @@ sealed class RelayError(message: String, cause: Throwable? = null) : Exception(m
     /** 409 of a team review, with the task as it stands now. */
     class ReviewConflict internal constructor(error: ErrorBody, requestId: String?, val task: TeamTask) :
         Server(409, error.code, error.message, error.retryAfterSeconds, requestId, error.reason)
+
+    /** 409 of a setup card's answer, with the card as it stands when the relay names it. */
+    class SetupConflict internal constructor(
+        error: ErrorBody,
+        requestId: String?,
+        val action: SetupAction?,
+    ) : Server(409, error.code, error.message, error.retryAfterSeconds, requestId, error.reason) {
+        /** Where a card that needs a secret is finished; check it against the server's console origin. */
+        val consoleUrl: String? = (error.details?.get("console_url") as? JsonPrimitive)?.takeIf { it.isString }?.content
+    }
 
     /**
      * No readable answer: offline, DNS, TLS, timeout or a connection lost mid-answer.

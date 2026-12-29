@@ -50,6 +50,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         "search" to on(),
         "agents" to on(),
         "sources" to state("unsupported"),
+        "actions" to on(),
     )
 
     fun on(vararg children: String): JsonObject =
@@ -80,6 +81,44 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         "title" to title,
         "updated_at" to at(ago),
         "message_count" to 4,
+    )
+
+    /** The setup cards of the first chat; none unless a test adds one. */
+    var actions: List<JsonObject> = emptyList()
+
+    fun choiceCard(status: String = "pending", owed: Boolean = false): JsonObject = card(
+        "choice_request",
+        status,
+        t("Which tone should replies to customers use?", "Trả lời khách hàng nên dùng giọng nào?"),
+        obj(
+            "options" to arr(
+                obj("id" to "friendly", "label" to t("Friendly", "Thân thiện")),
+                obj("id" to "formal", "label" to t("Formal", "Trang trọng"), "description" to t("For business customers", "Cho khách doanh nghiệp")),
+            ),
+            "allow_free_text" to true,
+        ),
+    ).with("continuation_owed" to owed, "result" to if (status == "resolved") obj("selected" to arr("friendly")) else null)
+
+    fun commandCard(): JsonObject = card(
+        "command_preview",
+        "pending",
+        t("Allow this command?", "Cho phép chạy lệnh này?"),
+        obj("command" to arr("python3", "tools/export_orders.py", "--week", "51", "--output", "orders week 51.xlsx"), "description" to t("Copies the report to the shared drive.", "Chép báo cáo vào ổ đĩa chung.")),
+    )
+
+    fun secretCard(): JsonObject = card("secret_request", "pending", t("Connect the accounting system", "Kết nối phần mềm kế toán"), obj())
+
+    private fun card(kind: String, status: String, title: String, payload: JsonObject): JsonObject = obj(
+        "schema" to "dewee.ui-action.v1",
+        "id" to ACTION,
+        "kind" to kind,
+        "status" to status,
+        "title" to title,
+        "payload" to payload,
+        "created_at" to at(minutes(3)),
+        "expires_at" to now.plus(hours(1)).toString(),
+        "session_key" to chat,
+        "attempt_count" to 0,
     )
 
     /** The sessions the server says are replying right now. */
@@ -661,6 +700,8 @@ class SampleWorkspace(private val vietnamese: Boolean) {
                         "chat_attachments" to true,
                         "chat_files" to true,
                         "workspace_search" to true,
+                        "setup_actions" to true,
+                        "session_last_run" to true,
                     ),
                     "console_origin" to "https://console.example.com",
                 ),
@@ -763,6 +804,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
                 ),
             )
         }
+        on("GET actions") { Answer.ok(obj("actions" to if (it.query("session_key") == chat) actions else emptyList())) }
         on("POST chat/abort") { Answer.ok(obj("aborted" to true)) }
         on("POST chat/media") {
             Answer.ok(upload)
@@ -837,6 +879,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         val TEAM = uuid(31)
         val BROWSER = uuid(81)
         val GRANT = uuid(91)
+        val ACTION = uuid(99)
 
         fun uuid(number: Int): String = "00000000-0000-4000-8000-%012d".format(number)
     }

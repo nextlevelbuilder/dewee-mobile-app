@@ -29,6 +29,7 @@ object ConformanceSuite {
         val fixtures: List<Entry>,
         @SerialName("relay_fixtures") val relayFixtures: List<Entry>,
         @SerialName("upstream_fixtures") val upstreamFixtures: List<Entry>,
+        @SerialName("staged_fixtures") val stagedFixtures: List<Entry> = emptyList(),
     )
 
     /** An upstream fixture wraps the answer in `body`. */
@@ -52,6 +53,13 @@ object ConformanceSuite {
 
     /** Copies of the fixtures the relay itself publishes; read them with [readUpstream]. */
     val upstreamEntries: List<Entry> by lazy { index.upstreamFixtures }
+
+    /** Fixtures of routes that are not yet released; each feature's own test decodes them. */
+    val stagedEntries: List<Entry> by lazy { index.stagedFixtures }
+
+    /** The answer itself, whether the fixture wraps it or not. */
+    fun readStaged(entry: Entry): String =
+        if (entry.file.startsWith("fixtures/upstream/")) readUpstream(entry).toString() else read(entry)
 
     fun readUpstream(entry: Entry): JsonObject = RelayJson.json.decodeFromString(Upstream.serializer(), read(entry)).body
 

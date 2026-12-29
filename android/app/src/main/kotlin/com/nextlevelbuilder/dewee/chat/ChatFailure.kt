@@ -57,6 +57,12 @@ data class ChatFailure(val kind: Kind, val recovery: Recovery, val requestId: St
 
         /** The chat is longer than one load reads; the newest messages are still to come. */
         HISTORY_INCOMPLETE,
+
+        /** The reply to a setup card's answer did not finish; the card says whether to send it again. */
+        HAND_OVER_UNFINISHED,
+
+        /** The chat is replying, so a setup card's answer was not handed over. */
+        HAND_OVER_BUSY,
     }
 
     sealed interface Recovery {
