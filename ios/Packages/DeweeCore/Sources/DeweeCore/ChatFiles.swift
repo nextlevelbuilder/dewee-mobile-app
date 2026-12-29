@@ -205,6 +205,11 @@ public enum ChatFileSafety {
         return stem + ending
     }
 
+    /// The same without the path separators, which text may hold.
+    static func isUnsafeInText(_ scalar: Unicode.Scalar) -> Bool {
+        scalar != "/" && scalar != "\\" && isUnsafe(scalar)
+    }
+
     /// Controls, path separators, and format characters that reorder or hide text. The joiners that
     /// scripts and emoji need are kept.
     static func isUnsafe(_ scalar: Unicode.Scalar) -> Bool {

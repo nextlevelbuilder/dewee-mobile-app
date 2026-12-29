@@ -27,6 +27,9 @@ public enum ChatStreamEvent: Equatable, Sendable {
     case messageCompleted(content: String)
     case error(ChatStreamFailure)
     case stopped
+    /// A tool call showed a setup card. Only a sign to read the list again: the card is never
+    /// taken from the stream.
+    case setupCard
     case unknown(name: String)
     case malformed(name: String)
 
@@ -59,8 +62,19 @@ public enum ChatStreamEvent: Equatable, Sendable {
             self = .error(body)
         case "chat.stopped":
             self = .stopped
+        case "tool.call.completed" where decode(ToolPayload.self)?.hasCard == true:
+            self = .setupCard
         default:
             self = .unknown(name: name)
+        }
+    }
+
+    private struct ToolPayload: Decodable {
+        let hasCard: Bool
+        enum CodingKeys: String, CodingKey { case card = "ui_action" }
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            hasCard = (try? container.decode(JSONValue.self, forKey: .card))?.isObject == true
         }
     }
 

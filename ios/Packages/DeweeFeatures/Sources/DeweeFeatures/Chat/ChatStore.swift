@@ -80,6 +80,12 @@ public final class ChatStore: WorkspaceStore {
             workspaceID: context.workspaceID, client: client, tokens: context.tokens, drafts: drafts, consent: consent,
             now: now, sleep: sleep)
         files = ChatFileOpener(services: services)
+        takeAccess()
+    }
+
+    private func takeAccess() {
+        services.actions = context.capabilities.state(of: .actions)
+        services.role = context.role
     }
 
     /// Whether messages can carry photos and files on this server.
@@ -105,6 +111,7 @@ public final class ChatStore: WorkspaceStore {
         guard context.capabilities.state(of: .chat).isUsable == self.context.capabilities.state(of: .chat).isUsable,
               context.capabilities.state(of: .chat).isUsable else { return false }
         self.context = context
+        takeAccess()
         return true
     }
 
@@ -235,7 +242,11 @@ public final class ChatStore: WorkspaceStore {
         guard !hasReadSupports, let meta = try? await client.meta(), !isClosed, !hasReadSupports else { return }
         hasReadSupports = true
         services.supports = meta.supports
+        services.consoleOrigin = meta.consoleOrigin
         conversations.values.forEach { $0.followRunIfAny() }
+        for conversation in conversations.values where conversation.isOnScreen {
+            await conversation.setup.turnEnded()
+        }
     }
 
     public func loadAgents() async {

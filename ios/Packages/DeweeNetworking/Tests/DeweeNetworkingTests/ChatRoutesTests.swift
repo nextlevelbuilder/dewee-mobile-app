@@ -104,3 +104,50 @@ final class ChatRoutesTests: XCTestCase {
         XCTAssertTrue(transport.requests.isEmpty)
     }
 }
+
+final class SetupActionRoutesTests: XCTestCase {
+    private let base = URL(string: "https://relay.staging.example.invalid/api/client/v1")!
+    private let tokens = StaticTokens(token: "dfa_SYNTHETIC")
+
+    private func makeClient(_ transport: RecordingTransport) throws -> RelayClient {
+        RelayClient(configuration: try RelayConfiguration(baseURL: base, clientID: ""), transport: transport)
+    }
+
+    private func golden(_ name: String) throws -> Data {
+        let file = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ConformanceFixtures.data("fixtures/upstream/\(name).json")) as? [String: Any])
+        return try JSONSerialization.data(withJSONObject: XCTUnwrap(file["body"]))
+    }
+
+    func testCardsOfOneChatAreAskedWithItsKey() async throws {
+        let transport = RecordingTransport([.response(status: 200, body: try golden("actions-list-ok"))])
+        _ = try await makeClient(transport).setupActions(workspaceID: "ws", sessionKey: "agent:a+b", tokens: tokens)
+        let url = try XCTUnwrap(transport.requests.first?.url?.absoluteString)
+        XCTAssertTrue(url.hasSuffix("/workspaces/ws/actions?session_key=agent%3Aa%2Bb"), url)
+    }
+
+    func testAConsoleOnlyConflictCarriesTheCardAndTheLink() async throws {
+        let transport = RecordingTransport([.response(status: 409, body: try golden("actions-respond-console-required"))])
+        do {
+            _ = try await makeClient(transport).respondSetupAction(
+                workspaceID: "ws", actionID: "a1", response: .connectionTest, tokens: tokens)
+            XCTFail("a refusal is not an answer")
+        } catch let refusal as SetupActionRefusal {
+            XCTAssertEqual(refusal.code, "console_required")
+            XCTAssertEqual(refusal.card?.kind, .secretRequest)
+            XCTAssertEqual(refusal.consoleURL, "https://console.example/workspaces/wsp-1")
+        }
+    }
+
+    func testAHandOverRefusedWithAReasonSaysWhy() async throws {
+        let transport = RecordingTransport(
+            [.stream(status: 409, chunks: [try golden("error-hand-over-already-sent")])])
+        do {
+            _ = try await makeClient(transport).openChatTurn(
+                workspaceID: "ws", request: ChatTurnRequest(continuing: "a1", sessionKey: "s", agentKey: nil), tokens: tokens)
+            XCTFail("refused")
+        } catch let refusal as ChatContinuationRefusal {
+            XCTAssertEqual(refusal.reason, "continuation_sent")
+        }
+    }
+}

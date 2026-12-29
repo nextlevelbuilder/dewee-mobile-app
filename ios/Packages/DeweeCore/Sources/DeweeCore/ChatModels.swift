@@ -189,11 +189,14 @@ public struct ChatTurnRequest: Encodable, Equatable, Sendable {
     public let sessionKey: String?
     public let agentKey: String?
     public let media: [ChatMediaUpload]
+    /// Set on the turn that hands a setup card's answer to the agent; it carries no message.
+    public let setupActionID: String?
 
     enum CodingKeys: String, CodingKey {
         case message, media
         case sessionKey = "session_key"
         case agentKey = "agent_key"
+        case setupActionID = "setup_action_id"
     }
 
     public init(message: String, sessionKey: String?, agentKey: String? = nil, media: [ChatMediaUpload] = []) {
@@ -201,12 +204,23 @@ public struct ChatTurnRequest: Encodable, Equatable, Sendable {
         self.sessionKey = sessionKey
         self.agentKey = agentKey
         self.media = media
+        setupActionID = nil
+    }
+
+    /// The continuation of a setup card in an existing chat.
+    public init(continuing actionID: String, sessionKey: String, agentKey: String?) {
+        message = ""
+        self.sessionKey = sessionKey
+        self.agentKey = agentKey
+        media = []
+        setupActionID = actionID
     }
 
     /// Whether the relay would take this message: a well-formed agent key, and at most ten
     /// uploads that fit their bounds.
     public var isSendable: Bool {
-        media.count <= ChatFileSafety.maxFilesPerMessage && media.allSatisfy(\.isSendable)
+        (setupActionID == nil || (sessionKey?.isEmpty == false && message.isEmpty && media.isEmpty))
+            && media.count <= ChatFileSafety.maxFilesPerMessage && media.allSatisfy(\.isSendable)
             && (agentKey.map(Self.isAgentKey) ?? true)
     }
 
@@ -220,7 +234,8 @@ public struct ChatTurnRequest: Encodable, Equatable, Sendable {
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(message, forKey: .message)
+        if setupActionID == nil { try container.encode(message, forKey: .message) }
+        try container.encodeIfPresent(setupActionID, forKey: .setupActionID)
         try container.encodeIfPresent(sessionKey, forKey: .sessionKey)
         try container.encodeIfPresent(agentKey, forKey: .agentKey)
         if !media.isEmpty { try container.encode(media, forKey: .media) }
@@ -282,15 +297,66 @@ public struct ChatAbortRequest: Encodable, Equatable, Sendable {
 public struct ChatSessionStatus: Decodable, Equatable, Sendable {
     public let running: Bool
     public let runID: String?
+    /// How the last run ended. Nil means unknown, never completed.
+    public let lastRun: ChatLastRun?
 
     enum CodingKeys: String, CodingKey {
         case running
         case runID = "run_id"
+        case lastRun = "last_run"
     }
 
-    public init(running: Bool, runID: String?) {
+    public init(running: Bool, runID: String?, lastRun: ChatLastRun? = nil) {
         self.running = running
         self.runID = runID
+        self.lastRun = lastRun
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        running = try container.decode(Bool.self, forKey: .running)
+        runID = try container.decodeIfPresent(String.self, forKey: .runID)
+        // Advisory: one this app cannot read is unknown and never fails the answer. A run that is
+        // live has not ended.
+        lastRun = running ? nil : container.readable(ChatLastRun.self, .lastRun)
+    }
+}
+
+/// How one run ended.
+public struct ChatLastRun: Decodable, Equatable, Sendable {
+    public enum Outcome: String, Decodable, Sendable {
+        case completed, failed
+        /// Stopped, taken over by a person, or ended by the server after a stop.
+        case cancelled
+    }
+
+    /// The run that ended; only the run that was followed may be described with it.
+    public let runID: String
+    public let outcome: Outcome
+    /// Only on some failures, and the set may grow.
+    public let recoveryCode: String?
+    public let recoveryAction: String?
+
+    enum CodingKeys: String, CodingKey {
+        case outcome
+        case runID = "run_id"
+        case recoveryCode = "recovery_code"
+        case recoveryAction = "recovery_action"
+    }
+
+    public init(runID: String, outcome: Outcome, recoveryCode: String? = nil, recoveryAction: String? = nil) {
+        self.runID = runID
+        self.outcome = outcome
+        self.recoveryCode = recoveryCode
+        self.recoveryAction = recoveryAction
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        runID = try container.decodeID(.runID)
+        outcome = try container.decode(Outcome.self, forKey: .outcome)
+        recoveryCode = container.readable(String.self, .recoveryCode)
+        recoveryAction = container.readable(String.self, .recoveryAction)
     }
 }
 

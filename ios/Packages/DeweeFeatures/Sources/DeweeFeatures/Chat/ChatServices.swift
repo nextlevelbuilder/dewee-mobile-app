@@ -18,6 +18,12 @@ public protocol ChatAIConsent: AnyObject {
 final class ChatServices {
     /// What this server offers beside plain chat. Nothing until the server said so.
     var supports: RelayMeta.Supports = .none
+    /// Where console links lead, once the server named it.
+    var consoleOrigin: URL?
+    /// Whether this sign-in may answer setup cards here.
+    var actions: CapabilityState = .unsupported
+    /// Chooses what is offered; the server checks again.
+    var role: WorkspaceRole = .unknown
 
     let workspaceID: String
     let client: RelayClient

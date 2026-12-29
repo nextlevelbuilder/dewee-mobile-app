@@ -98,6 +98,19 @@ type is passive (pictures, PDF, plain text), and its copy is removed when it is 
 exact text, with nothing from the chat in it unless the person adds it, then copies it and opens the
 support page or hands it to the share sheet. Suggestions follow fixed local rules; no model is called.
 
+## Setup cards and how a reply ended
+
+A setup card (`dewee.ui-action.v1`) is answered only as `GET actions?session_key=` lists it, never as
+a stream showed it. A question, a command preview, a connection test and a file request have fields;
+every other kind, and a card with a field this app does not know, is read-only and links to the chat
+on the server's console. The app never sends a password or a key. An answer is sent once per press;
+when its outcome is unknown the card is read again before the person may decide. The agent then gets
+the answer in a chat turn with `setup_action_id` and no message, and that turn is offered again only
+while the list says `continuation_owed`. Answering waits for the same AI consent as a message.
+
+A reply followed without its stream says how it ended only from `last_run` of the same `run_id`
+(`session_last_run`). Without it the app says it cannot tell, never that the reply finished.
+
 ## Shell
 
 `WorkspaceShell` reads the account, the workspaces and the open workspace's capabilities once and
