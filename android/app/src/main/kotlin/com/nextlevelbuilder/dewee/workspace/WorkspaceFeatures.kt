@@ -16,6 +16,7 @@ import com.nextlevelbuilder.dewee.integrations.ReconnectStore
 import com.nextlevelbuilder.dewee.integrations.SourcesStore
 import com.nextlevelbuilder.dewee.more.MoreStores
 import com.nextlevelbuilder.dewee.network.RelayClient
+import com.nextlevelbuilder.dewee.rooms.RoomsStore
 import com.nextlevelbuilder.dewee.work.ApprovalDesk
 import com.nextlevelbuilder.dewee.work.CaseDesk
 import com.nextlevelbuilder.dewee.work.InboxStore
@@ -65,6 +66,7 @@ class WorkspaceFeatures(
     val reconnect = ReconnectStore(session, relay, consoleOrigin = { relay.meta().consoleOrigin })
     val sources = SourcesStore(session, relay)
     val automation = AutomationStore(session, relay)
+    val rooms = RoomsStore(session, relay, relay, consent)
 
     init {
         session.onRefresh { chats.onForeground() }

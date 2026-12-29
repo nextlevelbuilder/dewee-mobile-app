@@ -920,6 +920,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         "running" to if (automationsPaused) 0 else 3,
         "spend" to obj("today_usd" to 1.25, "daily_cap_usd" to 10, "cap_known" to true, "budget_paused" to false),
     )
+    val rooms: RoomSample by lazy { RoomSample(this) }
 
     /** Puts the whole workspace behind [server]. */
     fun serve(server: FakeServer) = with(server) {

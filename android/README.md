@@ -142,6 +142,21 @@ and `action_closed`.
 A run that was not seen to its end is described from `last_run` of the session status
 (`supports.session_last_run`), and only when its `run_id` is the one followed here. An absent
 `last_run` means unknown, never completed.
+## Rooms and direct messages
+
+The Chats tab offers **Rooms** only while the workspace's `collab` capability is exactly `on`; agents
+are offered in them only while its `agent_adapter` child is. `RoomsStore` and `RoomConversation` are
+in `rooms/`, screens in `ui/rooms/`.
+
+- Nothing of a room is written to the device: not its messages and not what is being typed. Both
+  live in memory, and leaving a room drops what was read of it.
+- A room asks for what is new only while it is on screen: every 3 seconds, backing off to 30 after
+  failures. Lost access, an expired cursor (410) or a new `policy_epoch` drops everything read.
+- A send whose outcome is unknown is retried only by the person, with the identical request and
+  `client_message_id`, after the newest messages were read.
+- A draft keeps its words together with who may read them, so a private one is never offered again as
+  a public one.
+- The first message that agents can read asks for the same AI data consent as a chat.
 
 ## More
 

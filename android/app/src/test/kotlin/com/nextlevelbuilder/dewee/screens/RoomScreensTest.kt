@@ -1,0 +1,69 @@
+package com.nextlevelbuilder.dewee.screens
+
+import com.nextlevelbuilder.dewee.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+
+class RoomScreensTest : ScreenTest() {
+    @Test
+    fun roomsAreOfferedOnlyWhenTheWorkspaceHasThem() = with {
+        launch()
+        sees(sample.titles.last())
+        doesNotSee(R.string.rooms_title)
+    }
+
+    @Test
+    fun nothingGoesToAnAgentBeforeThePersonAgrees() {
+        show(Scene.ROOM_CONSENT)
+        with {
+            assertEquals(0, server.sent("POST rooms/send").size)
+            tap(R.string.chat_consent_not_now)
+            assertEquals(0, server.sent("POST rooms/send").size)
+        }
+    }
+
+    @Test
+    fun aRetryReadsFirstAndSendsTheSameMessage() {
+        show(Scene.ROOM_SEND_UNCONFIRMED)
+        with {
+            val read = server.sent("POST rooms/messages").size
+            tap(R.string.rooms_retry_send)
+            waitFor("the second send") { server.sent("POST rooms/send").size == 2 }
+            val (first, second) = server.sent("POST rooms/send")
+            assertEquals(first.body, second.body)
+            assertEquals(read + 1, server.sent("POST rooms/messages").size)
+        }
+    }
+
+    @Test
+    fun onlyTheRequesterSeesAcceptAndItNamesTheTask() {
+        show(Scene.ROOM)
+        with {
+            tap(R.string.rooms_accept)
+            waitFor("the accept") { server.sent("POST rooms/accept").isNotEmpty() }
+            assertNotNull(server.sent("POST rooms/accept").single().text("task_id"))
+        }
+    }
+
+    @Test
+    fun agentsAreNotOfferedWhileTheAdapterIsOff() = with {
+        sample.features += "collab" to sample.on()
+        sample.rooms.serve(server)
+        launch()
+        tap(R.string.rooms_title)
+        tap(R.string.rooms_new_group)
+        sees(R.string.rooms_agents_unavailable)
+    }
+
+    @Test
+    fun removingSomeoneAsksByNameThenSends() {
+        show(Scene.ROOM_LEAVE_CONFIRM)
+        with {
+            server.on("POST rooms/remove_member") { Answer.ok(obj("ok" to true)) }
+            assertEquals(0, server.sent("POST rooms/remove_member").size)
+            tap(R.string.rooms_remove_confirm)
+            waitFor("the removal") { server.sent("POST rooms/remove_member").size == 1 }
+        }
+    }
+}

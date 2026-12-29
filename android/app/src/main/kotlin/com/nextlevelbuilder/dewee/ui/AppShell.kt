@@ -56,6 +56,7 @@ import com.nextlevelbuilder.dewee.ui.more.AgentToolsScreen
 import com.nextlevelbuilder.dewee.ui.more.MoreRouteContent
 import com.nextlevelbuilder.dewee.ui.more.NewAgentScreen
 import com.nextlevelbuilder.dewee.ui.more.MoreScreen
+import com.nextlevelbuilder.dewee.ui.rooms.RoomRouteContent
 import com.nextlevelbuilder.dewee.ui.theme.LocalAttentionColors
 import com.nextlevelbuilder.dewee.ui.work.AgentScreen
 import com.nextlevelbuilder.dewee.ui.work.ApprovalScreen
@@ -249,7 +250,12 @@ private fun OpenTab(graph: AppGraph, tab: ShellTab, open: OpenWorkspace) {
         return
     }
     when (tab) {
-        ShellTab.CHATS -> ChatsScreen(open.features.chats, onOpen = { graph.navigator.open(it) }, onAccessRetry = graph.workspaces::refresh)
+        ShellTab.CHATS -> ChatsScreen(
+            open.features.chats,
+            onOpen = { graph.navigator.open(it) },
+            onAccessRetry = graph.workspaces::refresh,
+            onRooms = if (access.isOn(CapabilityGroup.COLLAB)) ({ graph.navigator.open(AppRoute.Rooms) }) else null,
+        )
         ShellTab.INBOX -> InboxScreen(open.session, open.features.inbox, onOpen = { graph.navigator.open(it) })
         ShellTab.TASKS -> TasksScreen(open.session, open.features.tasks, open.features.relay, onOpen = { graph.navigator.open(it) })
         ShellTab.MORE -> Unit
@@ -283,6 +289,8 @@ private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute, 
         is AppRoute.Task -> key(route) { TaskScreen(features, route.id, navigator) }
         is AppRoute.TeamTask -> key(route) { TeamTaskScreen(features, route.teamId, route.id, back) }
         AppRoute.Automations -> AutomationScreen(graph, open.session, features.automation, back)
+        AppRoute.Rooms, is AppRoute.Room, is AppRoute.NewRoom, is AppRoute.RoomMembers ->
+            key(route) { RoomRouteContent(open, route, navigator) }
         is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, onOpen = { navigator.open(it) }, back) }
         AppRoute.NewAgent -> NewAgentScreen(open.session, features.agentAdmin, onOpen = { navigator.open(it) }, back)
         is AppRoute.AgentTools -> key(route) {
