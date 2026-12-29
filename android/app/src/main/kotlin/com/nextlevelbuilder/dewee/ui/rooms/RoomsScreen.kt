@@ -11,8 +11,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +41,7 @@ import kotlinx.coroutines.delay
 
 /** The person's group rooms and direct messages. */
 @Composable
-fun RoomsScreen(store: RoomsStore, onOpen: (AppRoute) -> Unit, onBack: () -> Unit) {
+fun RoomsScreen(store: RoomsStore, onOpen: (AppRoute) -> Unit, onBack: (() -> Unit)?) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // Unread counts move while the list is on screen, and only then.
     LaunchedEffect(store, lifecycle) {
@@ -52,7 +54,8 @@ fun RoomsScreen(store: RoomsStore, onOpen: (AppRoute) -> Unit, onBack: () -> Uni
         }
     }
     Column(Modifier.fillMaxSize()) {
-        DetailHeader(stringResource(R.string.rooms_title), onBack)
+        // As the Chats tab itself there is nothing to go back to.
+        onBack?.let { DetailHeader(stringResource(R.string.rooms_title), it) }
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -75,6 +78,15 @@ fun RoomsScreen(store: RoomsStore, onOpen: (AppRoute) -> Unit, onBack: () -> Uni
                 if (index.isTruncated) item { Text(stringResource(R.string.rooms_truncated), Modifier.padding(16.dp)) }
             }
         }
+    }
+}
+
+/** The sign-in was made before the server offered rooms to this phone. */
+@Composable
+fun RoomsNeedSignIn(onSignIn: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(stringResource(R.string.rooms_needs_sign_in), style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onSignIn) { Text(stringResource(R.string.signin_button)) }
     }
 }
 

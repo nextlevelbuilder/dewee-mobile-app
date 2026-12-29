@@ -53,7 +53,7 @@
     <string name="agent_super">Super Agent of this workspace</string>
     <string name="agent_status">Status: %1$s</string>
     <string name="agent_status_active">active</string>
-    <string name="agent_key">Key: %1$s</string>
+    <string name="agent_key_label">Agent key</string>
     <string name="agent_start_chat">Start a chat</string>
 
     <!-- Decisions, shared by approvals, cases, stops and reviews -->

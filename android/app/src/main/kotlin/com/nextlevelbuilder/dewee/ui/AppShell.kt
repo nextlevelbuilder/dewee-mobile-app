@@ -46,6 +46,7 @@ import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.ui.automation.AutomationEntry
 import com.nextlevelbuilder.dewee.ui.automation.AutomationScreen
 import com.nextlevelbuilder.dewee.core.CapabilityGroup
+import com.nextlevelbuilder.dewee.core.FeatureState
 import com.nextlevelbuilder.dewee.navigation.AccountRoute
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.navigation.MoreRoute
@@ -57,6 +58,8 @@ import com.nextlevelbuilder.dewee.ui.more.MoreRouteContent
 import com.nextlevelbuilder.dewee.ui.more.NewAgentScreen
 import com.nextlevelbuilder.dewee.ui.more.MoreScreen
 import com.nextlevelbuilder.dewee.ui.rooms.RoomRouteContent
+import com.nextlevelbuilder.dewee.ui.rooms.RoomsNeedSignIn
+import com.nextlevelbuilder.dewee.ui.rooms.RoomsScreen
 import com.nextlevelbuilder.dewee.ui.theme.LocalAttentionColors
 import com.nextlevelbuilder.dewee.ui.work.AgentScreen
 import com.nextlevelbuilder.dewee.ui.work.ApprovalScreen
@@ -245,6 +248,17 @@ private fun TabRoot(graph: AppGraph, tab: ShellTab, state: ShellState) {
 private fun OpenTab(graph: AppGraph, tab: ShellTab, open: OpenWorkspace) {
     val access by open.session.access.collectAsStateWithLifecycle()
     val closed = tabGate(tab, access.capabilities)
+    // Rooms are their own capability: with chat off they are still the Chats tab.
+    if (tab == ShellTab.CHATS && closed != null && access.isOn(CapabilityGroup.COLLAB)) {
+        RoomsScreen(open.features.rooms, onOpen = { graph.navigator.open(it) }, onBack = null)
+        return
+    }
+    if (tab == ShellTab.CHATS && access.capabilities.feature(CapabilityGroup.COLLAB).state == FeatureState.SCOPE_REQUIRED &&
+        access.supports.collabMobile
+    ) {
+        val context = LocalContext.current
+        RoomsNeedSignIn { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) }
+    }
     if (closed != null) {
         UnavailableMessage(closed)
         return

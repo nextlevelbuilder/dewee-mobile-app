@@ -38,6 +38,9 @@ class SampleWorkspace(private val vietnamese: Boolean) {
     fun workspace(id: String, name: String, role: String, status: String = "active"): JsonObject =
         obj("id" to id, "name" to name, "role" to role, "status" to status)
 
+    /** Whether `/meta` says this server lets a phone hold the rooms scope. */
+    var collabMobile = false
+
     /** Feature states by group; a group left out is one the server does not know. */
     var features: Map<String, JsonObject> = mapOf(
         "chat" to on("attachments", "run_status"),
@@ -940,6 +943,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
                         "devbox" to true,
                         "devbox_control" to true,
                         "automation_controls" to true,
+                        "collab_mobile" to collabMobile,
                     ),
                     "console_origin" to "https://console.example.com",
                 ),

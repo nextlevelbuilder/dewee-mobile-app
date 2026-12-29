@@ -60,8 +60,9 @@ Every tab's header and More open the Automations screen while the server's `/met
 running and today's spend; owners and admins pause and resume after confirming. Each action has a
 new idempotency key, which only its own Retry sends again, and the status is read after every write.
 A daily limit the server could not read is shown as not known, never as no limit. The consent
-question names the workspace's AI processor and fallbacks when `capabilities.ai_processor` does, and
-names nobody otherwise.
+question names the workspace's AI processor and fallbacks when `capabilities.ai_processor` does, says
+there are others it cannot name with `other_providers`, and names nobody otherwise. A member whose
+status carries no spend is told it is not shown.
 
 ## Chat
 
@@ -103,7 +104,8 @@ History cursors are opaque: they are only sent back and compared for equality. R
 next cursor stops moving; a chat longer than one load says so and reads on when asked.
 
 - **Consent.** Nothing the person writes or picks is sent before they agree. `AiConsentStore` keeps
-  the answer per server and workspace, and signing out removes it.
+  the answer per server and workspace, and signing out removes it. The answer covers the processors
+  named when it was given: a new name, or `other_providers` appearing, asks again.
 - **Attachments** use the system photo and document pickers, so the app asks for no storage
   permission. At most 10 files of 10 MB each go with a message (`ChatAttachments`).
 - **Delivered files** open only from a relay file path, through the relay, into
@@ -146,7 +148,8 @@ A run that was not seen to its end is described from `last_run` of the session s
 
 The Chats tab offers **Rooms** only while the workspace's `collab` capability is exactly `on`; agents
 are offered in them only while its `agent_adapter` child is. `RoomsStore` and `RoomConversation` are
-in `rooms/`, screens in `ui/rooms/`.
+in `rooms/`, screens in `ui/rooms/`. With chat off the Chats tab is the room list, and a sign-in made
+before the server offered `collab` to phones is offered to sign in again.
 
 - Nothing of a room is written to the device: not its messages and not what is being typed. Both
   live in memory, and leaving a room drops what was read of it.

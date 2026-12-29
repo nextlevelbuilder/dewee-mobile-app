@@ -52,7 +52,7 @@
     <string name="agent_super">Super Agent của không gian làm việc này</string>
     <string name="agent_status">Trạng thái: %1$s</string>
     <string name="agent_status_active">đang hoạt động</string>
-    <string name="agent_key">Mã: %1$s</string>
+    <string name="agent_key_label">Mã agent</string>
     <string name="agent_start_chat">Bắt đầu trò chuyện</string>
 
     <!-- Decisions, shared by approvals, cases, stops and reviews -->

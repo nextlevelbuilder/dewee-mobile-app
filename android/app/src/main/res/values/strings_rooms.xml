@@ -109,4 +109,5 @@
         <item quantity="other">%1$d agents</item>
     </plurals>
     <string name="rooms_done">Done</string>
+    <string name="rooms_needs_sign_in">Sign in again to see group and direct messages.</string>
 </resources>

@@ -14,6 +14,25 @@ class RoomScreensTest : ScreenTest() {
     }
 
     @Test
+    fun withChatOffTheRoomsAreStillTheChatsTab() = with {
+        sample.features += "chat" to sample.state("off")
+        sample.features += "collab" to sample.on("agent_adapter")
+        sample.rooms.serve(server)
+        launch()
+        sees(sample.rooms.group)
+        doesNotSee(R.string.chat_new)
+    }
+
+    @Test
+    fun aSignInMadeBeforeRoomsSaysToSignInAgain() = with {
+        sample.collabMobile = true
+        sample.features += "collab" to sample.state("scope_required")
+        launch()
+        sees(R.string.rooms_needs_sign_in)
+        sees(sample.titles.last())
+    }
+
+    @Test
     fun nothingGoesToAnAgentBeforeThePersonAgrees() {
         show(Scene.ROOM_CONSENT)
         with {

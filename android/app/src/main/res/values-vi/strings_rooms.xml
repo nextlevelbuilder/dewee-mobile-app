@@ -106,4 +106,5 @@
         <item quantity="other">%1$d agent</item>
     </plurals>
     <string name="rooms_done">Xong</string>
+    <string name="rooms_needs_sign_in">Đăng nhập lại để xem tin nhắn nhóm và tin nhắn riêng.</string>
 </resources>

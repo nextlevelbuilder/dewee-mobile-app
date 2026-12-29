@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +24,7 @@ import com.nextlevelbuilder.dewee.network.WorkspaceDataRelay
 import com.nextlevelbuilder.dewee.ui.DetailHeader
 import com.nextlevelbuilder.dewee.ui.LiveReadView
 import com.nextlevelbuilder.dewee.ui.StatusMessage
+import com.nextlevelbuilder.dewee.ui.TechnicalDetails
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
 import com.nextlevelbuilder.dewee.workspace.LoadState
 import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
@@ -61,13 +61,7 @@ fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: Strin
                         Text(stringResource(R.string.agent_oversight_title))
                     }
                 }
-                SelectionContainer {
-                    Text(
-                        text = stringResource(R.string.agent_key, agent.key),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                TechnicalDetails(R.string.agent_key_label to agent.key)
             }
         }
     }
