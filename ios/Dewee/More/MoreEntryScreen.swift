@@ -9,6 +9,7 @@ extension MoreEntry {
         case .knowledge: "Knowledge"
         case .agents: "Agents"
         case .connectors: "Connectors"
+        case .devboxes: "DevBoxes"
         case .usage: "Usage"
         case .devices: "Devices"
         case .features: "Workspace features"
@@ -26,6 +27,7 @@ extension MoreEntry {
         case .knowledge: "book"
         case .agents: "person.2"
         case .connectors: "link"
+        case .devboxes: "server.rack"
         case .usage: "chart.bar"
         case .devices: "laptopcomputer.and.iphone"
         case .features: "switch.2"
@@ -62,6 +64,7 @@ struct MoreEntryScreen: View {
         case .knowledge: KnowledgeScreen(open: open)
         case .agents: AgentsScreen(open: open)
         case .connectors: ConnectorsScreen(open: open)
+        case .devboxes: DevBoxesScreen(open: open)
         case .usage: UsageScreen(open: open)
         case .devices: DevicesScreen(open: open)
         case .features: FeaturesScreen(open: open)

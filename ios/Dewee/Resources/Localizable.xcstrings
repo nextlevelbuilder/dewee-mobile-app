@@ -1551,6 +1551,16 @@
         }
       }
     },
+    "DevBoxes": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DevBox"
+          }
+        }
+      }
+    },
     "Devices": {
       "localizations": {
         "vi": {
