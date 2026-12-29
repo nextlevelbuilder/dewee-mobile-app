@@ -101,6 +101,7 @@ class RelayClient private constructor(
 ) : WorkspaceRelay,
     ChatRelay,
     ChatFilesRelay by ChatFilesRoutes(calls),
+    DevBoxRelay by DevBoxRoutes(calls),
     AccountRelay by AccountRoutes(calls),
     InboxRelay by InboxRoutes(calls),
     WorkRelay by WorkRoutes(calls),

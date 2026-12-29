@@ -18,6 +18,7 @@ private val ENTRIES = listOf(
     MoreRoute.Knowledge,
     MoreRoute.Usage,
     MoreRoute.Connectors,
+    MoreRoute.DevBoxes,
     MoreRoute.Devices,
     MoreRoute.Features,
 )
@@ -32,6 +33,7 @@ val MoreRoute.capabilityGroup: String?
         MoreRoute.Knowledge, is MoreRoute.Document -> CapabilityGroup.KNOWLEDGE
         MoreRoute.Connectors -> CapabilityGroup.CONNECTORS
         MoreRoute.Devices -> CapabilityGroup.DEVICES
+        MoreRoute.DevBoxes, is MoreRoute.DevBox -> CapabilityGroup.DEVBOX
         MoreRoute.Features -> null
     }
 

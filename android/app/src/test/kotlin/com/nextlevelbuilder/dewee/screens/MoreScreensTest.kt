@@ -94,4 +94,27 @@ class MoreScreensTest : ScreenTest() {
             sees(R.string.task_stop)
         }
     }
+
+    @Test
+    fun runningWorkIsInterruptedOnlyAfterConfirming() {
+        val stop = "POST devboxes/${SampleWorkspace.uuid(93)}/stop"
+        show(Scene.DEVBOX_INTERRUPT_CONFIRM)
+        with {
+            assertEquals(null, server.sent(stop).single().json()["interrupt_tasks"])
+            tap(R.string.devbox_keep_running)
+            sees(R.string.devbox_note_kept)
+            assertEquals(1, server.sent(stop).size)
+        }
+    }
+
+    @Test
+    fun aSleepingDevBoxIsWokenWithTheRevisionThatWasRead() {
+        show(Scene.DEVBOX_ASLEEP)
+        with {
+            tap(R.string.devbox_wake)
+            sees(R.string.devbox_note_on)
+            val sent = server.sent("POST devboxes/${SampleWorkspace.uuid(94)}/wake").single()
+            assertEquals("demo-revision", sent.text("revision"))
+        }
+    }
 }

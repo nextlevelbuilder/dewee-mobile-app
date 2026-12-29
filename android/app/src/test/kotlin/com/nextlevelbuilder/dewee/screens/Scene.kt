@@ -278,6 +278,27 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         openMore(R.string.more_devices)
         sees(sample.browser)
     }),
+    DEVBOXES({
+        openMore(R.string.devbox_title)
+        sees(sample.designBox)
+    }),
+    DEVBOX({
+        openMore(R.string.devbox_title)
+        tapRow(sample.buildBox)
+        sees(R.string.devbox_task_succeeded)
+    }),
+    DEVBOX_ASLEEP({
+        openMore(R.string.devbox_title)
+        tapRow(sample.designBox)
+        sees(R.string.devbox_wake)
+    }),
+    DEVBOX_INTERRUPT_CONFIRM({
+        server.on("POST devboxes/${SampleWorkspace.uuid(93)}/stop") { Answer.error(409, "devbox_tasks_running") }
+        openMore(R.string.devbox_title)
+        tapRow(sample.buildBox)
+        tap(R.string.devbox_stop)
+        sees(R.string.devbox_keep_running)
+    }),
     REVOKE_CONFIRM({
         openMore(R.string.more_devices)
         tap(R.string.more_grant_revoke_named, sample.bookkeeper, sample.browser)

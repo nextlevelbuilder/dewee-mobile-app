@@ -5,12 +5,20 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.nextlevelbuilder.dewee.AppGraph
+import com.nextlevelbuilder.dewee.auth.CustomTabsBrowserLauncher
+import com.nextlevelbuilder.dewee.core.CapabilityGroup
+import com.nextlevelbuilder.dewee.ui.devbox.DevBoxListScreen
+import com.nextlevelbuilder.dewee.ui.devbox.DevBoxScreen
+import com.nextlevelbuilder.dewee.ui.devbox.devBoxControls
 import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.more.WebLinks
 import com.nextlevelbuilder.dewee.navigation.AccountRoute
@@ -35,6 +43,17 @@ fun MoreRouteContent(graph: AppGraph, session: WorkspaceSession, features: Works
         is MoreRoute.Document -> key(route) { DocumentScreen(session, features.relay, route.id, back) }
         MoreRoute.Connectors -> ConnectorsScreen(more.connectors, back)
         MoreRoute.Devices -> DevicesScreen(more.devices, back)
+        MoreRoute.DevBoxes -> DevBoxListScreen(features.devBoxes, open, back)
+        is MoreRoute.DevBox -> key(route) {
+            val access by session.access.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            DevBoxScreen(
+                detail = features.devBoxes.detail(route.id),
+                controls = devBoxControls(access.supports.devboxControl, access.feature(CapabilityGroup.DEVBOX_CONTROL)),
+                onSignIn = { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) },
+                onBack = back,
+            )
+        }
         MoreRoute.Features -> FeaturesScreen(session, more.features, onChanged = graph.workspaces::refresh, back)
     }
 }

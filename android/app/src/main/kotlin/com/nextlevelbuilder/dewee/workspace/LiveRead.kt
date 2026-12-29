@@ -72,6 +72,13 @@ class LiveRead<T>(
         return if (shown is LoadState.Content && !problem.endsAccess) shown.copy(problem = problem) else failedState(error)
     }
 
+    /** Shows [value], which the server just answered to a write; a read under way would be older. */
+    fun replace(value: T) {
+        running?.cancel()
+        mutableRefreshing.value = false
+        mutableState.value = LoadState.Content(value)
+    }
+
     fun close() {
         scope.cancel()
     }

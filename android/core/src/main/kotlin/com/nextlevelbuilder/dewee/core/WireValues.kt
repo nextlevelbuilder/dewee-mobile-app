@@ -58,6 +58,22 @@ object WireCountSerializer : KSerializer<Long> {
 private fun JsonPrimitive.wholeNumber(): Long? =
     if (isString) null else longOrNull ?: doubleOrNull?.takeIf { it.isFinite() }?.toLong()
 
+/**
+ * A flag that grants or warns: only a JSON boolean reads, never the text "true". [field] names it in
+ * the refusal.
+ */
+abstract class WireFlagSerializer(private val field: String) : KSerializer<Boolean> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("WireFlag.$field", PrimitiveKind.BOOLEAN)
+
+    override fun deserialize(decoder: Decoder): Boolean {
+        val json = decoder as? JsonDecoder ?: return decoder.decodeBoolean()
+        return (json.decodeJsonElement() as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+            ?: throw SerializationException("$field is not a boolean")
+    }
+
+    override fun serialize(encoder: Encoder, value: Boolean) = encoder.encodeBoolean(value)
+}
+
 // Readers for objects the contract leaves untyped. A field of the wrong type reads as absent.
 
 internal fun JsonObject.text(key: String): String =
