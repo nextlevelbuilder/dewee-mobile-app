@@ -89,7 +89,9 @@ final class Flag: @unchecked Sendable {
     func end() { lock.withLock { value = false } }
 }
 
-func refusal(_ code: String) -> [String: Any] { ["error": ["code": code, "message": "m"]] }
+func refusal(_ code: String, details: [String: Any] = [:]) -> [String: Any] {
+    ["error": ["code": code, "message": "m", "details": details]]
+}
 
 extension URLRequest {
     var jsonBody: [String: Any] {

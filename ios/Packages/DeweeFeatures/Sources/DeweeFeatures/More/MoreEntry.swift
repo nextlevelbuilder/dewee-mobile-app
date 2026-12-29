@@ -4,7 +4,7 @@ import Foundation
 
 /// The workspace screens under More. Only entries the workspace offers this sign-in are listed.
 public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
-    case search, knowledge, agents, connectors, usage, devices, features
+    case search, knowledge, agents, connectors, devboxes, usage, devices, features
 
     public var id: Self { self }
 
@@ -17,6 +17,7 @@ public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
         // Reading the agents one may chat with is part of chat; the `agents` group is about creating them.
         case .agents: return capabilities.state(of: .chat)
         case .connectors: return capabilities.state(of: .connectors)
+        case .devboxes: return capabilities.state(of: .devbox)
         case .usage: return capabilities.state(of: .usage)
         case .devices: return capabilities.state(of: .devices)
         case .features:
@@ -32,6 +33,7 @@ public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .knowledge: return .knowledge
         case .agents: return .chat
         case .connectors: return .connectors
+        case .devboxes: return .devbox
         case .usage: return .usage
         case .devices: return .devices
         case .features: return .workspaceControls

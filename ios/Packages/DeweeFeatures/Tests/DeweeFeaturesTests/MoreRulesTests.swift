@@ -12,7 +12,7 @@ final class MoreRulesTests: XCTestCase {
 
     func testOnlyWhatTheServerOffersIsListed() throws {
         let all: [String: CapabilityState] = [
-            "search": .on, "knowledge": .on, "chat": .on, "connectors": .on, "usage": .on, "devices": .on,
+            "search": .on, "knowledge": .on, "chat": .on, "connectors": .on, "devbox": .on, "usage": .on, "devices": .on,
         ]
         XCTAssertEqual(MoreEntry.offered(in: try context(all)), MoreEntry.allCases)
         XCTAssertEqual(MoreEntry.offered(in: try context([:], flags: .unsupported)), [])

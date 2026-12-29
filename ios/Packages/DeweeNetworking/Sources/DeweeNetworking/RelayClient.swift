@@ -257,7 +257,7 @@ public struct RelayClient: Sendable {
         let sentID = made.correlation.requestID
         var (data, response) = try await exchange(made.request, call, sentID: sentID)
         if let error = Self.refusal(data, response, sentID: sentID),
-           let renewed = try await renewed(made, tokens: tokens, after: error) {
+           let renewed = try await renewed(made, tokens: tokens, after: error), !call.sendsOnce {
             (data, response) = try await exchange(renewed, call, sentID: sentID)
         }
         if let error = Self.refusal(data, response, sentID: sentID) {

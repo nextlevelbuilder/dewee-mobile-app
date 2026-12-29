@@ -8,6 +8,7 @@ enum MoreRoute: Hashable {
     case entry(MoreEntry)
     case document(id: String)
     case feature(id: String)
+    case devbox(DevBoxRoute)
 }
 
 struct MoreRouteScreen: View {
@@ -20,6 +21,7 @@ struct MoreRouteScreen: View {
         case .about: AboutScreen()
         case .deleteAccount: AccountDeletionScreen()
         case .entry(let entry): MoreEntryScreen(entry: entry)
+        case .devbox(let route): OpenWorkspaceScreen { DevBoxRouteScreen(route: route, open: $0) }
         case .document(let id): OpenWorkspaceScreen { DocumentScreen(id: id, open: $0) }
         case .feature(let id):
             OpenWorkspaceScreen { FeatureScreen(id: id, store: $0.store { FeatureControlsStore($0) }, open: $0) }
