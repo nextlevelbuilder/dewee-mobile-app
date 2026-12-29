@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_entry">Pause and today\'s spend</string>
+    <string name="automation_entry_paused">Automations are paused</string>
+    <string name="automation_entry_spend">Pause · %1$s spent today</string>
+    <string name="automation_entry_spend_member">Automations · %1$s spent today</string>
+    <string name="automation_title">Automations</string>
+    <string name="automation_off">Pause all is switched off for this workspace.</string>
+    <string name="automation_needs_sign_in">Sign in again to see what is running and to pause it.</string>
+    <string name="automation_paused">All automations are paused</string>
+    <string name="automation_budget_paused">Paused: today\'s spending limit is reached</string>
+    <string name="automation_running">Automations can run</string>
+    <string name="automation_paused_since">Paused since %1$s</string>
+    <string name="automation_partial">Some items could not be changed. Check them in the Dewee console.</string>
+    <string name="automation_pause">Pause all</string>
+    <string name="automation_resume">Resume</string>
+    <string name="automation_sending">Sending…</string>
+    <string name="automation_cancel">Cancel</string>
+    <string name="automation_member">Only the workspace owner or an admin can pause or resume.</string>
+    <string name="automation_pause_title">Pause all automations?</string>
+    <string name="automation_pause_body">Scheduled and background work in this workspace stops until someone resumes it.</string>
+    <string name="automation_resume_title">Resume automations?</string>
+    <string name="automation_resume_body">The work that the pause stopped starts again and can spend money.</string>
+    <string name="automation_now">Running now</string>
+    <string name="automation_held">Paused by you or your team</string>
+    <string name="automation_category">%1$d running, %2$d paused</string>
+    <string name="automation_spend_today">Spent today</string>
+    <string name="automation_daily_limit">Daily limit</string>
+    <string name="automation_unknown">Not known</string>
+    <string name="automation_no_limit">No daily limit</string>
+    <string name="automation_cron">Scheduled jobs</string>
+    <string name="automation_proactive">Proactive work</string>
+    <string name="automation_team_room">Team rooms</string>
+    <string name="automation_devbox_work">DevBox work</string>
+    <string name="automation_workflow">Workflows</string>
+    <string name="automation_heartbeat">Regular check-ins</string>
+    <string name="automation_event_triggers">Event triggers</string>
+    <string name="automation_work_center">Work items</string>
+    <string name="automation_consolidation">Memory tidying</string>
+    <string name="automation_active_runs">Replies in progress</string>
+    <string name="automation_delegations">Delegated tasks</string>
+    <string name="automation_problem_unconfirmed">Dewee could not confirm this. Check the status below before you try again.</string>
+    <string name="automation_problem_not_sent">Nothing was sent. Check your connection and try again.</string>
+    <string name="automation_problem_busy">Another change is running. Check the status, then try again.</string>
+    <string name="automation_problem_spend">Today\'s spending limit is reached, so automations cannot resume yet.</string>
+    <string name="automation_problem_pause">Automations could not be paused.</string>
+    <string name="automation_problem_resume">Automations could not be resumed.</string>
+    <plurals name="automation_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+</resources>

@@ -30,6 +30,8 @@ object SignInScopes {
             // A server without search is older than these, whatever was remembered of it.
             addAll(KnownServer.SCOPES.filter { it in seen })
         }
+        // Pause all needs it, and a server that serves Pause all knows it.
+        if (supports.automationControls && KnownServer.WORKSPACE_CONTROLS !in this) add(KnownServer.WORKSPACE_CONTROLS)
         if (supports.setupActions) add("actions")
         if (supports.devbox) {
             add("devbox")

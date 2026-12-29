@@ -1,5 +1,6 @@
 package com.nextlevelbuilder.dewee.workspace
 
+import com.nextlevelbuilder.dewee.automation.AutomationStore
 import com.nextlevelbuilder.dewee.chat.AiConsentStore
 import com.nextlevelbuilder.dewee.chat.ChatFileCache
 import com.nextlevelbuilder.dewee.chat.ChatStore
@@ -33,6 +34,7 @@ class WorkspaceFeatures(
         consent = consent,
         fileCache = chatFiles,
         supports = { session.access.value.supports },
+        aiProcessor = { session.access.value.capabilities.aiProcessor },
         readAgents = { relay.agents(session.workspaceId) },
     )
     val chats = ChatStore(session.workspaceId, relay, drafts, session.scope, chatTools)
@@ -42,6 +44,7 @@ class WorkspaceFeatures(
     val caseDesk = CaseDesk(session, relay)
     val taskDesk = TaskDesk(session, relay)
     val more = MoreStores(session, relay, relay)
+    val automation = AutomationStore(session, relay)
 
     init {
         session.onRefresh { chats.onForeground() }

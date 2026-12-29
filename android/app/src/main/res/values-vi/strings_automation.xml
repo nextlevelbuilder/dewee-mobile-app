@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_entry">Tạm dừng và chi phí hôm nay</string>
+    <string name="automation_entry_paused">Các tự động hóa đang tạm dừng</string>
+    <string name="automation_entry_spend">Tạm dừng · hôm nay đã chi %1$s</string>
+    <string name="automation_entry_spend_member">Tự động hóa · hôm nay đã chi %1$s</string>
+    <string name="automation_title">Tự động hóa</string>
+    <string name="automation_off">Tạm dừng tất cả đang được tắt cho không gian làm việc này.</string>
+    <string name="automation_needs_sign_in">Đăng nhập lại để xem việc đang chạy và tạm dừng.</string>
+    <string name="automation_paused">Đã tạm dừng tất cả tự động hóa</string>
+    <string name="automation_budget_paused">Đang tạm dừng: đã chạm giới hạn chi tiêu hôm nay</string>
+    <string name="automation_running">Tự động hóa đang được phép chạy</string>
+    <string name="automation_paused_since">Tạm dừng từ %1$s</string>
+    <string name="automation_partial">Một số mục chưa thay đổi được. Hãy kiểm tra trong bảng điều khiển Dewee.</string>
+    <string name="automation_pause">Tạm dừng tất cả</string>
+    <string name="automation_resume">Tiếp tục</string>
+    <string name="automation_sending">Đang gửi…</string>
+    <string name="automation_cancel">Hủy</string>
+    <string name="automation_member">Chỉ chủ hoặc quản trị viên của không gian làm việc mới có thể tạm dừng hoặc tiếp tục.</string>
+    <string name="automation_pause_title">Tạm dừng mọi tự động hóa?</string>
+    <string name="automation_pause_body">Việc theo lịch và việc chạy nền trong không gian làm việc sẽ dừng cho đến khi có người cho tiếp tục.</string>
+    <string name="automation_resume_title">Cho tự động hóa tiếp tục?</string>
+    <string name="automation_resume_body">Những việc bị tạm dừng sẽ chạy lại và có thể phát sinh chi phí.</string>
+    <string name="automation_now">Đang chạy</string>
+    <string name="automation_held">Đang được tạm dừng</string>
+    <string name="automation_category">%1$d đang chạy, %2$d tạm dừng</string>
+    <string name="automation_spend_today">Đã chi hôm nay</string>
+    <string name="automation_daily_limit">Giới hạn mỗi ngày</string>
+    <string name="automation_unknown">Chưa rõ</string>
+    <string name="automation_no_limit">Không giới hạn theo ngày</string>
+    <string name="automation_cron">Việc theo lịch</string>
+    <string name="automation_proactive">Việc chủ động</string>
+    <string name="automation_team_room">Phòng nhóm</string>
+    <string name="automation_devbox_work">Việc trên DevBox</string>
+    <string name="automation_workflow">Quy trình</string>
+    <string name="automation_heartbeat">Kiểm tra định kỳ</string>
+    <string name="automation_event_triggers">Kích hoạt theo sự kiện</string>
+    <string name="automation_work_center">Đầu việc</string>
+    <string name="automation_consolidation">Sắp xếp trí nhớ</string>
+    <string name="automation_active_runs">Câu trả lời đang chạy</string>
+    <string name="automation_delegations">Việc được giao lại</string>
+    <string name="automation_problem_unconfirmed">Dewee chưa xác nhận được. Hãy xem trạng thái bên dưới trước khi thử lại.</string>
+    <string name="automation_problem_not_sent">Chưa gửi được gì. Kiểm tra kết nối rồi thử lại.</string>
+    <string name="automation_problem_busy">Đang có một thay đổi khác. Xem trạng thái rồi thử lại.</string>
+    <string name="automation_problem_spend">Đã chạm giới hạn chi tiêu hôm nay nên chưa thể tiếp tục.</string>
+    <string name="automation_problem_pause">Không tạm dừng được.</string>
+    <string name="automation_problem_resume">Không tiếp tục được.</string>
+    <plurals name="automation_items">
+        <item quantity="other">%1$d mục</item>
+    </plurals>
+</resources>

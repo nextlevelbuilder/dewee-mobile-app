@@ -46,6 +46,8 @@ val AppRoute.capability: String?
         is AppRoute.Run, is AppRoute.Approval, is AppRoute.Case, AppRoute.DecidedApprovals,
         is AppRoute.Task, is AppRoute.TeamTask,
         -> CapabilityGroup.WORK
+        // No capability group: `/meta` says whether the server has it, and the status read the rest.
+        AppRoute.Automations -> null
         // The agents one may chat with come with chat; the agents group is about creating them.
         is AppRoute.Agent -> CapabilityGroup.CHAT
         is MoreRoute -> capabilityGroup

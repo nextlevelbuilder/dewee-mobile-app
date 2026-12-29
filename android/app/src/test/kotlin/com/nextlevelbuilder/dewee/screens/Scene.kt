@@ -2,7 +2,9 @@ package com.nextlevelbuilder.dewee.screens
 
 import com.nextlevelbuilder.dewee.BuildConfig
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.more.formatMoney
 import com.nextlevelbuilder.dewee.ui.ShellTab
+import java.util.Locale
 
 /** One state of the app worth asserting and worth looking at, reached the way a person gets there. */
 enum class Scene(val run: ScreenRobot.() -> Unit) {
@@ -309,6 +311,27 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         openMore(R.string.more_delete_account)
         sees(R.string.more_deletion_blocked_title)
     }),
+    AUTOMATIONS({
+        openAutomations()
+        sees(R.string.automation_pause)
+    }),
+    AUTOMATION_PAUSE_CONFIRM({
+        openAutomations()
+        tap(R.string.automation_pause)
+        sees(R.string.automation_pause_title)
+    }),
+    AUTOMATIONS_PAUSED({
+        sample.automationsPaused = true
+        openAutomations()
+        sees(R.string.automation_resume)
+    }),
+    AUTOMATION_UNCONFIRMED({
+        openAutomations()
+        server.on("POST automation/pause-all") { Answer.Lost }
+        tap(R.string.automation_pause)
+        tap(R.string.automation_pause)
+        sees(R.string.automation_problem_unconfirmed)
+    }),
     CAPABILITY_OFF({
         sample.features += "work" to sample.state("off")
         launch()
@@ -387,6 +410,16 @@ internal fun ScreenRobot.openMore(entry: Int) {
     launch()
     tapTab(ShellTab.MORE)
     tapRowTitled(string(entry))
+}
+
+private fun ScreenRobot.openAutomations() {
+    launch()
+    if (sample.automationsPaused) {
+        tap(R.string.automation_entry_paused)
+    } else {
+        tap(R.string.automation_entry_spend, formatMoney(1.25, "USD", Locale.forLanguageTag(string(R.string.language_tag))))
+    }
+    sees(R.string.automation_daily_limit)
 }
 
 internal fun ScreenRobot.search(words: String) {

@@ -62,6 +62,11 @@ sealed interface AppRoute {
     @SerialName("decided_approvals")
     data object DecidedApprovals : AppRoute
 
+    /** What runs by itself, today's spend, and Pause all / Resume. */
+    @Serializable
+    @SerialName("automations")
+    data object Automations : AppRoute
+
     /** One of the member's own agent tasks. */
     @Serializable
     @SerialName("task")

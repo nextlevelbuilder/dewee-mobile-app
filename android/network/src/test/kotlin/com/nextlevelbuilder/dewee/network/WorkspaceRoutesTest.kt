@@ -43,6 +43,21 @@ class WorkspaceRoutesTest {
     private suspend fun errorOf(call: suspend () -> Unit): Throwable? = runCatching { call() }.exceptionOrNull()
 
     @Test
+    fun automationWritesCarryTheirKeyAndOnlyPauseCarriesAReason() = runBlocking {
+        val paused = FakeRelay.Answer.Body(200, AUTOMATION)
+        relay.on("workspaces/ws_1/automation/status", paused)
+        relay.on("workspaces/ws_1/automation/pause-all", paused, paused)
+        relay.on("workspaces/ws_1/automation/resume", paused)
+        client.automationStatus("ws_1")
+        client.pauseAllAutomations("ws_1", key)
+        client.pauseAllAutomations("ws_1", key, reason = " Weekend ")
+        client.resumeAutomations("ws_1", key)
+        assertEquals(listOf("GET", "POST", "POST", "POST"), relay.requests.map { it.request.method })
+        assertEquals(listOf(null, "{}", """{"reason":"Weekend"}""", "{}"), relay.requests.map { it.body })
+        assertEquals(listOf(null, "synthetic-key-1", "synthetic-key-1", "synthetic-key-1"), sentKeys())
+    }
+
+    @Test
     fun approvalReadsNameTheirScopeAndSendNoKey() = runBlocking {
         relay.on("workspaces/ws_1/approvals", fixture("approvals-ok"))
         relay.on("workspaces/ws_1/approvals/apr_1", fixture("approval-approve-ok"))
@@ -294,5 +309,10 @@ class WorkspaceRoutesTest {
         assertEquals(3L, trace.inputTokens)
         assertNull("a count the server left out is not zero", trace.outputTokens)
         assertTrue(sentKeys().all { it == null })
+    }
+
+    private companion object {
+        const val AUTOMATION = """{"active":false,"paused_at":null,"partial_failure":false,"can_manage":true,"coverage":[],""" +
+            """"totals":{"paused":0,"failed":0,"restored":0,"skipped_modified":0,"restore_failed":0},"categories":{}}"""
     }
 }

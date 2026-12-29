@@ -2,6 +2,7 @@ package com.nextlevelbuilder.dewee.core
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /**
  * `GET /workspaces/{id}/capabilities`. The Gateway decides; the app only reads. A group the answer
@@ -14,7 +15,12 @@ data class WorkspaceCapabilities(
     val features: Map<String, FeatureStatus>,
     @SerialName("computer_use") val computerUse: FeatureStatus = FeatureStatus.ABSENT,
     @SerialName("feature_flags") val featureFlags: FeatureStatus = FeatureStatus.ABSENT,
+    /** Read through [aiProcessor]: a malformed one must not cost the person the whole workspace. */
+    @SerialName("ai_processor") private val processor: JsonElement? = null,
 ) {
+    val aiProcessor: AiProcessor?
+        get() = AiProcessor.read(processor)
+
     fun feature(group: String): FeatureStatus = features[group] ?: FeatureStatus.ABSENT
 
     fun isUsable(group: String): Boolean = feature(group).isUsable
