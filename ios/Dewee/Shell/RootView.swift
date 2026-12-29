@@ -229,6 +229,7 @@ private struct TabList: View {
     var body: some View {
         TabRoot(tab: tab)
             .navigationTitle(tab.title)
+            .automationControls()
             .toolbar {
                 if let shell = model.shell, shell.workspaces.count > 1 {
                     ToolbarItem(placement: .topBarLeading) {

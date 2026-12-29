@@ -98,8 +98,15 @@ final class WorkspaceRoutesTests: XCTestCase {
                 _ = try await $0.activity(workspaceID: w, action: "task.create", limit: 10, tokens: tokens)
             }),
             ("GET workspaces/ws1/traces/\(uuid)", { _ = try await $0.trace(workspaceID: w, traceID: uuid, tokens: tokens) }),
+            ("GET workspaces/ws1/automation/status", { _ = try await $0.automationStatus(workspaceID: w, tokens: tokens) }),
         ]
         let keyed: [(String, Call)] = [
+            ("POST workspaces/ws1/automation/pause-all", {
+                _ = try await $0.pauseAllAutomations(workspaceID: w, idempotencyKey: "key-1", tokens: tokens)
+            }),
+            ("POST workspaces/ws1/automation/resume", {
+                _ = try await $0.resumeAutomations(workspaceID: w, idempotencyKey: "key-1", tokens: tokens)
+            }),
             ("POST workspaces/ws1/approvals/ap-1/approve", {
                 _ = try await $0.approve(workspaceID: w, approvalID: "ap-1", commandHash: "h", idempotencyKey: "key-1", tokens: tokens)
             }),
