@@ -1,0 +1,19 @@
+{
+  "rows": [
+    {
+      "at": "2026-12-18T08:00:00Z",
+      "action": "agent.run",
+      "outcome": "succeeded",
+      "target": {
+        "type": "agent"
+      },
+      "actor_chain": [
+        {
+          "kind": "agent",
+          "name": "Bookkeeper"
+        }
+      ],
+      "trace_ref": "00000000-0000-4000-8000-000000000041"
+    }
+  ]
+}

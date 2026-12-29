@@ -1,0 +1,10 @@
+{
+  "entities": [
+    {
+      "id": "e1",
+      "name": "Northern timber yard",
+      "entity_type": "supplier",
+      "description": "Delivers oak."
+    }
+  ]
+}

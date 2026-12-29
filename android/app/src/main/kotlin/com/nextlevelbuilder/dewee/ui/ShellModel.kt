@@ -48,6 +48,7 @@ val AppRoute.capability: String?
         -> CapabilityGroup.WORK
         // The agents one may chat with come with chat; the agents group is about creating them.
         is AppRoute.Agent -> CapabilityGroup.CHAT
+        AppRoute.NewAgent, is AppRoute.AgentTools, is AppRoute.AgentOversight -> CapabilityGroup.AGENTS
         is MoreRoute -> capabilityGroup
         is AccountRoute -> null
     }

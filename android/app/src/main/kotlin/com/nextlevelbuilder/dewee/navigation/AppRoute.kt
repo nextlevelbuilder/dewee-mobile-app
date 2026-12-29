@@ -75,6 +75,25 @@ sealed interface AppRoute {
         override val isValid: Boolean get() = WorkIds.isUuid(teamId) && WorkIds.isUuid(id)
     }
 
+    /** The form that creates an agent. */
+    @Serializable
+    @SerialName("new_agent")
+    data object NewAgent : AppRoute
+
+    /** Which tools one agent may use. */
+    @Serializable
+    @SerialName("agent_tools")
+    data class AgentTools(val key: String) : AppRoute {
+        override val isValid: Boolean get() = AgentKeys.isValid(key)
+    }
+
+    /** Whether a person is asked before one agent's connected tools act. */
+    @Serializable
+    @SerialName("agent_oversight")
+    data class AgentOversight(val key: String) : AppRoute {
+        override val isValid: Boolean get() = AgentKeys.isValid(key)
+    }
+
     @Serializable
     @SerialName("agent")
     data class Agent(val key: String) : AppRoute {

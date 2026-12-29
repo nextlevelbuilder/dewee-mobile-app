@@ -1,0 +1,11 @@
+{
+  "schema": "GoogleConnectStart",
+  "valid": true,
+  "description": "The person's own Google sign-in: open authorization_url in the system browser, then confirm.",
+  "body": {
+    "authorization_url": "https://accounts.google.com/o/oauth2/v2/auth?state=synthetic",
+    "scope": "personal",
+    "products": ["calendar", "sheets"],
+    "expires_at": "2026-12-18T08:10:00Z"
+  }
+}

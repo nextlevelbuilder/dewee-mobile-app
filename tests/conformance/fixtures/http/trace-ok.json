@@ -1,0 +1,19 @@
+{
+  "trace": {
+    "id": "00000000-0000-4000-8000-000000000041",
+    "name": "Weekly report",
+    "status": "completed",
+    "started_at": "2026-12-18T08:00:00Z",
+    "duration_ms": 4200,
+    "spans": [
+      {
+        "id": "s1",
+        "type": "agent",
+        "name": "Bookkeeper",
+        "status": "completed",
+        "started_at": "2026-12-18T08:00:00Z",
+        "duration_ms": 4200
+      }
+    ]
+  }
+}

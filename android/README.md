@@ -135,11 +135,20 @@ A run that was not seen to its end is described from `last_run` of the session s
 
 ## More
 
-The More tab holds search, usage, agents, knowledge, connectors, devices and features, each shown
+The More tab holds search, usage, agents, knowledge, connectors, calendars and tables, the activity
+log, devices and features, each shown
 only when its capability is `on` or a new sign-in would turn it on. The account screens (privacy,
 account deletion, support, about, licences) need no workspace. The sign-in screen links to the web
 pages for privacy, support and account deletion. Stores are in `more/`, screens in `ui/more/`.
 
+- Owners and admins create agents, change an agent's tools and set human oversight
+  (`agents/AgentAdminStore`). Each change keeps one idempotency key; when the server answers with a
+  pending approval, the same change is sent again with its id and key once the person says it was
+  decided. A pending change lives in memory only and is dropped when the workspace closes. The relay
+  has no read of oversight rules, so the screen offers "ask a person first" and "use the workspace
+  rule" and replaces existing rules only after saying so.
+- Sign-in pages (connector reconnect, Google, the sheet picker) open in the system browser, and only
+  when `core/HandoffLinks` accepts the host.
 - Usage, caps and quota are read-only. The app has no purchase or top-up link.
 - Revoking a device or its access is confirmed by name and keeps one idempotency key until the
   server answers. After an unknown outcome the list is read first, and the revoke can be repeated

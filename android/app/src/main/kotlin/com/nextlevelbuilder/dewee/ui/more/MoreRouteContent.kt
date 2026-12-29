@@ -38,10 +38,19 @@ fun MoreRouteContent(graph: AppGraph, session: WorkspaceSession, features: Works
     when (route) {
         MoreRoute.Search -> SearchScreen(more.search, open, back)
         MoreRoute.Usage -> UsageScreen(session, more, back)
-        MoreRoute.Agents -> AgentsScreen(more.agents, open, back)
+        MoreRoute.Agents -> AgentsScreen(session, more.agents, open, back)
         MoreRoute.Knowledge -> KnowledgeScreen(more.knowledge, open, back)
         is MoreRoute.Document -> key(route) { DocumentScreen(session, features.relay, route.id, back) }
-        MoreRoute.Connectors -> ConnectorsScreen(more.connectors, back)
+        MoreRoute.Connectors -> ConnectorsScreen(session, more.connectors, open, back)
+        is MoreRoute.Connector -> key(route) {
+            ConnectorScreen(session, features.relay, features.reconnect, graph.serverHost, route.id, back)
+        }
+        MoreRoute.Skills -> SkillsScreen(session, features.relay, back)
+        MoreRoute.Sources -> SourcesScreen(session, features.sources, open, back)
+        is MoreRoute.Source -> key(route) { SourceScreen(session, features.relay, route.id, back) }
+        MoreRoute.Activity -> ActivityScreen(more.activity, open, back)
+        is MoreRoute.Trace -> key(route) { TraceScreen(session, features.relay, route.id, back) }
+        MoreRoute.Entities -> EntitiesScreen(session, features.relay, back)
         MoreRoute.Devices -> DevicesScreen(more.devices, back)
         MoreRoute.DevBoxes -> DevBoxListScreen(features.devBoxes, open, back)
         is MoreRoute.DevBox -> key(route) {

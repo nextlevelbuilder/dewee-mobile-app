@@ -1,0 +1,549 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/workspace-admin.schema.json",
+  "title": "Agents, connectors, sources, activity and knowledge entities",
+  "$defs": {
+    "agent-create-request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "agent_description": {
+          "type": "string"
+        },
+        "budget_monthly_cents": {
+          "type": "integer"
+        },
+        "approval_id": {
+          "type": "string"
+        }
+      }
+    },
+    "agent-tools-request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "profile": {
+          "type": "string"
+        },
+        "deny_add": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deny_remove": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected_version": {
+          "type": "string"
+        },
+        "validate_only": {
+          "type": "boolean"
+        },
+        "approval_id": {
+          "type": "string"
+        }
+      }
+    },
+    "agent-oversight-request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "set",
+            "clear"
+          ]
+        },
+        "config": {
+          "type": "object"
+        },
+        "expected_hash": {
+          "type": "string"
+        },
+        "approval_id": {
+          "type": "string"
+        }
+      }
+    },
+    "agent-pending": {
+      "type": "object",
+      "required": [
+        "approval"
+      ],
+      "properties": {
+        "approval": {
+          "type": "object",
+          "required": [
+            "status",
+            "approval_id",
+            "decision_deadline"
+          ],
+          "properties": {
+            "status": {
+              "const": "pending"
+            },
+            "approval_id": {
+              "type": "string"
+            },
+            "decision_deadline": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "agent-create-result": {
+      "type": "object",
+      "required": [
+        "ok",
+        "agentId"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "agentId": {
+          "type": "string"
+        }
+      }
+    },
+    "agent-tools-preview": {
+      "type": "object",
+      "required": [
+        "validateOnly",
+        "version",
+        "current"
+      ],
+      "properties": {
+        "validateOnly": {
+          "const": true
+        },
+        "version": {
+          "type": "string"
+        },
+        "current": {
+          "type": "object"
+        }
+      }
+    },
+    "connector-detail": {
+      "type": "object",
+      "required": [
+        "connector"
+      ],
+      "properties": {
+        "connector": {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "name",
+            "transport",
+            "enabled",
+            "status"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^(mcp|channel)_[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "transport": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "status": {
+              "type": "string"
+            },
+            "needs_reconnect": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "connector-reconnect": {
+      "type": "object",
+      "required": [
+        "handoff_url",
+        "expires_at"
+      ],
+      "properties": {
+        "handoff_url": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        }
+      }
+    },
+    "installed": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "google-status": {
+      "type": "object",
+      "required": [
+        "connections",
+        "connectable_products",
+        "handoff_available",
+        "picker_available"
+      ],
+      "properties": {
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "scope",
+              "status"
+            ],
+            "properties": {
+              "scope": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "connectable_products": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "handoff_available": {
+          "type": "boolean"
+        },
+        "picker_available": {
+          "type": "boolean"
+        }
+      }
+    },
+    "google-connect-start": {
+      "type": "object",
+      "required": [
+        "authorization_url",
+        "expires_at"
+      ],
+      "properties": {
+        "authorization_url": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        }
+      }
+    },
+    "google-sheet-pick-request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "preset"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "preset": {
+          "type": "string"
+        }
+      }
+    },
+    "google-sheet-pick-status": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "sources-bindings": {
+      "type": "object",
+      "required": [
+        "bindings"
+      ],
+      "properties": {
+        "bindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "scope",
+              "title",
+              "owned"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "owned": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "sources-events": {
+      "type": "object",
+      "required": [
+        "events",
+        "truncated",
+        "snapshot_at"
+      ],
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "start",
+              "end",
+              "all_day",
+              "attendees_count"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              },
+              "all_day": {
+                "type": "boolean"
+              },
+              "attendees_count": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "snapshot_at": {
+          "type": "string"
+        }
+      }
+    },
+    "sources-rows": {
+      "type": "object",
+      "required": [
+        "columns",
+        "rows",
+        "total_rows",
+        "snapshot_at"
+      ],
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "total_rows": {
+          "type": "integer"
+        },
+        "snapshot_at": {
+          "type": "string"
+        }
+      }
+    },
+    "activity": {
+      "type": "object",
+      "required": [
+        "rows"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "at",
+              "action",
+              "outcome",
+              "target"
+            ],
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string"
+              },
+              "target": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "trace": {
+      "type": "object",
+      "required": [
+        "trace"
+      ],
+      "properties": {
+        "trace": {
+          "type": "object",
+          "required": [
+            "id",
+            "spans"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "spans": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "type",
+                  "name",
+                  "status",
+                  "started_at",
+                  "duration_ms"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "started_at": {
+                    "type": "string"
+                  },
+                  "duration_ms": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "knowledge-entities": {
+      "type": "object",
+      "required": [
+        "entities"
+      ],
+      "properties": {
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

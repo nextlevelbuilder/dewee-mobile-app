@@ -1,0 +1,18 @@
+{
+  "validateOnly": true,
+  "agentId": "00000000-0000-4000-8000-000000000012",
+  "version": "2026-12-18T08:00:00Z",
+  "changed": false,
+  "current": {
+    "profile": "coding",
+    "deny": [
+      "group:web"
+    ]
+  },
+  "result": {
+    "profile": "coding",
+    "deny": [
+      "group:web"
+    ]
+  }
+}

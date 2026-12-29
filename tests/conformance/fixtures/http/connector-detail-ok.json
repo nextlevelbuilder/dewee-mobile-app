@@ -1,0 +1,13 @@
+{
+  "connector": {
+    "id": "mcp_00000000-0000-4000-8000-000000000011",
+    "kind": "mcp",
+    "name": "Delivery calendar",
+    "transport": "http",
+    "enabled": true,
+    "status": "reauthorization_required",
+    "needs_reconnect": true,
+    "last_error_code": "token_expired"
+  },
+  "tools_reported": false
+}

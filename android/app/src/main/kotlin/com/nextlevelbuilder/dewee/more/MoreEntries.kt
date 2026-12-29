@@ -19,6 +19,8 @@ private val ENTRIES = listOf(
     MoreRoute.Usage,
     MoreRoute.Connectors,
     MoreRoute.DevBoxes,
+    MoreRoute.Sources,
+    MoreRoute.Activity,
     MoreRoute.Devices,
     MoreRoute.Features,
 )
@@ -30,8 +32,10 @@ val MoreRoute.capabilityGroup: String?
         MoreRoute.Usage -> CapabilityGroup.USAGE
         // Listing the agents one may chat with comes with chat; the agents group is about creating them.
         MoreRoute.Agents -> CapabilityGroup.CHAT
-        MoreRoute.Knowledge, is MoreRoute.Document -> CapabilityGroup.KNOWLEDGE
-        MoreRoute.Connectors -> CapabilityGroup.CONNECTORS
+        MoreRoute.Knowledge, is MoreRoute.Document, MoreRoute.Entities -> CapabilityGroup.KNOWLEDGE
+        MoreRoute.Connectors, is MoreRoute.Connector, MoreRoute.Skills -> CapabilityGroup.CONNECTORS
+        MoreRoute.Sources, is MoreRoute.Source -> CapabilityGroup.SOURCES
+        MoreRoute.Activity, is MoreRoute.Trace -> CapabilityGroup.ACTIVITY
         MoreRoute.Devices -> CapabilityGroup.DEVICES
         MoreRoute.DevBoxes, is MoreRoute.DevBox -> CapabilityGroup.DEVBOX
         MoreRoute.Features -> null

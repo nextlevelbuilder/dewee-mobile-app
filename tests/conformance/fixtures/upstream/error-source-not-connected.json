@@ -1,0 +1,12 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": true,
+  "description": "A read whose Google connection needs the owner to sign in again.",
+  "body": {
+    "error": {
+      "code": "source_not_connected",
+      "message": "This source is not connected. Connect it again, or ask the person who connected it.",
+      "details": { "reason": "reconnect_required", "owner_can_reconnect": true }
+    }
+  }
+}
