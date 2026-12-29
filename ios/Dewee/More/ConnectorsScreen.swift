@@ -2,7 +2,7 @@ import DeweeCore
 import DeweeFeatures
 import SwiftUI
 
-/// The workspace's connectors and how each is doing. Read-only.
+/// The workspace's connectors and how each is doing. Choosing one opens it.
 struct ConnectorsScreen: View {
     let open: OpenWorkspace
 
@@ -12,7 +12,7 @@ struct ConnectorsScreen: View {
             let others = list.connectors.items.filter { !$0.health.needsAttention }
             if !attention.isEmpty {
                 Section("Needs attention") {
-                    ForEach(attention) { ConnectorRow(connector: $0) }
+                    ForEach(attention) { ConnectorLink(connector: $0) }
                 }
             }
             Section {
@@ -22,7 +22,7 @@ struct ConnectorsScreen: View {
                         message: "Connectors let agents work with other services. Add them in Dewee on the web."
                     )
                 }
-                ForEach(others) { ConnectorRow(connector: $0) }
+                ForEach(others) { ConnectorLink(connector: $0) }
             } footer: {
                 ConnectorsFooter(isIncomplete: list.truncated || list.connectors.unreadableCount > 0)
             }
@@ -35,12 +35,22 @@ private struct ConnectorsFooter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Connect, reconnect and change connectors in Dewee on the web.")
+            Text(verbatim: dataText("Add and change connectors in Dewee on the web."))
             if isIncomplete {
                 Text("Some connectors aren't shown here. See all of them in Dewee on the web.")
             }
         }
         .footerNote()
+    }
+}
+
+private struct ConnectorLink: View {
+    let connector: Connector
+
+    var body: some View {
+        NavigationLink(value: ShellStep.more(.integration(.connector(id: connector.id)))) {
+            ConnectorRow(connector: connector)
+        }
     }
 }
 

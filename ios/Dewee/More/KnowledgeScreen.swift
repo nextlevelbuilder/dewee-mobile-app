@@ -62,6 +62,12 @@ private struct KnowledgeList: View {
             Section { StaleNotice(failure: failure, retry: refresh) }
         }
         Section {
+            NavigationLink(value: ShellStep.more(.activity(.entities))) {
+                Label { Text(verbatim: activityText("People, places and things")) } icon: { Image(systemName: "person.3") }
+                    .frame(minHeight: 44)
+            }
+        }
+        Section {
             documents
         } footer: {
             if store.hasUnreadable {

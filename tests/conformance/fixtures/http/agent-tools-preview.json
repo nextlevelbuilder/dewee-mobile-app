@@ -1,0 +1,20 @@
+{
+  "validateOnly": true,
+  "agentId": "tro-ly-kho",
+  "version": "v-synthetic-1",
+  "changed": true,
+  "current": {
+    "profile": "coding",
+    "allow": null,
+    "deny": null,
+    "also_allow": null
+  },
+  "result": {
+    "profile": "coding",
+    "allow": null,
+    "deny": [
+      "group:web"
+    ],
+    "also_allow": null
+  }
+}

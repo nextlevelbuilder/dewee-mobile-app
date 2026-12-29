@@ -1,0 +1,746 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ · version %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · phiên bản %@"
+          }
+        }
+      }
+    },
+    "A workspace owner or admin can sign it in again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chủ sở hữu hoặc quản trị viên workspace có thể đăng nhập lại."
+          }
+        }
+      }
+    },
+    "Add a column": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm cột"
+          }
+        }
+      }
+    },
+    "Add a spreadsheet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm bảng tính"
+          }
+        }
+      }
+    },
+    "Add and change connectors in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm và chỉnh kết nối trên Dewee bản web."
+          }
+        }
+      }
+    },
+    "All day, %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cả ngày, %@"
+          }
+        }
+      }
+    },
+    "Calendars and tables": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lịch và bảng"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huỷ"
+          }
+        }
+      }
+    },
+    "Check again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra lại"
+          }
+        }
+      }
+    },
+    "Check that its first row holds these column names, then try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra hàng đầu tiên có đúng các tên cột này, rồi thử lại."
+          }
+        }
+      }
+    },
+    "Choose spreadsheet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn bảng tính"
+          }
+        }
+      }
+    },
+    "Choosing took too long. Try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quá thời gian chọn. Hãy thử lại."
+          }
+        }
+      }
+    },
+    "Column name": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên cột"
+          }
+        }
+      }
+    },
+    "Columns": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các cột"
+          }
+        }
+      }
+    },
+    "Connect Google": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối Google"
+          }
+        }
+      }
+    },
+    "Connect Google and add a spreadsheet, or ask a member to share one.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối Google và thêm bảng tính, hoặc nhờ một thành viên chia sẻ."
+          }
+        }
+      }
+    },
+    "Connect again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối lại"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã kết nối"
+          }
+        }
+      }
+    },
+    "Connector": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngắt kết nối"
+          }
+        }
+      }
+    },
+    "Disconnect %@? Agents can no longer read your calendar or sheets from it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngắt kết nối %@? Agent sẽ không đọc được lịch và bảng tính của bạn từ tài khoản này nữa."
+          }
+        }
+      }
+    },
+    "Finish choosing in your browser, then come back.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn xong trong trình duyệt rồi quay lại."
+          }
+        }
+      }
+    },
+    "Install and change skills in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt và chỉnh kỹ năng trên Dewee bản web."
+          }
+        }
+      }
+    },
+    "Is this the right account?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đúng tài khoản này chứ?"
+          }
+        }
+      }
+    },
+    "It holds": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểu dữ liệu"
+          }
+        }
+      }
+    },
+    "Loading…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải…"
+          }
+        }
+      }
+    },
+    "Missing something it needs": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiếu thành phần cần thiết"
+          }
+        }
+      }
+    },
+    "My own columns": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cột của riêng tôi"
+          }
+        }
+      }
+    },
+    "Needs to be connected again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần kết nối lại"
+          }
+        }
+      }
+    },
+    "Next 7 days": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 ngày tới"
+          }
+        }
+      }
+    },
+    "Next rows": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các hàng sau"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không"
+          }
+        }
+      }
+    },
+    "No calendars or tables yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có lịch hay bảng nào"
+          }
+        }
+      }
+    },
+    "No rows": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có hàng nào"
+          }
+        }
+      }
+    },
+    "No skills installed": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa cài kỹ năng nào"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa kết nối"
+          }
+        }
+      }
+    },
+    "Nothing in the next 7 days": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có gì trong 7 ngày tới"
+          }
+        }
+      }
+    },
+    "Numbers": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số"
+          }
+        }
+      }
+    },
+    "Only yours": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ mình bạn"
+          }
+        }
+      }
+    },
+    "Open Google again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở lại Google"
+          }
+        }
+      }
+    },
+    "Opens Dewee in your browser": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Dewee trong trình duyệt"
+          }
+        }
+      }
+    },
+    "Opens Dewee in your browser. Come back here when you're done.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dewee sẽ mở trong trình duyệt. Làm xong thì quay lại đây."
+          }
+        }
+      }
+    },
+    "Orders": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đơn hàng"
+          }
+        }
+      }
+    },
+    "Previous rows": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các hàng trước"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sẵn sàng"
+          }
+        }
+      }
+    },
+    "Remove the last column": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ cột cuối"
+          }
+        }
+      }
+    },
+    "Rows %@ to %@ of %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hàng %@ đến %@ trên %@"
+          }
+        }
+      }
+    },
+    "Shared by %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ chia sẻ"
+          }
+        }
+      }
+    },
+    "Shared with the workspace": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ trong workspace"
+          }
+        }
+      }
+    },
+    "Sign in again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập lại"
+          }
+        }
+      }
+    },
+    "Sign it in again in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy đăng nhập lại trên Dewee bản web."
+          }
+        }
+      }
+    },
+    "Signing in and choosing files happen in your browser. The app never sees your Google password.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc đăng nhập và chọn tệp diễn ra trong trình duyệt. Ứng dụng không bao giờ thấy mật khẩu Google của bạn."
+          }
+        }
+      }
+    },
+    "Skills teach agents how to do a task. Add them in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kỹ năng chỉ cho agent cách làm một việc. Thêm kỹ năng trên Dewee bản web."
+          }
+        }
+      }
+    },
+    "Some aren't shown here. See all of them in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một số mục không hiển thị ở đây. Xem đầy đủ trên Dewee bản web."
+          }
+        }
+      }
+    },
+    "Status unknown": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không rõ trạng thái"
+          }
+        }
+      }
+    },
+    "Stock list": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh sách tồn kho"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chữ"
+          }
+        }
+      }
+    },
+    "The first row of the sheet must hold the column names.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hàng đầu tiên của bảng tính phải là tên các cột."
+          }
+        }
+      }
+    },
+    "The spreadsheet was added.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã thêm bảng tính."
+          }
+        }
+      }
+    },
+    "The spreadsheet wasn't added.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thêm được bảng tính."
+          }
+        }
+      }
+    },
+    "There are more events than are shown.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Còn nhiều sự kiện hơn số đang hiển thị."
+          }
+        }
+      }
+    },
+    "This server can't connect Google from the app. Use Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ này không kết nối Google từ ứng dụng được. Hãy dùng Dewee bản web."
+          }
+        }
+      }
+    },
+    "Turned off": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tắt"
+          }
+        }
+      }
+    },
+    "Untitled": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa đặt tên"
+          }
+        }
+      }
+    },
+    "Update the app, or check in Dewee on the web.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy cập nhật ứng dụng, hoặc xem trên Dewee bản web."
+          }
+        }
+      }
+    },
+    "Waiting for you to finish signing in": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chờ bạn đăng nhập xong"
+          }
+        }
+      }
+    },
+    "What to call it": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt tên"
+          }
+        }
+      }
+    },
+    "Working…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xử lý…"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có"
+          }
+        }
+      }
+    },
+    "Yes or no": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có hoặc không"
+          }
+        }
+      }
+    },
+    "Yes, connect %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đúng, kết nối %@"
+          }
+        }
+      }
+    },
+    "Your Google account": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài khoản Google của bạn"
+          }
+        }
+      }
+    },
+    "Yours, shared with the workspace": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Của bạn, chia sẻ trong workspace"
+          }
+        }
+      }
+    },
+    "your Google account": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tài khoản Google của bạn"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

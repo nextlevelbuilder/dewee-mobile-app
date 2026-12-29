@@ -1,0 +1,33 @@
+{
+  "bindings": [
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "primary",
+      "source": "google",
+      "kind": "calendar",
+      "scope": "personal",
+      "title": "Lịch của tôi",
+      "owned": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "ton_kho",
+      "source": "google",
+      "kind": "table",
+      "scope": "workspace",
+      "title": "Tồn kho",
+      "owned": false,
+      "owner_name": "Lan",
+      "columns": [
+        {
+          "name": "Mã hàng",
+          "type": "string"
+        },
+        {
+          "name": "Số lượng",
+          "type": "number"
+        }
+      ]
+    }
+  ]
+}

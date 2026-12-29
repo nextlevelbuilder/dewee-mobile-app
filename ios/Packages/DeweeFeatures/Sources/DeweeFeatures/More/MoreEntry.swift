@@ -4,7 +4,7 @@ import Foundation
 
 /// The workspace screens under More. Only entries the workspace offers this sign-in are listed.
 public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
-    case search, knowledge, agents, connectors, devboxes, usage, devices, features
+    case search, knowledge, agents, connectors, sources, skills, devboxes, usage, activity, devices, features
 
     public var id: Self { self }
 
@@ -18,6 +18,11 @@ public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .agents: return capabilities.state(of: .chat)
         case .connectors: return capabilities.state(of: .connectors)
         case .devboxes: return capabilities.state(of: .devbox)
+        case .sources: return capabilities.state(of: .sources)
+        case .skills:
+            // The server answers those who may manage skills, which by role are owners and admins.
+            return context.role.mayManageWorkspace ? capabilities.state(of: .connectors) : .forbidden
+        case .activity: return capabilities.state(of: .activity)
         case .usage: return capabilities.state(of: .usage)
         case .devices: return capabilities.state(of: .devices)
         case .features:
@@ -32,8 +37,9 @@ public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .search: return .search
         case .knowledge: return .knowledge
         case .agents: return .chat
-        case .connectors: return .connectors
+        case .connectors, .sources, .skills: return .connectors
         case .devboxes: return .devbox
+        case .activity: return .activity
         case .usage: return .usage
         case .devices: return .devices
         case .features: return .workspaceControls

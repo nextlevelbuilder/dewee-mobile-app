@@ -72,6 +72,7 @@ public protocol ShellRelay: Sendable {
 
 /// The relay as feature stores see it, so a store runs against `RelayClient` in the app and a
 /// scripted relay in tests. A new feature adds its own small protocol here.
-public typealias WorkspaceRelay = InboxRelay & TasksRelay & MoreRelay & DevBoxRelay
+public typealias WorkspaceRelay = InboxRelay & TasksRelay & MoreRelay & DevBoxRelay & AgentsRelay & IntegrationsRelay
+    & ActivityRelay
 
 extension RelayClient: ShellRelay, InboxRelay, TasksRelay {}

@@ -291,6 +291,16 @@
         }
       }
     },
+    "Activity": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoạt động"
+          }
+        }
+      }
+    },
     "Add photos or files": {
       "localizations": {
         "vi": {
@@ -1201,16 +1211,6 @@
         }
       }
     },
-    "Connect, reconnect and change connectors in Dewee on the web.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kết nối, kết nối lại và thay đổi trình kết nối trong Dewee trên web."
-          }
-        }
-      }
-    },
     "Connected": {
       "localizations": {
         "vi": {
@@ -1911,6 +1911,16 @@
         }
       }
     },
+    "Error code": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã lỗi"
+          }
+        }
+      }
+    },
     "Error code: %@": {
       "localizations": {
         "vi": {
@@ -2161,6 +2171,16 @@
         }
       }
     },
+    "Google and data": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google và dữ liệu"
+          }
+        }
+      }
+    },
     "Harmful or dangerous": {
       "localizations": {
         "vi": {
@@ -2317,6 +2337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Token đầu vào"
+          }
+        }
+      }
+    },
+    "Installed skills": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kỹ năng đã cài"
           }
         }
       }
@@ -6317,6 +6347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mã theo dõi"
+          }
+        }
+      }
+    },
+    "Trace ID": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã lần chạy"
           }
         }
       }

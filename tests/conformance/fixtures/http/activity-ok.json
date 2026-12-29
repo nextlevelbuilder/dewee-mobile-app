@@ -1,0 +1,33 @@
+{
+  "rows": [
+    {
+      "at": "2026-12-29T08:00:00Z",
+      "action": "connector.reconnect",
+      "outcome": "succeeded",
+      "actor_chain": [
+        {
+          "kind": "user",
+          "id": "u-synthetic",
+          "name": "Lan"
+        }
+      ],
+      "target": {
+        "type": "connector",
+        "id": "00000000-0000-4000-8000-000000000007"
+      }
+    },
+    {
+      "at": "2026-12-29T07:00:00Z",
+      "action": "agent.tool_call",
+      "outcome": "denied",
+      "actor_chain": [
+        {
+          "kind": "agent",
+          "name": "Trợ lý kho"
+        }
+      ],
+      "trace_ref": "00000000-0000-4000-8000-000000000008"
+    }
+  ],
+  "next_cursor": "c-synthetic"
+}

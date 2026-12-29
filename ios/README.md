@@ -158,6 +158,20 @@ with the box's `revision`, also after a refused token. Running work is interrupt
 person confirms a `devbox_tasks_running` answer. After a refusal or an unknown result the box is read
 again before anything is offered, and a woken box is read every 5 seconds until it is ready or
 failed, for up to 10 minutes while its screen is up.
+Owners and admins create agents and change their tools and human oversight from Agents. Each of these
+may wait for approval: the request is kept with its idempotency key and sent again with the approval
+id once the case is approved, and nothing is reported done before the server says so. Waiting requests
+are held in memory only; after a relaunch the approval stays in the inbox and the change is sent anew.
+The client API has no read of the current oversight settings, so the app saves over an unset one and
+asks before replacing anything else.
+
+Signing a connector in again, connecting Google and choosing a spreadsheet happen in the system
+browser. A console link is opened only on `meta.console_origin`, Google sign-in only on
+`accounts.google.com`, and every link only over HTTPS. What happened is read from the server when the
+person comes back.
+
+Installed skills and the activity log are read-only; activity rows open their trace. Knowledge links
+to the people, places and things it names.
 
 ## AI consent
 
