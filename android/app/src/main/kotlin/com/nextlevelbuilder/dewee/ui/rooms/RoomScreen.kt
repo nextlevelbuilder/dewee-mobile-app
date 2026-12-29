@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.chat.ChatConversation
+import com.nextlevelbuilder.dewee.core.AiProcessor
 import com.nextlevelbuilder.dewee.core.RoomKind
 import com.nextlevelbuilder.dewee.core.RoomVisibility
 import com.nextlevelbuilder.dewee.navigation.AppRoute
@@ -48,6 +49,7 @@ fun RoomScreen(
     store: RoomsStore,
     roomId: String,
     workspaceName: String,
+    processor: AiProcessor?,
     hasAgents: Boolean,
     onOpen: (AppRoute) -> Unit,
     onBack: () -> Unit,
@@ -151,6 +153,7 @@ fun RoomScreen(
     if (asksConsent) {
         ConsentDialog(
             request = ChatConversation.ConsentRequest.MESSAGE,
+            processor = processor,
             workspaceName = workspaceName,
             mentionsFiles = false,
             onAllow = {

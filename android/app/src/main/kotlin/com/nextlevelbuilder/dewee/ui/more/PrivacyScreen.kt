@@ -28,13 +28,14 @@ import com.nextlevelbuilder.dewee.more.WebLinks
 @Composable
 fun PrivacyScreen(consent: AiConsentStore, workspaces: List<Workspace>, onBack: () -> Unit) {
     val answers by consent.answers.collectAsStateWithLifecycle()
+    val processors by consent.processors.collectAsStateWithLifecycle()
     MoreDetail(stringResource(R.string.more_privacy), onBack) {
         ScrollingText {
             Subheading(stringResource(R.string.more_ai_title))
             Text(stringResource(R.string.more_ai_body))
             workspaces.forEach { workspace ->
                 // Read through the answers, so a change made in a chat shows here at once.
-                val isAllowed = remember(answers, workspace.id) { consent.isAllowed(workspace.id) }
+                val isAllowed = remember(answers, processors, workspace.id) { consent.isAllowed(workspace.id) }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -49,6 +50,13 @@ fun PrivacyScreen(consent: AiConsentStore, workspaces: List<Workspace>, onBack: 
                     )
                     Spacer(Modifier.width(16.dp))
                     Switch(checked = isAllowed, onCheckedChange = null)
+                }
+                processors[workspace.id]?.let { processor ->
+                    Supporting(stringResource(R.string.chat_consent_processor, processor.name))
+                    if (processor.fallbackNames.isNotEmpty()) {
+                        Supporting(stringResource(R.string.chat_consent_processor_fallback, processor.fallbackNames.joinToString(", ")))
+                    }
+                    if (processor.otherProviders) Supporting(stringResource(R.string.chat_consent_processor_others))
                 }
             }
             if (workspaces.isEmpty()) Supporting(stringResource(R.string.more_ai_no_workspace))

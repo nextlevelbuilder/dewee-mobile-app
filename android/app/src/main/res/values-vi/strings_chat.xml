@@ -111,6 +111,7 @@
     <string name="chat_consent_body">Để trả lời, Dewee gửi nội dung bạn nhập trong cuộc trò chuyện đến mô hình AI mà không gian làm việc của bạn dùng. Mô hình đó có thể do một công ty khác vận hành. Tin nhắn có thể chứa thông tin cá nhân, như tên hoặc thông tin khách hàng. Tin nhắn được lưu trong lịch sử trò chuyện của không gian làm việc.</string>
     <string name="chat_consent_processor">Trong không gian làm việc này, chúng được gửi đến %1$s.</string>
     <string name="chat_consent_processor_fallback">Nếu không trả lời được, chúng có thể được gửi đến %1$s.</string>
+    <string name="chat_consent_processor_others">Chúng cũng có thể được gửi đến những nhà cung cấp khác chưa thể nêu tên ở đây.</string>
     <string name="chat_consent_files">Tệp bạn đính kèm cũng được gửi theo cách đó.</string>
     <string name="chat_consent_change">Bạn có thể thay đổi bất cứ lúc nào ở mục Thêm, trong Quyền riêng tư và AI.</string>
     <string name="chat_consent_privacy">Đọc chính sách quyền riêng tư</string>

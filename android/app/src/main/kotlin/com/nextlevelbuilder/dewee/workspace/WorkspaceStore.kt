@@ -3,6 +3,7 @@ package com.nextlevelbuilder.dewee.workspace
 import com.nextlevelbuilder.dewee.core.Me
 import com.nextlevelbuilder.dewee.core.RelaySupports
 import com.nextlevelbuilder.dewee.core.Workspace
+import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
 import com.nextlevelbuilder.dewee.network.RelayError
 import com.nextlevelbuilder.dewee.network.WorkspaceRelay
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,8 @@ class WorkspaceStore<F : WorkspaceScoped>(
     private val readAccount: suspend () -> Me,
     private val preference: WorkspacePreference,
     private val parent: CoroutineScope,
+    /** Every capabilities answer that is taken over: what this server knows and where data goes. */
+    private val onCapabilities: (String, WorkspaceCapabilities) -> Unit = { _, _ -> },
     private val open: (WorkspaceSession) -> F,
 ) {
     sealed interface Access<out F> {
@@ -149,6 +152,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
                 update { it.copy(workspaces = list, selected = now) }
                 val capabilities = relay.capabilities(now.id)
                 if (current != generation) return@launch
+                onCapabilities(now.id, capabilities)
                 shown.session.update(WorkspaceAccess(now, capabilities, supports ?: RelaySupports(), consoleOrigin))
             } catch (e: RelayError) {
                 val problem = problemOf(e)
@@ -158,6 +162,16 @@ class WorkspaceStore<F : WorkspaceScoped>(
                 update { it.copy(access = Access.Failed(problem)) }
             }
         }
+    }
+
+    /**
+     * The server refused what a sign-in asked for, so what `/meta` said may no longer hold. It is read
+     * again; until then the open workspace keeps what it had.
+     */
+    fun readMetaAgain() {
+        if (ready == null) return
+        supports = null
+        readIdentity()
     }
 
     fun dismissLostWorkspace() = update { it.copy(lostWorkspace = null) }
@@ -197,6 +211,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
         try {
             val capabilities = relay.capabilities(chosen.id)
             if (current != generation) return
+            onCapabilities(chosen.id, capabilities)
             val session = WorkspaceSession(WorkspaceAccess(chosen, capabilities, supports ?: RelaySupports(), consoleOrigin), account)
             update { it.copy(access = Access.Ready(session, open(session))) }
         } catch (e: RelayError) {

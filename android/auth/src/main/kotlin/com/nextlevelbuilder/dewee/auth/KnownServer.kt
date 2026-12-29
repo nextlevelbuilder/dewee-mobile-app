@@ -2,7 +2,6 @@ package com.nextlevelbuilder.dewee.auth
 
 import com.nextlevelbuilder.dewee.core.CapabilityGroup
 import com.nextlevelbuilder.dewee.core.FeatureState
-import com.nextlevelbuilder.dewee.core.FeatureStatus
 import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
 
 /**
@@ -16,7 +15,7 @@ class KnownServer(private val read: () -> Set<String>, private val write: (Set<S
     /** Remembers which of [SCOPES] a capabilities answer of this server spoke of. */
     fun note(capabilities: WorkspaceCapabilities) {
         val shown = buildSet {
-            if (capabilities.featureFlags != FeatureStatus.ABSENT) add(WORKSPACE_CONTROLS)
+            if (capabilities.featureFlags.state != FeatureState.UNSUPPORTED) add(WORKSPACE_CONTROLS)
             for (group in listOf(CapabilityGroup.AGENTS, CapabilityGroup.ACTIVITY)) {
                 if (capabilities.feature(group).state != FeatureState.UNSUPPORTED) add(group)
             }

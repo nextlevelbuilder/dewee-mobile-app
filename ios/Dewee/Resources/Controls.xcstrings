@@ -401,12 +401,12 @@
         }
       }
     },
-    "Today's spend isn't available right now.": {
+    "Today's spend and daily limit aren't shown here.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiện chưa xem được chi phí hôm nay."
+            "value": "Chi phí hôm nay và hạn mức ngày không hiển thị ở đây."
           }
         }
       }
@@ -497,6 +497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quy trình"
+          }
+        }
+      }
+    },
+    "Data can also go to other providers that can't be named here.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu cũng có thể được gửi đến những nhà cung cấp khác chưa thể nêu tên ở đây."
           }
         }
       }

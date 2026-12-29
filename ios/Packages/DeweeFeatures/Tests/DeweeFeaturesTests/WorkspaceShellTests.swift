@@ -262,7 +262,7 @@ final class WorkspaceShellTests: XCTestCase {
         var heard: [CapabilityState] = []
         let shell = WorkspaceShell(
             relay: try relay(transport), tokens: SyntheticTokens(), scopes: scopes, defaults: defaults,
-            onCapabilities: { heard.append($0.featureFlags.state) })
+            onCapabilities: { heard.append($1.featureFlags.state) })
         await shell.load()
         capabilities("ws1", work: "on", flags: "scope_required")
         await shell.refresh()

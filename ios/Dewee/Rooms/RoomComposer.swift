@@ -33,6 +33,7 @@ struct RoomComposer: View {
         .sheet(isPresented: $asksAIConsent) {
             AIConsentView(
                 workspaceName: model.shell?.open?.workspace.displayName,
+                processor: store.context.capabilities.aiProcessor,
                 allow: {
                     asksAIConsent = false
                     model.consent.setAllowed(true, workspaceID: store.context.workspaceID)

@@ -76,6 +76,7 @@ fun ConsentDialog(
                 if (processor != null && processor.fallbackNames.isNotEmpty()) {
                     Text(stringResource(R.string.chat_consent_processor_fallback, processor.fallbackNames.joinToString(", ")))
                 }
+                if (processor?.otherProviders == true) Text(stringResource(R.string.chat_consent_processor_others))
                 if (mentionsFiles) Text(stringResource(R.string.chat_consent_files))
                 Text(stringResource(R.string.chat_consent_change))
                 TextButton(onClick = { openSafeLink(uriHandler, WebLinks.PRIVACY) }, modifier = Modifier.outdented()) { Text(stringResource(R.string.chat_consent_privacy)) }

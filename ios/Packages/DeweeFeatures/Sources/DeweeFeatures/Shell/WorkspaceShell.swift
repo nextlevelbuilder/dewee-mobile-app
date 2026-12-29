@@ -36,7 +36,7 @@ public final class WorkspaceShell {
     private let scopes: SessionScopeController
     private let defaults: UserDefaults
     private let onAccountChange: @MainActor () -> Void
-    private let onCapabilities: @MainActor (WorkspaceCapabilities) -> Void
+    private let onCapabilities: @MainActor (String, WorkspaceCapabilities) -> Void
 
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var scope: SessionScope?
@@ -52,7 +52,7 @@ public final class WorkspaceShell {
     public init(
         relay: any ShellRelay & WorkspaceRelay, tokens: AccessTokenProviding, scopes: SessionScopeController,
         defaults: UserDefaults = .standard, onAccountChange: @escaping @MainActor () -> Void = {},
-        onCapabilities: @escaping @MainActor (WorkspaceCapabilities) -> Void = { _ in }
+        onCapabilities: @escaping @MainActor (String, WorkspaceCapabilities) -> Void = { _, _ in }
     ) {
         self.relay = relay
         self.tokens = tokens
@@ -176,7 +176,7 @@ public final class WorkspaceShell {
             let scope = await scopes.activate(accountID: account.id, workspaceID: chosen.id)
             guard generation == self.generation else { return await scopes.end(scope) }
             self.scope = scope
-            onCapabilities(capabilities)
+            onCapabilities(chosen.id, capabilities)
             let opened = OpenWorkspace(workspace: chosen, context: WorkspaceContext(
                 workspaceID: chosen.id, userID: account.id, role: chosen.role, capabilities: capabilities,
                 relay: relay, tokens: tokens, isCurrent: { [scopes] in await scopes.isCurrent(scope) }))
@@ -227,7 +227,7 @@ public final class WorkspaceShell {
             let capabilities = try await relay.capabilities(workspaceID: live.id, tokens: tokens)
             guard generation == self.generation else { return }
             staleFailure = nil
-            onCapabilities(capabilities)
+            onCapabilities(live.id, capabilities)
             opened.update(live, capabilities: capabilities)
             await readFeatureFlags(of: opened)
             guard generation == self.generation else { return }

@@ -187,12 +187,17 @@ private fun Status(state: AutomationState, change: AutomationChange?, store: Aut
 
 @Composable
 private fun Spend(spend: AutomationSpend?, locale: Locale) {
+    // A member's status may carry no spend at all; that is not a spend of nothing or a missing limit.
+    if (spend == null) {
+        Text(stringResource(R.string.automation_spend_unavailable))
+        return
+    }
     val unknown = stringResource(R.string.automation_unknown)
-    Fact(R.string.automation_spend_today, spend?.todayUsd?.let { formatMoney(it, "USD", locale) } ?: unknown)
-    val limit = when (val value = spend?.limit) {
+    Fact(R.string.automation_spend_today, spend.todayUsd?.let { formatMoney(it, "USD", locale) } ?: unknown)
+    val limit = when (val value = spend.limit) {
         is DailyLimit.Amount -> formatMoney(value.usd, "USD", locale)
         DailyLimit.None -> stringResource(R.string.automation_no_limit)
-        DailyLimit.Unknown, null -> unknown
+        DailyLimit.Unknown -> unknown
     }
     Fact(R.string.automation_daily_limit, limit)
 }

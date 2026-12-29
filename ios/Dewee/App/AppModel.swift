@@ -164,6 +164,9 @@ final class AppModel {
         } catch {
             knownScopes.noteFailedSignIn(error)
             signInPhase = .failed(message: Self.signInFailureMessage(for: error), requestID: (error as? RelayError)?.requestID)
+            // The server does not know something that was asked for. What `/meta` said is read again, so
+            // the next try asks for what it knows now.
+            if case SignInError.authorizationDenied("invalid_scope") = error { await refreshServer() }
         }
     }
 
@@ -228,7 +231,10 @@ final class AppModel {
                 shell = WorkspaceShell(
                     relay: client, tokens: session, scopes: scopes, defaults: defaults,
                     onAccountChange: { [weak self] in self?.removePersonalData() },
-                    onCapabilities: { [weak self] in self?.knownScopes.note($0) })
+                    onCapabilities: { [weak self] workspaceID, capabilities in
+                        self?.knownScopes.note(capabilities)
+                        self?.consent.note(capabilities.aiProcessor, workspaceID: workspaceID)
+                    })
             }
         } else {
             shell?.close()

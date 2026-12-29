@@ -214,7 +214,7 @@ private struct AutomationList: View {
                     Text("Daily limit", tableName: "Controls")
                 }
             } else {
-                Text("Today's spend isn't available right now.", tableName: "Controls")
+                Text("Today's spend and daily limit aren't shown here.", tableName: "Controls")
                     .foregroundStyle(theme.inkSecondary)
             }
         } header: {

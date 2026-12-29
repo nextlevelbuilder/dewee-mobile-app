@@ -106,6 +106,8 @@ class AutomationStore(private val session: WorkspaceSession, private val relay: 
                     asked.copy(problem = AutomationProblem.UNCONFIRMED)
                 }
             } catch (e: RelayError) {
+                // What happened is read from the server; it also closes the screen when access ended.
+                status.refresh()
                 asked.copy(problem = problemOf(e), requestId = e.requestId)
             }
             if (change.value === sending) mutableChange.value = ended

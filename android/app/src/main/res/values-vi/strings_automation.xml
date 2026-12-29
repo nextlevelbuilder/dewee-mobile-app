@@ -48,4 +48,5 @@
     <plurals name="automation_items">
         <item quantity="other">%1$d mục</item>
     </plurals>
+    <string name="automation_spend_unavailable">Chi phí hôm nay và hạn mức ngày không hiển thị ở đây.</string>
 </resources>

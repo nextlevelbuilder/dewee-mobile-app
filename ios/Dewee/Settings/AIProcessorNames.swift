@@ -16,6 +16,10 @@ struct AIProcessorNames: View {
                 Text("If that can't answer, the same data can go to: \(fallbacks)", tableName: "Controls")
                     .foregroundStyle(theme.ink)
             }
+            if processor.otherProviders {
+                Text("Data can also go to other providers that can't be named here.", tableName: "Controls")
+                    .foregroundStyle(theme.ink)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)

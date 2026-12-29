@@ -49,4 +49,5 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
+    <string name="automation_spend_unavailable">Today\'s spend and daily limit aren\'t shown here.</string>
 </resources>

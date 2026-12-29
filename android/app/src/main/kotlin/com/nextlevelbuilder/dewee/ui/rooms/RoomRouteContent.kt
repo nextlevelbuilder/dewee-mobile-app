@@ -30,6 +30,7 @@ fun RoomRouteContent(open: WorkspaceStore.Access.Ready<WorkspaceFeatures>, route
             store,
             roomId = route.id,
             workspaceName = access.workspace.name,
+            processor = access.capabilities.aiProcessor,
             hasAgents = hasAgents,
             onOpen = { navigator.open(it) },
             onBack = back,

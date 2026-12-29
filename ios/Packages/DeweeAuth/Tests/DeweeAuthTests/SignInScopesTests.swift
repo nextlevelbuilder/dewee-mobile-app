@@ -70,6 +70,10 @@ final class SignInScopesTests: XCTestCase {
         let known = KnownServerScopes(server: "one.example.invalid", defaults: defaults)
         known.note(try capabilities(#"{"contract_version":"1","features":{}}"#))
         XCTAssertEqual(known.scopes, [])
+        // A state this build cannot read shows nothing, the same as on Android.
+        known.note(try capabilities(
+            #"{"contract_version":"1","features":{"agents":{"state":"something_new"},"activity":{"state":"on","reason":"new"}}}"#))
+        XCTAssertEqual(known.scopes, [])
         known.note(try capabilities(#"{"contract_version":"1","features":{},"feature_flags":{"state":"scope_required"}}"#))
         XCTAssertEqual(known.scopes, [.workspaceControls])
         known.note(try capabilities(

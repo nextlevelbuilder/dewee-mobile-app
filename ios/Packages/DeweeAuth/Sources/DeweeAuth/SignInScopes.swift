@@ -72,14 +72,17 @@ public struct KnownServerScopes {
         Set([.workspaceControls, .agents, .activity].filter { defaults.bool(forKey: key($0)) })
     }
 
-    /// A server that does not know a feature leaves it out of its answer.
+    /// A server that does not know a feature leaves it out of its answer. A state this build cannot read
+    /// shows nothing either, the same as on Android.
     public func note(_ capabilities: WorkspaceCapabilities) {
         let shown: [(SignInScope, CapabilityState)] = [
             (.workspaceControls, capabilities.featureFlags.state),
             (.agents, capabilities.state(of: .agents)),
             (.activity, capabilities.state(of: .activity)),
         ]
-        for (scope, state) in shown where state != .unsupported {
+        for (scope, state) in shown {
+            if state == .unsupported { continue }
+            if case .unknown = state { continue }
             defaults.set(true, forKey: key(scope))
         }
     }
