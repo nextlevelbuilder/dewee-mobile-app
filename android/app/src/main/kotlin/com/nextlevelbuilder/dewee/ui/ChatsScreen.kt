@@ -34,7 +34,7 @@ import java.time.Instant
 
 /** The member's own chats: the root of the Chats tab, under the shell's header. */
 @Composable
-fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () -> Unit) {
+fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () -> Unit, onRooms: (() -> Unit)? = null) {
     val state by store.state.collectAsStateWithLifecycle()
     val agents by store.agents.collectAsStateWithLifecycle()
     LaunchedEffect(store) { store.ensureLoaded() }
@@ -72,6 +72,7 @@ fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () 
             onOpen = onOpen,
             onNewChat = { store.newConversation()?.let { onOpen(AppRoute.NewChat(it.id)) } },
             onRefresh = store::refresh,
+            onRooms = onRooms,
         )
     }
 }
@@ -118,6 +119,7 @@ private fun ChatList(
     onOpen: (AppRoute) -> Unit,
     onNewChat: () -> Unit,
     onRefresh: () -> Unit,
+    onRooms: (() -> Unit)?,
 ) {
     val now by rememberNow()
     Column(Modifier.fillMaxSize()) {
@@ -126,6 +128,7 @@ private fun ChatList(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(onClick = onNewChat) { Text(stringResource(R.string.chat_new)) }
+            onRooms?.let { open -> TextButton(onClick = open) { Text(stringResource(R.string.rooms_title)) } }
             TextButton(onClick = onRefresh, enabled = !state.isRefreshing) {
                 Text(stringResource(if (state.isRefreshing) R.string.chat_refreshing else R.string.chat_refresh))
             }

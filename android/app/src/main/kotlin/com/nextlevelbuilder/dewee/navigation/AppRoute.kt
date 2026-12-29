@@ -75,6 +75,27 @@ sealed interface AppRoute {
         override val isValid: Boolean get() = WorkIds.isUuid(teamId) && WorkIds.isUuid(id)
     }
 
+    /** Group rooms and direct messages. */
+    @Serializable
+    @SerialName("rooms")
+    data object Rooms : AppRoute
+
+    @Serializable
+    @SerialName("room")
+    data class Room(val id: String) : AppRoute {
+        override val isValid: Boolean get() = WorkIds.isUuid(id)
+    }
+
+    @Serializable
+    @SerialName("new_room")
+    data class NewRoom(val isDirect: Boolean) : AppRoute
+
+    @Serializable
+    @SerialName("room_members")
+    data class RoomMembers(val id: String) : AppRoute {
+        override val isValid: Boolean get() = WorkIds.isUuid(id)
+    }
+
     @Serializable
     @SerialName("agent")
     data class Agent(val key: String) : AppRoute {

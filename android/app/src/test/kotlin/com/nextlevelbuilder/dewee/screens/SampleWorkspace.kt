@@ -648,6 +648,8 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         "outcome" to outcome,
     )
 
+    val rooms: RoomSample by lazy { RoomSample(this) }
+
     /** Puts the whole workspace behind [server]. */
     fun serve(server: FakeServer) = with(server) {
         on("GET meta") {

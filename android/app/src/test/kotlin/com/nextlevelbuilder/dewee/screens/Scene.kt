@@ -315,6 +315,60 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         tapTab(ShellTab.INBOX)
         sees(R.string.feature_reason_off)
     }),
+    ROOMS({
+        openRooms()
+        sees(sample.rooms.person)
+    }),
+    ROOMS_EMPTY({
+        sample.rooms.rooms = emptyList()
+        openRooms()
+        sees(R.string.rooms_empty_body)
+    }),
+    ROOM({
+        openRoom()
+        sees(sample.rooms.private)
+    }),
+    ROOM_CONSENT({
+        openRoom()
+        type(R.string.rooms_message, question)
+        tap(R.string.rooms_send)
+        sees(R.string.chat_consent_title)
+    }),
+    ROOM_READERS({
+        openRoom()
+        tap(R.string.rooms_to_everyone)
+        tap(R.string.rooms_to_some)
+        sees(sample.rooms.person)
+    }),
+    ROOM_SEND_UNCONFIRMED({
+        openRoom()
+        onActivity { graph.aiConsent.setAllowed(SampleWorkspace.HOME, true) }
+        server.on("POST rooms/send") { Answer.Lost }
+        type(R.string.rooms_message, question)
+        tap(R.string.rooms_send)
+        sees(R.string.rooms_send_unknown)
+    }),
+    ROOM_MEMBERS({
+        openRoom()
+        tap(R.string.rooms_members)
+        sees(R.string.rooms_add)
+    }),
+    ROOM_LEAVE_CONFIRM({
+        openRoom()
+        tap(R.string.rooms_members)
+        tap(R.string.rooms_remove, sample.rooms.person)
+        sees(R.string.rooms_remove_title, sample.rooms.person)
+    }),
+    NEW_GROUP({
+        openRooms()
+        tap(R.string.rooms_new_group)
+        sees(sample.rooms.other)
+    }),
+    NEW_DIRECT({
+        openRooms()
+        tap(R.string.rooms_new_direct)
+        sees(sample.rooms.other)
+    }),
     OFFLINE({
         server.isOffline = true
         launch()
@@ -335,6 +389,19 @@ internal val ScreenRobot.question: String get() = t("Compare the two suppliers f
 internal val ScreenRobot.secondQuestion: String get() = t("Also ask them about delivery to Da Nang", "Hỏi thêm họ về việc giao hàng tới Đà Nẵng")
 
 private val ScreenRobot.thirdQuestion: String get() = t("Who is cheaper for ten shelves?", "Bên nào rẻ hơn nếu mua mười cái kệ?")
+
+internal fun ScreenRobot.openRooms() {
+    sample.features += "collab" to sample.on("agent_adapter")
+    sample.rooms.serve(server)
+    launch()
+    tap(R.string.rooms_title)
+}
+
+internal fun ScreenRobot.openRoom() {
+    openRooms()
+    tapRow(sample.rooms.group)
+    sees(sample.rooms.hello)
+}
 
 internal fun ScreenRobot.writeFirstMessage() {
     tap(R.string.chat_new)

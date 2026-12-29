@@ -46,6 +46,7 @@ val AppRoute.capability: String?
         is AppRoute.Run, is AppRoute.Approval, is AppRoute.Case, AppRoute.DecidedApprovals,
         is AppRoute.Task, is AppRoute.TeamTask,
         -> CapabilityGroup.WORK
+        AppRoute.Rooms, is AppRoute.Room, is AppRoute.NewRoom, is AppRoute.RoomMembers -> CapabilityGroup.COLLAB
         // The agents one may chat with come with chat; the agents group is about creating them.
         is AppRoute.Agent -> CapabilityGroup.CHAT
         is MoreRoute -> capabilityGroup
