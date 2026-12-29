@@ -60,7 +60,7 @@ final class AppModel {
     private let session: AuthSession?
     private let drafts: ChatDraftStore
     private let defaults: UserDefaults
-    private let workspaceControls: KnownWorkspaceControls
+    private let knownScopes: KnownServerScopes
 
     init(
         client: RelayClient?, signInFlow: SignInFlow?, session: AuthSession?,
@@ -76,7 +76,7 @@ final class AppModel {
         let host = client?.configuration.baseURL.host
         serverHost = host
         consent = AIConsentStore(server: host ?? "", defaults: defaults)
-        workspaceControls = KnownWorkspaceControls(server: host ?? "", defaults: defaults)
+        knownScopes = KnownServerScopes(server: host ?? "", defaults: defaults)
         if client == nil { server = .misconfigured }
         if let session {
             Task { [weak self] in
@@ -162,14 +162,13 @@ final class AppModel {
         } catch SignInError.cancelled {
             signInPhase = .idle
         } catch {
-            workspaceControls.noteFailedSignIn(error)
+            knownScopes.noteFailedSignIn(error)
             signInPhase = .failed(message: Self.signInFailureMessage(for: error), requestID: (error as? RelayError)?.requestID)
         }
     }
 
     private func signInScopes(for meta: RelayMeta) -> [SignInScope] {
-        SignInScopes.request(
-            offersSearch: meta.supports.workspaceSearch, offersWorkspaceControls: workspaceControls.isKnown)
+        SignInScopes.request(supports: meta.supports, remembered: knownScopes.scopes)
     }
 
     /// Whether signing in again would ask for `scope`, so that a screen never sends the person through
@@ -229,7 +228,7 @@ final class AppModel {
                 shell = WorkspaceShell(
                     relay: client, tokens: session, scopes: scopes, defaults: defaults,
                     onAccountChange: { [weak self] in self?.removePersonalData() },
-                    onCapabilities: { [weak self] in self?.workspaceControls.note($0) })
+                    onCapabilities: { [weak self] in self?.knownScopes.note($0) })
             }
         } else {
             shell?.close()

@@ -143,6 +143,13 @@ public struct FeatureCapability: Decodable, Equatable, Sendable {
 /// Names of the feature groups this app reads.
 public enum CapabilityGroup: String, CaseIterable, Sendable {
     case chat, work, usage, knowledge, activity, connectors, devices, search, agents, sources
+    /// Setup cards.
+    case actions
+    /// Reading DevBoxes, and apart from that waking, sleeping and stopping them.
+    case devbox
+    case devboxControl = "devbox_control"
+    /// Group and direct messages. Its `agent_adapter` child says whether agents can take part.
+    case collab
 }
 
 /// Answer of `GET /workspaces/{id}/capabilities`. Advisory: every route checks again.

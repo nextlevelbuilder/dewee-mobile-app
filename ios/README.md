@@ -105,10 +105,26 @@ shares them. Switching workspace closes the old one first: its stores stop, its 
 way are dropped and its screens are left. Coming back to the foreground refreshes the shell and then
 every store of the open workspace. A feature store conforms to `WorkspaceStore` and is created with
 `open.store { ... }`; a screen opens another one with `ShellNavigator.open(_:)`. A new sign-in asks
-for the scopes of `SignInScopes`: a fixed set every server knows, `devices` and `search` where `/meta`
-offers workspace search, and `workspace_controls` once this server has reported workspace features. A
+for the scopes of `SignInScopes`: a fixed set every server knows; `devices` and `search` where `/meta`
+offers workspace search; `actions`, `devbox`, `devbox_control` and `collab` where `/meta` names them
+(`setup_actions`, `devbox`, `devbox_control`, `collab_mobile`); and `workspace_controls`, `agents` and
+`activity`, which `/meta` does not speak of, once this server has reported those features
+(`KnownServerScopes`). A
 sign-in without a scope says so on the screens that need it until the person signs out and in again, so
 workspace features and stopping a task open with the second sign-in on a server new to the device.
+
+## Adding a feature
+
+| What | Where |
+|---|---|
+| Wire models | A new file in `Packages/DeweeCore`. Capability groups are `CapabilityGroup` (`Workspace.swift`), server support is `RelayMeta.Supports`. |
+| Network calls | A new `RelayClient+<Feature>.swift` in `Packages/DeweeNetworking`, and the calls a store needs on `WorkspaceRelay` (`Packages/DeweeFeatures`). |
+| Store and rules | A directory `Packages/DeweeFeatures/Sources/DeweeFeatures/<Feature>/`. |
+| Screens | A directory `Dewee/<Feature>/`. |
+| A screen under More | A case in `MoreEntry` (its capability and `SignInScope`), then title, icon and screen in `Dewee/More/MoreEntryScreen.swift`; More lists it by itself. |
+| Screens opened from it | The feature's own route enum, carried by one case of `MoreRoute` (`Dewee/Shell/MoreRoute.swift`). |
+| Something another tab opens | `AppRoute` (`Packages/DeweeFeatures/.../Shell/ShellRoute.swift`). |
+| Text | The feature's own catalog `Dewee/Resources/<Feature>.xcstrings`, English and Vietnamese, read with `Text("…", tableName: "<Feature>")` or `String(localized: "…", table: "<Feature>")`. XcodeGen picks the file up. A bare `LocalizedStringKey` (such as `MoreEntry.title`) reads `Localizable.xcstrings` only. |
 
 ## More
 
