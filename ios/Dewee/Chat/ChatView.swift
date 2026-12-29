@@ -257,7 +257,7 @@ private struct ChatMessages: View {
 /// Whether a person may be scrolling. SwiftUI only tells this from iOS 18 on, so it is read from the
 /// scroll view around the messages.
 @MainActor
-private final class ScrollTouch {
+final class ScrollTouch {
     weak var scrollView: UIScrollView?
     private var isWaiting = false
 
@@ -282,7 +282,7 @@ private final class ScrollTouch {
     }
 }
 
-private struct ScrollTouchReader: UIViewRepresentable {
+struct ScrollTouchReader: UIViewRepresentable {
     let touch: ScrollTouch
 
     func makeUIView(context: Context) -> Probe {

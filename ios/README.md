@@ -12,7 +12,7 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 | `Config/Debug.xcconfig` | Run and test. Put the staging relay in an untracked `Config/Local.xcconfig`; never point it at production. |
 | `Config/Release.xcconfig` | Archives. Its server comes from an untracked `Config/Release.local.xcconfig`; `Local.xcconfig` is not read. |
 | `Config/check-release-config.sh` | Build phase that stops an archive whose server settings cannot work, such as a placeholder host. |
-| `Packages/DeweeCore` | Wire models (meta, workspaces, capabilities, error envelope, chat stream events, sessions, chat history, abort), design tokens, the chat transcript reducer, the Markdown/code-fence splitter and the per-chat draft store. Tolerant of unknown fields; unknown capability states fail closed. `DeweeTestSupport` loads `tests/conformance/`. |
+| `Packages/DeweeCore` | Wire models (group and direct messages, meta, workspaces, capabilities, error envelope, chat stream events, sessions, chat history, abort), design tokens, the chat transcript reducer, the Markdown/code-fence splitter and the per-chat draft store. Tolerant of unknown fields; unknown capability states fail closed. `DeweeTestSupport` loads `tests/conformance/`. |
 | `Packages/DeweeNetworking` | `RelayClient` over `URLSession` (ephemeral, no cache), `X-Request-Id` + W3C `traceparent` on every call, typed `RelayError` with request id, byte-level SSE parser. |
 | `Packages/DeweeAuth` | PKCE S256, `ASWebAuthenticationSession` (https callback, iOS 17.4+), Keychain store (`AfterFirstUnlockThisDeviceOnly`, no sync), single-flight refresh `AuthSession`, revoke on sign-out, `SessionScope`. |
 | `Packages/DeweeFeatures` | Everything between the relay client and the views, compiled and tested on Linux too. `Shell/`: `WorkspaceShell` (account, workspaces, the open one), `OpenWorkspace` (one `WorkspaceContext`, feature flags and the feature stores that live and end with it), routes, `LiveRead`. `Inbox/` and `Tasks/`: the stores and decision rules of those tabs. `Work/`: `DecisionReview`, the one way an answer is sent: read again right before sending, never sent twice as new, checked live when its outcome is unknown. `Chat/`: the chats store, one conversation, attachments, delivered files, run status, Markdown, suggestions and the answer report. `More/`: which entries More offers, usage and spend caps, devices and revocation, knowledge, workspace search, connectors, feature flags, account deletion and the diagnostics text. |
@@ -97,6 +97,18 @@ type is passive (pictures, PDF, plain text), and its copy is removed when it is 
 "Report this answer" is on every agent answer. The relay has no feedback route, so the app shows the
 exact text, with nothing from the chat in it unless the person adds it, then copies it and opens the
 support page or hands it to the share sheet. Suggestions follow fixed local rules; no model is called.
+
+## Group and direct messages
+
+Under Chats, where the workspace reports `collab` as `on`; agents take part only with its
+`agent_adapter` child. A sign-in made before the server offered `collab` to phones says to sign in
+again. An open room is read once and then followed with `sync` every 3 seconds while it is on screen
+and the app is in front, backing off to 30 seconds while the server cannot answer. Messages are kept
+in memory only: leaving the room drops them, and lost access, an expired cursor (410) or a changed
+`policy_epoch` purges them before anything is read again. Drafts are kept in memory only too, since a
+restored one could lose whom it was meant for. A send whose outcome is unknown is retried only as the
+same message with the same `client_message_id`, after looking whether it arrived. A public message in a
+group with agents asks for the AI consent first.
 
 ## Shell
 

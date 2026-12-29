@@ -8,12 +8,13 @@ enum ShellStep: Hashable {
     case work(WorkRoute)
     case chat(ChatRoute)
     case more(MoreRoute)
+    case room(id: String)
 
     var tab: ShellTab {
         switch self {
         case .app(let route): route.tab
         case .work(let route): route.tab
-        case .chat: .chats
+        case .chat, .room: .chats
         case .more: .more
         }
     }
@@ -27,6 +28,8 @@ final class ShellNavigator {
     var selection: ShellTab = .chats
     /// The Tasks tab shows the teams' tasks instead of the person's own.
     var showsTeamTasks = false
+    /// The Chats tab shows group and direct messages instead of the chats with agents.
+    var showsRooms = false
     private var paths: [ShellTab: [ShellStep]] = [:]
 
     func path(in tab: ShellTab) -> Binding<[ShellStep]> {
@@ -65,5 +68,6 @@ final class ShellNavigator {
     func leaveWorkspace() {
         paths = paths.filter { $0.key == .more }
         showsTeamTasks = false
+        showsRooms = false
     }
 }

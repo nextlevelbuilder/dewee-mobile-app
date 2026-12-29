@@ -248,6 +248,7 @@ private struct StepScreen: View {
         case .work(let route): WorkRouteScreen(route: route)
         case .chat(let route): OpenChatScreen(route: route)
         case .more(let route): MoreRouteScreen(route: route)
+        case .room(let id): RoomRouteScreen(roomID: id)
         }
     }
 }
@@ -260,7 +261,7 @@ private struct TabRoot: View {
         switch tab {
         case .chats:
             WorkspaceGate(tab: tab) { open in
-                if let chat = model.chat(in: open) { ChatsScreen(store: chat) }
+                ChatsHome(open: open)
             }
         case .inbox:
             WorkspaceGate(tab: tab) { open in
