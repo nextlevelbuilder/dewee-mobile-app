@@ -5,7 +5,7 @@ import Foundation
 /// looks at devices, it is not one.
 public enum SignInScope: String, CaseIterable, Sendable {
     case workspaces, chat, work, usage, knowledge, connectors, devices, search
-    /// Changing workspace features and stopping a task.
+    /// Changing workspace features, stopping a task, and pausing or resuming background work.
     case workspaceControls = "workspace_controls"
     /// Creating agents and changing their tools and oversight.
     case agents
@@ -45,6 +45,8 @@ public enum SignInScopes {
             // A server without search is older than all of these, whatever was remembered of it.
             scopes += [.workspaceControls, .agents, .activity].filter(remembered.contains)
         }
+        // Pausing and resuming needs this permission, so a server that serves it knows the scope.
+        if supports.automationControls, !scopes.contains(.workspaceControls) { scopes.append(.workspaceControls) }
         if supports.setupActions { scopes.append(.actions) }
         if supports.devbox {
             scopes.append(.devbox)

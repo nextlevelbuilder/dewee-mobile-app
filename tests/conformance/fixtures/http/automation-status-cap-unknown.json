@@ -1,0 +1,42 @@
+{
+  "active": false,
+  "paused_at": null,
+  "partial_failure": false,
+  "can_manage": true,
+  "coverage": [
+    "cron",
+    "active_runs",
+    "later_category"
+  ],
+  "totals": {
+    "paused": 0,
+    "failed": 0,
+    "restored": 0,
+    "skipped_modified": 0,
+    "restore_failed": 0
+  },
+  "categories": {
+    "cron": {
+      "running": 1,
+      "paused": 0,
+      "cancelled": 0
+    },
+    "active_runs": {
+      "running": 1,
+      "paused": 0,
+      "cancelled": 0
+    },
+    "later_category": {
+      "running": 0,
+      "paused": 0,
+      "cancelled": 0
+    }
+  },
+  "running": 2,
+  "spend": {
+    "today_usd": null,
+    "daily_cap_usd": null,
+    "cap_known": false,
+    "budget_paused": false
+  }
+}

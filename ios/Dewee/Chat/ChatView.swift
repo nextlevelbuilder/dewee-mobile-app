@@ -15,6 +15,7 @@ struct ChatView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @FocusState private var composerFocused: Bool
     @State private var askingAIConsent = false
     /// An answer to a setup card that waits for the AI consent; nil when the draft waits for it.
@@ -37,6 +38,8 @@ struct ChatView: View {
         .background(theme.paper)
         .navigationTitle(conversation.title.isEmpty ? String(localized: "New chat") : conversation.title)
         .navigationBarTitleDisplayMode(.inline)
+        // On a wide window the list beside the chat already has the button.
+        .automationControls(isShown: horizontalSizeClass != .regular)
         .task {
             if !Task.isCancelled { await conversation.open() }
         }
@@ -80,6 +83,7 @@ struct ChatView: View {
     private var consentQuestion: some View {
         AIConsentView(
             workspaceName: workspaceName,
+            processor: aiProcessor,
             allow: {
                 askingAIConsent = false
                 if let pending = pendingAnswer {
@@ -107,6 +111,12 @@ struct ChatView: View {
         } else {
             Task { await answer() }
         }
+    }
+
+    /// The processor of this chat's workspace, never of another one.
+    private var aiProcessor: AIProcessor? {
+        guard let open = model.shell?.open, open.workspace.id == conversation.workspaceID else { return nil }
+        return open.context.capabilities.aiProcessor
     }
 
     private func send() {

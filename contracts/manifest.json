@@ -45,6 +45,6 @@
   ],
   "golden_fixtures": {
     "path": "tests/conformance",
-    "digest": "sha256:4a2ee6d34520550b65a19875d64309cd70f12ecd9973e6fad20fad46009da932"
+    "digest": "sha256:af51fcc55fc0d4f3fa2a46926fd169e735bc39b9f85ba82fc8461249a388e344"
   }
 }

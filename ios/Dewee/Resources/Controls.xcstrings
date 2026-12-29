@@ -1,0 +1,506 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "All background work is paused": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mọi việc chạy nền đang tạm dừng"
+          }
+        }
+      }
+    },
+    "Another pause or resume is still running. Check again in a moment.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một lệnh tạm dừng hoặc tiếp tục khác đang chạy. Kiểm tra lại sau giây lát."
+          }
+        }
+      }
+    },
+    "Background work": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc chạy nền"
+          }
+        }
+      }
+    },
+    "Background work and spend": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc chạy nền và chi phí"
+          }
+        }
+      }
+    },
+    "Background work is on": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc chạy nền đang bật"
+          }
+        }
+      }
+    },
+    "Couldn't be read": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được"
+          }
+        }
+      }
+    },
+    "Daily limit": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn mức mỗi ngày"
+          }
+        }
+      }
+    },
+    "DevBox work": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc trên DevBox"
+          }
+        }
+      }
+    },
+    "Dewee didn't confirm the change, so it may or may not have happened.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dewee chưa xác nhận thay đổi, nên có thể đã thực hiện hoặc chưa."
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xong"
+          }
+        }
+      }
+    },
+    "If that can't answer, the same data can go to: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nếu nơi đó không trả lời được, dữ liệu này có thể được gửi đến: %@"
+          }
+        }
+      }
+    },
+    "It is sent to: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu được gửi đến: %@"
+          }
+        }
+      }
+    },
+    "Left as they are because they changed during the pause: %lld": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ nguyên vì đã thay đổi trong lúc tạm dừng: %lld"
+          }
+        }
+      }
+    },
+    "Memory upkeep": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sắp xếp trí nhớ"
+          }
+        }
+      }
+    },
+    "No daily limit": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không giới hạn theo ngày"
+          }
+        }
+      }
+    },
+    "Not known": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa rõ"
+          }
+        }
+      }
+    },
+    "Nothing was changed.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có gì thay đổi."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Sign in again, then try once more.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có gì thay đổi. Hãy đăng nhập lại rồi thử lần nữa."
+          }
+        }
+      }
+    },
+    "Only a workspace owner or admin can pause or resume.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ chủ sở hữu hoặc quản trị viên workspace mới tạm dừng hoặc tiếp tục được."
+          }
+        }
+      }
+    },
+    "Other background work": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc chạy nền khác"
+          }
+        }
+      }
+    },
+    "Pause all": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạm dừng tất cả"
+          }
+        }
+      }
+    },
+    "Pause all background work in %@?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạm dừng mọi việc chạy nền trong %@?"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tạm dừng"
+          }
+        }
+      }
+    },
+    "Pausing…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tạm dừng…"
+          }
+        }
+      }
+    },
+    "Regular check-ins": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra định kỳ"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếp tục"
+          }
+        }
+      }
+    },
+    "Resuming…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tiếp tục…"
+          }
+        }
+      }
+    },
+    "Running now: %lld": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chạy: %lld"
+          }
+        }
+      }
+    },
+    "Running: %lld · Paused: %lld · Cancelled: %lld": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chạy: %lld · Tạm dừng: %lld · Đã hủy: %lld"
+          }
+        }
+      }
+    },
+    "Runs in progress": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lượt đang chạy"
+          }
+        }
+      }
+    },
+    "Scheduled and automatic work stops until you resume. Runs in progress are cancelled and don't start again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc theo lịch và việc tự động sẽ dừng cho đến khi bạn tiếp tục. Lượt đang chạy bị hủy và không chạy lại."
+          }
+        }
+      }
+    },
+    "Scheduled tasks": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tác vụ theo lịch"
+          }
+        }
+      }
+    },
+    "Since %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Từ %@"
+          }
+        }
+      }
+    },
+    "Some work couldn't be paused.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một số việc không tạm dừng được."
+          }
+        }
+      }
+    },
+    "Some work couldn't be restored.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một số việc không khôi phục được."
+          }
+        }
+      }
+    },
+    "Spend": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi phí"
+          }
+        }
+      }
+    },
+    "Spent today": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chi hôm nay"
+          }
+        }
+      }
+    },
+    "Team room work": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc trong phòng của nhóm"
+          }
+        }
+      }
+    },
+    "That didn't happen. You can try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc đó chưa được thực hiện. Bạn có thể thử lại."
+          }
+        }
+      }
+    },
+    "The server doesn't allow this for your account in this workspace.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ không cho phép tài khoản của bạn làm việc này trong workspace."
+          }
+        }
+      }
+    },
+    "Today's spend isn't available right now.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện chưa xem được chi phí hôm nay."
+          }
+        }
+      }
+    },
+    "Today's spending limit is reached, so work is held and can't be resumed yet.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chạm hạn mức chi hôm nay nên công việc đang bị giữ lại và chưa thể tiếp tục."
+          }
+        }
+      }
+    },
+    "Too many tries. Wait a minute, then try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đã thử quá nhiều lần. Đợi một phút rồi thử lại."
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử lại"
+          }
+        }
+      }
+    },
+    "What runs in the background": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những gì đang chạy nền"
+          }
+        }
+      }
+    },
+    "Work agents start on their own": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc agent tự bắt đầu"
+          }
+        }
+      }
+    },
+    "Work handed to other agents": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc giao cho agent khác"
+          }
+        }
+      }
+    },
+    "Work queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hàng đợi công việc"
+          }
+        }
+      }
+    },
+    "Work started by events": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc chạy theo sự kiện"
+          }
+        }
+      }
+    },
+    "Workflows": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quy trình"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

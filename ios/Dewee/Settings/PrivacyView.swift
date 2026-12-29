@@ -11,6 +11,12 @@ struct PrivacyView: View {
             Section {
                 Text(AIConsentView.explanation)
                     .fixedSize(horizontal: false, vertical: true)
+                if let open = model.shell?.open, let processor = open.context.capabilities.aiProcessor {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: open.workspace.displayName).font(.subheadline.weight(.semibold))
+                        AIProcessorNames(processor: processor)
+                    }
+                }
             }
             if let shell = model.shell, !shell.workspaces.isEmpty {
                 Section {

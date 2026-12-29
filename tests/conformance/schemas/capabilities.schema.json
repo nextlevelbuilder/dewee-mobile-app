@@ -10,6 +10,14 @@
     "features": {
       "type": "object",
       "additionalProperties": {"$ref": "#/$defs/feature"}
+    },
+    "ai_processor": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "fallback_names": {"type": "array", "items": {"type": "string"}}
+      }
     }
   },
   "$defs": {

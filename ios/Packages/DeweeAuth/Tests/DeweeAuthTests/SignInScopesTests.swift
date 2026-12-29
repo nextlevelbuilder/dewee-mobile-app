@@ -49,6 +49,15 @@ final class SignInScopesTests: XCTestCase {
         XCTAssertNil(SignInScope(rawValue: "computer"), "the phone never asks to be a controlled computer")
     }
 
+    func testAServerThatCanPauseIsAskedForTheScopeThatPausingNeeds() throws {
+        let first = try supports(#"{"workspace_search":true,"automation_controls":true}"#)
+        XCTAssertEqual(
+            SignInScopes.request(supports: first, remembered: []),
+            SignInScopes.base + [.devices, .search, .workspaceControls])
+        XCTAssertEqual(
+            SignInScopes.request(supports: first, remembered: [.workspaceControls]).filter { $0 == .workspaceControls }.count, 1)
+    }
+
     func testRememberedScopesAreAskedForOnceTheServerShowedThem() throws {
         let search = try supports(#"{"workspace_search":true}"#)
         XCTAssertEqual(

@@ -111,6 +111,15 @@ while the list says `continuation_owed`. Answering waits for the same AI consent
 A reply followed without its stream says how it ended only from `last_run` of the same `run_id`
 (`session_last_run`). Without it the app says it cannot tell, never that the reply finished.
 
+## Background work
+
+On a server whose `/meta` names `automation_controls`, every tab (and a chat on a phone) has one button
+for the workspace's background work: its state, today's spend and daily limit, and Pause all or Resume.
+It is not shown while the workspace has the controls switched off. A member reads; owners and admins
+change. A pause is asked once. Each action gets a new idempotency key; after an unclear answer the state
+is read, and only "Try again" repeats the request with the same key. A limit the server could not read is
+never shown as no limit.
+
 ## Shell
 
 `WorkspaceShell` reads the account, the workspaces and the open workspace's capabilities once and
@@ -120,7 +129,8 @@ every store of the open workspace. A feature store conforms to `WorkspaceStore` 
 `open.store { ... }`; a screen opens another one with `ShellNavigator.open(_:)`. A new sign-in asks
 for the scopes of `SignInScopes`: a fixed set every server knows; `devices` and `search` where `/meta`
 offers workspace search; `actions`, `devbox`, `devbox_control` and `collab` where `/meta` names them
-(`setup_actions`, `devbox`, `devbox_control`, `collab_mobile`); and `workspace_controls`, `agents` and
+(`setup_actions`, `devbox`, `devbox_control`, `collab_mobile`); `workspace_controls` also where `/meta`
+names `automation_controls`; and `workspace_controls`, `agents` and
 `activity`, which `/meta` does not speak of, once this server has reported those features
 (`KnownServerScopes`). A
 sign-in without a scope says so on the screens that need it until the person signs out and in again, so
@@ -177,7 +187,9 @@ to the people, places and things it names.
 
 Before the first message in a workspace leaves the device, one screen explains in plain words that
 what the person types and the files they add are sent to the AI model their workspace uses. "Allow and send" sends the
-message already written; "Not now" keeps it in the composer and sends nothing. The answer is kept
+message already written; "Not now" keeps it in the composer and sends nothing. When the server names the workspace's AI processor
+(`ai_processor` in the capabilities, with any fallbacks), the screen and Privacy and AI name them;
+otherwise nobody is named. The answer is kept
 per workspace and server, can be changed in More under Privacy and AI, and is removed with the
 drafts when the sign-in ends, so the next account on the device is asked again. The account id
 from `GET /me` guards the same boundary: when a sign-in turns out to belong to someone else than the
