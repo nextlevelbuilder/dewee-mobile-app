@@ -1,0 +1,9 @@
+{
+  "approval": {
+    "status": "pending",
+    "approval_id": "apr_synthetic_1",
+    "decision_deadline": "2026-12-30T09:00:00Z",
+    "interaction_path": "/api/client/v1/workspaces/00000000-0000-4000-8000-000000000001/interactions/00000000-0000-4000-8000-000000000002",
+    "self_decided": true
+  }
+}

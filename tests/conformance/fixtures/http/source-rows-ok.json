@@ -1,0 +1,35 @@
+{
+  "source": {
+    "binding_id": "00000000-0000-4000-8000-000000000006",
+    "name": "n",
+    "kind": "table",
+    "scope": "personal",
+    "title": "Tồn kho",
+    "source": "google"
+  },
+  "snapshot_at": "2026-12-29T09:00:00Z",
+  "range": "A:B",
+  "columns": [
+    {
+      "name": "Mã hàng",
+      "type": "string"
+    },
+    {
+      "name": "Số lượng",
+      "type": "number"
+    }
+  ],
+  "rows": [
+    {
+      "Mã hàng": "SP-01",
+      "Số lượng": 12
+    },
+    {
+      "Mã hàng": "SP-02",
+      "Số lượng": null
+    }
+  ],
+  "total_rows": 2,
+  "offset": 0,
+  "limit": 50
+}

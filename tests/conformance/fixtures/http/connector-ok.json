@@ -1,0 +1,12 @@
+{
+  "connector": {
+    "id": "00000000-0000-4000-8000-000000000007",
+    "name": "Kho hàng",
+    "kind": "mcp",
+    "transport": "http",
+    "enabled": true,
+    "status": "authorization_required",
+    "needs_reconnect": true
+  },
+  "tools_reported": false
+}
