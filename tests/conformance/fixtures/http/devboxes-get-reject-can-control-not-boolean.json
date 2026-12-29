@@ -1,0 +1,9 @@
+{
+  "devbox": {
+    "id": "00000000-0000-4000-8000-0000000000b1",
+    "name": "build",
+    "state": "sleeping",
+    "preset": "small",
+    "can_control": "true"
+  }
+}

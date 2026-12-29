@@ -1,0 +1,11 @@
+{
+  "running": false,
+  "run_id": null,
+  "last_run": {
+    "run_id": "run-synthetic-1",
+    "outcome": "failed",
+    "recovery_code": "synthetic_future_code",
+    "recovery_action": "synthetic_future_action",
+    "ended_at": "2026-12-28T01:00:00Z"
+  }
+}

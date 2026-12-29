@@ -7,12 +7,25 @@ public enum SignInScope: String, CaseIterable, Sendable {
     case workspaces, chat, work, usage, knowledge, connectors, devices, search
     /// Changing workspace features and stopping a task.
     case workspaceControls = "workspace_controls"
+    /// Creating agents and changing their tools and oversight.
+    case agents
+    /// The activity log and traces.
+    case activity
+    /// Answering setup cards.
+    case actions
+    /// Reading DevBoxes.
+    case devbox
+    /// Waking, sleeping and stopping DevBoxes. Only ever asked for together with `devbox`.
+    case devboxControl = "devbox_control"
+    /// Group and direct messages.
+    case collab
 }
 
-/// What a sign-in asks for: exactly what the screens of this app read and change, and nothing a
-/// server might not know. A server refuses the whole sign-in over one scope it does not know, while
-/// a known scope that is turned off is only left out of the grant. Newer scopes are therefore asked
-/// for only when that server has shown that it knows them.
+/// What a sign-in asks for: what the features of this app read and change, and nothing a server might
+/// not know. A server refuses the whole sign-in over one scope it does not know, while a known scope
+/// that is turned off is only left out of the grant. Newer scopes are therefore asked for only when
+/// that server has shown that it knows them: in `/meta`, or, for the scopes `/meta` does not speak
+/// of, in a capabilities answer (`KnownServerScopes`).
 ///
 /// A sign-in made without a scope reports its group as `scope_required`, and the app then asks the
 /// person to sign in again.
@@ -21,38 +34,63 @@ public enum SignInScopes {
     public static let base: [SignInScope] = [.workspaces, .chat, .work, .usage, .knowledge, .connectors]
 
     /// - Parameters:
-    ///   - offersSearch: the server's `/meta` says it serves workspace search. The scopes `search` and
-    ///     `devices` came with the same or an earlier release.
-    ///   - offersWorkspaceControls: a capabilities answer of this server spoke of workspace features.
-    public static func request(offersSearch: Bool, offersWorkspaceControls: Bool) -> [SignInScope] {
-        guard offersSearch else { return base }
-        return base + [.devices, .search] + (offersWorkspaceControls ? [.workspaceControls] : [])
+    ///   - supports: what the server's `/meta` says now. `search` and `devices` came with workspace
+    ///     search or before it. `collab` is asked for on `collab_mobile` only: a server that says just
+    ///     `collab` refuses it from a phone.
+    ///   - remembered: the scopes a capabilities answer of this server has shown it knows.
+    public static func request(supports: RelayMeta.Supports, remembered: Set<SignInScope>) -> [SignInScope] {
+        var scopes = base
+        if supports.workspaceSearch {
+            scopes += [.devices, .search]
+            // A server without search is older than all of these, whatever was remembered of it.
+            scopes += [.workspaceControls, .agents, .activity].filter(remembered.contains)
+        }
+        if supports.setupActions { scopes.append(.actions) }
+        if supports.devbox {
+            scopes.append(.devbox)
+            if supports.devboxControl { scopes.append(.devboxControl) }
+        }
+        if supports.collabMobile { scopes.append(.collab) }
+        return scopes
     }
 }
 
-/// Remembers per server that it knows the workspace controls. It says nothing about the person, so it
-/// outlives the sign-in: the next sign-in is the one that needs it.
-public struct KnownWorkspaceControls {
+/// Remembers per server which of the scopes `/meta` does not speak of it knows. It says nothing about
+/// the person, so it outlives the sign-in: the next sign-in is the one that needs it.
+public struct KnownServerScopes {
     private let defaults: UserDefaults
-    private let key: String
+    private let server: String
 
     public init(server: String, defaults: UserDefaults) {
         self.defaults = defaults
-        key = "dewee.server.workspaceControls.\(server.lowercased())"
+        self.server = server.lowercased()
     }
 
-    public var isKnown: Bool { defaults.bool(forKey: key) }
+    public var scopes: Set<SignInScope> {
+        Set([.workspaceControls, .agents, .activity].filter { defaults.bool(forKey: key($0)) })
+    }
 
-    /// A server that does not know the controls leaves them out of its answer.
+    /// A server that does not know a feature leaves it out of its answer.
     public func note(_ capabilities: WorkspaceCapabilities) {
-        guard capabilities.featureFlags.state != .unsupported else { return }
-        defaults.set(true, forKey: key)
+        let shown: [(SignInScope, CapabilityState)] = [
+            (.workspaceControls, capabilities.featureFlags.state),
+            (.agents, capabilities.state(of: .agents)),
+            (.activity, capabilities.state(of: .activity)),
+        ]
+        for (scope, state) in shown where state != .unsupported {
+            defaults.set(true, forKey: key(scope))
+        }
     }
 
     /// A server that refused a scope no longer knows all it once showed, for example after it went back to
     /// an earlier release. The next sign-in asks for less instead of being refused every time.
     public func noteFailedSignIn(_ error: Error) {
         guard case SignInError.authorizationDenied("invalid_scope") = error else { return }
-        defaults.removeObject(forKey: key)
+        for scope in scopes { defaults.removeObject(forKey: key(scope)) }
+    }
+
+    private func key(_ scope: SignInScope) -> String {
+        // The first of these keys is already on devices under the case's name.
+        "dewee.server.\(scope == .workspaceControls ? "workspaceControls" : scope.rawValue).\(server)"
     }
 }

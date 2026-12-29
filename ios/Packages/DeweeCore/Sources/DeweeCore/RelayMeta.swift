@@ -26,6 +26,20 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
         /// Files an agent delivered can be opened.
         public let chatFiles: Bool
         public let workspaceSearch: Bool
+        /// The session status answer passes on `last_run`, so a missing one is an unknown outcome.
+        public let sessionLastRun: Bool
+        /// Setup cards are served and the `actions` scope is known.
+        public let setupActions: Bool
+        /// DevBoxes can be read and the `devbox` scope is known.
+        public let devbox: Bool
+        /// Wake, sleep and stop are served and the `devbox_control` scope is known.
+        public let devboxControl: Bool
+        /// The relay knows the `collab` scope for desktop and web chat. It says nothing about this app.
+        public let collab: Bool
+        /// The relay accepts the `collab` scope from the mobile apps.
+        public let collabMobile: Bool
+        /// Pausing and resuming all background work is served.
+        public let automationControls: Bool
 
         public static let none = Supports(sessionRunStatus: false, runsContinueAfterDisconnect: false, chatAttachments: false)
 
@@ -35,17 +49,33 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
             case chatAttachments = "chat_attachments"
             case chatFiles = "chat_files"
             case workspaceSearch = "workspace_search"
+            case sessionLastRun = "session_last_run"
+            case setupActions = "setup_actions"
+            case devbox
+            case devboxControl = "devbox_control"
+            case collab
+            case collabMobile = "collab_mobile"
+            case automationControls = "automation_controls"
         }
 
         public init(
             sessionRunStatus: Bool, runsContinueAfterDisconnect: Bool, chatAttachments: Bool,
-            chatFiles: Bool = false, workspaceSearch: Bool = false
+            chatFiles: Bool = false, workspaceSearch: Bool = false, sessionLastRun: Bool = false,
+            setupActions: Bool = false, devbox: Bool = false, devboxControl: Bool = false, collab: Bool = false,
+            collabMobile: Bool = false, automationControls: Bool = false
         ) {
             self.sessionRunStatus = sessionRunStatus
             self.runsContinueAfterDisconnect = runsContinueAfterDisconnect
             self.chatAttachments = chatAttachments
             self.chatFiles = chatFiles
             self.workspaceSearch = workspaceSearch
+            self.sessionLastRun = sessionLastRun
+            self.setupActions = setupActions
+            self.devbox = devbox
+            self.devboxControl = devboxControl
+            self.collab = collab
+            self.collabMobile = collabMobile
+            self.automationControls = automationControls
         }
 
         public init(from decoder: Decoder) throws {
@@ -57,6 +87,13 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
             chatAttachments = flag(.chatAttachments)
             chatFiles = flag(.chatFiles)
             workspaceSearch = flag(.workspaceSearch)
+            sessionLastRun = flag(.sessionLastRun)
+            setupActions = flag(.setupActions)
+            devbox = flag(.devbox)
+            devboxControl = flag(.devboxControl)
+            collab = flag(.collab)
+            collabMobile = flag(.collabMobile)
+            automationControls = flag(.automationControls)
         }
     }
 

@@ -1,0 +1,19 @@
+{
+  "contract_version": "2026-12-28",
+  "sign_in": {
+    "authorize_path": "/oauth/client/authorize"
+  },
+  "supports": {
+    "session_run_status": true,
+    "session_last_run": true,
+    "runs_continue_after_disconnect": true,
+    "chat_attachments": true,
+    "chat_files": true,
+    "workspace_search": true,
+    "setup_actions": true,
+    "devbox": true,
+    "devbox_control": true,
+    "collab": true
+  },
+  "console_origin": "https://console.synthetic.example"
+}

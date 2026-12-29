@@ -1,0 +1,12 @@
+{
+  "schema": "SetupActionRespondRequest",
+  "valid": true,
+  "description": "One option of a question.",
+  "body": {
+    "response": {
+      "selected": [
+        "friendly"
+      ]
+    }
+  }
+}

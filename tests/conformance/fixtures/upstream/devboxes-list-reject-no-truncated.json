@@ -1,0 +1,8 @@
+{
+  "schema": "DevBoxList",
+  "valid": false,
+  "description": "A list must say whether it is complete.",
+  "body": {
+    "devboxes": []
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "conflict",
+    "message": "The setup action's continuation is being sent.",
+    "details": {
+      "reason": "continuation_in_progress"
+    }
+  }
+}

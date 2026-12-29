@@ -20,8 +20,8 @@ Requirements and compatibility rules, not claims about shipped route names. Upst
 
 ## Client relay schema (`/api/client/v1`)
 
-The Gateway publishes the client relay as OpenAPI 3.1, contract version `2026-12-16`
-(`apps/dewee-app/contracts/client-api/v1/openapi.json` at `nextlevelbuilder/dewee@807df9f`).
+The Gateway publishes the client relay as OpenAPI 3.1, contract version `2026-12-28`
+(`apps/dewee-app/contracts/client-api/v1/openapi.json` at `nextlevelbuilder/dewee@19b5be8`).
 `contracts/manifest.json` pins its path, commit, SHA-256 digest and URL. Compatibility within v1 is
 additive: clients ignore unknown response fields, skip unknown chat stream events, and read an
 unknown capability `state` or `reason` as not usable.
@@ -31,6 +31,22 @@ unknown capability `state` or `reason` as not usable.
   Capabilities always send the seven groups (`chat`, `work`, `usage`, `knowledge`, `activity`,
   `connectors`, `devices`) and `computer_use`; other groups (for example `search` and `agents`) are
   optional, and a missing one reads as unsupported. Token responses are a closed set; access tokens are `dfa_…`, refresh tokens `dfr_…`.
+- **Added since `2026-12-16`:** `supports` entries `session_last_run`, `setup_actions`, `devbox`,
+  `devbox_control` and `collab`; capability groups `actions`, `devbox`, `devbox_control`, `sources`
+  and `collab`. A missing flag or group reads as unsupported. Request `actions`, `devbox` and
+  `devbox_control` (always with `devbox`) only when the matching flag is true: an older server
+  refuses the whole sign-in with `invalid_scope`.
+- **Setup cards:** answer only a card read from the list, never send a secret, and show an unknown
+  kind read-only. The answer is handed to the agent by a chat turn with `setup_action_id` and no
+  message, offered again only when the list says `continuation_owed`. A 409 of that turn carries
+  `details.reason`: `continuation_sent`, `continuation_in_progress` or `action_closed`; a missing or
+  unknown reason is a generic conflict.
+- **How a run ended:** the session status `last_run` is present only for a while after a run. Match
+  its `run_id`; a missing or unreadable one is unknown, never completed.
+- **DevBoxes:** offer controls only when `can_control` is true, send the last read `revision`, and
+  send `interrupt_tasks` only after the person confirms a `devbox_tasks_running` conflict.
+- **Rooms:** `collab-v0.schema.json` is pinned and its vectors are mirrored, but the relay refuses
+  the `collab` scope to the mobile clients, so the apps do not request it.
 - **Mobile sign-in is not advertised in `/meta`.** The server decides at the authorize step and at
   the token exchange (see [AUTH-SYNC.md](AUTH-SYNC.md)). The earlier proposal of a
   `sign_in.mobile_clients` field was not adopted and is retired.
@@ -44,7 +60,7 @@ unknown capability `state` or `reason` as not usable.
   deletion undetailed. `tests/conformance/schemas/` records the fields the apps depend on.
 - **Client rules that differ from the schema** are deliberate. Each one is labelled on its fixture
   with `divergence` in `tests/conformance/index.json`: unknown capability, approval, interaction and
-  flag values are decoded instead of refused; `console_origin` must be a bare https origin; the closed
+  flag values, setup card statuses, run outcomes and an unreadable `last_run` are decoded instead of refused; `console_origin` must be a bare https origin; the closed
   `ui_action` check (the schema asks clients to validate it again before rendering); the 512
   character bound on cursors; required fields in open objects; and two tolerance fixtures for older or
   partial answers. Unknown `recovery_action` values and opaque cursors follow the schema.

@@ -1,0 +1,16 @@
+{
+  "schema": "DevBoxList",
+  "valid": true,
+  "description": "More boxes than the list holds, and a state added after this contract.",
+  "body": {
+    "devboxes": [
+      {
+        "id": "00000000-0000-4000-8000-0000000000b1",
+        "name": "build",
+        "state": "migrating",
+        "preset": "small"
+      }
+    ],
+    "truncated": true
+  }
+}

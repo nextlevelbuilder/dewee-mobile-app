@@ -1,0 +1,17 @@
+{
+  "schema": "DevBoxTaskList",
+  "valid": false,
+  "description": "A state is a short identifier, never free text.",
+  "body": {
+    "tasks": [
+      {
+        "id": "00000000-0000-4000-8000-0000000000c1",
+        "runtime": "claude",
+        "state": "Fix the login page",
+        "created_at": "2026-12-23T01:00:00Z",
+        "started_at": null,
+        "finished_at": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "SessionStatus",
+  "valid": false,
+  "description": "An outcome outside the closed set is not an outcome.",
+  "body": {
+    "running": false,
+    "run_id": null,
+    "last_run": {
+      "run_id": "run-synthetic-1",
+      "outcome": "paused",
+      "ended_at": "2026-12-23T01:00:00.123Z"
+    }
+  }
+}

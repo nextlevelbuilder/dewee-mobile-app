@@ -1,0 +1,19 @@
+{
+  "contract_version": "2026-12-28",
+  "sign_in": {
+    "authorize_path": "/oauth/client/authorize"
+  },
+  "supports": {
+    "session_run_status": true,
+    "session_last_run": false,
+    "runs_continue_after_disconnect": true,
+    "chat_attachments": true,
+    "chat_files": true,
+    "workspace_search": true,
+    "setup_actions": false,
+    "devbox": true,
+    "devbox_control": false,
+    "collab": false
+  },
+  "console_origin": null
+}

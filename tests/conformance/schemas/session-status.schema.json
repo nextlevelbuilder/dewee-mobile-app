@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "dewee-mobile/conformance/session-status.schema.json",
   "title": "GET /api/client/v1/workspaces/{id}/sessions/{key}/status",
-  "description": "Whether a run is still live after its stream was lost.",
+  "description": "Whether a run is still live after its stream was lost, and how the last one ended. last_run is advisory: a missing one, an unknown outcome or one without a run id is an unknown outcome, never completed, and never fails the answer.",
   "$defs": {
     "status": {
       "type": "object",
@@ -19,6 +19,16 @@
             "string",
             "null"
           ]
+        },
+        "last_run": {
+          "type": "object",
+          "properties": {
+            "run_id": {"type": "string"},
+            "outcome": {"type": "string"},
+            "recovery_code": {"type": "string"},
+            "recovery_action": {"type": "string"},
+            "ended_at": {"type": "string"}
+          }
         }
       }
     }

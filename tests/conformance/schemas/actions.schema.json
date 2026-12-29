@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/actions.schema.json",
+  "title": "Setup card routes",
+  "description": "Setup cards. kind and status are open strings: an unknown kind is shown read-only and an unknown status takes no answer. A card of another schema version, or one that cannot be bound to its chat, is refused. The apps never send a secret.",
+  "$defs": {
+    "action": {
+      "type": "object",
+      "required": [
+        "schema",
+        "id",
+        "kind",
+        "status",
+        "title",
+        "payload",
+        "created_at",
+        "expires_at",
+        "session_key",
+        "attempt_count"
+      ],
+      "properties": {
+        "schema": {
+          "const": "dewee.ui-action.v1"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "session_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attempt_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "result": {
+          "type": "object"
+        },
+        "continuation_owed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "actions"
+      ],
+      "properties": {
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "respond-request": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "response": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "respond-result": {
+      "type": "object",
+      "required": [
+        "action",
+        "replayed"
+      ],
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "replayed": {
+          "type": "boolean"
+        },
+        "result": {
+          "type": "object"
+        },
+        "continuation": {
+          "$ref": "#/$defs/continuation"
+        }
+      }
+    },
+    "continuation": {
+      "type": "object",
+      "required": [
+        "session_key",
+        "agent_key",
+        "setup_action_id"
+      ],
+      "properties": {
+        "session_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "setup_action_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "details": {
+              "type": "object",
+              "required": [],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "console_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "contract_version": "2026-12-28",
+  "features": {
+    "chat": {
+      "state": "on"
+    },
+    "work": {
+      "state": "on"
+    },
+    "usage": {
+      "state": "on"
+    },
+    "knowledge": {
+      "state": "on"
+    },
+    "activity": {
+      "state": "on"
+    },
+    "connectors": {
+      "state": "on"
+    },
+    "devices": {
+      "state": "on"
+    },
+    "search": {
+      "state": "on"
+    },
+    "agents": {
+      "state": "on"
+    },
+    "actions": {
+      "state": "on"
+    },
+    "devbox": {
+      "state": "on"
+    },
+    "devbox_control": {
+      "state": "scope_required",
+      "reason": "scope_required"
+    },
+    "sources": {
+      "state": "on",
+      "children": {
+        "google": {
+          "state": "on"
+        }
+      }
+    },
+    "collab": {
+      "state": "off",
+      "reason": "client_unavailable",
+      "children": {
+        "agent_adapter": {
+          "state": "off",
+          "reason": "client_unavailable"
+        }
+      }
+    }
+  },
+  "computer_use": {
+    "state": "off",
+    "reason": "client_unavailable"
+  },
+  "feature_flags": {
+    "state": "on"
+  }
+}

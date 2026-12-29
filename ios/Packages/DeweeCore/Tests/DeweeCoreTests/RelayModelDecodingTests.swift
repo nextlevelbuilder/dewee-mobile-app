@@ -29,6 +29,29 @@ final class RelayModelDecodingTests: XCTestCase {
         XCTAssertEqual(meta.signIn.authorizePath, "/oauth/client/authorize")
     }
 
+    func testNewerSupportsEntriesCountOnlyWhenTrue() throws {
+        let keys = ["session_last_run", "setup_actions", "devbox", "devbox_control", "collab", "collab_mobile", "automation_controls"]
+        func read(_ supports: RelayMeta.Supports) -> [Bool] {
+            [supports.sessionLastRun, supports.setupActions, supports.devbox, supports.devboxControl,
+             supports.collab, supports.collabMobile, supports.automationControls]
+        }
+        XCTAssertEqual(read(.none), Array(repeating: false, count: keys.count))
+        for (index, key) in keys.enumerated() {
+            let supports = try JSONDecoder().decode(RelayMeta.Supports.self, from: Data("{\"\(key)\":true}".utf8))
+            XCTAssertEqual(read(supports), keys.indices.map { $0 == index }, key)
+        }
+    }
+
+    func testNewerCapabilityGroupsAreReadByTheirWireNames() throws {
+        let json = #"{"contract_version":"1","features":{"actions":{"state":"on"},"devbox":{"state":"on"},"devbox_control":{"state":"scope_required"},"sources":{"state":"off"},"collab":{"state":"on","children":{"agent_adapter":{"state":"on"}}}}}"#
+        let capabilities = try JSONDecoder().decode(WorkspaceCapabilities.self, from: Data(json.utf8))
+        XCTAssertEqual(capabilities.state(of: .actions), .on)
+        XCTAssertEqual(capabilities.state(of: .devbox), .on)
+        XCTAssertEqual(capabilities.state(of: .devboxControl), .scopeRequired)
+        XCTAssertEqual(capabilities.state(of: .sources), .off)
+        XCTAssertEqual(capabilities.state(of: .collab, child: "agent_adapter"), .on)
+    }
+
     func testMetaRejectsNonHTTPSConsoleOriginAndNonBooleanSupports() throws {
         let json = #"{"contract_version":"x","sign_in":{"authorize_path":"/a"},"console_origin":"http://evil.example.invalid","supports":{"chat_attachments":"yes"}}"#
         let meta = try JSONDecoder().decode(RelayMeta.self, from: Data(json.utf8))

@@ -25,15 +25,19 @@ fork of an upstream schema. See [docs/CONTRACTS.md](../docs/CONTRACTS.md).
 ## Current state
 
 The Gateway publishes the client relay as OpenAPI 3.1
-([dewee#4257](https://github.com/nextlevelbuilder/dewee/issues/4257)). `dewee-client-relay-v1` is
-`pinned` to contract version `2026-12-16`:
+([dewee#4257](https://github.com/nextlevelbuilder/dewee/issues/4257)). Two sources are `pinned` to
+contract version `2026-12-28`, both at `nextlevelbuilder/dewee` `dev` commit
+`19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e`, under
+`apps/dewee-app/contracts/client-api/v1/` (private repository):
 
-| Field | Value |
-|---|---|
-| Path | `apps/dewee-app/contracts/client-api/v1/openapi.json` (with its upstream `manifest.json`) |
-| Commit | `807df9f881d4fe76dcc203e340bf85bb08dc987f` (`nextlevelbuilder/dewee` `dev`) |
-| Digest | `sha256:76493d25d0ce22efe63b2e4b62f9e3ecdd83def6af07020d5781ff3282f2b72e`, equal to the upstream manifest entry |
-| URL | [openapi.json at 807df9f](https://github.com/nextlevelbuilder/dewee/blob/807df9f881d4fe76dcc203e340bf85bb08dc987f/apps/dewee-app/contracts/client-api/v1/openapi.json) (private repository) |
+| Source | File | Digest |
+|---|---|---|
+| `dewee-client-relay-v1` | [`openapi.json`](https://github.com/nextlevelbuilder/dewee/blob/19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e/apps/dewee-app/contracts/client-api/v1/openapi.json) | `sha256:3af79462b2b2a8359d1de03bae07adde6bc2ab7e00088a4364d8953819a68980` |
+| `dewee-collab-rooms-v0` | [`collab-v0.schema.json`](https://github.com/nextlevelbuilder/dewee/blob/19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e/apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json) | `sha256:2e1c885768159f9b7168f394fd90897b53b88b5a639a804270f193cd6da1b202` |
+
+Both digests equal the entries of the upstream manifest. The room schema calls itself mutable until
+interoperability testing completes, and the relay does not yet let the iOS or Android client hold its
+`collab` scope: the apps must not request that scope.
 
 To check a new upstream revision, export the file from that commit and compare its SHA-256 with
 `schema_digest` (`git show <commit>:<path> | sha256sum`).
@@ -52,8 +56,9 @@ more tolerant than the schema, the entry in `tests/conformance/index.json` says 
 and an unlabelled difference fails. See
 [tests/conformance/README.md](../tests/conformance/README.md#check-against-the-published-schema).
 
-To repin: update the commit, digest, version and URL in `manifest.json`, mirror the upstream golden
-files again when they changed, run the check above, then write the fixture digest.
+To repin: update the commit, digest, version and URL of each source in `manifest.json`, mirror the
+upstream golden files and room vectors again when they changed, run the check above with
+`collab-v0.schema.json` exported beside the OpenAPI document, then write the fixture digest.
 
 Still open: pin the generators (candidates: `swift-openapi-generator`, OpenAPI Generator for Kotlin
 with `kotlinx.serialization`) with their versions and configs, and switch `status` to `published`.

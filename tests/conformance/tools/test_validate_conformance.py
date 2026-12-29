@@ -357,5 +357,26 @@ class OpenApiTests(unittest.TestCase):
         self.assertNotEqual(self._check(entry, "event: a.done\ndata: 1\n\n"), [])
 
 
+class VectorTests(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.suite = Path(tmp.name)
+        (self.suite / "vectors").mkdir()
+        self.file = self.suite / "vectors" / "v.json"
+        self.file.write_text('[{"schema": "A", "valid": true, "body": {}}]', encoding="utf-8")
+        self.entry = {"file": "vectors/v.json", "upstream_sha256": hashlib.sha256(self.file.read_bytes()).hexdigest()}
+
+    def test_pinned_mirror_passes(self) -> None:
+        self.assertEqual(vc.vector_problems(self.suite, {"vectors": [self.entry]}), [])
+
+    def test_edited_or_unlisted_mirror_fails(self) -> None:
+        self.assertIn("not listed", " ".join(vc.vector_problems(self.suite, {})))
+        self.file.write_text("[]", encoding="utf-8")
+        problems = " ".join(vc.vector_problems(self.suite, {"vectors": [self.entry]}))
+        self.assertIn("differs from the pinned", problems)
+        self.assertIn("not a list", problems)
+
+
 if __name__ == "__main__":
     unittest.main()

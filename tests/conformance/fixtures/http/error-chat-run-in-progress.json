@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "run_in_progress",
+    "message": "A turn is already running in this chat."
+  }
+}

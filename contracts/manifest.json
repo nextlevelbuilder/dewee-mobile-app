@@ -6,10 +6,10 @@
       "status": "pinned",
       "upstream_repo": "nextlevelbuilder/dewee",
       "upstream_path": "apps/dewee-app/contracts/client-api/v1/openapi.json",
-      "upstream_commit": "807df9f881d4fe76dcc203e340bf85bb08dc987f",
-      "schema_digest": "sha256:76493d25d0ce22efe63b2e4b62f9e3ecdd83def6af07020d5781ff3282f2b72e",
-      "contract_version": "2026-12-16",
-      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/807df9f881d4fe76dcc203e340bf85bb08dc987f/apps/dewee-app/contracts/client-api/v1/openapi.json",
+      "upstream_commit": "19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e",
+      "schema_digest": "sha256:3af79462b2b2a8359d1de03bae07adde6bc2ab7e00088a4364d8953819a68980",
+      "contract_version": "2026-12-28",
+      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e/apps/dewee-app/contracts/client-api/v1/openapi.json",
       "tracking_issue": "nextlevelbuilder/dewee-mobile-app#46",
       "modeled_from": {
         "commit": "da9126bd51154c37e95c55d7a9915e9be36bfbbe",
@@ -22,10 +22,29 @@
         ]
       },
       "generator": null
+    },
+    {
+      "name": "dewee-collab-rooms-v0",
+      "status": "pinned",
+      "upstream_repo": "nextlevelbuilder/dewee",
+      "upstream_path": "apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json",
+      "upstream_commit": "19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e",
+      "schema_digest": "sha256:2e1c885768159f9b7168f394fd90897b53b88b5a639a804270f193cd6da1b202",
+      "contract_version": "2026-12-28",
+      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e/apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json",
+      "tracking_issue": "nextlevelbuilder/dewee#3230",
+      "modeled_from": {
+        "commit": "19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e",
+        "paths": [
+          "apps/dewee-app/src/lib/client-api/client-api-rooms.ts",
+          "docs/native-group-chat.md"
+        ]
+      },
+      "generator": null
     }
   ],
   "golden_fixtures": {
     "path": "tests/conformance",
-    "digest": "sha256:c7f75b2f44ded7cfa4d5e899b9a6f6a94131b73984f303f1ea7fd8c93c774bcc"
+    "digest": "sha256:d8fcb2c54138d467e1a694c04cce3ff0fcd78ce26a1ecc3d52c3756453528bb0"
   }
 }
