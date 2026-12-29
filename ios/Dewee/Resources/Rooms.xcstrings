@@ -1,0 +1,1116 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ can no longer be asked in this group." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong nhóm này sẽ không hỏi được %@ nữa."
+          }
+        }
+      }
+    },
+    "%@ will lose access to this group." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sẽ không còn quyền truy cập nhóm này."
+          }
+        }
+      }
+    },
+    "A different message was already sent in its place. Check the conversation and copy this text before discarding it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một tin khác đã được gửi thay cho tin này. Hãy kiểm tra cuộc trò chuyện và sao chép nội dung trước khi bỏ tin này."
+          }
+        }
+      }
+    },
+    "Accept result" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận kết quả"
+          }
+        }
+      }
+    },
+    "Acceptance wasn't confirmed. Check for a receipt before trying again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xác nhận được. Hãy kiểm tra xem đã có tin xác nhận chưa trước khi thử lại."
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm"
+          }
+        }
+      }
+    },
+    "Add people or agents" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm người hoặc agent"
+          }
+        }
+      }
+    },
+    "Agent" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        }
+      }
+    },
+    "Agents" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        }
+      }
+    },
+    "Agents can't be added in this workspace." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspace này chưa thêm được agent."
+          }
+        }
+      }
+    },
+    "Agents couldn't load. Try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa tải được danh sách agent. Thử lại."
+          }
+        }
+      }
+    },
+    "All messages" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toàn bộ tin nhắn"
+          }
+        }
+      }
+    },
+    "Ask %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hỏi %@"
+          }
+        }
+      }
+    },
+    "Can only read" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ xem"
+          }
+        }
+      }
+    },
+    "Can only suggest" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ đề xuất"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hủy"
+          }
+        }
+      }
+    },
+    "Cancel reply" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ trả lời"
+          }
+        }
+      }
+    },
+    "Cancelled" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hủy"
+          }
+        }
+      }
+    },
+    "Change earlier messages they can read" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi phần tin cũ được đọc"
+          }
+        }
+      }
+    },
+    "Check and retry" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra và thử lại"
+          }
+        }
+      }
+    },
+    "Choose at least one person. Agents won't respond." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn ít nhất một người. Agent sẽ không trả lời."
+          }
+        }
+      }
+    },
+    "Choose who can read this" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn người đọc được tin này"
+          }
+        }
+      }
+    },
+    "Chosen: %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã chọn: %lld"
+          }
+        }
+      }
+    },
+    "Completed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tất"
+          }
+        }
+      }
+    },
+    "Copy message" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép tin nhắn"
+          }
+        }
+      }
+    },
+    "Couldn't complete the request" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xử lý được yêu cầu"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo"
+          }
+        }
+      }
+    },
+    "Delivery unconfirmed. Retry checks for it first and never sends it twice." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xác nhận được việc gửi. Khi thử lại, ứng dụng kiểm tra trước và không bao giờ gửi hai lần."
+          }
+        }
+      }
+    },
+    "Direct message" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin nhắn riêng"
+          }
+        }
+      }
+    },
+    "Discard message" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ tin nhắn"
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xong"
+          }
+        }
+      }
+    },
+    "Everyone in the group" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cả nhóm"
+          }
+        }
+      }
+    },
+    "Group" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhóm"
+          }
+        }
+      }
+    },
+    "Group admin" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quản trị nhóm"
+          }
+        }
+      }
+    },
+    "Group name" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên nhóm"
+          }
+        }
+      }
+    },
+    "Group owner" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chủ nhóm"
+          }
+        }
+      }
+    },
+    "Group update" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cập nhật nhóm"
+          }
+        }
+      }
+    },
+    "Groups and people" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhóm và tin riêng"
+          }
+        }
+      }
+    },
+    "History for people who join" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lịch sử cho người tham gia"
+          }
+        }
+      }
+    },
+    "How much of the earlier conversation people can read when they join." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Người mới tham gia đọc được bao nhiêu phần trò chuyện trước đó."
+          }
+        }
+      }
+    },
+    "It couldn't be created. Check your access and try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa tạo được. Hãy kiểm tra quyền của bạn rồi thử lại."
+          }
+        }
+      }
+    },
+    "Jump to latest" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đến tin mới nhất"
+          }
+        }
+      }
+    },
+    "Last 100 messages" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 tin gần nhất"
+          }
+        }
+      }
+    },
+    "Last 20 messages" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20 tin gần nhất"
+          }
+        }
+      }
+    },
+    "Last 500 messages" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "500 tin gần nhất"
+          }
+        }
+      }
+    },
+    "Leave %@?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rời %@?"
+          }
+        }
+      }
+    },
+    "Leave group" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rời nhóm"
+          }
+        }
+      }
+    },
+    "Loading conversations…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tải cuộc trò chuyện…"
+          }
+        }
+      }
+    },
+    "Loading messages…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tải tin nhắn…"
+          }
+        }
+      }
+    },
+    "Member" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thành viên"
+          }
+        }
+      }
+    },
+    "Members" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thành viên"
+          }
+        }
+      }
+    },
+    "Message" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin nhắn"
+          }
+        }
+      }
+    },
+    "Message %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhắn cho %@"
+          }
+        }
+      }
+    },
+    "Message a person" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhắn riêng cho một người"
+          }
+        }
+      }
+    },
+    "Message not sent. Check the recipients and your access before sending again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa gửi được tin. Hãy kiểm tra người nhận và quyền của bạn trước khi gửi lại."
+          }
+        }
+      }
+    },
+    "New conversation" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuộc trò chuyện mới"
+          }
+        }
+      }
+    },
+    "New group" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo nhóm"
+          }
+        }
+      }
+    },
+    "New members" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thành viên mới"
+          }
+        }
+      }
+    },
+    "New messages: %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin mới: %lld"
+          }
+        }
+      }
+    },
+    "No conversations yet" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có cuộc trò chuyện nào"
+          }
+        }
+      }
+    },
+    "No other agents to add" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không còn agent nào để thêm"
+          }
+        }
+      }
+    },
+    "No people found" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy ai"
+          }
+        }
+      }
+    },
+    "Nobody else is in this group." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhóm này chưa có ai khác."
+          }
+        }
+      }
+    },
+    "Not known" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa rõ"
+          }
+        }
+      }
+    },
+    "Only chosen people can read the message. Agents won't respond." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ người được chọn mới đọc được tin. Agent sẽ không trả lời."
+          }
+        }
+      }
+    },
+    "Only new messages" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ tin nhắn mới"
+          }
+        }
+      }
+    },
+    "Only people and agents you add can join." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ những người và agent bạn thêm mới tham gia được."
+          }
+        }
+      }
+    },
+    "Only the first part of the workspace's people is listed." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ hiển thị một phần thành viên của workspace."
+          }
+        }
+      }
+    },
+    "Only you and %@ can read this. Agents won't respond." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ bạn và %@ đọc được tin này. Agent sẽ không trả lời."
+          }
+        }
+      }
+    },
+    "Open task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở công việc"
+          }
+        }
+      }
+    },
+    "Options for %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tùy chọn cho %@"
+          }
+        }
+      }
+    },
+    "Outcome unconfirmed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xác nhận được kết quả"
+          }
+        }
+      }
+    },
+    "People" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Người"
+          }
+        }
+      }
+    },
+    "People: %lld · Agents: %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Người: %lld · Agent: %lld"
+          }
+        }
+      }
+    },
+    "Private" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riêng tư"
+          }
+        }
+      }
+    },
+    "Read only" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ đọc"
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa %@"
+          }
+        }
+      }
+    },
+    "Remove %@?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa %@?"
+          }
+        }
+      }
+    },
+    "Reply" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trả lời"
+          }
+        }
+      }
+    },
+    "Reply to an earlier message" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trả lời một tin nhắn trước đó"
+          }
+        }
+      }
+    },
+    "Replying to %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang trả lời %@"
+          }
+        }
+      }
+    },
+    "Result accepted" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã nhận kết quả"
+          }
+        }
+      }
+    },
+    "Returning members" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thành viên quay lại"
+          }
+        }
+      }
+    },
+    "Review in Inbox" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem yêu cầu trong Hộp thư"
+          }
+        }
+      }
+    },
+    "Role" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai trò"
+          }
+        }
+      }
+    },
+    "Role unknown" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa rõ vai trò"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu"
+          }
+        }
+      }
+    },
+    "Saving…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang lưu…"
+          }
+        }
+      }
+    },
+    "Search by name" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm theo tên"
+          }
+        }
+      }
+    },
+    "Send" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi"
+          }
+        }
+      }
+    },
+    "Sending…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang gửi…"
+          }
+        }
+      }
+    },
+    "Sent the result privately to the requester." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã gửi kết quả riêng cho người yêu cầu."
+          }
+        }
+      }
+    },
+    "Sign out and sign in again to see group and direct messages." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đăng xuất rồi đăng nhập lại để xem tin nhắn nhóm và tin nhắn riêng."
+          }
+        }
+      }
+    },
+    "Some conversations can't be shown in this version of the app." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một số cuộc trò chuyện chưa hiển thị được trong phiên bản ứng dụng này."
+          }
+        }
+      }
+    },
+    "Some messages can't be shown in this version of the app." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một số tin nhắn chưa hiển thị được trong phiên bản ứng dụng này."
+          }
+        }
+      }
+    },
+    "Start a group or message a person in this workspace." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo nhóm hoặc nhắn riêng cho một người trong workspace này."
+          }
+        }
+      }
+    },
+    "Start the conversation" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu cuộc trò chuyện"
+          }
+        }
+      }
+    },
+    "The change wasn't confirmed. Check the members and your access before trying again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xác nhận được thay đổi. Hãy kiểm tra quyền và danh sách thành viên trước khi thử lại."
+          }
+        }
+      }
+    },
+    "The group was created, but some invitations weren't confirmed. Check the members before adding anyone." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo nhóm nhưng chưa xác nhận được một số lời mời. Hãy kiểm tra danh sách thành viên trước khi thêm người khác."
+          }
+        }
+      }
+    },
+    "The result isn't confirmed. Check your conversations before trying again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xác nhận được kết quả. Hãy kiểm tra danh sách trò chuyện trước khi thử lại."
+          }
+        }
+      }
+    },
+    "This message is too long. Shorten it to send." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin nhắn quá dài. Hãy rút ngắn để gửi."
+          }
+        }
+      }
+    },
+    "This message was removed." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin nhắn này đã được gỡ."
+          }
+        }
+      }
+    },
+    "Unknown member" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thành viên chưa rõ tên"
+          }
+        }
+      }
+    },
+    "Waiting for approval" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang chờ phê duyệt"
+          }
+        }
+      }
+    },
+    "Who can read this" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ai đọc được tin này"
+          }
+        }
+      }
+    },
+    "Working" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang xử lý"
+          }
+        }
+      }
+    },
+    "You" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn"
+          }
+        }
+      }
+    },
+    "You accepted this result." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn đã nhận kết quả này."
+          }
+        }
+      }
+    },
+    "You can read this conversation. Sending is unavailable." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn có thể đọc cuộc trò chuyện này. Hiện chưa thể gửi tin."
+          }
+        }
+      }
+    },
+    "You'll lose access until someone adds you again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn sẽ mất quyền truy cập cho đến khi được thêm lại."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -9,6 +9,8 @@ struct StateView: View {
     var requestID: String?
     var actionTitle: LocalizedStringKey?
     var action: (() -> Void)?
+    /// The string catalog of the title, message and action; nil is the app's own.
+    var table: String?
 
     @Environment(\.theme) private var theme
 
@@ -19,19 +21,19 @@ struct StateView: View {
                     .font(.largeTitle)
                     .foregroundStyle(theme.inkSecondary)
                     .accessibilityHidden(true)
-                Text(title)
+                Text(title, tableName: table)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(theme.ink)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
-                Text(message)
+                Text(message, tableName: table)
                     .font(.body)
                     .foregroundStyle(theme.inkSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 if let actionTitle, let action {
                     Button(action: action) {
-                        Text(actionTitle).frame(maxWidth: .infinity, minHeight: theme.minimumTouchTarget)
+                        Text(actionTitle, tableName: table).frame(maxWidth: .infinity, minHeight: theme.minimumTouchTarget)
                     }
                     .filledButton()
                 }
