@@ -20,6 +20,8 @@ public enum ShellTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     public func closedState(in capabilities: WorkspaceCapabilities) -> CapabilityState? {
         guard let capability else { return nil }
         let state = capabilities.state(of: capability)
+        // Group and direct messages are under Chats, and stay open where chat with agents is not.
+        if self == .chats, capabilities.state(of: .collab).isUsable { return nil }
         return state.isUsable ? nil : state
     }
 }

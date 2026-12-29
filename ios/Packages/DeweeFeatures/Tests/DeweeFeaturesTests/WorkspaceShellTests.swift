@@ -286,3 +286,16 @@ final class WorkspaceShellTests: XCTestCase {
         XCTAssertEqual(failing.open?.featureFlags.isOn("synthetic.feature"), false, "an unread feature is not on")
     }
 }
+
+final class RoomsTabTests: XCTestCase {
+    func testChatsStayOpenForRoomsWhereAgentChatIsOff() {
+        let rooms = WorkspaceCapabilities(contractVersion: "1", features: [
+            "chat": .init(state: .off), "collab": .init(state: .on),
+        ])
+        XCTAssertNil(ShellTab.chats.closedState(in: rooms))
+        let neither = WorkspaceCapabilities(contractVersion: "1", features: [
+            "chat": .init(state: .off), "collab": .init(state: .scopeRequired),
+        ])
+        XCTAssertEqual(ShellTab.chats.closedState(in: neither), .off)
+    }
+}
