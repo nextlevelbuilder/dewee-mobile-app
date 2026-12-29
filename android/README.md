@@ -154,6 +154,21 @@ pages for privacy, support and account deletion. Stores are in `more/`, screens 
 - The diagnostics text holds the app, Android, server host and contract versions and whether someone
   is signed in. It never holds a token, an email address or an identifier of a person.
 
+### DevBoxes
+
+DevBoxes are listed under More when the workspace's `devbox` capability allows it (`devbox/`,
+`ui/devbox/`). A box shows its state, size and recent tasks; a state this build does not know is
+shown as unknown, and a cut list says so.
+
+- Wake, sleep and stop appear only when `supports.devbox_control` and the `devbox_control`
+  capability are on and the box says `can_control`. A sign-in without the scope is offered to sign
+  in again.
+- Each action carries the `revision` last read. `interrupt_tasks` is sent only after the person
+  confirmed a `devbox_tasks_running` refusal, with the revision they acted on.
+- Nothing is sent again by itself. After a refusal or a lost answer the box is read before another
+  action is offered. A box that is starting is read every few seconds while it is on screen, for at
+  most ten minutes.
+
 `SignInScopes` in `:auth` lists the scopes a sign-in asks for;
 [AUTH-SYNC.md](../docs/AUTH-SYNC.md) explains why newer ones depend on the server. `actions`,
 `devbox`, `devbox_control` and `collab` follow the `/meta` switches `setup_actions`, `devbox`,

@@ -38,6 +38,17 @@ sealed interface MoreRoute : AppRoute {
     @SerialName("devices")
     data object Devices : MoreRoute
 
+    /** The DevBoxes the person may read. */
+    @Serializable
+    @SerialName("devboxes")
+    data object DevBoxes : MoreRoute
+
+    @Serializable
+    @SerialName("devbox")
+    data class DevBox(val id: String) : MoreRoute {
+        override val isValid: Boolean get() = WorkIds.isUuid(id)
+    }
+
     /** The workspace's own feature switches. */
     @Serializable
     @SerialName("features")

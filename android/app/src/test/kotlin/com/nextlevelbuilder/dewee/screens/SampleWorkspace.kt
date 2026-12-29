@@ -51,6 +51,8 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         "agents" to on(),
         "sources" to state("unsupported"),
         "actions" to on(),
+        "devbox" to on(),
+        "devbox_control" to on(),
     )
 
     fun on(vararg children: String): JsonObject =
@@ -536,6 +538,38 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         ),
     )
 
+    val buildBox: String = t("Report builder", "Máy dựng báo cáo")
+    val designBox: String = t("Drawing workshop", "Máy xử lý bản vẽ")
+
+    var devBoxes: List<JsonObject> = listOf(
+        devBox(uuid(93), buildBox, "ready", "medium"),
+        devBox(uuid(94), designBox, "sleeping", "large"),
+    )
+
+    private fun devBox(id: String, name: String, state: String, preset: String): JsonObject =
+        obj("id" to id, "name" to name, "state" to state, "preset" to preset, "revision" to "demo-revision", "can_control" to true)
+
+    private val devBoxTasks: JsonObject = obj(
+        "tasks" to arr(
+            obj(
+                "id" to uuid(95),
+                "runtime" to "codex",
+                "state" to "running",
+                "created_at" to at(minutes(9)),
+                "started_at" to at(minutes(8)),
+                "finished_at" to null,
+            ),
+            obj(
+                "id" to uuid(96),
+                "runtime" to "claude",
+                "state" to "succeeded",
+                "created_at" to at(hours(5)),
+                "started_at" to at(hours(5)),
+                "finished_at" to at(hours(4)),
+            ),
+        ),
+    )
+
     val browser: String = t("Office browser", "Trình duyệt văn phòng")
 
     var devices: List<JsonObject> = listOf(
@@ -702,6 +736,8 @@ class SampleWorkspace(private val vietnamese: Boolean) {
                         "workspace_search" to true,
                         "setup_actions" to true,
                         "session_last_run" to true,
+                        "devbox" to true,
+                        "devbox_control" to true,
                     ),
                     "console_origin" to "https://console.example.com",
                 ),
@@ -735,6 +771,7 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         on("GET usage") { Answer.ok(usage) }
         on("GET usage/caps") { Answer.ok(caps) }
         on("GET usage/quota") { Answer.ok(quota) }
+        serveDevBoxes()
         on("GET devices") { Answer.ok(obj("devices" to devices)) }
         on("GET devices/grants") { Answer.ok(obj("grants" to grants)) }
         on("POST devices/grants/$GRANT/revoke") {
@@ -828,6 +865,22 @@ class SampleWorkspace(private val vietnamese: Boolean) {
         messages = messages + obj("id" to "m${messages.size}", "role" to "user", "content" to asked.text("message"), "created_at" to now.toString())
         messages = messages + obj("id" to "m${messages.size}", "role" to "assistant", "content" to words, "created_at" to now.toString())
         reply(words)
+    }
+
+    private fun FakeServer.serveDevBoxes() {
+        on("GET devboxes") { Answer.ok(obj("devboxes" to devBoxes, "truncated" to false)) }
+        devBoxes.map { it.getValue("id").jsonPrimitive.content }.forEach { id ->
+            fun read() = devBoxes.first { it.getValue("id").jsonPrimitive.content == id }
+            fun moveTo(state: String): Answer {
+                devBoxes = devBoxes.map { if (it == read()) it.with("state" to state) else it }
+                return Answer.ok(obj("devbox" to read()))
+            }
+            on("GET devboxes/$id") { Answer.ok(obj("devbox" to read())) }
+            on("GET devboxes/$id/tasks") { Answer.ok(devBoxTasks) }
+            on("POST devboxes/$id/wake") { moveTo("ready") }
+            on("POST devboxes/$id/sleep") { moveTo("sleeping") }
+            on("POST devboxes/$id/stop") { moveTo("stopped") }
+        }
     }
 
     private fun FakeServer.serveWork() {

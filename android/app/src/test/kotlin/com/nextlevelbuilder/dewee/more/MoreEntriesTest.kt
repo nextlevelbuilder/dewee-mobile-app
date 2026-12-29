@@ -59,7 +59,7 @@ class MoreEntriesTest {
     fun everyScreenSurvivesBeingSavedWithTheWindow() {
         val routes: List<AppRoute> = listOf(
             MoreRoute.Search, MoreRoute.Usage, MoreRoute.Agents, MoreRoute.Knowledge, MoreRoute.Document(DOCUMENT),
-            MoreRoute.Connectors, MoreRoute.Devices, MoreRoute.Features,
+            MoreRoute.Connectors, MoreRoute.Devices, MoreRoute.Features, MoreRoute.DevBoxes, MoreRoute.DevBox(DOCUMENT),
             AccountRoute.Privacy, AccountRoute.AccountDeletion, AccountRoute.Support, AccountRoute.About, AccountRoute.Licences,
         )
         val names = routes.map { route ->

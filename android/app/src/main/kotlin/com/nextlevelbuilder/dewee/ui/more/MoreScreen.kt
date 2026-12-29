@@ -134,6 +134,7 @@ private val MoreEntry.title: Int
         MoreRoute.Usage -> R.string.more_usage
         MoreRoute.Connectors -> R.string.more_connectors
         MoreRoute.Devices -> R.string.more_devices
+        MoreRoute.DevBoxes, is MoreRoute.DevBox -> R.string.devbox_title
         MoreRoute.Features -> R.string.more_features
     }
 
@@ -146,6 +147,7 @@ private val MoreEntry.body: Int
         MoreRoute.Usage -> R.string.more_usage_body
         MoreRoute.Connectors -> R.string.more_connectors_body
         MoreRoute.Devices -> R.string.more_devices_body
+        MoreRoute.DevBoxes, is MoreRoute.DevBox -> R.string.devbox_more_body
         MoreRoute.Features -> R.string.more_features_body
     }
 
