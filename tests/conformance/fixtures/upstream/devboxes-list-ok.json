@@ -1,0 +1,22 @@
+{
+  "schema": "DevBoxList",
+  "valid": true,
+  "description": "Two boxes; the person may read no more.",
+  "body": {
+    "devboxes": [
+      {
+        "id": "00000000-0000-4000-8000-0000000000b1",
+        "name": "build",
+        "state": "sleeping",
+        "preset": "small"
+      },
+      {
+        "id": "00000000-0000-4000-8000-0000000000b2",
+        "name": "review",
+        "state": "ready",
+        "preset": "large"
+      }
+    ],
+    "truncated": false
+  }
+}

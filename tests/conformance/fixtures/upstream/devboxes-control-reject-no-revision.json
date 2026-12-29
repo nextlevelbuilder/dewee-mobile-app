@@ -1,0 +1,8 @@
+{
+  "schema": "DevBoxControlRequest",
+  "valid": false,
+  "description": "An action must name the box as it was read.",
+  "body": {
+    "interrupt_tasks": true
+  }
+}

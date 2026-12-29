@@ -1,0 +1,175 @@
+[
+  {
+    "schema": "CollabMessage",
+    "valid": true,
+    "body": {
+      "id": "019b1234-0000-7000-a000-000000000002",
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "sender_kind": "human",
+      "sender_user_id": "usr_11111111111111111111111111111111",
+      "client_message_id": "example-1",
+      "visibility": "public",
+      "body_md": "Chào cả nhóm",
+      "public_seq": 1,
+      "anchor_public_seq": 1,
+      "created_at": "2026-12-28T03:00:00Z"
+    }
+  },
+  {
+    "schema": "CollabMessage",
+    "valid": false,
+    "body": {
+      "id": "019b1234-0000-7000-a000-000000000002",
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "sender_kind": "operator",
+      "sender_user_id": "usr_11111111111111111111111111111111",
+      "client_message_id": "example-1",
+      "visibility": "public",
+      "body_md": "Chào cả nhóm",
+      "public_seq": 1,
+      "anchor_public_seq": 1,
+      "created_at": "2026-12-28T03:00:00Z"
+    }
+  },
+  {
+    "schema": "ReadState",
+    "valid": true,
+    "body": {
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "public_seq": 1
+    }
+  },
+  {
+    "schema": "ReadState",
+    "valid": false,
+    "body": {
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "public_seq": -1
+    }
+  },
+  {
+    "schema": "RealtimeEnvelope",
+    "valid": true,
+    "body": {
+      "type": "collab.message.created",
+      "event_id": "019b1234-0000-7000-a000-000000000003",
+      "message": {
+        "id": "019b1234-0000-7000-a000-000000000002",
+        "room_id": "019b1234-0000-7000-a000-000000000001",
+        "sender_kind": "human",
+        "sender_user_id": "usr_11111111111111111111111111111111",
+        "client_message_id": "example-1",
+        "visibility": "public",
+        "body_md": "Chào cả nhóm",
+        "public_seq": 1,
+        "anchor_public_seq": 1,
+        "created_at": "2026-12-28T03:00:00Z"
+      }
+    }
+  },
+  {
+    "schema": "RealtimeEnvelope",
+    "valid": false,
+    "body": {
+      "type": "collab.message.created",
+      "message": {
+        "id": "019b1234-0000-7000-a000-000000000002",
+        "room_id": "019b1234-0000-7000-a000-000000000001",
+        "sender_kind": "human",
+        "sender_user_id": "usr_11111111111111111111111111111111",
+        "client_message_id": "example-1",
+        "visibility": "public",
+        "body_md": "Chào cả nhóm",
+        "public_seq": 1,
+        "anchor_public_seq": 1,
+        "created_at": "2026-12-28T03:00:00Z"
+      }
+    }
+  },
+  {
+    "schema": "SendMessage",
+    "valid": true,
+    "body": {
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "body_md": "Chào cả nhóm",
+      "client_message_id": "example-1"
+    }
+  },
+  {
+    "schema": "SendMessage",
+    "valid": false,
+    "body": {
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "body_md": "Chào cả nhóm",
+      "client_message_id": "example-1",
+      "sender_user_id": "forged"
+    }
+  },
+  {
+    "schema": "SendMessage",
+    "valid": true,
+    "body": {
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "body_md": "Chào cả nhóm",
+      "client_message_id": "example-1",
+      "visibility": "addressed_private",
+      "recipient_user_ids": [
+        "usr_22222222222222222222222222222222"
+      ]
+    }
+  },
+  {
+    "schema": "SendMessage",
+    "valid": false,
+    "body": {
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "body_md": "Chào cả nhóm",
+      "client_message_id": "example-1",
+      "visibility": "addressed_private"
+    }
+  },
+  {
+    "schema": "SendMessage",
+    "valid": false,
+    "body": {
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "body_md": "Chào cả nhóm",
+      "client_message_id": "example-1",
+      "recipient_user_ids": [
+        "usr_22222222222222222222222222222222"
+      ]
+    }
+  },
+  {
+    "schema": "AcceptResult",
+    "valid": true,
+    "body": {
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "task_id": "019b1234-0000-7000-a000-000000000004"
+    }
+  },
+  {
+    "schema": "AcceptResult",
+    "valid": false,
+    "body": {
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "task_id": "019b1234-0000-7000-a000-000000000004",
+      "requester_user_id": "forged"
+    }
+  },
+  {
+    "schema": "CollabMessage",
+    "valid": true,
+    "body": {
+      "id": "019b1234-0000-7000-a000-000000000005",
+      "room_id": "019b1234-0000-7000-a000-000000000001",
+      "sender_kind": "system",
+      "visibility": "addressed_private",
+      "body_md": "Accepted",
+      "anchor_public_seq": 1,
+      "created_at": "2026-12-28T03:00:00Z",
+      "phase": "accepted",
+      "task_id": "019b1234-0000-7000-a000-000000000004"
+    }
+  }
+]

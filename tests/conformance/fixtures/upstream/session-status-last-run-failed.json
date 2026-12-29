@@ -1,0 +1,16 @@
+{
+  "schema": "SessionStatus",
+  "valid": true,
+  "description": "The last run failed, with its recovery.",
+  "body": {
+    "running": false,
+    "run_id": null,
+    "last_run": {
+      "run_id": "run-synthetic-1",
+      "outcome": "failed",
+      "recovery_code": "provider_timeout",
+      "recovery_action": "retry",
+      "ended_at": "2026-12-23T01:00:00.123Z"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "DevBoxControlConflict",
+  "valid": true,
+  "description": "A 409 for a reason this version does not name.",
+  "body": {
+    "error": {
+      "code": "conflict",
+      "message": "The workspace runtime could not change the DevBox."
+    }
+  }
+}

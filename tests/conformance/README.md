@@ -15,6 +15,7 @@ response, and every token value is a non-functional placeholder.
 | [`index.json`](index.json) | Every fixture with its route, schema, `expect` (`accept` or `reject`) and the case it covers |
 | `fixtures/http/*.json` | Raw HTTP response bodies, grouped by route in the lists below |
 | `fixtures/upstream/*.json` | Byte-identical mirrors of the upstream golden files for those routes: `{schema, valid, description, body}` |
+| `vectors/*.json` | Byte-identical mirrors of upstream contract vectors: a list of `{schema, valid, body}` |
 | `fixtures/sse/*.sse` | Raw `chat/stream` bodies: `event:` and `data:` lines, frames separated by a blank line |
 | `schemas/*.schema.json` | Client checks: the fields the apps depend on, not contract authority (see [contracts/README.md](../../contracts/README.md)). An entry may point at one definition: `schemas/approvals.schema.json#/$defs/list` |
 | `tools/validate_conformance.py` | Standard-library validator, run in CI by `.github/workflows/contracts-check.yml` |
@@ -25,7 +26,9 @@ response, and every token value is a non-functional placeholder.
 |---|---|---|
 | `fixtures` | Sign-in, workspaces, capabilities, chat | Every entry must have a decoder on both platforms |
 | `relay_fixtures` | Approvals, interactions, tasks, teams, run timeline, account deletion, usage, search, devices, feature flags, agents, media upload, session status | A loader reads an entry once its app decodes that route |
-| `upstream_fixtures` | The upstream mirrors | Decode `body` of the file, not the file itself. For `ChatStreamFrame`, `body` is `{event, data}` |
+| `upstream_fixtures` | The upstream mirrors of routes the apps decode | Decode `body` of the file, not the file itself. For `ChatStreamFrame`, `body` is `{event, data}` |
+| `staged_fixtures` | Setup cards, the continuation turn and DevBoxes, hand-written and mirrored (`upstream_sha256`, read `body`) | No app has to decode them yet. A loader picks entries by `schema` once its app decodes that route |
+| `vectors` | Room contract vectors | None yet: the apps cannot request the `collab` scope |
 
 Entries share one shape: `file`, `route`, `schema`, `component` (the published OpenAPI component),
 `expect`, `case`, and for a `reject` entry `expect_error`. `expect` is always what the **client** does.
@@ -34,7 +37,8 @@ why the client differs. The names of mirrored files follow upstream, so a file n
 have `expect: accept`. `upstream_sha256` pins each mirror; never edit one, mirror it again.
 
 Upstream golden files for routes the apps do not call are left out: creating agents, agent tools and
-oversight, feature change requests, sources and Google connections.
+oversight (with their pending approvals), feature change requests, sources and Google connections. Add
+them with the change that first calls those routes.
 
 ## What the platforms must do with each fixture
 
@@ -91,10 +95,12 @@ keyword, so a schema can never pass because a keyword was silently ignored.
 ### Check against the published schema
 
 The Gateway repository is private, so its OpenAPI document is not copied here and CI does not have it.
-Someone with access exports the pinned revision and checks the fixtures locally:
+Someone with access exports the pinned revision and checks the fixtures locally. Export
+`collab-v0.schema.json` from the same commit into the same directory, for the room vectors:
 
 ```sh
 git -C <gateway checkout> show <upstream_commit>:<upstream_path> > <private path>/openapi.json
+git -C <gateway checkout> show <upstream_commit>:apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json > <private path>/collab-v0.schema.json
 python3 tests/conformance/tools/validate_conformance.py --openapi <private path>/openapi.json
 ```
 

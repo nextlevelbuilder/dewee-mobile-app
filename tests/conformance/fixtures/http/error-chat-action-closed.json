@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "conflict",
+    "message": "The setup action has no result to hand over.",
+    "details": {
+      "reason": "action_closed"
+    }
+  }
+}

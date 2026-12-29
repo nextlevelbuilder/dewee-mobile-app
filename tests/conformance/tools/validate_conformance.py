@@ -10,8 +10,12 @@ Checks:
   * every schema uses only supported keywords and resolvable local $refs;
   * every fixture under fixtures/ is listed exactly once in index.json, and back;
   * "accept" fixtures validate and "reject" fixtures fail (fail-closed cases);
-  * "relay_fixtures" (routes the platform loaders adopt one by one) and "upstream_fixtures"
-    (verbatim Gateway golden files, pinned by SHA-256) follow the same rules;
+  * "relay_fixtures" (routes the platform loaders adopt one by one), "upstream_fixtures"
+    (verbatim Gateway golden files, pinned by SHA-256) and "staged_fixtures" (routes no app
+    decodes yet) follow the same rules;
+  * every file under vectors/ is listed in "vectors", is the pinned mirror and is made of
+    {schema, valid, body} cases; with --openapi each case is checked against the schema of its
+    source, read from the file of that name beside the OpenAPI document;
   * SSE fixtures parse into frames, known events validate against
     $defs/<event>, unknown events are skipped, and the stream ends with a
     terminal frame;
@@ -58,7 +62,7 @@ FORMATS = {
     "uri": re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:\S+"),
     "binary": re.compile(r".*", re.DOTALL),
 }
-FIXTURE_LISTS = ("fixtures", "relay_fixtures", "upstream_fixtures")
+FIXTURE_LISTS = ("fixtures", "relay_fixtures", "upstream_fixtures", "staged_fixtures")
 TERMINAL_EVENTS = {"message.completed", "chat.error", "chat.stopped"}
 
 
@@ -330,7 +334,63 @@ def check_suite(suite: Path = SUITE_DIR) -> list[str]:
                 problems.append(f"{rel}: expected reject, but it validated")
             elif not any(error.startswith(locator) for error in errors):
                 problems.append(f"{rel}: rejected for the wrong reason; expected {locator!r}, got: " + "; ".join(errors))
+    return problems + vector_problems(suite, index)
+
+
+def vector_problems(suite: Path, index: dict) -> list[str]:
+    """Mirrored contract vectors: listed once, unchanged, and made of {schema, valid, body} cases."""
+    problems: list[str] = []
+    listed = [entry["file"] for entry in index.get("vectors", [])]
+    on_disk = [p.relative_to(suite).as_posix() for p in (suite / "vectors").rglob("*") if p.is_file()]
+    for rel in sorted(set(on_disk) - set(listed)):
+        problems.append(f"{rel}: vector file is not listed in index.json")
+    for entry in index.get("vectors", []):
+        path = suite / entry["file"]
+        if not path.is_file():
+            problems.append(f"{entry['file']}: listed but missing")
+            continue
+        if entry.get("upstream_sha256") != hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest():
+            problems.append(f"{entry['file']}: differs from the pinned upstream file")
+        cases = load_json(path)
+        if not (isinstance(cases, list) and cases and all(
+                isinstance(c, dict) and {"schema", "valid", "body"} <= set(c) for c in cases)):
+            problems.append(f"{entry['file']}: not a list of {{schema, valid, body}} cases")
     return problems
+
+
+def check_vectors(beside: Path, suite: Path = SUITE_DIR, manifest: Path = MANIFEST) -> tuple[list[str], int]:
+    """Check each vector against its pinned schema file in `beside`. Returns (problems, cases checked)."""
+    sources = {s["name"]: s for s in load_json(manifest)["sources"]}
+    problems: list[str] = []
+    checked = 0
+    for entry in load_json(suite / "index.json").get("vectors", []):
+        source = sources[entry["source"]]
+        path = beside / Path(source["upstream_path"]).name
+        if not path.is_file():
+            problems.append(f"{entry['file']}: export {path.name} beside the OpenAPI document")
+            continue
+        if "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest() != source["schema_digest"]:
+            problems.append(f"{path.name}: digest is not the one contracts/manifest.json pins")
+            continue
+        doc = load_json(path)
+        for index, case in enumerate(load_json(suite / entry["file"])):
+            where = f"{entry['file']}[{index}] {case['schema']}"
+            schema = doc["$defs"].get(case["schema"])
+            if schema is None:
+                problems.append(f"{where}: no such definition")
+                continue
+            checked += 1
+            try:
+                check_schema(schema, doc, f"#/$defs/{case['schema']}", OPENAPI_KEYWORDS)
+                errors = validate(schema, case["body"], doc)
+            except SchemaError as exc:
+                problems.append(f"{where}: {exc}")
+                continue
+            if case["valid"] and errors:
+                problems.append(f"{where}: the schema refuses a valid case: " + "; ".join(errors))
+            if not case["valid"] and not errors:
+                problems.append(f"{where}: the schema accepts an invalid case")
+    return problems, checked
 
 
 def all_entries(index: dict) -> list[dict]:
@@ -525,6 +585,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.openapi:
         found, checked = check_openapi(args.openapi)
         problems += found
+        found, cases = check_vectors(args.openapi.parent)
+        problems += found
     digest = suite_digest()
     if args.write_digest and not problems:
         manifest = load_json(MANIFEST)
@@ -538,6 +600,7 @@ def main(argv: list[str] | None = None) -> int:
     entries = all_entries(load_json(SUITE_DIR / "index.json"))
     print(f"OK {len(entries)} fixtures, digest {digest}")
     if args.openapi:
+        print(f"OK {cases} contract vectors against their schema")
         diverging = [entry for entry in entries if "divergence" in entry]
         print(f"OK {checked} fixtures against the published schema, {len(diverging)} labelled divergences:")
         for entry in diverging:

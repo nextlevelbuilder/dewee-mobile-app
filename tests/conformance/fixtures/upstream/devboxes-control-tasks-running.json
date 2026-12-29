@@ -1,0 +1,11 @@
+{
+  "schema": "DevBoxControlConflict",
+  "valid": true,
+  "description": "A 409: a task is running.",
+  "body": {
+    "error": {
+      "code": "devbox_tasks_running",
+      "message": "A task is running on the DevBox. Send interrupt_tasks to interrupt it."
+    }
+  }
+}

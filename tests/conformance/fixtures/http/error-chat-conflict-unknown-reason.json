@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "conflict",
+    "message": "The request conflicts with the current state.",
+    "details": {
+      "reason": "synthetic_future_reason"
+    }
+  }
+}

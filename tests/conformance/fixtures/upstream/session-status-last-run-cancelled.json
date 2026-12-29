@@ -1,0 +1,14 @@
+{
+  "schema": "SessionStatus",
+  "valid": true,
+  "description": "The last run was stopped.",
+  "body": {
+    "running": false,
+    "run_id": null,
+    "last_run": {
+      "run_id": "run-synthetic-1",
+      "outcome": "cancelled",
+      "ended_at": "2026-12-23T01:00:00.123Z"
+    }
+  }
+}

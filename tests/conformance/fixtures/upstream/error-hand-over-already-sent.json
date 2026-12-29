@@ -1,0 +1,12 @@
+{
+  "schema": "ErrorEnvelope",
+  "valid": true,
+  "description": "409 of a setup_action_id turn whose card's result the agent already has.",
+  "body": {
+    "error": {
+      "code": "conflict",
+      "message": "The setup action's continuation was already sent.",
+      "details": { "reason": "continuation_sent" }
+    }
+  }
+}

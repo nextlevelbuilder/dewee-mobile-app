@@ -1,0 +1,16 @@
+{
+  "schema": "DevBoxControlResult",
+  "valid": true,
+  "description": "The box sleeps and finished work on it still waits for its checks.",
+  "body": {
+    "devbox": {
+      "id": "00000000-0000-4000-8000-0000000000b1",
+      "name": "build",
+      "state": "sleeping",
+      "preset": "small",
+      "revision": "5f2b8c0d9e1a4b7c8d6e5f4a3b2c1d0e",
+      "can_control": true
+    },
+    "checks_waiting": true
+  }
+}

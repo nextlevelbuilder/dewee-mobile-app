@@ -1,0 +1,25 @@
+{
+  "schema": "DevBoxTaskList",
+  "valid": true,
+  "description": "A queued and a finished task.",
+  "body": {
+    "tasks": [
+      {
+        "id": "00000000-0000-4000-8000-0000000000c2",
+        "runtime": "codex",
+        "state": "queued",
+        "created_at": "2026-12-23T01:00:00Z",
+        "started_at": null,
+        "finished_at": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-0000000000c1",
+        "runtime": "claude",
+        "state": "succeeded",
+        "created_at": "2026-12-23T01:00:00Z",
+        "started_at": "2026-12-23T01:00:05Z",
+        "finished_at": "2026-12-23T01:04:00Z"
+      }
+    ]
+  }
+}

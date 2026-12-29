@@ -1,0 +1,39 @@
+{
+  "schema": "SetupActionConflict",
+  "valid": true,
+  "description": "A card that needs a secret is finished in the console.",
+  "body": {
+    "error": {
+      "code": "console_required",
+      "message": "Enter this in the Dewee console. Dewee apps never take a password or key.",
+      "details": {
+        "kind": "secret_request",
+        "console_url": "https://console.example/workspaces/wsp-1"
+      }
+    },
+    "action": {
+      "schema": "dewee.ui-action.v1",
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "secret_request",
+      "status": "pending",
+      "title": "Enter the provider key",
+      "payload": {
+        "target": {
+          "type": "provider"
+        },
+        "fields": [
+          {
+            "key": "api_key",
+            "label": "API key",
+            "kind": "secret",
+            "required": true
+          }
+        ]
+      },
+      "created_at": "2026-12-23T01:00:00Z",
+      "expires_at": "2026-12-23T02:00:00Z",
+      "session_key": "setup:concierge",
+      "attempt_count": 0
+    }
+  }
+}

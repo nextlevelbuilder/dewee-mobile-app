@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/devboxes.schema.json",
+  "title": "DevBox routes",
+  "description": "DevBoxes. state, preset and runtime are short identifiers whose sets may grow: an unknown one is shown as unknown. Control is offered only when can_control is true, and the revision goes back unchanged. A list says whether it is complete.",
+  "$defs": {
+    "devbox": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "state",
+        "preset"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+        },
+        "preset": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "can_control": {
+          "type": "boolean"
+        }
+      }
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "devboxes",
+        "truncated"
+      ],
+      "properties": {
+        "devboxes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/devbox"
+          },
+          "maxItems": 100
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "devbox"
+      ],
+      "properties": {
+        "devbox": {
+          "$ref": "#/$defs/devbox"
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "required": [
+        "id",
+        "runtime",
+        "state",
+        "created_at",
+        "started_at",
+        "finished_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtime": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+        },
+        "state": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "finished_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "task-list": {
+      "type": "object",
+      "required": [
+        "tasks"
+      ],
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/task"
+          },
+          "maxItems": 50
+        }
+      }
+    },
+    "control-request": {
+      "type": "object",
+      "required": [
+        "revision"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "interrupt_tasks": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "control-result": {
+      "type": "object",
+      "required": [
+        "devbox"
+      ],
+      "properties": {
+        "devbox": {
+          "$ref": "#/$defs/devbox"
+        },
+        "checks_waiting": {
+          "type": "boolean"
+        }
+      }
+    },
+    "control-conflict": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
