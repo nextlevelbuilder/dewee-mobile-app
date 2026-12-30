@@ -155,6 +155,9 @@ public struct UsageCapPolicy: Decodable, Equatable, Identifiable, Sendable {
     /// The limit in US dollars, when it is a cost limit.
     public var maxCostUSD: Double? { maxCostMicros.map { $0 / 1_000_000 } }
 
+    /// The server keeps this cap from an agent's monthly budget and refuses a change to it.
+    public var followsAgentBudget: Bool { source == "agent_budget_monthly_cents" }
+
     /// The limit covers the whole workspace, not one agent, provider, model or kind of run.
     public var coversWholeWorkspace: Bool {
         [agentID, providerID, providerType, modelID, runOrigin].allSatisfy { ($0 ?? "").isEmpty }
@@ -240,4 +243,82 @@ public struct UsageQuota: Decodable, Equatable, Sendable {
         case costToday = "cost_today"
         case uniqueUsersToday = "unique_users_today"
     }
+}
+
+/// The windows a new cap can count over.
+public enum UsageCapWindowLength: String, Encodable, CaseIterable, Sendable {
+    case hour, day, week, month
+}
+
+/// A new cap on the whole workspace: the body of `POST …/usage/caps`. A limit left out is no limit;
+/// at least one is needed.
+public struct UsageCapInput: Encodable, Equatable, Sendable {
+    public let window: UsageCapWindowLength
+    public let maxTokens: Int64?
+    /// Millionths of a US dollar.
+    public let maxCostMicros: Int64?
+    public let enabled: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case window, enabled
+        case maxTokens = "max_tokens"
+        case maxCostMicros = "max_cost_micros"
+    }
+
+    public init(window: UsageCapWindowLength, maxTokens: Int64?, maxCostMicros: Int64?, enabled: Bool) {
+        self.window = window
+        self.maxTokens = maxTokens
+        self.maxCostMicros = maxCostMicros
+        self.enabled = enabled
+    }
+}
+
+/// A change of a cap: the body of `PATCH …/usage/caps/{policyId}`. Only what is set is sent. What the
+/// cap applies to is never changed here.
+public struct UsageCapPatch: Encodable, Equatable, Sendable {
+    /// A limit to write; `clear` removes it, sent as null.
+    public enum Limit: Equatable, Sendable {
+        case clear
+        case set(Int64)
+    }
+
+    public var maxTokens: Limit?
+    public var maxCostMicros: Limit?
+    public var enabled: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case enabled
+        case maxTokens = "max_tokens"
+        case maxCostMicros = "max_cost_micros"
+    }
+
+    public init(maxTokens: Limit? = nil, maxCostMicros: Limit? = nil, enabled: Bool? = nil) {
+        self.maxTokens = maxTokens
+        self.maxCostMicros = maxCostMicros
+        self.enabled = enabled
+    }
+
+    public var isEmpty: Bool { maxTokens == nil && maxCostMicros == nil && enabled == nil }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        for (limit, key) in [(maxTokens, CodingKeys.maxTokens), (maxCostMicros, .maxCostMicros)] {
+            switch limit {
+            case .clear: try container.encodeNil(forKey: key)
+            case .set(let value): try container.encode(value, forKey: key)
+            case nil: break
+            }
+        }
+        try container.encodeIfPresent(enabled, forKey: .enabled)
+    }
+}
+
+/// `{"policy": …}`, the answer of adding or changing a cap.
+public struct UsageCapWriteResult: Decodable, Equatable, Sendable {
+    public let policy: UsageCapPolicy
+}
+
+/// The answer of removing a cap.
+public struct UsageCapDeleteResult: Decodable, Equatable, Sendable {
+    public let status: String
 }

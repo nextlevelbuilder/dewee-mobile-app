@@ -53,6 +53,10 @@ final class SignInScopesTests: XCTestCase {
         let writes = try supports(#"{"knowledge_write":true}"#)
         XCTAssertEqual(SignInScopes.request(supports: writes, remembered: []), SignInScopes.base + [.knowledgeWrite])
         XCTAssertEqual(SignInScope.knowledgeWrite.rawValue, "knowledge_write")
+        let caps = try supports(#"{"usage_write":true}"#)
+        XCTAssertEqual(SignInScopes.request(supports: caps, remembered: []), SignInScopes.base + [.usageWrite])
+        XCTAssertTrue(SignInScopes.base.contains(.usage), "usage_write is only granted together with usage")
+        XCTAssertEqual(SignInScope.usageWrite.rawValue, "usage_write")
         let off = try supports(#"{"knowledge_write":"true"}"#)
         XCTAssertEqual(SignInScopes.request(supports: off, remembered: []), SignInScopes.base)
     }

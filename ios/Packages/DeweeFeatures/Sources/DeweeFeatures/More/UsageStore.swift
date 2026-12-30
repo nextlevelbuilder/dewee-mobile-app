@@ -53,8 +53,8 @@ extension UsageCapPolicy {
     public var allowsNothing: Bool { enabled && (maxCostMicros == 0 || maxTokens == 0) }
 }
 
-/// Spend, today's use and spend caps of the workspace. Read-only: nothing here buys or changes
-/// anything, and every number is the server's.
+/// Spend, today's use and spend caps of the workspace. Nothing here buys anything, and every number is
+/// the server's. Owners and admins change caps through `SpendCapEditor`.
 @MainActor
 @Observable
 public final class UsageStore: WorkspaceStore {
@@ -97,6 +97,18 @@ public final class UsageStore: WorkspaceStore {
                 workspaceID: $0.workspaceID, from: format.string(from: range.from), to: format.string(from: range.to),
                 groupBy: .agent, agentID: nil, tokens: $0.tokens)
         }
+    }
+
+    /// Whether this sign-in may change caps here, as the server says it. `unsupported` for a role that
+    /// does not see them.
+    public var capWriteState: CapabilityState {
+        caps == nil ? .unsupported : context.capabilities.state(of: .usage, child: "caps_write")
+    }
+
+    /// An editor for a new cap, or for one on the list. The list is read again after each write.
+    public func capEditor(_ cap: UsageCapPolicy?) -> SpendCapEditor {
+        let caps = caps
+        return SpendCapEditor(context, cap: cap) { await caps?.refresh() }
     }
 
     public func refresh() async {

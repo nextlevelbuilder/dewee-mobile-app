@@ -42,6 +42,8 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
         public let automationControls: Bool
         /// Adding a text document to Knowledge is served and the `knowledge_write` scope is known.
         public let knowledgeWrite: Bool
+        /// Spend cap edits are served and the `usage_write` scope is known.
+        public let usageWrite: Bool
 
         public static let none = Supports(sessionRunStatus: false, runsContinueAfterDisconnect: false, chatAttachments: false)
 
@@ -59,13 +61,15 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
             case collabMobile = "collab_mobile"
             case automationControls = "automation_controls"
             case knowledgeWrite = "knowledge_write"
+            case usageWrite = "usage_write"
         }
 
         public init(
             sessionRunStatus: Bool, runsContinueAfterDisconnect: Bool, chatAttachments: Bool,
             chatFiles: Bool = false, workspaceSearch: Bool = false, sessionLastRun: Bool = false,
             setupActions: Bool = false, devbox: Bool = false, devboxControl: Bool = false, collab: Bool = false,
-            collabMobile: Bool = false, automationControls: Bool = false, knowledgeWrite: Bool = false
+            collabMobile: Bool = false, automationControls: Bool = false, knowledgeWrite: Bool = false,
+            usageWrite: Bool = false
         ) {
             self.sessionRunStatus = sessionRunStatus
             self.runsContinueAfterDisconnect = runsContinueAfterDisconnect
@@ -80,6 +84,7 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
             self.collabMobile = collabMobile
             self.automationControls = automationControls
             self.knowledgeWrite = knowledgeWrite
+            self.usageWrite = usageWrite
         }
 
         public init(from decoder: Decoder) throws {
@@ -99,6 +104,7 @@ public struct RelayMeta: Decodable, Equatable, Sendable {
             collabMobile = flag(.collabMobile)
             automationControls = flag(.automationControls)
             knowledgeWrite = flag(.knowledgeWrite)
+            usageWrite = flag(.usageWrite)
         }
     }
 

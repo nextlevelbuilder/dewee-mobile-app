@@ -9,6 +9,11 @@ public protocol MoreRelay: Sendable {
         tokens: AccessTokenProviding
     ) async throws -> UsageReport
     func usageCaps(workspaceID: String, tokens: AccessTokenProviding) async throws -> UsageCaps
+    func createUsageCap(workspaceID: String, _ input: UsageCapInput, tokens: AccessTokenProviding) async throws -> UsageCapPolicy
+    func updateUsageCap(
+        workspaceID: String, policyID: String, _ patch: UsageCapPatch, tokens: AccessTokenProviding
+    ) async throws -> UsageCapPolicy
+    func deleteUsageCap(workspaceID: String, policyID: String, tokens: AccessTokenProviding) async throws
     func usageQuota(workspaceID: String, tokens: AccessTokenProviding) async throws -> UsageQuota
     func agents(workspaceID: String, tokens: AccessTokenProviding) async throws -> AgentList
     func featureFlags(workspaceID: String, tokens: AccessTokenProviding) async throws -> WorkspaceFeatureFlagList

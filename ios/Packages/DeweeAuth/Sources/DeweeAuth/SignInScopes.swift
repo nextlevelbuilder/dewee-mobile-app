@@ -21,6 +21,8 @@ public enum SignInScope: String, CaseIterable, Sendable {
     case collab
     /// Adding documents to Knowledge. Only ever asked for together with `knowledge`.
     case knowledgeWrite = "knowledge_write"
+    /// Adding, changing and removing spend caps. Only ever asked for together with `usage`.
+    case usageWrite = "usage_write"
 }
 
 /// What a sign-in asks for: what the features of this app read and change, and nothing a server might
@@ -56,6 +58,7 @@ public enum SignInScopes {
         }
         if supports.collabMobile { scopes.append(.collab) }
         if supports.knowledgeWrite { scopes.append(.knowledgeWrite) }
+        if supports.usageWrite { scopes.append(.usageWrite) }
         return scopes
     }
 }

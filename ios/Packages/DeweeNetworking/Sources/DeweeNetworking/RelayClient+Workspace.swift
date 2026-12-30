@@ -19,6 +19,39 @@ extension RelayClient {
         try await read(workspaceID, ["usage", "caps"], [], tokens)
     }
 
+    /// `POST /workspaces/{id}/usage/caps`. Not idempotent: after an unknown outcome, read the caps
+    /// before anything else is sent.
+    public func createUsageCap(
+        workspaceID: String, _ input: UsageCapInput, tokens: AccessTokenProviding
+    ) async throws -> UsageCapPolicy {
+        guard input.maxTokens != nil || input.maxCostMicros != nil else { throw RelayError.invalidInput("cap limit") }
+        let result: UsageCapWriteResult = try await send(RelayCall(
+            method: "POST", path: ["workspaces", workspaceID, "usage", "caps"], body: try JSONEncoder().encode(input)
+        ), tokens: tokens)
+        return result.policy
+    }
+
+    /// `PATCH /workspaces/{id}/usage/caps/{policyId}`
+    public func updateUsageCap(
+        workspaceID: String, policyID: String, _ patch: UsageCapPatch, tokens: AccessTokenProviding
+    ) async throws -> UsageCapPolicy {
+        try RelayInput.checkUUID(policyID, "cap id")
+        guard !patch.isEmpty else { throw RelayError.invalidInput("cap change") }
+        let result: UsageCapWriteResult = try await send(RelayCall(
+            method: "PATCH", path: ["workspaces", workspaceID, "usage", "caps", policyID],
+            body: try JSONEncoder().encode(patch)
+        ), tokens: tokens)
+        return result.policy
+    }
+
+    /// `DELETE /workspaces/{id}/usage/caps/{policyId}`
+    public func deleteUsageCap(workspaceID: String, policyID: String, tokens: AccessTokenProviding) async throws {
+        try RelayInput.checkUUID(policyID, "cap id")
+        let _: UsageCapDeleteResult = try await send(RelayCall(
+            method: "DELETE", path: ["workspaces", workspaceID, "usage", "caps", policyID]
+        ), tokens: tokens)
+    }
+
     /// `GET /workspaces/{id}/usage/quota`
     public func usageQuota(workspaceID: String, tokens: AccessTokenProviding) async throws -> UsageQuota {
         try await read(workspaceID, ["usage", "quota"], [], tokens)
