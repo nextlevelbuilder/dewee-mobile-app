@@ -52,6 +52,9 @@ internal class MemberCalls(
         }
     }
 
+    suspend fun <T> patch(url: HttpUrl, body: RequestBody, deserializer: DeserializationStrategy<T>): T =
+        authorized(transport.request(url).patch(body)) { transport.call(it, deserializer) }
+
     suspend fun <T> delete(url: HttpUrl, deserializer: DeserializationStrategy<T>): T =
         authorized(transport.request(url).delete()) { transport.call(it, deserializer) }
 

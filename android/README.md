@@ -108,7 +108,7 @@ next cursor stops moving; a chat longer than one load says so and reads on when 
   named when it was given: a new name, or `other_providers` appearing, asks again.
 - **Attachments** use the system photo and document pickers, so the app asks for no storage
   permission. At most 10 files of 10 MB each go with a message (`ChatAttachments`).
-- **Delivered files** open only from a relay file path, through the relay, into
+- **Delivered files and the person's own attachments** open only from a relay file path, through the relay, into
   `cacheDir/chat-files`. That folder is the only path the `FileProvider` shares, and only one file at
   a time, read-only. A type that could run something can only be saved. Closing the workspace or
   signing out empties the folder.
@@ -186,7 +186,14 @@ pages for privacy, support and account deletion. Stores are in `more/`, screens 
 - Sign-in pages (connector reconnect, Google, the sheet picker) open in the system browser, and only
   when `core/HandoffLinks` accepts the host.
 - The activity log reads older pages once; a refresh reads only the newest page.
-- Usage, caps and quota are read-only. The app has no purchase or top-up link.
+- Usage and quota are read-only, and the app has no purchase or top-up link. With `caps_write`, an
+  owner or admin adds, changes and removes spend caps (`more/SpendCapStore`). A cap is read again
+  before it is changed or removed, only changed fields are sent, a removal is confirmed by the cap's
+  name, and a create of unknown outcome is never sent again. New caps cover the whole workspace, and
+  the limit of one agent's own budget is not edited here.
+- With `document_create`, a member adds a document to an agent's knowledge (`more/NewDocumentStore`),
+  also without permission to browse it; only an owner or admin may share it with the team. The draft
+  and its `Idempotency-Key` are kept until the server answers.
 - Revoking a device or its access is confirmed by name and keeps one idempotency key until the
   server answers. After an unknown outcome the list is read first, and the revoke can be repeated
   only with the same key and only while the item is still listed.

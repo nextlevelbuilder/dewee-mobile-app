@@ -12,3 +12,11 @@ iOS and Android:
 - Group and direct messages.
 - The AI consent names the processor and asks again when it changes.
 - Gateway client relay contract `2026-12-29`.
+
+Android:
+
+- Spend limits: owners and admins add, change and remove them, confirming a removal by name.
+- Adding a document to an agent's knowledge, for yourself or, as owner or admin, for the team.
+- A file you attached to a chat can be opened or saved again while the server keeps it.
+- Private choices are answered in the app, by their names.
+- A run links to its full trace.

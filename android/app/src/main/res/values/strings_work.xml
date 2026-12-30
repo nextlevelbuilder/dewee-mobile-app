@@ -81,7 +81,7 @@
     <string name="inbox_decided_open">Recently decided</string>
     <string name="inbox_decided_note">Your own requests, once someone approved or denied them or they ran out of time.</string>
     <string name="inbox_decided_empty">None of your requests has been decided recently.</string>
-    <string name="inbox_answer_elsewhere">Answer where it was asked</string>
+    <string name="inbox_answer_elsewhere">Open to choose</string>
     <string name="approval_title">Approval request</string>
     <string name="approval_missing">This request is no longer available. It may have been withdrawn, or it isn\'t yours to see.</string>
     <string name="approval_command">Exact command</string>

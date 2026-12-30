@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/knowledge.schema.json",
+  "title": "POST /api/client/v1/workspaces/{id}/knowledge/documents",
+  "description": "The answer to adding a text document (body {agent_id, title, content, scope}, header Idempotency-Key).",
+  "$defs": {
+    "created": {
+      "type": "object",
+      "required": [
+        "document"
+      ],
+      "properties": {
+        "document": {
+          "type": "object",
+          "required": [
+            "id",
+            "title",
+            "path",
+            "doc_type",
+            "scope",
+            "created_at",
+            "updated_at"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "doc_type": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

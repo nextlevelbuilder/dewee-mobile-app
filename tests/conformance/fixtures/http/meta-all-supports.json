@@ -1,5 +1,5 @@
 {
-  "contract_version": "2026-12-28",
+  "contract_version": "2026-12-29",
   "sign_in": {
     "authorize_path": "/oauth/client/authorize"
   },
@@ -13,7 +13,11 @@
     "setup_actions": true,
     "devbox": true,
     "devbox_control": true,
-    "collab": true
+    "collab": true,
+    "collab_mobile": true,
+    "automation_controls": true,
+    "usage_write": true,
+    "knowledge_write": true
   },
   "console_origin": "https://console.synthetic.example"
 }

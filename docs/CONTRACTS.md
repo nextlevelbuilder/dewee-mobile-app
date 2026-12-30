@@ -21,7 +21,7 @@ Requirements and compatibility rules, not claims about shipped route names. Upst
 ## Client relay schema (`/api/client/v1`)
 
 The Gateway publishes the client relay as OpenAPI 3.1, contract version `2026-12-29`
-(`apps/dewee-app/contracts/client-api/v1/openapi.json` at `nextlevelbuilder/dewee@33f72ab`).
+(`apps/dewee-app/contracts/client-api/v1/openapi.json` at `nextlevelbuilder/dewee@1626ca5`).
 `contracts/manifest.json` pins its path, commit, SHA-256 digest and URL. Compatibility within v1 is
 additive: clients ignore unknown response fields, skip unknown chat stream events, and read an
 unknown capability `state` or `reason` as not usable.
@@ -36,6 +36,17 @@ unknown capability `state` or `reason` as not usable.
   and `collab`. A missing flag or group reads as unsupported. Request `actions`, `devbox` and
   `devbox_control` (always with `devbox`) only when the matching flag is true: an older server
   refuses the whole sign-in with `invalid_scope`.
+- **Writes added to the same contract version:** capability children `usage.caps_write`,
+  `knowledge.document_create` and `chat.own_attachments`, and the `supports` flags `usage_write` and
+  `knowledge_write`. Request the `usage_write` and `knowledge_write` scopes only when the matching
+  flag is true. `document_create` can be `on` while `knowledge` itself is `forbidden`.
+  - A spend cap change takes no `Idempotency-Key` or revision: the app reads the caps first, sends
+    only the changed fields (`null` clears a limit), and never repeats a create of unknown outcome.
+  - `POST knowledge/documents` takes an `Idempotency-Key`; the identical body is retried under it.
+  - An attachment of one's own message has a `path` while the server keeps the file; it goes
+    unchanged to `POST chat/files/open`.
+  - An interaction `choice` is private to the person asked: answer with option ids, show labels.
+  - A run timeline may carry `trace_id`, the id of the existing trace screen.
 - **Setup cards:** answer only a card read from the list, never send a secret, and show an unknown
   kind read-only. The answer is handed to the agent by a chat turn with `setup_action_id` and no
   message, offered again only when the list says `continuation_owed`. A 409 of that turn carries

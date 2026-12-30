@@ -87,3 +87,55 @@ data class KnowledgeQuery(
         }
     }
 }
+
+/** Who a new document is for. */
+enum class KnowledgeAudience(override val wire: String) : WireValue {
+    /** The chosen agent's own document. */
+    PERSONAL("personal"),
+
+    /** Every agent of the workspace; only an owner or admin may add one. */
+    SHARED("shared"),
+}
+
+/** Body of `POST /knowledge/documents`. The server chooses where the document goes. */
+@Serializable
+data class NewKnowledgeDocument(
+    @SerialName("agent_id") val agentId: String,
+    val title: String,
+    val content: String,
+    val scope: String,
+) {
+    init {
+        require(agentId.isNotBlank()) { "agent_id is empty" }
+        require(isWithin(title, TITLE_MAX)) { "title is empty or too long" }
+        require(isWithin(content, CONTENT_MAX)) { "content is empty or too long" }
+        require(KnowledgeAudience.entries.any { it.wire == scope }) { "scope is not known" }
+    }
+
+    companion object {
+        const val TITLE_MAX = 200
+        const val CONTENT_MAX = 100_000
+
+        /** Characters as the server counts them; blank text is not a title or a document. */
+        fun isWithin(text: String, max: Int): Boolean = text.isNotBlank() && text.codePointCount(0, text.length) <= max
+    }
+}
+
+/** The new document, without its text. */
+@Serializable
+data class KnowledgeDocumentCreated(val document: AddedDocument)
+
+@Serializable
+data class AddedDocument(
+    val id: String,
+    val title: String,
+    val path: String,
+    @SerialName("doc_type") val docType: String,
+    val scope: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
+) {
+    init {
+        require(id.isNotEmpty()) { "id is empty" }
+    }
+}

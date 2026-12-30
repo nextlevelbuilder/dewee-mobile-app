@@ -32,7 +32,7 @@ data class UsageChoice(
     val groupBy: UsageGroupBy = UsageGroupBy.AGENT,
 )
 
-/** What the workspace spent and may spend. Nothing here can be changed or paid for in the app. */
+/** What the workspace spent and may spend. Caps are changed through [SpendCapStore]; nothing is paid for here. */
 class UsageStore(session: WorkspaceSession, relay: WorkspaceDataRelay, now: () -> Instant = Instant::now) {
     val spend = Selection<UsageChoice, Usage>(session) { relay.usage(session.workspaceId, it.period.range(now()), it.groupBy) }
 

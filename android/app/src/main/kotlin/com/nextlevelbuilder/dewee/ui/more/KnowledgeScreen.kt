@@ -11,6 +11,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import com.nextlevelbuilder.dewee.ui.SignInAgainDialog
+import com.nextlevelbuilder.dewee.core.FeatureState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,13 +46,35 @@ import com.nextlevelbuilder.dewee.workspace.LiveRead
 import com.nextlevelbuilder.dewee.workspace.LoadState
 import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 
-/** The documents this member may read: every one by group, or those that match a search. */
+/**
+ * The documents this member may read: every one by group, or those that match a search. Above them,
+ * adding one, which also someone who may not browse them can do.
+ */
 @Composable
-fun KnowledgeScreen(store: KnowledgeStore, onOpen: (AppRoute) -> Unit, onBack: () -> Unit) {
+fun KnowledgeScreen(
+    store: KnowledgeStore,
+    canBrowse: Boolean,
+    add: FeatureState,
+    onSignIn: () -> Unit,
+    onOpen: (AppRoute) -> Unit,
+    onBack: () -> Unit,
+) {
     val list by store.list.shown.collectAsStateWithLifecycle()
     val found by store.results.shown.collectAsStateWithLifecycle()
-    LaunchedEffect(store) { if (store.list.shown.value == null) store.show(KnowledgeScope()) }
+    LaunchedEffect(store, canBrowse) { if (canBrowse && store.list.shown.value == null) store.show(KnowledgeScope()) }
+    var askSignIn by rememberSaveable { mutableStateOf(false) }
+    if (askSignIn) SignInAgainDialog(onDismiss = { askSignIn = false }, onSignIn = onSignIn)
     MoreDetail(stringResource(R.string.more_knowledge), onBack) {
+        if (add == FeatureState.ON || add == FeatureState.SCOPE_REQUIRED) {
+            OutlinedButton(
+                onClick = { if (add == FeatureState.ON) onOpen(MoreRoute.NewDocument) else askSignIn = true },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.document_add)) }
+        }
+        if (!canBrowse) {
+            Supporting(stringResource(R.string.document_add_only), Modifier.padding(16.dp))
+            return@MoreDetail
+        }
         SearchField(
             initial = found?.choice?.query.orEmpty(),
             label = stringResource(R.string.more_knowledge_search),

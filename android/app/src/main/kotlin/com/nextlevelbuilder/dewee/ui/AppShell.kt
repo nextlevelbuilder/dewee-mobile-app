@@ -296,7 +296,7 @@ private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute, 
                 graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports)
             }
         }
-        is AppRoute.Run -> key(route) { RunScreen(open.session, features.relay, route.runId, back) }
+        is AppRoute.Run -> key(route) { RunScreen(open.session, features.relay, route.runId, onOpen = { navigator.open(it) }, back) }
         is AppRoute.Approval -> key(route) { ApprovalScreen(features, route.id, userId, navigator) }
         is AppRoute.Case -> key(route) { CaseScreen(features, route.id, navigator) }
         AppRoute.DecidedApprovals -> DecidedApprovalsScreen(features.inbox, onOpen = { navigator.open(it) }, back)

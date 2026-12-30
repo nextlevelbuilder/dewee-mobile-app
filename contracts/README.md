@@ -27,13 +27,13 @@ fork of an upstream schema. See [docs/CONTRACTS.md](../docs/CONTRACTS.md).
 The Gateway publishes the client relay as OpenAPI 3.1
 ([dewee#4257](https://github.com/nextlevelbuilder/dewee/issues/4257)). Two sources are `pinned` to
 contract version `2026-12-29`, both at `nextlevelbuilder/dewee` `dev` commit
-`33f72aba39ceee919a6dcdb23810338ace76d495`, under
+`1626ca59d0edbd07e26a56924618f542fb73c708`, under
 `apps/dewee-app/contracts/client-api/v1/` (private repository):
 
 | Source | File | Digest |
 |---|---|---|
-| `dewee-client-relay-v1` | [`openapi.json`](https://github.com/nextlevelbuilder/dewee/blob/33f72aba39ceee919a6dcdb23810338ace76d495/apps/dewee-app/contracts/client-api/v1/openapi.json) | `sha256:454673be85d55e1a5edd54c1e8421a03e7761c959888d5a10792ac3b5ad49f06` |
-| `dewee-collab-rooms-v0` | [`collab-v0.schema.json`](https://github.com/nextlevelbuilder/dewee/blob/33f72aba39ceee919a6dcdb23810338ace76d495/apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json) | `sha256:2e1c885768159f9b7168f394fd90897b53b88b5a639a804270f193cd6da1b202` |
+| `dewee-client-relay-v1` | [`openapi.json`](https://github.com/nextlevelbuilder/dewee/blob/1626ca59d0edbd07e26a56924618f542fb73c708/apps/dewee-app/contracts/client-api/v1/openapi.json) | `sha256:fa30cb86cee0362ef0e8a4aea7096970fba22e39e14e98b83946367e3fc45d33` |
+| `dewee-collab-rooms-v0` | [`collab-v0.schema.json`](https://github.com/nextlevelbuilder/dewee/blob/1626ca59d0edbd07e26a56924618f542fb73c708/apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json) | `sha256:c66de225fd5c07e300c64d2ce8e6feb8afcc0a171b4e72b9f316816e45fd5005` |
 
 Both digests equal the entries of the upstream manifest. The room schema calls itself mutable until
 interoperability testing completes. The apps ask for the `collab` scope only where `/meta` says

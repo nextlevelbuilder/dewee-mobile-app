@@ -1,0 +1,58 @@
+{
+  "contract_version": "2026-12-29",
+  "features": {
+    "chat": {
+      "state": "on",
+      "children": {
+        "attachments": {
+          "state": "on"
+        },
+        "files": {
+          "state": "on"
+        },
+        "own_attachments": {
+          "state": "on"
+        }
+      }
+    },
+    "usage": {
+      "state": "on",
+      "children": {
+        "caps_write": {
+          "state": "on"
+        }
+      }
+    },
+    "knowledge": {
+      "state": "forbidden",
+      "reason": "forbidden",
+      "children": {
+        "document_create": {
+          "state": "on"
+        }
+      }
+    },
+    "work": {
+      "state": "on"
+    },
+    "activity": {
+      "state": "on"
+    },
+    "connectors": {
+      "state": "on"
+    },
+    "devices": {
+      "state": "on"
+    },
+    "search": {
+      "state": "on"
+    },
+    "agents": {
+      "state": "on"
+    }
+  },
+  "computer_use": {
+    "state": "unsupported",
+    "reason": "unsupported"
+  }
+}
