@@ -1,5 +1,9 @@
 package com.nextlevelbuilder.dewee.ui.more
 
+import com.nextlevelbuilder.dewee.ui.SignInAgainDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,10 +31,13 @@ import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 
 /** Every agent this member may chat with. */
 @Composable
-fun AgentsScreen(session: WorkspaceSession, agents: LiveRead<AgentList>, onOpen: (AppRoute) -> Unit, onBack: () -> Unit) {
+fun AgentsScreen(session: WorkspaceSession, agents: LiveRead<AgentList>, onOpen: (AppRoute) -> Unit, onSignIn: () -> Unit, onBack: () -> Unit) {
+    var asksToSignIn by rememberSaveable { mutableStateOf(false) }
+    if (asksToSignIn) SignInAgainDialog({ asksToSignIn = false }, onSignIn)
     MoreDetail(stringResource(R.string.more_agents), onBack) {
-        if (canChangeAgents(session)) {
-            OutlinedButton(onClick = { onOpen(AppRoute.NewAgent) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        val management = agentManagement(session)
+        if (management != AgentManagement.OFF) {
+            OutlinedButton(onClick = { if (management == AgentManagement.ON) onOpen(AppRoute.NewAgent) else asksToSignIn = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(stringResource(R.string.agent_new_title))
             }
         }

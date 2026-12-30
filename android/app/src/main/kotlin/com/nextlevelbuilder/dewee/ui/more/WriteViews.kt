@@ -26,7 +26,7 @@ internal fun writeProblemText(problem: WriteProblem): Int = when (problem) {
     WriteProblem.UNCONFIRMED -> R.string.write_unconfirmed
     WriteProblem.NOT_SENT -> R.string.write_not_sent
     WriteProblem.RATE_LIMITED -> R.string.write_rate_limited
-    WriteProblem.CONFLICT -> R.string.write_conflict
+    WriteProblem.IN_PROGRESS, WriteProblem.CONFLICT -> R.string.write_conflict
     WriteProblem.DENIED -> R.string.write_denied
     WriteProblem.SIGNED_OUT -> R.string.write_signed_out
     WriteProblem.NEEDS_SIGN_IN -> R.string.write_needs_sign_in

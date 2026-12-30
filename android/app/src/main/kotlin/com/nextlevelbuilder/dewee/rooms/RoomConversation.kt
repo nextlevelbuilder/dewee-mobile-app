@@ -37,6 +37,8 @@ data class RoomDraft(
     /** The server holds other words under the same message id, so this one is never sent again. */
     val isConflict: Boolean = false,
     val failure: SendFailure? = null,
+    /** The send that is out now. */
+    val inFlight: RoomSendRequest? = null,
 ) {
     /** Nothing can be changed while a send is out or undecided. */
     val isLocked: Boolean get() = isSending || uncertain != null
@@ -68,6 +70,8 @@ class RoomConversation internal constructor(
     private val relay: RoomRelay,
     val roomId: String,
     private val drafts: MutableStateFlow<Map<String, RoomDraft>>,
+    /** A draft changed, or (null) is gone. */
+    private val onDraft: (String, RoomDraft?) -> Unit = { _, _ -> },
     private val newMessageId: () -> String = { UUID.randomUUID().toString() },
 ) {
     data class State(
@@ -96,6 +100,7 @@ class RoomConversation internal constructor(
 
     private fun edit(change: (RoomDraft) -> RoomDraft) {
         drafts.update { it + (roomId to change(it[roomId] ?: RoomDraft())) }
+        onDraft(roomId, drafts.value[roomId])
     }
 
     fun write(text: String) {
@@ -117,6 +122,7 @@ class RoomConversation internal constructor(
 
     fun discard() {
         drafts.update { it - roomId }
+        onDraft(roomId, null)
     }
 
     /** Whether Send would send: something to say, and a private message has people who may read it. */
@@ -142,7 +148,7 @@ class RoomConversation internal constructor(
             replyToId = draft.replyToId,
         )
         val epoch = state.value.feed?.room?.policyEpoch
-        edit { it.copy(isSending = true, failure = null) }
+        edit { it.copy(isSending = true, inFlight = request, failure = null) }
         session.scope.launch { deliver(request, isRetry = draft.uncertain != null, epoch = epoch) }
     }
 

@@ -42,6 +42,8 @@ class WorkspaceStore<F : WorkspaceScoped>(
     private val parent: CoroutineScope,
     /** Every capabilities answer that is taken over: what this server knows and where data goes. */
     private val onCapabilities: (String, WorkspaceCapabilities) -> Unit = { _, _ -> },
+    /** The workspaces the account belongs to, each time the list is read. */
+    private val onWorkspaces: (Set<String>) -> Unit = {},
     private val open: (WorkspaceSession) -> F,
 ) {
     sealed interface Access<out F> {
@@ -140,6 +142,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
             try {
                 val list = relay.workspaces().workspaces
                 if (current != generation) return@launch
+                onWorkspaces(list.map { it.id }.toSet())
                 val now = list.firstOrNull { it.id == shown.session.workspaceId }
                 if (now == null || !now.isOpen) {
                     val lost = if (now == null) shown.session.access.value.workspace.name else null
@@ -191,6 +194,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
     }
 
     private suspend fun choose(list: List<Workspace>, current: Int) {
+        onWorkspaces(list.map { it.id }.toSet())
         update { it.copy(workspaces = list) }
         val saved = preference.selectedWorkspaceId
         val chosen = list.firstOrNull { it.id == saved } ?: list.firstOrNull { it.isOpen } ?: list.firstOrNull()

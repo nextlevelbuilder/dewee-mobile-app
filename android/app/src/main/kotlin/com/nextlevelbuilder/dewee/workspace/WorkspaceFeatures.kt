@@ -62,11 +62,11 @@ class WorkspaceFeatures(
     val taskDesk = TaskDesk(session, relay)
     val more = MoreStores(session, relay, relay)
     val devBoxes = DevBoxStore(session, relay)
-    val agentAdmin = AgentAdminStore(session, relay)
+    val agentAdmin = AgentAdminStore(session, relay, drafts)
     val reconnect = ReconnectStore(session, relay, consoleOrigin = { relay.meta().consoleOrigin })
     val sources = SourcesStore(session, relay)
     val automation = AutomationStore(session, relay)
-    val rooms = RoomsStore(session, relay, relay, consent)
+    val rooms = RoomsStore(session, relay, relay, consent, drafts)
 
     init {
         session.onRefresh { chats.onForeground() }

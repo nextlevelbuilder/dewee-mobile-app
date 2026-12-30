@@ -43,7 +43,7 @@
     <string name="setup_problem_refused">That answer wasn\'t accepted. Change it and try again.</string>
     <string name="setup_problem_unknown">We couldn\'t confirm your answer was saved. The question is still open, so you can send it again.</string>
     <string name="setup_problem_unverified">We couldn\'t confirm your answer was saved. Open this chat again when you\'re connected.</string>
-    <string name="setup_sign_in">The agent asked you something here. Sign in again to see and answer it.</string>
+    <string name="setup_sign_in">Sign in again to see and answer the agent\'s questions here.</string>
     <string name="setup_hand_over_unfinished">The agent\'s reply to your answer didn\'t finish. If the agent still needs your answer, the card lets you send it again.</string>
     <string name="setup_hand_over_busy">This chat is already replying. Send your answer to the agent from the card when it finishes.</string>
     <string name="setup_run_completed">The reply finished.</string>

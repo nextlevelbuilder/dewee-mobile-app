@@ -126,7 +126,7 @@ Where the server says `setup_actions` and the workspace's `actions` capability i
 its cards (`GET actions?session_key=`) below the messages (`ChatSetup`). The list is the one truth: it
 is read when the chat is shown, when a reply ends or streams a card, after each answer, and while an
 open card is on screen. A card is never answered from the stream. A sign-in without the scope is
-offered to sign in again once a reply shows a card.
+shown a one-line prompt to sign in again in each chat, as it cannot tell whether a card waits.
 
 A card whose kind or payload holds anything this build does not know is read-only and points to the
 Dewee console. So does a secret request: a password or key is never typed into the app, and a console
@@ -151,8 +151,12 @@ are offered in them only while its `agent_adapter` child is. `RoomsStore` and `R
 in `rooms/`, screens in `ui/rooms/`. With chat off the Chats tab is the room list, and a sign-in made
 before the server offered `collab` to phones is offered to sign in again.
 
-- Nothing of a room is written to the device: not its messages and not what is being typed. Both
-  live in memory, and leaving a room drops what was read of it.
+- Nothing read from a room is written to the device; it lives in memory, and leaving a room drops it.
+  The person's own unsent draft, and a send of unknown outcome with its `client_message_id`, are kept
+  in `noBackupFilesDir/chat-drafts.json` under the workspace, so they survive process death. They are
+  removed on sign-out, on lost access to the room or workspace.
+- A group or direct message is created by `RoomsStore`, not by the screen, so a recreated screen
+  cannot make a second one.
 - A room asks for what is new only while it is on screen: every 3 seconds, backing off to 30 after
   failures. Lost access, an expired cursor (410) or a new `policy_epoch` drops everything read.
 - A send whose outcome is unknown is retried only by the person, with the identical request and
@@ -172,11 +176,16 @@ pages for privacy, support and account deletion. Stores are in `more/`, screens 
 - Owners and admins create agents, change an agent's tools and set human oversight
   (`agents/AgentAdminStore`). Each change keeps one idempotency key; when the server answers with a
   pending approval, the same change is sent again with its id and key once the person says it was
-  decided. A pending change lives in memory only and is dropped when the workspace closes. The relay
+  decided. An unfinished change (body, key and approval id, no secrets) is kept beside the drafts
+  under its workspace, so it survives process death, and is removed on sign-out or when the
+  workspace is lost. Retry is offered for a conflict only while the same change is still running.
+  An owner or admin whose sign-in lacks `agents` sees the same entries, which lead to signing in again.
+  The relay
   has no read of oversight rules, so the screen offers "ask a person first" and "use the workspace
   rule" and replaces existing rules only after saying so.
 - Sign-in pages (connector reconnect, Google, the sheet picker) open in the system browser, and only
   when `core/HandoffLinks` accepts the host.
+- The activity log reads older pages once; a refresh reads only the newest page.
 - Usage, caps and quota are read-only. The app has no purchase or top-up link.
 - Revoking a device or its access is confirmed by name and keeps one idempotency key until the
   server answers. After an unknown outcome the list is read first, and the revoke can be repeated

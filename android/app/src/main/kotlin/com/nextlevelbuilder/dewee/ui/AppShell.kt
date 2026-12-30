@@ -305,7 +305,18 @@ private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute, 
         AppRoute.Automations -> AutomationScreen(graph, open.session, features.automation, back)
         AppRoute.Rooms, is AppRoute.Room, is AppRoute.NewRoom, is AppRoute.RoomMembers ->
             key(route) { RoomRouteContent(open, route, navigator) }
-        is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, onOpen = { navigator.open(it) }, back) }
+        is AppRoute.Agent -> key(route) {
+            val access by open.session.access.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            AgentScreen(
+                open.session,
+                features.relay,
+                route.key,
+                onOpen = { navigator.open(it) },
+                onSignIn = { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) },
+                back,
+            )
+        }
         AppRoute.NewAgent -> NewAgentScreen(open.session, features.agentAdmin, onOpen = { navigator.open(it) }, back)
         is AppRoute.AgentTools -> key(route) {
             AgentToolsScreen(open.session, features, route.key, onOpen = { navigator.open(it) }, back)

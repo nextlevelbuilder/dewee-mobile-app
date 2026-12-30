@@ -47,8 +47,9 @@ unknown capability `state` or `reason` as not usable.
   send `interrupt_tasks` only after the person confirms a `devbox_tasks_running` conflict.
 - **Rooms:** `collab-v0.schema.json` is pinned and its vectors are mirrored. The apps ask for the
   `collab` scope only when `/meta` says `collab_mobile`; agents take part only with the
-  `agent_adapter` child. Room content stays in memory, and a send of unknown outcome is retried only
-  with the identical request.
+  `agent_adapter` child. Room content that was read stays in memory. A send of unknown outcome is
+  retried only with the identical request. Android keeps the person's own draft and that request in
+  app-private storage until sign-out or lost access; iOS keeps them in memory.
 - **Pause all:** offered when `/meta` says `automation_controls`. `running` and `spend` are optional
   (a member may get no spend, a write answers neither). A new action sends a new `Idempotency-Key`,
   and the status is read after every write. `client_unavailable` means the switch is off; 403

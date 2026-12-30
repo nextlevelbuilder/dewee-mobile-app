@@ -43,7 +43,7 @@
     <string name="setup_problem_refused">Câu trả lời không được chấp nhận. Hãy sửa rồi thử lại.</string>
     <string name="setup_problem_unknown">Không xác nhận được câu trả lời đã được lưu. Câu hỏi vẫn còn mở nên bạn có thể gửi lại.</string>
     <string name="setup_problem_unverified">Không xác nhận được câu trả lời đã được lưu. Hãy mở lại cuộc trò chuyện này khi có kết nối.</string>
-    <string name="setup_sign_in">Agent đã hỏi bạn một việc ở đây. Đăng nhập lại để xem và trả lời.</string>
+    <string name="setup_sign_in">Đăng nhập lại để xem và trả lời câu hỏi của agent tại đây.</string>
     <string name="setup_hand_over_unfinished">Agent chưa trả lời xong sau câu trả lời của bạn. Nếu agent vẫn cần câu trả lời, bạn có thể gửi lại từ thẻ.</string>
     <string name="setup_hand_over_busy">Cuộc trò chuyện đang được trả lời. Khi xong, hãy gửi câu trả lời cho agent từ thẻ.</string>
     <string name="setup_run_completed">Câu trả lời đã hoàn tất.</string>

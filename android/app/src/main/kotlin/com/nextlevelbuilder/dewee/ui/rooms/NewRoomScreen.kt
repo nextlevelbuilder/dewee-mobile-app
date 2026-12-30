@@ -1,5 +1,6 @@
 package com.nextlevelbuilder.dewee.ui.rooms
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,8 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,7 +32,6 @@ import com.nextlevelbuilder.dewee.rooms.RoomsStore
 import com.nextlevelbuilder.dewee.ui.DetailHeader
 import com.nextlevelbuilder.dewee.ui.LiveReadView
 import com.nextlevelbuilder.dewee.workspace.LoadState
-import kotlinx.coroutines.launch
 
 private val StringSet = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
 
@@ -49,9 +47,21 @@ fun NewRoomScreen(
     var name by rememberSaveable { mutableStateOf("") }
     var people by rememberSaveable(stateSaver = StringSet) { mutableStateOf(emptySet<String>()) }
     var agents by rememberSaveable(stateSaver = StringSet) { mutableStateOf(emptySet<String>()) }
-    var busy by remember { mutableStateOf(false) }
-    var outcome by remember { mutableStateOf<RoomWrite?>(null) }
-    val scope = rememberCoroutineScope()
+    val creations by store.creations.collectAsStateWithLifecycle()
+    val creation = creations[isDirect]
+    val busy = creation?.isSending == true
+    val outcome = creation?.made?.takeIf { it.roomId == null }?.result
+    val leave = {
+        store.leaveCreate(isDirect)
+        onBack()
+    }
+    BackHandler(onBack = leave)
+    LaunchedEffect(store, isDirect) { store.enterCreate(isDirect) }
+    LaunchedEffect(creation?.made?.roomId) {
+        val id = creation?.made?.roomId ?: return@LaunchedEffect
+        store.clearCreate(isDirect)
+        onCreated(id)
+    }
     LaunchedEffect(store, hasAgents) {
         store.directory.ensureLoaded()
         if (hasAgents) store.agents.ensureLoaded()
@@ -60,8 +70,8 @@ fun NewRoomScreen(
     val isLocked = busy || outcome is RoomWrite.Unknown
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        DetailHeader(stringResource(if (isDirect) R.string.rooms_new_direct else R.string.rooms_new_group), onBack)
-        WriteProblem(outcome) { if (outcome !is RoomWrite.Unknown) outcome = null }
+        DetailHeader(stringResource(if (isDirect) R.string.rooms_new_direct else R.string.rooms_new_group), leave)
+        WriteProblem(outcome) { if (outcome !is RoomWrite.Unknown) store.clearCreate(isDirect) }
         LiveReadView(store.directory, stringResource(R.string.rooms_no_matches), stringResource(R.string.rooms_no_matches)) { directory ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -94,18 +104,7 @@ fun NewRoomScreen(
                 Button(
                     enabled = ready && !isLocked,
                     onClick = {
-                        busy = true
-                        outcome = null
-                        scope.launch {
-                            val made = if (isDirect) {
-                                store.directMessage(people.single())
-                            } else {
-                                store.createGroup(name, people.toList(), if (hasAgents) agents.toList() else emptyList())
-                            }
-                            busy = false
-                            val id = made.roomId
-                            if (id != null) onCreated(id) else outcome = made.result
-                        }
+                        store.startCreate(isDirect, name, people.toList(), if (hasAgents) agents.toList() else emptyList())
                     },
                 ) {
                     Text(

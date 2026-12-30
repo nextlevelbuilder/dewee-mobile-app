@@ -1,5 +1,9 @@
 package com.nextlevelbuilder.dewee.ui.rooms
 
+import com.nextlevelbuilder.dewee.ui.SignInAgainDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -84,9 +88,11 @@ fun RoomsScreen(store: RoomsStore, onOpen: (AppRoute) -> Unit, onBack: (() -> Un
 /** The sign-in was made before the server offered rooms to this phone. */
 @Composable
 fun RoomsNeedSignIn(onSignIn: () -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    if (asks) SignInAgainDialog({ asks = false }, onSignIn)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Text(stringResource(R.string.rooms_needs_sign_in), style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = onSignIn) { Text(stringResource(R.string.signin_button)) }
+        TextButton(onClick = { asks = true }) { Text(stringResource(R.string.signin_button)) }
     }
 }
 

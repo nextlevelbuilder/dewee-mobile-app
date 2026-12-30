@@ -1,5 +1,6 @@
 package com.nextlevelbuilder.dewee.chat
 
+import com.nextlevelbuilder.dewee.ui.chat.setupCardActions
 import com.nextlevelbuilder.dewee.chat.FakeChatRelay.Companion.HISTORY
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
 import com.nextlevelbuilder.dewee.core.ChatMediaRef
@@ -241,5 +242,22 @@ class ChatSetupTest {
         const val WS = "ws_1"
         const val KEY = "agent:helper:app:direct:1"
         const val ID = "00000000-0000-4000-8000-0000000000a1"
+    }
+
+    @Test
+    fun aRetriedCardFileWaitsForConsentAgain() = runTest {
+        val chat = chat(agreed = false)
+        setupCardActions(chat, { true }, {}).onRetryFile(ID, 1)
+        assertEquals(ChatConversation.ConsentRequest.ANSWER, chat.state.value.consentRequest)
+    }
+
+    @Test
+    fun anOlderSignInIsToldToSignInEvenWhenNoCardWasStreamed() = runTest {
+        val tools = SetupTools(cards, { SetupAccess.SIGN_IN }, { true }, { null }, { ChatMediaRef("uploads/1", it.fileName) }, { true })
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val setup = ChatSetup(WS, tools, scope, { KEY }, { false })
+        setup.onShown()
+        runCurrent()
+        assertTrue(setup.state.value.needsSignIn)
     }
 }

@@ -82,7 +82,7 @@ fun setupCardActions(conversation: ChatConversation, canUpload: () -> Boolean, o
     onHandOver = { id -> conversation.whenAllowed { conversation.setup.handOverAgain(id) } },
     onAttach = { id, ask, files -> conversation.whenAllowed { conversation.setup.attach(id, ask, files) } },
     onRemoveFile = conversation.setup::removeFile,
-    onRetryFile = conversation.setup::retryFile,
+    onRetryFile = { id, fileId -> conversation.whenAllowed { conversation.setup.retryFile(id, fileId) } },
     consoleChatUrl = conversation.setup::consoleChatUrl,
     canUpload = canUpload,
     onSignIn = onSignIn,

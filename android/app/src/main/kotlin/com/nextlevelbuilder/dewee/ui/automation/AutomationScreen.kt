@@ -1,5 +1,9 @@
 package com.nextlevelbuilder.dewee.ui.automation
 
+import com.nextlevelbuilder.dewee.ui.SignInAgainDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -110,8 +114,12 @@ fun AutomationScreen(graph: AppGraph, session: WorkspaceSession, store: Automati
                         val access by session.access.collectAsStateWithLifecycle()
                         val context = LocalContext.current
                         Text(stringResource(R.string.automation_needs_sign_in))
-                        Button(onClick = { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) }) {
-                            Text(stringResource(R.string.signin_button))
+                        var asks by rememberSaveable { mutableStateOf(false) }
+                        Button(onClick = { asks = true }) { Text(stringResource(R.string.signin_button)) }
+                        if (asks) {
+                            SignInAgainDialog({ asks = false }) {
+                                graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports)
+                            }
                         }
                     }
                     is AutomationView.Known -> Status(view.state, change, store)

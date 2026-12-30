@@ -1,5 +1,11 @@
 package com.nextlevelbuilder.dewee.rooms
 
+import com.nextlevelbuilder.dewee.core.RoomEnvelope
+import com.nextlevelbuilder.dewee.network.WorkspaceDataRelay
+import com.nextlevelbuilder.dewee.core.RoomCreateRequest
+import com.nextlevelbuilder.dewee.core.ChatDraftStore
+import com.nextlevelbuilder.dewee.chat.ConsentStorage
+import com.nextlevelbuilder.dewee.chat.AiConsentStore
 import com.nextlevelbuilder.dewee.core.Room
 import com.nextlevelbuilder.dewee.core.RoomAccepted
 import com.nextlevelbuilder.dewee.core.RoomDetails
@@ -23,6 +29,7 @@ import com.nextlevelbuilder.dewee.network.RoomRelay
 import com.nextlevelbuilder.dewee.workspace.refused
 import com.nextlevelbuilder.dewee.workspace.session
 import com.nextlevelbuilder.dewee.workspace.unexpected
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,6 +71,12 @@ private class FakeRooms : RoomRelay by unexpected<RoomRelay>() {
     val sends = mutableListOf<RoomSendRequest>()
     val reads = mutableListOf<Long>()
     var opened = 0
+    var creates = 0
+
+    override suspend fun createRoom(workspaceId: String, request: RoomCreateRequest): RoomEnvelope {
+        creates++
+        return RoomEnvelope(room(workspaceId, RoomIdRequest("room")).room)
+    }
 
     override suspend fun room(workspaceId: String, request: RoomIdRequest): RoomDetails {
         val room = Room(
@@ -267,5 +280,67 @@ class RoomConversationTest {
         runCurrent()
         assertEquals(RoomVisibility.PRIVATE, relay.sends.single().visibility)
         assertEquals(listOf("you"), relay.sends.single().recipientUserIds)
+    }
+
+    private fun TestScope.rooms(saved: ChatDraftStore, account: CoroutineScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))): RoomsStore {
+        val consent = AiConsentStore("host", object : ConsentStorage {
+            override fun read() = emptySet<String>()
+
+            override fun write(keys: Set<String>) = Unit
+        })
+        return RoomsStore(session(account), relay, unexpected<WorkspaceDataRelay>(), consent, saved)
+    }
+
+    @Test
+    fun aGroupBeingCreatedIsNotCreatedASecondTime() = runTest {
+        val store = rooms(ChatDraftStore(null))
+        store.startCreate(false, "Team", emptyList(), emptyList())
+        // What a recreated screen would do with its form still filled.
+        store.enterCreate(false)
+        store.startCreate(false, "Team", emptyList(), emptyList())
+        assertTrue(store.creations.value.getValue(false).isSending)
+        runCurrent()
+        assertEquals(1, relay.creates)
+        assertEquals("room", store.creations.value.getValue(false).made?.roomId)
+    }
+
+    @Test
+    fun aDraftAndAnUndecidedSendSurviveTheProcessWithoutTheRoomsMessages() = runTest {
+        val file = File.createTempFile("drafts", ".json").apply { delete() }
+        relay.sendFailure = lost
+        val first = rooms(ChatDraftStore(file)).conversation("room")
+        backgroundScope.launch { first.follow() }
+        runCurrent()
+        first.write("Unsent words")
+        first.send("me")
+        runCurrent()
+        val sent = relay.sends.single()
+        val saved = file.readText()
+        assertTrue("Unsent words" in saved)
+        assertTrue("Words of m1" !in saved)
+
+        val drafts = ChatDraftStore(file)
+        val again = rooms(drafts).conversation("room")
+        assertEquals("Unsent words", again.draft.text)
+        assertEquals(sent, again.draft.uncertain)
+        relay.sendFailure = null
+        backgroundScope.launch { again.follow() }
+        runCurrent()
+        again.send("me")
+        runCurrent()
+        assertEquals(sent.clientMessageId, relay.sends.last().clientMessageId)
+        assertTrue(!file.exists())
+    }
+
+    @Test
+    fun aDraftGoesWithTheAccessToItsRoom() = runTest {
+        val drafts = ChatDraftStore(null)
+        val room = rooms(drafts).conversation("room")
+        backgroundScope.launch { room.follow() }
+        runCurrent()
+        room.write("a draft")
+        relay.syncFailure = refused(404, "not_found")
+        advanceTimeBy(3_100)
+        assertEquals("", ChatDraftStore.key("ws_a", "${ChatDraftStore.ROOM_DRAFT}\u001Froom").let(drafts::draft))
     }
 }

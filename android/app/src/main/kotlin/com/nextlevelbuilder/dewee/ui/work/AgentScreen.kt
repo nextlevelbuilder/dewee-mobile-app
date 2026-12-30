@@ -1,5 +1,8 @@
 package com.nextlevelbuilder.dewee.ui.work
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.core.AgentKeys
-import com.nextlevelbuilder.dewee.ui.more.canChangeAgents
+import com.nextlevelbuilder.dewee.ui.SignInAgainDialog
+import com.nextlevelbuilder.dewee.ui.more.AgentManagement
+import com.nextlevelbuilder.dewee.ui.more.agentManagement
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.network.WorkspaceDataRelay
 import com.nextlevelbuilder.dewee.ui.DetailHeader
@@ -31,7 +36,9 @@ import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 
 /** One agent the member may use, from the workspace's live agent list. */
 @Composable
-fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: String, onOpen: (AppRoute) -> Unit, onBack: () -> Unit) {
+fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: String, onOpen: (AppRoute) -> Unit, onSignIn: () -> Unit, onBack: () -> Unit) {
+    var asksToSignIn by rememberSaveable { mutableStateOf(false) }
+    if (asksToSignIn) SignInAgainDialog({ asksToSignIn = false }, onSignIn)
     val agents = rememberLiveRead(session, key) { relay.agents(session.workspaceId) }
     val state by agents.state.collectAsStateWithLifecycle()
     val shown = (state as? LoadState.Content)?.value?.agents?.firstOrNull { it.key == key }
@@ -53,11 +60,13 @@ fun AgentScreen(session: WorkspaceSession, relay: WorkspaceDataRelay, key: Strin
                 if (agent.status.isNotBlank()) Text(agentStatusText(agent.status), style = MaterialTheme.typography.bodyLarge)
                 val chat = AppRoute.NewChat(agentKey = agent.key)
                 if (chat.isValid) Button(onClick = { onOpen(chat) }) { Text(stringResource(R.string.agent_start_chat)) }
-                if (canChangeAgents(session) && AgentKeys.isValid(agent.key)) {
-                    OutlinedButton(onClick = { onOpen(AppRoute.AgentTools(agent.key)) }) {
+                val management = agentManagement(session)
+                if (management != AgentManagement.OFF && AgentKeys.isValid(agent.key)) {
+                    val manage = { route: AppRoute -> if (management == AgentManagement.ON) onOpen(route) else asksToSignIn = true }
+                    OutlinedButton(onClick = { manage(AppRoute.AgentTools(agent.key)) }) {
                         Text(stringResource(R.string.agent_tools_title))
                     }
-                    OutlinedButton(onClick = { onOpen(AppRoute.AgentOversight(agent.key)) }) {
+                    OutlinedButton(onClick = { manage(AppRoute.AgentOversight(agent.key)) }) {
                         Text(stringResource(R.string.agent_oversight_title))
                     }
                 }

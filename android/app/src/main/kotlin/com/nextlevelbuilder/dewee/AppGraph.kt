@@ -103,6 +103,7 @@ class AppGraph(
             knownServer.note(capabilities)
             aiConsent.note(workspaceId, capabilities.aiProcessor)
         },
+        onWorkspaces = drafts::removeSavedWork,
     ) { opened ->
         navigator.enterWorkspace(opened.workspaceId)
         WorkspaceFeatures(opened, relay, drafts, aiConsent, chatFiles)

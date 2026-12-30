@@ -38,7 +38,11 @@ fun MoreRouteContent(graph: AppGraph, session: WorkspaceSession, features: Works
     when (route) {
         MoreRoute.Search -> SearchScreen(more.search, open, back)
         MoreRoute.Usage -> UsageScreen(session, more, back)
-        MoreRoute.Agents -> AgentsScreen(session, more.agents, open, back)
+        MoreRoute.Agents -> {
+            val access by session.access.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            AgentsScreen(session, more.agents, open, onSignIn = { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) }, back)
+        }
         MoreRoute.Knowledge -> KnowledgeScreen(more.knowledge, open, back)
         is MoreRoute.Document -> key(route) { DocumentScreen(session, features.relay, route.id, back) }
         MoreRoute.Connectors -> ConnectorsScreen(session, more.connectors, open, back)

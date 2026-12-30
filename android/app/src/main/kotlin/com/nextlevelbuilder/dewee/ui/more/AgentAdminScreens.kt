@@ -33,6 +33,7 @@ import com.nextlevelbuilder.dewee.agents.ChangePhase
 import com.nextlevelbuilder.dewee.core.AgentChangeAnswer
 import com.nextlevelbuilder.dewee.core.AgentChangeKind
 import com.nextlevelbuilder.dewee.core.CapabilityGroup
+import com.nextlevelbuilder.dewee.core.FeatureState
 import com.nextlevelbuilder.dewee.core.IdempotencyKey
 import com.nextlevelbuilder.dewee.core.NewAgent
 import com.nextlevelbuilder.dewee.core.Oversight
@@ -48,16 +49,37 @@ import com.nextlevelbuilder.dewee.ui.FailureBanner
 import com.nextlevelbuilder.dewee.ui.LoadStateView
 import com.nextlevelbuilder.dewee.ui.appLocale
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
+import com.nextlevelbuilder.dewee.workspace.WorkspaceAccess
 import com.nextlevelbuilder.dewee.workspace.WorkspaceFeatures
 import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 import com.nextlevelbuilder.dewee.workspace.WriteProblem
 
-/** Whether changing agents is offered at all; the Gateway checks every change again. */
-@Composable
-internal fun canChangeAgents(session: WorkspaceSession): Boolean {
-    val access by session.access.collectAsStateWithLifecycle()
-    return access.role.canManageWorkspace && access.isOn(CapabilityGroup.AGENTS)
+/** How changing agents is offered; the Gateway checks every change again. */
+internal enum class AgentManagement {
+    OFF,
+
+    /** Only this sign-in lacks it: the entries show, and lead to signing in again. */
+    SIGN_IN,
+
+    ON,
 }
+
+internal fun agentManagement(access: WorkspaceAccess): AgentManagement = when {
+    !access.role.canManageWorkspace -> AgentManagement.OFF
+    access.isOn(CapabilityGroup.AGENTS) -> AgentManagement.ON
+    // A new sign-in asks for `agents` only where workspace search shows the server is new enough.
+    access.feature(CapabilityGroup.AGENTS) == FeatureState.SCOPE_REQUIRED && access.supports.workspaceSearch -> AgentManagement.SIGN_IN
+    else -> AgentManagement.OFF
+}
+
+@Composable
+internal fun agentManagement(session: WorkspaceSession): AgentManagement {
+    val access by session.access.collectAsStateWithLifecycle()
+    return agentManagement(access)
+}
+
+@Composable
+internal fun canChangeAgents(session: WorkspaceSession): Boolean = agentManagement(session) == AgentManagement.ON
 
 /** The stored change of one agent, forgotten once its success was seen and the screen left. */
 @Composable
@@ -67,7 +89,7 @@ private fun rememberChange(store: AgentAdminStore, kind: AgentChangeKind, agent:
     DisposableEffect(store, id) {
         onDispose { if (store.changes.value[id]?.phase == ChangePhase.Done) store.dismiss(id) }
     }
-    return changes[id]
+    return changes[id]?.takeUnless { it.isHidden }
 }
 
 /** The form is offered while nothing is under way or waiting. */

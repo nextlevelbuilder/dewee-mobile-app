@@ -30,6 +30,8 @@ class RoomScreensTest : ScreenTest() {
         launch()
         sees(R.string.rooms_needs_sign_in)
         sees(sample.titles.last())
+        tap(R.string.signin_button)
+        sees(R.string.more_sign_in_again_title)
     }
 
     @Test

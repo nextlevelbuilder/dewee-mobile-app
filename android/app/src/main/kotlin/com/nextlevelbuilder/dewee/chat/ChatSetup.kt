@@ -104,7 +104,7 @@ class ChatSetup(
         val files: Map<String, List<StagedFile>> = emptyMap(),
         /** Upload cards for which the last pick was not taken as it was. */
         val refusedPicks: Set<String> = emptySet(),
-        /** A card was shown here that this sign-in may not read; signing in again adds it. */
+        /** This sign-in may not read cards, so one could be waiting unseen; signing in again adds it. */
         val needsSignIn: Boolean = false,
     )
 
@@ -119,7 +119,6 @@ class ChatSetup(
     private var polling: Job? = null
     private var isShown = false
     private val uploads = mutableMapOf<String, ChatAttachments>()
-    private var streamedCard = false
 
     /** Counts list reads, so a late one never replaces what an answer told since. */
     private var generation = 0
@@ -134,7 +133,7 @@ class ChatSetup(
         update { state ->
             state.copy(
                 access = tools?.access?.invoke() ?: SetupAccess.OFF,
-                needsSignIn = streamedCard && tools?.access?.invoke() == SetupAccess.SIGN_IN,
+                needsSignIn = tools?.access?.invoke() == SetupAccess.SIGN_IN,
                 isManager = tools?.isManager?.invoke() == true,
                 cards = listed.filter { it.isOpen(time) || it.continuationOwed || it.id in answeredHere },
             )
@@ -161,7 +160,6 @@ class ChatSetup(
 
     /** A reply showed a card. It is never answered from the stream; the list is read for it. */
     fun onStreamedCard() {
-        streamedCard = true
         refresh()
     }
 
