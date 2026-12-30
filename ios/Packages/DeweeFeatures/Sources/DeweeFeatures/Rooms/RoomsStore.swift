@@ -38,7 +38,7 @@ public final class RoomsStore: WorkspaceStore {
     public private(set) var staleFailure: LoadFailure?
     public private(set) var isCreating = false
 
-    public let context: WorkspaceContext
+    public private(set) var context: WorkspaceContext
     @ObservationIgnored private var conversations: [String: RoomConversation] = [:]
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var pageCount = 1
@@ -54,7 +54,9 @@ public final class RoomsStore: WorkspaceStore {
 
     /// The room's state, made on first use and kept until the workspace closes.
     public func conversation(_ roomID: String) -> RoomConversation {
-        if let existing = conversations[roomID] { return existing }
+        // A room that was left stays only while its screen closes. Opening it again, after being added
+        // back, starts over.
+        if let existing = conversations[roomID], !existing.hasLeft || existing.isOnScreen { return existing }
         let made = RoomConversation(roomID: roomID, store: self)
         if isClosed { made.close() } else { conversations[roomID] = made }
         return made
@@ -174,7 +176,11 @@ public final class RoomsStore: WorkspaceStore {
     /// Open rooms and what is being written in them stay when something else about the workspace
     /// changes.
     public func adopt(_ next: WorkspaceContext) -> Bool {
-        next.userID == context.userID && next.hasRooms == context.hasRooms && next.hasRoomAgents == context.hasRoomAgents
+        guard next.userID == context.userID, next.hasRooms == context.hasRooms,
+              next.hasRoomAgents == context.hasRoomAgents else { return false }
+        // Taken over: the consent question names the AI processor from here.
+        context = next
+        return true
     }
 
     public func close() {

@@ -169,8 +169,7 @@ struct RoomComposer: View {
     }
 
     private func send() {
-        if room.sendState != .unconfirmed && room.reachesAgents
-            && !model.consent.isAllowed(workspaceID: store.context.workspaceID) {
+        if room.needsAIConsent(model.consent) {
             asksAIConsent = true
         } else {
             Task { await room.send() }

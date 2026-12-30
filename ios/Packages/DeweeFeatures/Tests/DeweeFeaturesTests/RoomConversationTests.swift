@@ -327,6 +327,55 @@ final class RoomConversationTests: XCTestCase {
         XCTAssertNil(delay)
     }
 
+    func testAChangedAIProcessorIsTakenOverWithoutClosingOpenRooms() async throws {
+        let transport = QueuedTransport()
+        let (store, room) = try await openedRoom(transport)
+        func context(_ name: String) throws -> WorkspaceContext {
+            var capabilities = roomCapabilities()
+            capabilities = WorkspaceCapabilities(
+                contractVersion: capabilities.contractVersion, features: capabilities.features,
+                aiProcessor: AIProcessor(name: name))
+            return try workspace(transport, capabilities: capabilities)
+        }
+        XCTAssertTrue(store.adopt(try context("Processor B")))
+        XCTAssertEqual(store.context.capabilities.aiProcessor, AIProcessor(name: "Processor B"))
+        XCTAssertTrue(store.conversation("r1") === room)
+    }
+
+    func testAGroupLeftAndJoinedAgainStartsOver() async throws {
+        let transport = QueuedTransport()
+        let (store, room) = try await openedRoom(transport, role: "member")
+        _ = await room.step()
+        transport.on("POST rooms/remove_member", .json(200, ["ok": true]))
+        transport.on("POST rooms/list", .json(200, ["rooms": [], "self_user_id": RoomSample.me]))
+        await room.leaveRoom()
+        XCTAssertTrue(room.hasLeft)
+        XCTAssertTrue(store.conversation("r1") === room, "the closing screen keeps what it shows")
+        room.leave()
+        let again = store.conversation("r1")
+        XCTAssertFalse(again === room)
+        again.enter()
+        _ = await again.step()
+        XCTAssertEqual(again.feed?.messages.map(\.id), ["m1", "m2"])
+    }
+
+    func testARetryAsksAgainWhenAIAccessWasWithdrawn() async throws {
+        let transport = QueuedTransport()
+        transport.on("POST rooms/send", .json(503, refusal("runtime_unavailable")))
+        let (_, room) = try await openedRoom(transport)
+        transport.on("POST rooms/get", .json(200, RoomSample.details(agents: [["agent_key": "helper", "name": "Helper"]])))
+        _ = await room.step()
+        let consent = ConsentAnswers()
+        let workspaceID = "ws1"
+        consent.setAllowed(true, workspaceID: workspaceID)
+        room.draft = "@helper go"
+        XCTAssertFalse(room.needsAIConsent(consent))
+        await room.send()
+        XCTAssertEqual(room.sendState, .unconfirmed)
+        consent.setAllowed(false, workspaceID: workspaceID)
+        XCTAssertTrue(room.needsAIConsent(consent))
+    }
+
     func testNothingIsReadWhereRoomsAreNotOn() async throws {
         let transport = QueuedTransport()
         let store = RoomsStore(try workspace(transport, capabilities: roomCapabilities(state: .off)))

@@ -156,6 +156,46 @@ final class ChatSetupCardsTests: ChatRuleTestCase {
         try await until("sent") { self.transport.openedStreams == 1 }
     }
 
+    func testStoppingBeforeTheStreamOpensOffersTheAnswerAgain() async throws {
+        let chat = try await openCards(card(status: "resolved", owed: true))
+        list(card(status: "resolved", owed: true))
+        list(card(status: "resolved", owed: true))
+        try transport.reply("chat/abort", fixture: "fixtures/http/chat-abort-ok.json")
+        chat.setup.tellAgent(Self.cardID)
+        // The turn's task has not run yet, so no stream is open.
+        chat.stop()
+        try await until("offered again") {
+            chat.phase == .idle && chat.setup.listed.first.flatMap { chat.setup.handOver(of: $0) } == .offered
+        }
+        list(card(status: "resolved", owed: true))
+        chat.setup.tellAgent(Self.cardID)
+        XCTAssertEqual(chat.setup.handOver(of: chat.setup.cards[0]), .sending)
+    }
+
+    func testAnAnswerBlockedByTheAIQuestionIsOfferedAndGoesOnceAllowed() async throws {
+        let chat = try await openCards(card(status: "resolved", owed: true))
+        consent.setAllowed(false, workspaceID: "ws_synthetic_0001")
+        chat.setup.tellAgent(Self.cardID)
+        XCTAssertEqual(chat.setup.handOver(of: chat.setup.cards[0]), .offered)
+        XCTAssertEqual(transport.openedStreams, 0)
+        chat.allowAI()
+        chat.setup.tellAgent(Self.cardID)
+        try await until("sent") { self.transport.openedStreams == 1 }
+    }
+
+    func testClosingAFailureSendsTheAnswerThatWaitedForIt() async throws {
+        let chat = try await openCards(card(status: "resolved", owed: true))
+        transport.failNextStream(URLError(.networkConnectionLost))
+        chat.draft = "hello"
+        chat.send()
+        try await until("failed") { chat.phase == .idle && chat.failure?.canRetry == true }
+        try await settle()
+        chat.setup.tellAgent(Self.cardID)
+        XCTAssertEqual(chat.setup.handOver(of: chat.setup.cards[0]), .queued)
+        chat.dismissFailure()
+        try await until("sent") { self.transport.openedStreams == 1 }
+    }
+
     func testAMemberIsOfferedOnlyQuestions() async throws {
         let chat = try await openCards(card(kind: "command_preview", payload: #"{"command":["ls"]}"#), role: .member)
         XCTAssertFalse(chat.setup.offersAnswer(chat.setup.cards[0]))

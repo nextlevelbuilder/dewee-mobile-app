@@ -966,7 +966,7 @@ public final class ChatConversation: Identifiable {
         do {
             let handle = try await client.openChatTurn(workspaceID: workspaceID, request: request, tokens: tokens)
             requestID = handle.requestID
-            guard owns(token) else { return }
+            guard owns(token) else { return abandonHandOver(actionID) }
             setup.handOverTaken(actionID)
             for try await update in handle.updates {
                 guard owns(token) else { return }
@@ -1011,7 +1011,11 @@ public final class ChatConversation: Identifiable {
             endContinuation(ChatFailure(kind: .unknownOutcome, recovery: .reloadHistory, requestID: requestID))
             followRunIfAny()
         } catch {
-            guard owns(token), !(error is CancellationError) else { return }
+            guard owns(token), !(error is CancellationError) else {
+                // Without a request id the stream never opened, so the card still says it is being sent.
+                if requestID == nil { abandonHandOver(actionID) }
+                return
+            }
             if let refusal = error as? ChatContinuationRefusal {
                 endContinuation(nil)
                 await setup.handOverRefused(actionID, reason: refusal.reason)
@@ -1033,6 +1037,14 @@ public final class ChatConversation: Identifiable {
             }
             await setup.turnEnded()
         }
+    }
+
+    /// A card's turn was stopped or replaced before it opened: the list says whether to offer the
+    /// hand-over again.
+    private func abandonHandOver(_ actionID: String) {
+        setup.handOverNotSent(actionID)
+        // Its own task: this one is cancelled, and would cancel the read with it.
+        Task { [weak self] in await self?.setup.turnEnded() }
     }
 
     /// Ends a card's turn without a finished reply; no message of the person is touched.
@@ -1151,6 +1163,7 @@ public final class ChatConversation: Identifiable {
         await decideEarlierTurns()
         guard token == turn else { return }
         followRunIfAny()
+        await setup.turnEnded()
     }
 
     // MARK: Retry
@@ -1321,14 +1334,20 @@ public final class ChatConversation: Identifiable {
             save()
         case .reconcile:
             awaitsEarlier = false
+            setup.handOverNext()
             return
         case .some(.none):
             liftDecided()
         case .stopAgain, .reloadHistory, nil:
+            setup.handOverNext()
             return
         }
-        // The notice was about the message sent last; those before it are looked up now.
-        Task { [weak self] in await self?.decideEarlierTurns() }
+        // The notice was about the message sent last; those before it are looked up now. A card's
+        // answer that waited for the notice to close goes after that.
+        Task { [weak self] in
+            await self?.decideEarlierTurns()
+            self?.setup.handOverNext()
+        }
     }
 
     /// Ends this conversation's work (workspace switch, sign-out). The relay aborts a run whose
