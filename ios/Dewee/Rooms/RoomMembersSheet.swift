@@ -53,6 +53,12 @@ struct RoomMembersSheet: View {
 
     private func list(_ feed: RoomFeed) -> some View {
         ScreenList {
+            if room.changeWasStale {
+                Section {
+                    Text("The group changed. Check it, then try again.", tableName: "Rooms")
+                        .foregroundStyle(theme.ink)
+                }
+            }
             if room.changeFailed {
                 Section {
                     Text("The change wasn't confirmed. Check the members and your access before trying again.", tableName: "Rooms")
@@ -71,6 +77,14 @@ struct RoomMembersSheet: View {
                         Label { Text("Add people or agents", tableName: "Rooms") } icon: { Image(systemName: "person.badge.plus") }
                     }
                     .frame(minHeight: theme.minimumTouchTarget)
+                    if room.mayEditDetails {
+                        NavigationLink {
+                            GroupDetailsScreen(room: room, saved: feed.room)
+                        } label: {
+                            Label { Text("Name, topic and visibility", tableName: "Rooms") } icon: { Image(systemName: "pencil") }
+                        }
+                        .frame(minHeight: theme.minimumTouchTarget)
+                    }
                     if room.mayChangeDefaults {
                         NavigationLink {
                             HistoryDefaultsScreen(room: room, saved: feed.room)
@@ -274,6 +288,73 @@ private struct AddMembersScreen: View {
                     Text("Add", tableName: "Rooms")
                 }
                 .disabled(people.isEmpty && agents.isEmpty)
+            }
+        }
+    }
+}
+
+private struct GroupDetailsScreen: View {
+    let room: RoomConversation
+    /// The room as it was when editing began.
+    @State private var saved: Room
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @State private var topic: String
+    @State private var visibility: RoomListing
+
+    init(room: RoomConversation, saved: Room) {
+        self.room = room
+        _saved = State(initialValue: saved)
+        _name = State(initialValue: saved.name)
+        _topic = State(initialValue: saved.topic)
+        _visibility = State(initialValue: saved.visibility)
+    }
+
+    var body: some View {
+        ScreenList {
+            Section {
+                TextField(text: $name) { Text("Group name", tableName: "Rooms") }
+            } header: {
+                Text("Group name", tableName: "Rooms")
+            }
+            Section {
+                TextField(text: $topic, axis: .vertical) { Text("Topic", tableName: "Rooms") }
+                    .lineLimit(2...8)
+            } header: {
+                Text("Topic", tableName: "Rooms")
+            }
+            if visibility != .unknown {
+                Section {
+                    Picker(selection: $visibility) {
+                        ForEach(RoomListing.choices, id: \.self) { choice in
+                            Text(verbatim: RoomCopy.listing(choice)).tag(choice)
+                        }
+                    } label: {
+                        Text("Visibility", tableName: "Rooms")
+                    }
+                } footer: {
+                    Text("Only members can read or write here, whichever you choose.", tableName: "Rooms")
+                        .footerNote()
+                }
+            }
+        }
+        .navigationTitle(Text("Name, topic and visibility", tableName: "Rooms"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button {
+                    let base = saved
+                    let next = (name: name, topic: topic, visibility: visibility)
+                    Task {
+                        await room.updateDetails(
+                            from: base, name: next.name, topic: next.topic, visibility: next.visibility)
+                    }
+                    dismiss()
+                } label: {
+                    Text("Save", tableName: "Rooms")
+                }
+                .disabled(!RoomConversation.mayUpdate(saved, name: name, topic: topic, visibility: visibility))
             }
         }
     }

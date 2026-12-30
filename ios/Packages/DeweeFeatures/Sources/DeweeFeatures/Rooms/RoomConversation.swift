@@ -67,6 +67,8 @@ public final class RoomConversation {
     public private(set) var acceptStates: [String: AcceptState] = [:]
     /// A change to members, agents or history that the server did not confirm.
     public private(set) var changeFailed = false
+    /// The last change was refused because the group had changed since it was read.
+    public private(set) var changeWasStale = false
     public var isPartiallyInvited = false
     public private(set) var isChanging = false
     /// The person left the room; its screen closes.
@@ -594,6 +596,9 @@ public final class RoomConversation {
         mayManage && role == .owner && member.userID != selfUserID
     }
 
+    /// Name, topic and visibility: an owner or admin of a group, never of a direct message.
+    public var mayEditDetails: Bool { mayManage }
+
     public var mayChangeDefaults: Bool { mayManage && role == .owner }
 
     public var mayAddAgents: Bool { mayManage && context.hasRoomAgents }
@@ -656,6 +661,33 @@ public final class RoomConversation {
         }
     }
 
+    /// Sends what differs from the room as it was when editing started, against that version, so a
+    /// change made meanwhile is not overwritten. Nothing is sent when nothing differs.
+    public func updateDetails(from base: Room, name: String, topic: String, visibility: RoomListing) async {
+        guard mayEditDetails, Self.mayUpdate(base, name: name, topic: topic, visibility: visibility) else { return }
+        let name = Self.cleaned(name)
+        let topic = Self.cleaned(topic)
+        let roomID = roomID
+        await change {
+            _ = try await $0.relay.room(
+                .update(
+                    roomID: roomID, expectedVersion: base.version,
+                    name: name == base.name ? nil : name, topic: topic == base.topic ? nil : topic,
+                    visibility: visibility == base.visibility || visibility == .unknown ? nil : visibility),
+                workspaceID: $0.workspaceID, tokens: $0.tokens)
+        }
+    }
+
+    /// Whether there is a change to send and the Gateway's bounds allow it.
+    public static func mayUpdate(_ base: Room, name: String, topic: String, visibility: RoomListing) -> Bool {
+        let name = cleaned(name)
+        let topic = cleaned(topic)
+        guard !name.isEmpty, name.unicodeScalars.count <= 160, topic.unicodeScalars.count <= 4096 else { return false }
+        return name != base.name || topic != base.topic || (visibility != .unknown && visibility != base.visibility)
+    }
+
+    private static func cleaned(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     public func leaveRoom() async {
         guard mayLeave, let userID = selfUserID, !isChanging else { return }
         isChanging = true
@@ -685,14 +717,19 @@ public final class RoomConversation {
         guard !isChanging else { return }
         isChanging = true
         changeFailed = false
+        changeWasStale = false
         defer { isChanging = false }
         do {
             guard try await context.whileCurrent(work) != nil else { return }
         } catch {
-            changeFailed = true
+            changeWasStale = LoadFailure(error).code == "version_conflict"
+            changeFailed = !changeWasStale
         }
         reload()
     }
 
-    public func dismissChangeFailure() { changeFailed = false }
+    public func dismissChangeFailure() {
+        changeFailed = false
+        changeWasStale = false
+    }
 }

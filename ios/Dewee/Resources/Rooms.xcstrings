@@ -521,6 +521,16 @@
         }
       }
     },
+    "Members only" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ thành viên"
+          }
+        }
+      }
+    },
     "Message" : {
       "localizations" : {
         "vi" : {
@@ -557,6 +567,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chưa gửi được tin. Hãy kiểm tra người nhận và quyền của bạn trước khi gửi lại."
+          }
+        }
+      }
+    },
+    "Name, topic and visibility" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên, chủ đề và chế độ hiển thị"
           }
         }
       }
@@ -657,6 +677,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chỉ người được chọn mới đọc được tin. Agent sẽ không trả lời."
+          }
+        }
+      }
+    },
+    "Only members can read or write here, whichever you choose." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dù chọn chế độ nào, chỉ thành viên mới đọc và viết được ở đây."
           }
         }
       }
@@ -991,6 +1021,16 @@
         }
       }
     },
+    "The group changed. Check it, then try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhóm đã thay đổi. Hãy kiểm tra rồi thử lại."
+          }
+        }
+      }
+    },
     "The group was created, but some invitations weren't confirmed. Check the members before adding anyone." : {
       "localizations" : {
         "vi" : {
@@ -1031,12 +1071,32 @@
         }
       }
     },
+    "Topic" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chủ đề"
+          }
+        }
+      }
+    },
     "Unknown member" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thành viên chưa rõ tên"
+          }
+        }
+      }
+    },
+    "Visibility" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chế độ hiển thị"
           }
         }
       }
@@ -1067,6 +1127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đang xử lý"
+          }
+        }
+      }
+    },
+    "Workspace" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không gian làm việc"
           }
         }
       }

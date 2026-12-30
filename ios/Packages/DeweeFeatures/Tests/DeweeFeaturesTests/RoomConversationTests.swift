@@ -383,3 +383,44 @@ final class RoomConversationTests: XCTestCase {
         XCTAssertTrue(transport.requests("POST rooms/list").isEmpty)
     }
 }
+
+@MainActor
+final class RoomDetailsUpdateTests: XCTestCase {
+    func testOnlyWhatChangedIsSentAgainstTheVersionThatWasRead() async throws {
+        let transport = QueuedTransport()
+        let (_, room) = try await openedRoom(transport, role: "admin")
+        _ = await room.step()
+        let base = try XCTUnwrap(room.feed?.room)
+        transport.on("POST rooms/update", .json(200, ["room": RoomSample.room(role: "admin")]))
+        XCTAssertTrue(room.mayEditDetails)
+
+        await room.updateDetails(from: base, name: " Design ", topic: "", visibility: base.visibility)
+        XCTAssertEqual(transport.requests("POST rooms/update").count, 0, "nothing differs")
+
+        await room.updateDetails(from: base, name: "Studio", topic: "", visibility: base.visibility)
+        let sent = try XCTUnwrap(transport.requests("POST rooms/update").first?.jsonBody)
+        XCTAssertEqual(sent as NSDictionary, ["room_id": "r1", "expected_version": 1, "name": "Studio"] as NSDictionary)
+        XCTAssertFalse(room.changeFailed)
+    }
+
+    func testAChangeMadeMeanwhileIsSaidAsSuch() async throws {
+        let transport = QueuedTransport()
+        let (_, room) = try await openedRoom(transport)
+        _ = await room.step()
+        let base = try XCTUnwrap(room.feed?.room)
+        transport.on("POST rooms/update", .json(409, ["error": ["code": "version_conflict", "message": "changed"]]))
+        await room.updateDetails(from: base, name: "Studio", topic: "", visibility: base.visibility)
+        XCTAssertTrue(room.changeWasStale)
+        XCTAssertFalse(room.changeFailed)
+    }
+
+    func testADirectMessageAndAPlainMemberCannotBeEdited() async throws {
+        let transport = QueuedTransport()
+        let (_, room) = try await openedRoom(transport, role: "member")
+        _ = await room.step()
+        let base = try XCTUnwrap(room.feed?.room)
+        XCTAssertFalse(room.mayEditDetails)
+        await room.updateDetails(from: base, name: "Studio", topic: "", visibility: base.visibility)
+        XCTAssertEqual(transport.requests("POST rooms/update").count, 0)
+    }
+}

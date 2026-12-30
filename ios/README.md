@@ -132,7 +132,10 @@ in memory only: leaving the room drops them, and lost access, an expired cursor 
 `policy_epoch` purges them before anything is read again. Drafts are kept in memory only too, since a
 restored one could lose whom it was meant for. A send whose outcome is unknown is retried only as the
 same message with the same `client_message_id`, after looking whether it arrived. A public message in a
-group with agents asks for the AI consent first.
+group with agents asks for the AI consent first. An owner or admin changes a group's name, topic and
+visibility (`rooms/update`, never for a direct message); only changed fields are sent with the room's
+`version`, so a change made meanwhile is refused and shown. Visibility is stored by the Gateway;
+reading and writing need membership either way, and the screen says so.
 
 ## Shell
 

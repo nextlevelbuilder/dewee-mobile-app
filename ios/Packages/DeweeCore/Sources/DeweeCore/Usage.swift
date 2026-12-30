@@ -321,4 +321,15 @@ public struct UsageCapWriteResult: Decodable, Equatable, Sendable {
 /// The answer of removing a cap.
 public struct UsageCapDeleteResult: Decodable, Equatable, Sendable {
     public let status: String
+
+    enum CodingKeys: String, CodingKey { case status }
+
+    /// Only `deleted` says the cap is gone; any other answer leaves the removal unconfirmed.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        status = try container.decode(String.self, forKey: .status)
+        guard status == "deleted" else {
+            throw DecodingError.dataCorruptedError(forKey: .status, in: container, debugDescription: "not deleted")
+        }
+    }
 }

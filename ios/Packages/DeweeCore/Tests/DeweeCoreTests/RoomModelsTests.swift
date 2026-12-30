@@ -63,6 +63,16 @@ final class RoomModelsTests: XCTestCase {
         }
     }
 
+    func testARoomKeepsItsTopicAndVisibility() throws {
+        let room = try decode(Room.self, [
+            "id": "r1", "kind": "room", "name": "Design", "topic": "Weekly review", "visibility": "workspace",
+            "status": "active", "role": "admin", "last_public_seq": 0, "last_read_public_seq": 0, "policy_epoch": 1,
+            "version": 3,
+        ])
+        XCTAssertEqual(room.topic, "Weekly review")
+        XCTAssertEqual(room.visibility, .workspace)
+    }
+
     func testARemovedMessageKeepsNoLinks() throws {
         let message = try decode(RoomMessage.self, [
             "id": "m1", "room_id": "r1", "sender_kind": "agent", "visibility": "addressed_private", "body_md": "",
