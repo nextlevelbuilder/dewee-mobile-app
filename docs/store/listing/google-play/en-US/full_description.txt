@@ -10,7 +10,7 @@ FOLLOW THE WORK
 See your tasks and their current state, open one for details, and stop your own running task when it should not continue. If your role allows it, you also see your teams' tasks.
 
 KEEP AN EYE ON USAGE
-If your role allows it, see how much your workspace uses and the limits that are set. The app only shows them; it sells nothing.
+If your role allows it, see how much your workspace uses and the limits that are set. Owners and admins can set, change or remove spend caps, which only limit spending. The app sells nothing.
 
 YOU CHOOSE WHAT AI READS
 Before your first message in a workspace is sent, Dewee explains that an AI model will read it and asks for your permission. You can change your answer at any time in More, under Privacy and AI.

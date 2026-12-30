@@ -383,3 +383,60 @@ final class RoomConversationTests: XCTestCase {
         XCTAssertTrue(transport.requests("POST rooms/list").isEmpty)
     }
 }
+
+@MainActor
+final class RoomDetailsUpdateTests: XCTestCase {
+    func testOnlyWhatChangedIsSentAgainstTheVersionThatWasRead() async throws {
+        let transport = QueuedTransport()
+        let (_, room) = try await openedRoom(transport, role: "admin")
+        _ = await room.step()
+        let base = try XCTUnwrap(room.feed?.room)
+        transport.on("POST rooms/update", .json(200, ["room": RoomSample.room(role: "admin")]))
+        XCTAssertTrue(room.mayEditDetails)
+
+        _ = await room.updateDetails(from: base, name: " Design ", topic: "", visibility: base.visibility)
+        XCTAssertEqual(transport.requests("POST rooms/update").count, 0, "nothing differs")
+
+        _ = await room.updateDetails(from: base, name: "Studio", topic: "", visibility: base.visibility)
+        let sent = try XCTUnwrap(transport.requests("POST rooms/update").first?.jsonBody)
+        XCTAssertEqual(sent as NSDictionary, ["room_id": "r1", "expected_version": 1, "name": "Studio"] as NSDictionary)
+        XCTAssertFalse(room.changeFailed)
+    }
+
+    func testAChangeMadeMeanwhileIsSaidAsSuch() async throws {
+        let transport = QueuedTransport()
+        let (_, room) = try await openedRoom(transport)
+        _ = await room.step()
+        let base = try XCTUnwrap(room.feed?.room)
+        transport.on("POST rooms/update", .json(409, ["error": ["code": "version_conflict", "message": "changed"]]))
+        var changed = RoomSample.room()
+        changed["version"] = 2
+        changed["topic"] = "Theirs"
+        var details = RoomSample.details()
+        details["room"] = changed
+        transport.on("POST rooms/get", .json(200, details))
+        var draft = RoomDetailsDraft(base)
+        draft.name = "Studio"
+
+        let saved = await room.updateDetails(from: base, name: draft.name, topic: draft.topic, visibility: draft.visibility)
+        XCTAssertFalse(saved, "the form stays open")
+        XCTAssertTrue(room.changeWasStale)
+        XCTAssertFalse(room.changeFailed)
+        XCTAssertEqual(room.feed?.room.version, 2, "read again in place")
+
+        draft.rebase(on: try XCTUnwrap(room.feed?.room))
+        XCTAssertEqual(draft.name, "Studio", "what was typed stays")
+        XCTAssertEqual(draft.topic, "Theirs", "what was not edited follows")
+        XCTAssertEqual(draft.base.version, 2)
+    }
+
+    func testADirectMessageAndAPlainMemberCannotBeEdited() async throws {
+        let transport = QueuedTransport()
+        let (_, room) = try await openedRoom(transport, role: "member")
+        _ = await room.step()
+        let base = try XCTUnwrap(room.feed?.room)
+        XCTAssertFalse(room.mayEditDetails)
+        _ = await room.updateDetails(from: base, name: "Studio", topic: "", visibility: base.visibility)
+        XCTAssertEqual(transport.requests("POST rooms/update").count, 0)
+    }
+}

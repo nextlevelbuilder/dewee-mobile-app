@@ -24,6 +24,9 @@ object SignInScopes {
     fun request(supports: RelaySupports?, seen: Set<String>): List<String> = buildList {
         addAll(BASE)
         if (supports == null) return@buildList
+        // Writes are never held without the reads beside them, which the base already asks for.
+        if (supports.usageWrite) add("usage_write")
+        if (supports.knowledgeWrite) add("knowledge_write")
         if (supports.workspaceSearch) {
             add("devices")
             add("search")

@@ -2,8 +2,8 @@ import DeweeCore
 import DeweeFeatures
 import SwiftUI
 
-/// What the workspace spent, what was used today and which limits apply. Read-only: nothing here
-/// buys or changes anything.
+/// What the workspace spent, what was used today and which limits apply. Nothing here buys anything;
+/// owners and admins change spend caps.
 struct UsageScreen: View {
     let open: OpenWorkspace
 
@@ -13,7 +13,7 @@ struct UsageScreen: View {
             SpendSection(store: store)
             AgentSpendSection(store: store)
             TodaySections(store: store)
-            CapsSection(store: store)
+            CapsSection(store: store, open: open)
         }
         .refreshable { await store.refresh() }
         .task(id: ObjectIdentifier(store)) {
@@ -163,6 +163,9 @@ private struct AllowanceRow: View {
 
 private struct CapsSection: View {
     let store: UsageStore
+    let open: OpenWorkspace
+    @State private var editing: CapEditing?
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         Section("Spend caps") {
@@ -170,14 +173,57 @@ private struct CapsSection: View {
                 LiveReadRows(read: caps) { caps in
                     if caps.policies.isEmpty { EmptyNote(title: "No spend caps are set.") }
                     ForEach(caps.policies) { policy in
-                        CapRow(policy: policy, window: caps.window(of: policy), agentNames: store.agentNames)
+                        row(policy, window: caps.window(of: policy))
                     }
+                    if mayChange {
+                        Button { editing = CapEditing(editor: store.capEditor(nil)) } label: {
+                            Label("Add a cap", systemImage: "plus").frame(minHeight: 44)
+                        }
+                    }
+                }
+                if store.capWriteState == .scopeRequired, model.asksAtSignIn(.usageWrite) {
+                    ExplanationRow(text: "Sign out and sign in again to change budgets.")
                 }
             } else {
                 EmptyNote(title: "Only a workspace owner or admin can see spend caps.")
             }
         }
+        .sheet(item: $editing) { editing in
+            StillOpen(open: open) { CapEditSheet(editor: editing.editor, describe: name(of:)) }
+        }
     }
+
+    private var mayChange: Bool { store.capWriteState.isUsable }
+
+    @ViewBuilder private func row(_ policy: UsageCapPolicy, window: UsageCapWindow?) -> some View {
+        let row = CapRow(policy: policy, window: window, agentNames: store.agentNames)
+        if mayChange, !policy.followsAgentBudget {
+            Button { editing = CapEditing(editor: store.capEditor(policy)) } label: {
+                row.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Changes or deletes this cap"))
+        } else {
+            row
+            if mayChange {
+                Text("This cap follows an agent's monthly budget. Change it on the agent.").footerNote()
+            }
+        }
+    }
+
+    /// What a cap is called when it is changed or deleted: its window, what it covers and its limit.
+    private func name(of policy: UsageCapPolicy) -> String {
+        let scopes = policy.scopes(agentNames: store.agentNames).map(UsageWords.scope).joined(separator: ", ")
+        var limits: [String] = []
+        if let cost = policy.maxCostUSD { limits.append(MoreFormat.money(cost, "USD")) }
+        if let tokens = policy.maxTokens { limits.append(String(localized: "\(MoreFormat.count(tokens)) tokens")) }
+        return ([UsageWords.window(policy.window), scopes] + limits).joined(separator: " · ")
+    }
+}
+
+private struct CapEditing: Identifiable {
+    let id = UUID()
+    let editor: SpendCapEditor
 }
 
 private struct CapRow: View {

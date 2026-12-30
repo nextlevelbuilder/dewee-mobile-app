@@ -21,6 +21,7 @@ import com.nextlevelbuilder.dewee.core.RoomReadRequest
 import com.nextlevelbuilder.dewee.core.RoomSendRequest
 import com.nextlevelbuilder.dewee.core.RoomSendResult
 import com.nextlevelbuilder.dewee.core.RoomSyncPage
+import com.nextlevelbuilder.dewee.core.RoomUpdateRequest
 import kotlinx.serialization.KSerializer
 
 /** Rooms and direct messages. Every operation is a POST with a closed body and no query. */
@@ -42,6 +43,8 @@ interface RoomRelay {
     suspend fun roomMemberHistory(workspaceId: String, request: RoomMemberHistoryRequest): RoomAccepted
 
     suspend fun roomDefaults(workspaceId: String, request: RoomDefaultsRequest): RoomEnvelope
+
+    suspend fun updateRoom(workspaceId: String, request: RoomUpdateRequest): RoomEnvelope
 
     suspend fun addRoomAgent(workspaceId: String, request: RoomAgentRequest): RoomAccepted
 
@@ -88,6 +91,9 @@ internal class RoomRoutes(private val calls: MemberCalls) : RoomRelay {
 
     override suspend fun roomDefaults(workspaceId: String, request: RoomDefaultsRequest) =
         call(workspaceId, "defaults", RoomDefaultsRequest.serializer(), request, RoomEnvelope.serializer())
+
+    override suspend fun updateRoom(workspaceId: String, request: RoomUpdateRequest) =
+        call(workspaceId, "update", RoomUpdateRequest.serializer(), request, RoomEnvelope.serializer())
 
     override suspend fun addRoomAgent(workspaceId: String, request: RoomAgentRequest) =
         call(workspaceId, "add_agent", RoomAgentRequest.serializer(), request, RoomAccepted.serializer())

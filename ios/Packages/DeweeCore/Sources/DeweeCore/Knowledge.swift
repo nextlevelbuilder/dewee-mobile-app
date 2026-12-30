@@ -83,3 +83,51 @@ public struct KnowledgeEntity: Decodable, Equatable, Sendable {
 public struct KnowledgeEntityList: Decodable, Equatable, Sendable {
     public let entities: ReadableList<KnowledgeEntity>
 }
+
+/// Who a new document is for.
+public enum KnowledgeCreateScope: String, Encodable, CaseIterable, Sendable {
+    /// Read by whoever may use the chosen agent's knowledge.
+    case personal
+    /// Read by every agent of the workspace; owners and admins only.
+    case shared
+}
+
+/// A text document to add to Knowledge: the body of `POST …/knowledge/documents`.
+public struct KnowledgeDocumentDraft: Encodable, Equatable, Sendable {
+    /// The server's bounds, in Unicode code points.
+    public static let maxTitleLength = 200
+    public static let maxContentLength = 100_000
+
+    public let agentID: String
+    public let title: String
+    public let content: String
+    public let scope: KnowledgeCreateScope
+
+    enum CodingKeys: String, CodingKey {
+        case title, content, scope
+        case agentID = "agent_id"
+    }
+
+    public init(agentID: String, title: String, content: String, scope: KnowledgeCreateScope) {
+        self.agentID = agentID
+        self.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.content = content
+        self.scope = scope
+    }
+
+    public var isTitleTooLong: Bool { title.unicodeScalars.count > Self.maxTitleLength }
+    public var isContentTooLong: Bool { content.unicodeScalars.count > Self.maxContentLength }
+
+    /// Whether it can be sent: an agent, a title and some text, within the bounds and without control
+    /// characters other than line breaks and tabs in the text.
+    public var isSendable: Bool {
+        !agentID.isEmpty && !title.isEmpty && !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !isTitleTooLong && !isContentTooLong
+            && title.unicodeScalars.allSatisfy { !Self.isControl($0) }
+            && content.unicodeScalars.allSatisfy { $0 == "\n" || $0 == "\r" || $0 == "\t" || !Self.isControl($0) }
+    }
+
+    private static func isControl(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.value <= 0x1F || scalar.value == 0x7F
+    }
+}

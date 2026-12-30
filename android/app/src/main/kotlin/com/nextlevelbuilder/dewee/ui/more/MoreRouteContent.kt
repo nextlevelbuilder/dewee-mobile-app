@@ -21,6 +21,7 @@ import com.nextlevelbuilder.dewee.ui.devbox.DevBoxScreen
 import com.nextlevelbuilder.dewee.ui.devbox.devBoxControls
 import com.nextlevelbuilder.dewee.R
 import com.nextlevelbuilder.dewee.more.WebLinks
+import com.nextlevelbuilder.dewee.more.documentAddState
 import com.nextlevelbuilder.dewee.navigation.AccountRoute
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.navigation.MoreRoute
@@ -37,13 +38,29 @@ fun MoreRouteContent(graph: AppGraph, session: WorkspaceSession, features: Works
     val more = features.more
     when (route) {
         MoreRoute.Search -> SearchScreen(more.search, open, back)
-        MoreRoute.Usage -> UsageScreen(session, more, back)
+        MoreRoute.Usage -> {
+            val access by session.access.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            UsageScreen(session, more, onSignIn = { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) }, back)
+        }
         MoreRoute.Agents -> {
             val access by session.access.collectAsStateWithLifecycle()
             val context = LocalContext.current
             AgentsScreen(session, more.agents, open, onSignIn = { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) }, back)
         }
-        MoreRoute.Knowledge -> KnowledgeScreen(more.knowledge, open, back)
+        MoreRoute.Knowledge -> {
+            val access by session.access.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            KnowledgeScreen(
+                more.knowledge,
+                canBrowse = access.isOn(CapabilityGroup.KNOWLEDGE),
+                add = documentAddState(access.capabilities),
+                onSignIn = { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) },
+                onOpen = open,
+                onBack = back,
+            )
+        }
+        MoreRoute.NewDocument -> NewDocumentScreen(session, more, graph.aiConsent, back)
         is MoreRoute.Document -> key(route) { DocumentScreen(session, features.relay, route.id, back) }
         MoreRoute.Connectors -> ConnectorsScreen(session, more.connectors, open, back)
         is MoreRoute.Connector -> key(route) {

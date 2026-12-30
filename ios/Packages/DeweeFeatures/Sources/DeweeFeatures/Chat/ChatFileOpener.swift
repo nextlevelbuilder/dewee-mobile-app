@@ -78,6 +78,9 @@ public final class ChatFileOpener {
     /// Whether this server opens delivered files at all.
     public var isOffered: Bool { services.supports.chatFiles }
 
+    /// Whether files the person attached themselves can be downloaded again here.
+    public var opensOwnAttachments: Bool { isOffered && services.ownAttachments.isUsable }
+
     public func open(_ file: ChatFileRef, sessionKey: String?) {
         guard isOffered, let sessionKey else {
             problems[file.path] = ChatFileProblem(kind: .unsupported)

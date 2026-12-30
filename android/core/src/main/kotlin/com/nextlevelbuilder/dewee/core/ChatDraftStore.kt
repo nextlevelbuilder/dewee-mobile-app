@@ -207,8 +207,9 @@ class ChatDraftStore(private val file: File?) {
         /** Marks of the other unfinished work kept here, after the workspace id. */
         const val ROOM_DRAFT = "room-draft"
         const val AGENT_CHANGE = "agent-change"
+        const val DOCUMENT_DRAFT = "document-draft"
 
-        private val SAVED_WORK = setOf(ROOM_DRAFT, AGENT_CHANGE)
+        private val SAVED_WORK = setOf(ROOM_DRAFT, AGENT_CHANGE, DOCUMENT_DRAFT)
 
         private const val TURN_MARK = "\u001Fsent"
         private const val AGENT_MARK = "\u001Fagent"

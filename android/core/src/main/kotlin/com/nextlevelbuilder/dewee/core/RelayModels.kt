@@ -69,6 +69,10 @@ data class RelaySupports(
     @SerialName("collab_mobile") val collabMobile: Boolean = false,
     /** Pause all and Resume. */
     @SerialName("automation_controls") val automationControls: Boolean = false,
+    /** Spend caps can be changed, and a sign-in may ask for `usage_write`. */
+    @SerialName("usage_write") val usageWrite: Boolean = false,
+    /** A text document can be added, and a sign-in may ask for `knowledge_write`. */
+    @SerialName("knowledge_write") val knowledgeWrite: Boolean = false,
 )
 
 /** `GET /workspaces`. Role and status are display hints; the server enforces access. */

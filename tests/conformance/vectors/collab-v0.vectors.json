@@ -171,5 +171,8 @@
       "phase": "accepted",
       "task_id": "019b1234-0000-7000-a000-000000000004"
     }
-  }
+  },
+  {"schema": "UpdateRoom", "valid": true, "body": {"room_id": "019b1234-0000-7000-a000-000000000001", "expected_version": 2, "name": "Design review"}},
+  {"schema": "UpdateRoom", "valid": false, "body": {"room_id": "019b1234-0000-7000-a000-000000000001", "expected_version": 2}},
+  {"schema": "UpdateRoom", "valid": false, "body": {"room_id": "019b1234-0000-7000-a000-000000000001", "name": "x"}}
 ]

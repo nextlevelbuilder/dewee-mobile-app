@@ -1,6 +1,8 @@
 package com.nextlevelbuilder.dewee.screens
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import com.nextlevelbuilder.dewee.R
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -75,6 +77,23 @@ class RoomScreensTest : ScreenTest() {
         tap(R.string.rooms_title)
         tap(R.string.rooms_new_group)
         sees(R.string.rooms_agents_unavailable)
+    }
+
+    @Test
+    fun onlyTheChangedDetailsOfAGroupAreSentWithItsVersion() {
+        show(Scene.ROOM_DETAILS)
+        with {
+            button(R.string.rooms_details_save).assertIsNotEnabled()
+            server.on("POST rooms/update") { Answer.error(409, "version_conflict") }
+            type(R.string.rooms_topic, "Weekly review")
+            tap(R.string.rooms_details_save)
+            sees(R.string.rooms_change_stale)
+            val sent = server.sent("POST rooms/update").single().json()
+            assertEquals("Weekly review", sent.getValue("topic").jsonPrimitive.content)
+            assertEquals(setOf("room_id", "expected_version", "topic"), sent.keys)
+            // What was typed is still there to send again.
+            sees("Weekly review")
+        }
     }
 
     @Test

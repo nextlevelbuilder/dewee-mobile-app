@@ -110,4 +110,11 @@
     </plurals>
     <string name="rooms_done">Done</string>
     <string name="rooms_needs_sign_in">Sign in again to see group and direct messages.</string>
+    <string name="rooms_details">Edit name, topic and visibility</string>
+    <string name="rooms_topic">Topic</string>
+    <string name="rooms_visibility">Visibility</string>
+    <string name="rooms_visibility_private">Members only</string>
+    <string name="rooms_visibility_workspace">Workspace</string>
+    <string name="rooms_visibility_hint">Only members can read or write here, whichever you choose.</string>
+    <string name="rooms_details_save">Save group</string>
 </resources>

@@ -14,7 +14,8 @@ struct InteractionScreen: View {
             InteractionSummary(interaction: detail.summary, now: now)
             InteractionFacts(interaction: detail.summary)
             InteractionOutcome(detail: detail)
-            InteractionActions(review: review, interaction: detail.summary, now: now)
+            InteractionActions(review: review, detail: detail, now: now)
+                .id(detail.choice.map { $0.options.map(\.id) })
             if !detail.runID.isEmpty {
                 Section {
                     NavigationLink(value: ShellStep.app(.run(id: detail.runID))) {
@@ -110,7 +111,18 @@ private struct InteractionOutcome: View {
 
     var body: some View {
         if !detail.response.isEmpty {
-            Section("Your answer") { Text(verbatim: detail.response).textSelection(.enabled) }
+            if detail.summary.needsChoiceElsewhere {
+                // A choice is answered with option ids, which are never shown.
+                Section("Your answer") {
+                    if let labels = detail.choice?.labels(of: detail.response) {
+                        ForEach(Array(labels.enumerated()), id: \.offset) { Text(verbatim: $0.element) }
+                    } else {
+                        Text("An option was chosen.")
+                    }
+                }
+            } else {
+                Section("Your answer") { Text(verbatim: detail.response).textSelection(.enabled) }
+            }
         }
         if let text = commandOutcome {
             Section("Command") { ExplanationRow(text: text) }
@@ -133,10 +145,47 @@ extension InteractionOutcome {
     }
 }
 
+private struct ChoiceRow: View {
+    let option: InteractionChoice.Option
+    let multi: Bool
+    let isPicked: Bool
+    let pick: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: pick) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: symbol)
+                    .foregroundStyle(isPicked ? theme.accent : theme.inkSecondary)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: option.label).foregroundStyle(theme.ink)
+                    if !option.description.isEmpty {
+                        Text(verbatim: option.description).font(.callout).foregroundStyle(theme.inkSecondary)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: theme.minimumTouchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+    }
+
+    private var symbol: String {
+        if multi { return isPicked ? "checkmark.square.fill" : "square" }
+        return isPicked ? "largecircle.fill.circle" : "circle"
+    }
+}
+
 private struct InteractionActions: View {
     let review: InteractionReview
-    let interaction: InteractionCase
+    let detail: InteractionCaseDetail
     let now: Date
+
+    private var interaction: InteractionCase { detail.summary }
 
     private enum Confirmation {
         case approve, deny, respond
@@ -144,18 +193,21 @@ private struct InteractionActions: View {
 
     @State private var confirmation: Confirmation?
     @State private var response = ""
+    @State private var picked: Set<String> = []
 
     var body: some View {
-        let decisions = interaction.decisions(at: now)
+        let decisions = detail.decisions(at: now)
         if interaction.state == .pending {
             if !interaction.canDecide {
                 Section { ExplanationRow(text: "Someone else decides this. You can follow it here.") }
-            } else if interaction.needsChoiceElsewhere {
+            } else if detail.needsChoiceElsewhere {
                 Section {
-                    ExplanationRow(text: "This question has set options, and this app can't send one yet. Pick one in the chat where the agent asked.")
+                    ExplanationRow(text: "This question has set options, and they can't be shown here. Pick one in the chat where the agent asked.")
                 }
             }
-            if decisions.contains(.respond) { respond }
+            if decisions.contains(.respond) {
+                if let choice = detail.answerableChoice { options(choice) } else { respond }
+            }
             if offersApproval || decisions.contains(.deny) {
                 // Together, so neither answer is further away than the other.
                 Section {
@@ -172,7 +224,7 @@ private struct InteractionActions: View {
     }
 
     private var offersApproval: Bool {
-        interaction.kind == .approval && !interaction.decisions(at: now).isEmpty
+        interaction.kind == .approval && detail.answerableChoice == nil && !detail.decisions(at: now).isEmpty
     }
 
     private var approve: some View {
@@ -218,6 +270,43 @@ private struct InteractionActions: View {
             if response.utf16.count > InteractionAnswer.maxResponseLength {
                 Text("Keep it under \(InteractionAnswer.maxResponseLength) characters.").footerNote()
             }
+        }
+    }
+
+    private func options(_ choice: InteractionChoice) -> some View {
+        Section {
+            if !choice.body.isEmpty {
+                Text(verbatim: choice.body).fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(choice.options) { option in
+                ChoiceRow(option: option, multi: choice.multi, isPicked: picked.contains(option.id)) {
+                    if !choice.multi {
+                        picked = [option.id]
+                    } else if picked.remove(option.id) == nil {
+                        picked.insert(option.id)
+                    }
+                }
+                .disabled(review.sending != nil)
+            }
+            DecisionButton(
+                title: "Send answer",
+                isEnabled: choice.response(for: picked).map { review.mayAnswer(.respond($0), at: now) } ?? false
+            ) {
+                confirmation = .respond
+            }
+            .alert("Send this answer?", isPresented: isConfirming(.respond)) {
+                Button("Send") {
+                    guard let answer = choice.response(for: picked) else { return }
+                    Task { await review.decide(.respond(answer)) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(verbatim: choice.options.filter { picked.contains($0.id) }.map(\.label).joined(separator: ", "))
+            }
+        } header: {
+            if choice.title.isEmpty { Text("Your answer") } else { Text(verbatim: choice.title) }
+        } footer: {
+            Text(choice.multi ? "Choose one or more options." : "Choose one option.").footerNote()
         }
     }
 

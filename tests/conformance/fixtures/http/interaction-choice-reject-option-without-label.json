@@ -1,0 +1,54 @@
+{
+  "case": {
+    "id": "00000000-0000-4000-8000-000000000011",
+    "code": "CASE-0001",
+    "kind": "consultation",
+    "state": "pending",
+    "agent_id": "00000000-0000-4000-8000-000000000001",
+    "agent_key": "assistant",
+    "agent_name": "Trợ lý",
+    "action_kind": "ui_action.choice",
+    "action_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+    "action_summary": "Choose a tone",
+    "action_facts": [],
+    "risk": "",
+    "deadline": "2026-12-19T01:00:00Z",
+    "decision": "",
+    "decided_by": "",
+    "decided_at": "",
+    "delivery": {
+      "status": "delivered",
+      "reason": ""
+    },
+    "can_decide": true,
+    "can_ask_more": false,
+    "trace_id": "",
+    "created_at": "2026-12-19T00:00:00Z",
+    "updated_at": "2026-12-19T00:05:00Z",
+    "command_execution": null,
+    "requester_user_id": "usr_synthetic_0002",
+    "run_id": "run_synthetic_0001",
+    "grant_expires_at": "",
+    "response": "",
+    "execution_result": "",
+    "executed_at": "",
+    "closed_reason": "",
+    "closed_at": "",
+    "choice": {
+      "title": "Which tone should replies use?",
+      "body": "Only you are asked.",
+      "multi": true,
+      "options": [
+        {
+          "id": "friendly",
+          "label": "Thân thiện",
+          "description": ""
+        },
+        {
+          "id": "formal",
+          "description": "For business customers"
+        }
+      ]
+    }
+  }
+}

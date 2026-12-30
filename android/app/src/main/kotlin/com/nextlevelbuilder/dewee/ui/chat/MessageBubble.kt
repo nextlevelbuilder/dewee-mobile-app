@@ -95,23 +95,17 @@ fun MessageBubble(
                 modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics {},
             )
         }
-        message.attachments.forEach { file -> FileCard(file.safeFileName, file.size) }
-        message.files.forEach { ref ->
-            FileCard(ref.safeFileName, ref.size) {
-                when {
-                    (opening as? ChatFileOpener.State.Loading)?.ref == ref ->
-                        FileButton(R.string.chat_file_cancel, ref.safeFileName, actions.onCancelFile)
-                    canOpenFiles && ref.openablePath != null -> {
-                        FileButton(R.string.chat_file_open, ref.safeFileName) { actions.onOpenFile(ref, false) }
-                        FileButton(R.string.chat_file_save, ref.safeFileName) { actions.onOpenFile(ref, true) }
-                    }
-                    else -> Text(
-                        stringResource(R.string.chat_file_unavailable),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                }
+        // A person's own file opens again only while the server kept a copy; otherwise it is named only.
+        message.attachments.forEach { file ->
+            val ref = file.openable?.takeIf { canOpenFiles }
+            if (ref == null) {
+                FileCard(file.safeFileName, file.size)
+            } else {
+                FileCard(ref.safeFileName, ref.size) { FileButtons(ref, true, opening, actions) }
             }
+        }
+        message.files.forEach { ref ->
+            FileCard(ref.safeFileName, ref.size) { FileButtons(ref, canOpenFiles, opening, actions) }
         }
         // Every answer can be reported, also one that was stopped half way or holds only a file.
         if (!isUser && !isStreaming && (hasWords || message.files.isNotEmpty())) {
@@ -219,6 +213,23 @@ private fun FileCard(name: String, size: Long?, content: (@Composable () -> Unit
             }
             if (content != null) FlowRow { content() }
         }
+    }
+}
+
+@Composable
+private fun FileButtons(ref: ChatFileRef, canOpenFiles: Boolean, opening: ChatFileOpener.State, actions: MessageActions) {
+    when {
+        (opening as? ChatFileOpener.State.Loading)?.ref == ref ->
+            FileButton(R.string.chat_file_cancel, ref.safeFileName, actions.onCancelFile)
+        canOpenFiles && ref.openablePath != null -> {
+            FileButton(R.string.chat_file_open, ref.safeFileName) { actions.onOpenFile(ref, false) }
+            FileButton(R.string.chat_file_save, ref.safeFileName) { actions.onOpenFile(ref, true) }
+        }
+        else -> Text(
+            stringResource(R.string.chat_file_unavailable),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
     }
 }
 

@@ -24,11 +24,12 @@ private struct RoomBody: Encodable, Sendable {
     var expectedVersion: Int?
     var publicSeq: Int?
     var name: String?
+    var topic: String?
     var visibility: String?
     var cursor: String?
 
     enum CodingKeys: String, CodingKey {
-        case role, history, name, visibility, cursor
+        case role, history, name, topic, visibility, cursor
         case roomID = "room_id"
         case userID = "user_id"
         case agentKey = "agent_key"
@@ -53,6 +54,16 @@ extension RoomCall where Response == RoomResult {
     public static func create(name: String) -> Self { Self("create", RoomBody(name: name, visibility: "private")) }
 
     public static func directMessage(userID: String) -> Self { Self("dm", RoomBody(userID: userID)) }
+
+    /// Owner or admin, groups only. A field left nil stays as it is; an empty topic clears it. At
+    /// least one of the three is given.
+    public static func update(
+        roomID: String, expectedVersion: Int, name: String? = nil, topic: String? = nil, visibility: RoomListing? = nil
+    ) -> Self {
+        Self("update", RoomBody(
+            roomID: roomID, expectedVersion: expectedVersion, name: name, topic: topic,
+            visibility: visibility?.rawValue))
+    }
 
     public static func defaults(
         roomID: String, newMembers: RoomHistory, returningMembers: RoomHistory, expectedVersion: Int

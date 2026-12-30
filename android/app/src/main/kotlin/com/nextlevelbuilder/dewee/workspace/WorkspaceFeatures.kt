@@ -60,7 +60,7 @@ class WorkspaceFeatures(
     val approvalDesk = ApprovalDesk(session, relay)
     val caseDesk = CaseDesk(session, relay)
     val taskDesk = TaskDesk(session, relay)
-    val more = MoreStores(session, relay, relay)
+    val more = MoreStores(session, relay, relay, drafts)
     val devBoxes = DevBoxStore(session, relay)
     val agentAdmin = AgentAdminStore(session, relay, drafts)
     val reconnect = ReconnectStore(session, relay, consoleOrigin = { relay.meta().consoleOrigin })

@@ -80,7 +80,7 @@
     <string name="inbox_decided_open">Đã quyết định gần đây</string>
     <string name="inbox_decided_note">Các yêu cầu của chính bạn sau khi có người duyệt, từ chối hoặc đã hết hạn.</string>
     <string name="inbox_decided_empty">Gần đây chưa có yêu cầu nào của bạn được quyết định.</string>
-    <string name="inbox_answer_elsewhere">Trả lời ở nơi đã hỏi</string>
+    <string name="inbox_answer_elsewhere">Mở để chọn</string>
     <string name="approval_title">Yêu cầu duyệt</string>
     <string name="approval_missing">Yêu cầu này không còn nữa. Có thể nó đã được rút lại, hoặc bạn không có quyền xem.</string>
     <string name="approval_command">Nguyên văn lệnh</string>

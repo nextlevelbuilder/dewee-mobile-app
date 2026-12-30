@@ -19,6 +19,14 @@ struct RunScreen: View {
                 }
                 ForEach(run.steps) { RunStepRow(step: $0) }
             }
+            if let trace = run.traceID, open.context.capabilities.state(of: .activity).isUsable {
+                Section {
+                    NavigationLink(value: ShellStep.more(.activity(.trace(id: trace)))) {
+                        Label("See the full trace", systemImage: "clock.arrow.circlepath")
+                            .frame(minHeight: theme.minimumTouchTarget)
+                    }
+                }
+            }
         }
         .navigationTitle("Run")
         .navigationBarTitleDisplayMode(.inline)

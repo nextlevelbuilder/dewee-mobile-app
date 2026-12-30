@@ -47,16 +47,24 @@ data class ChatFileRef(
         get() = ChatFiles.safeFileName(filename)
 }
 
-/** A file the person attached to their own message. It names the file and opens nothing. */
+/**
+ * A file the person attached to their own message. It opens only through [path], a sealed
+ * reference the server sends while it kept a copy and lets attachments be read back.
+ */
 @Serializable
 data class ChatAttachment(
     @SerialName("mime_type") val mimeType: String,
     @Serializable(with = ChatFileKindSerializer::class) val kind: ChatFileKind,
     val filename: String? = null,
     val size: Long? = null,
+    val path: String? = null,
 ) {
     val safeFileName: String
         get() = ChatFiles.safeFileName(filename.orEmpty())
+
+    /** What `chat/files/open` is asked for, in the same chat; null when the file can't be read back. */
+    val openable: ChatFileRef?
+        get() = path?.takeIf(ChatFiles::isFilePath)?.let { ChatFileRef(it, safeFileName, mimeType, kind, size) }
 }
 
 /** `POST /chat/media`: the reference to an uploaded file, to send with the next message. */

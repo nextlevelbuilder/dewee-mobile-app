@@ -69,8 +69,8 @@ extension InteractionCase {
     /// Mirrors a command approval, which the approvals list already shows and decides.
     public var mirrorsApproval: Bool { actionKind == "exec.command" }
 
-    /// A question with set options. The relay does not carry the options, so a typed answer would
-    /// always be refused; it is answered where it was asked.
+    /// A question with set options. A typed answer is always refused; the options come with the case in
+    /// full, and without them it is answered where it was asked.
     public var needsChoiceElsewhere: Bool { actionKind == "ui_action.choice" }
 
     /// More than this cannot be reviewed on a phone, so it is not approved from one.
@@ -85,7 +85,11 @@ extension InteractionCase {
 
     /// The decisions a screen may offer now, in the order to show them. Empty when there are none.
     public func decisions(at now: Date) -> [InteractionDecision] {
-        guard canDecide, state == .pending, !actionHash.isEmpty, !needsChoiceElsewhere else { return [] }
+        needsChoiceElsewhere ? [] : openDecisions(at: now)
+    }
+
+    fileprivate func openDecisions(at now: Date) -> [InteractionDecision] {
+        guard canDecide, state == .pending, !actionHash.isEmpty else { return [] }
         if let deadline = deadline.date, deadline <= now { return [] }
         let askMore: [InteractionDecision] = canAskMore ? [.askMore] : []
         switch kind {
@@ -96,6 +100,22 @@ extension InteractionCase {
     }
 
     public var requester: RequesterKind { agentID.isEmpty ? .unknown : .agent(id: agentID) }
+}
+
+extension InteractionCaseDetail {
+    /// The options to answer with here.
+    public var answerableChoice: InteractionChoice? { summary.needsChoiceElsewhere ? choice : nil }
+
+    /// The question has set options and they did not come with it.
+    public var needsChoiceElsewhere: Bool { summary.needsChoiceElsewhere && choice == nil }
+
+    /// Like the summary's, with a choice answered when its options are here.
+    public func decisions(at now: Date) -> [InteractionDecision] {
+        guard answerableChoice != nil else { return summary.decisions(at: now) }
+        let open = summary.openDecisions(at: now)
+        guard !open.isEmpty else { return [] }
+        return [.respond] + (summary.canAskMore ? [.askMore] : [])
+    }
 }
 
 extension WorkTask {

@@ -1,11 +1,31 @@
 import DeweeCore
 @testable import DeweeNetworking
+import DeweeTestSupport
 import XCTest
 
 final class RoomRoutesTests: XCTestCase {
     private func body<R>(_ call: RoomCall<R>) throws -> NSDictionary {
         let data = try JSONEncoder().encode(call.body)
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? NSDictionary)
+    }
+
+    /// An update's body is exactly the contract's valid vector; the invalid ones miss what the call
+    /// requires (a version) or takes from its caller (something to change).
+    func testTheUpdateBodyMatchesTheVectors() throws {
+        let data = try ConformanceFixtures.data("vectors/collab-v0.vectors.json")
+        let rows = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        let updates = rows.filter { $0["schema"] as? String == "UpdateRoom" }
+        XCTAssertEqual(updates.count, 3)
+        for row in updates where row["valid"] as? Bool == true {
+            let vector = try XCTUnwrap(row["body"] as? [String: Any])
+            let call = RoomCall.update(
+                roomID: try XCTUnwrap(vector["room_id"] as? String),
+                expectedVersion: try XCTUnwrap(vector["expected_version"] as? Int),
+                name: vector["name"] as? String, topic: vector["topic"] as? String,
+                visibility: (vector["visibility"] as? String).flatMap(RoomListing.init))
+            XCTAssertEqual(call.operation, "update")
+            XCTAssertEqual(try body(call), vector as NSDictionary)
+        }
     }
 
     /// The relay refuses a request with any key its closed schema does not name.
@@ -26,6 +46,9 @@ final class RoomRoutesTests: XCTestCase {
         try check(
             .defaults(roomID: "r", newMembers: .last20, returningMembers: .all, expectedVersion: 3), "defaults",
             ["room_id": "r", "new_member_history": "last_20", "returning_member_history": "all", "expected_version": 3])
+        try check(
+            .update(roomID: "r", expectedVersion: 4, topic: "", visibility: .membersOnly), "update",
+            ["room_id": "r", "expected_version": 4, "topic": "", "visibility": "private"])
         try check(.addAgent(roomID: "r", agentKey: "a"), "add_agent", ["room_id": "r", "agent_key": "a"])
         try check(.removeAgent(roomID: "r", agentKey: "a"), "remove_agent", ["room_id": "r", "agent_key": "a"])
         try check(.messages(roomID: "r"), "messages", ["room_id": "r"])

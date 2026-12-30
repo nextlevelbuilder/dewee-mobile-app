@@ -25,6 +25,28 @@ final class ChatAttachmentTests: ChatRuleTestCase {
         XCTAssertEqual(tray.room, 0)
     }
 
+    func testOnlyARelayReferenceOpensAnAttachmentAgain() throws {
+        func attachment(_ path: String) throws -> ChatAttachment {
+            let json = #"{"filename":"plan.pdf","mime_type":"application/pdf","kind":"document"\#(path)}"#
+            return try JSONDecoder().decode(ChatAttachment.self, from: Data(json.utf8))
+        }
+        let kept = try attachment(#","path":"/v1/files/~ref/abc""#)
+        XCTAssertEqual(kept.file?.path, "/v1/files/~ref/abc")
+        XCTAssertEqual(kept.file?.fileName, "plan.pdf")
+        for other in ["", #","path":"https://example.invalid/x""#, #","path":"/v1/files/../x""#, #","path":3"#] {
+            XCTAssertNil(try attachment(other).file, other)
+        }
+    }
+
+    func testOwnAttachmentsNeedTheFilesAndTheChild() async throws {
+        let neither = try await chatStore(files: true)
+        XCTAssertFalse(neither.files.opensOwnAttachments)
+        let noFiles = try await chatStore(ownAttachments: true)
+        XCTAssertFalse(noFiles.files.opensOwnAttachments)
+        let both = try await chatStore(files: true, ownAttachments: true)
+        XCTAssertTrue(both.files.opensOwnAttachments)
+    }
+
     func testFilesNeedAServerThatTakesThem() async throws {
         let store = try await chatStore(attachments: false)
         let chat = try await openChat(store)

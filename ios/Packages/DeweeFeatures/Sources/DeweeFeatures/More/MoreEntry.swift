@@ -13,7 +13,11 @@ public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
         let capabilities = context.capabilities
         switch self {
         case .search: return capabilities.state(of: .search)
-        case .knowledge: return capabilities.state(of: .knowledge)
+        case .knowledge:
+            // Someone who may not browse the documents may still add one, or sign in again to do so:
+            // the screen says which.
+            if capabilities.documentCreate.isUsable || mayAddAfterSigningIn(capabilities) { return .on }
+            return capabilities.state(of: .knowledge)
         // Reading the agents one may chat with is part of chat; the `agents` group is about creating them.
         case .agents: return capabilities.state(of: .chat)
         case .connectors: return capabilities.state(of: .connectors)
@@ -29,6 +33,10 @@ public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
             // The server answers owners and admins only.
             return context.role.mayManageWorkspace ? capabilities.featureFlags.state : .forbidden
         }
+    }
+
+    private func mayAddAfterSigningIn(_ capabilities: WorkspaceCapabilities) -> Bool {
+        capabilities.state(of: .knowledge) == .forbidden && capabilities.documentCreate == .scopeRequired
     }
 
     /// The permission a sign-in needs for this entry.

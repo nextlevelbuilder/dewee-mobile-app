@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -164,6 +165,7 @@ internal fun ConfirmDialog(
     onDismiss: () -> Unit,
     confirmLabel: String? = null,
     canConfirm: Boolean = true,
+    canDismiss: Boolean = true,
     isDestructive: Boolean = true,
     note: DialogNote? = null,
     exact: String? = null,
@@ -175,8 +177,12 @@ internal fun ConfirmDialog(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = if (input == null) Modifier else Modifier.padding(horizontal = 24.dp),
         properties = DialogProperties(
             dismissOnClickOutside = false,
+            // A dialog window sized by the platform never settles around text fields at the largest
+            // text, so a form sizes itself and keeps its own margin.
+            usePlatformDefaultWidth = input == null,
             securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
         ),
         title = { Text(title) },
@@ -216,7 +222,7 @@ internal fun ConfirmDialog(
                 ) { Text(confirmLabel) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = canDismiss) { Text(dismissLabel) } },
     )
 }
 

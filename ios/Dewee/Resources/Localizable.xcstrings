@@ -191,6 +191,16 @@
         }
       }
     },
+    "A new cap covers the whole workspace.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn mức mới áp dụng cho cả không gian làm việc."
+          }
+        }
+      }
+    },
     "A team": {
       "localizations": {
         "vi": {
@@ -301,6 +311,46 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm"
+          }
+        }
+      }
+    },
+    "Add a cap": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm hạn mức"
+          }
+        }
+      }
+    },
+    "Add another": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm tài liệu khác"
+          }
+        }
+      }
+    },
+    "Add document": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm tài liệu"
+          }
+        }
+      }
+    },
     "Add photos or files": {
       "localizations": {
         "vi": {
@@ -321,12 +371,42 @@
         }
       }
     },
+    "Added “%@” to Knowledge.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã thêm “%@” vào Kho tri thức."
+          }
+        }
+      }
+    },
+    "Adding documents isn't available on this server right now.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ hiện chưa cho thêm tài liệu."
+          }
+        }
+      }
+    },
     "Adding files…": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Đang thêm tệp…"
+          }
+        }
+      }
+    },
+    "Adding…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang thêm…"
           }
         }
       }
@@ -487,6 +567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Một lần chạy trước của lệnh này đã bắt đầu nhưng không báo kết quả, nên có thể việc đó đã xảy ra. Không thể duyệt từ ứng dụng này. Bạn có thể từ chối, hoặc kiểm tra lần chạy trước trong Dewee trên web."
+          }
+        }
+      }
+    },
+    "An option was chosen.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn một mục."
           }
         }
       }
@@ -761,6 +851,16 @@
         }
       }
     },
+    "Ask Super Agent to set one up.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy nhờ Super Agent thiết lập một agent."
+          }
+        }
+      }
+    },
     "Ask Super Agent…": {
       "localizations": {
         "vi": {
@@ -951,12 +1051,32 @@
         }
       }
     },
+    "Cap is on": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật hạn mức"
+          }
+        }
+      }
+    },
     "Caution": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Thận trọng"
+          }
+        }
+      }
+    },
+    "Change spend cap": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi hạn mức chi tiêu"
           }
         }
       }
@@ -977,6 +1097,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thay đổi cho toàn không gian làm việc?"
+          }
+        }
+      }
+    },
+    "Changes or deletes this cap": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi hoặc xóa hạn mức này"
+          }
+        }
+      }
+    },
+    "Changing budgets isn't available on this server right now.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ hiện chưa cho đổi ngân sách."
           }
         }
       }
@@ -1117,6 +1257,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chọn agent khác"
+          }
+        }
+      }
+    },
+    "Choose one option.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn một mục."
+          }
+        }
+      }
+    },
+    "Choose one or more options.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn một hoặc nhiều mục."
           }
         }
       }
@@ -1351,12 +1511,52 @@
         }
       }
     },
+    "Cost limit (USD)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giới hạn chi phí (USD)"
+          }
+        }
+      }
+    },
     "Costs are estimates. Your AI provider's bill is what counts.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Chi phí là ước tính. Hóa đơn của nhà cung cấp AI mới là con số chính thức."
+          }
+        }
+      }
+    },
+    "Couldn't confirm the cap was added. Close this and check the list before adding it again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xác nhận được hạn mức đã thêm hay chưa. Hãy đóng lại và xem danh sách trước khi thêm lần nữa."
+          }
+        }
+      }
+    },
+    "Couldn't confirm the change. Check the cap list before trying again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xác nhận được thay đổi. Hãy xem danh sách hạn mức trước khi thử lại."
+          }
+        }
+      }
+    },
+    "Couldn't confirm the document was added. Try again: the same text is never added twice. If you change it, it is added as a new document.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xác nhận được tài liệu đã thêm hay chưa. Hãy thử lại: cùng một nội dung không bao giờ bị thêm hai lần. Nếu bạn sửa nội dung, nó sẽ được thêm thành tài liệu mới."
           }
         }
       }
@@ -1441,12 +1641,32 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa"
+          }
+        }
+      }
+    },
     "Delete account": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Xóa tài khoản"
+          }
+        }
+      }
+    },
+    "Delete cap…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa hạn mức…"
           }
         }
       }
@@ -1477,6 +1697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xóa tài khoản của bạn?"
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa “%@”?"
           }
         }
       }
@@ -1891,6 +2121,16 @@
         }
       }
     },
+    "Enter at least one limit above 0: an amount with at most 6 decimals, or whole tokens.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập ít nhất một giới hạn lớn hơn 0: số tiền tối đa 6 chữ số thập phân, hoặc số token nguyên."
+          }
+        }
+      }
+    },
     "Enter the code from the newest email.": {
       "localizations": {
         "vi": {
@@ -1927,6 +2167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mã lỗi: %@"
+          }
+        }
+      }
+    },
+    "Every agent in this workspace can read it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mọi agent trong không gian làm việc đều đọc được."
           }
         }
       }
@@ -2451,6 +2701,26 @@
         }
       }
     },
+    "Keep the name under %lld characters.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ tên dưới %lld ký tự."
+          }
+        }
+      }
+    },
+    "Keep the text under %lld characters.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ nội dung dưới %lld ký tự."
+          }
+        }
+      }
+    },
     "Keep working": {
       "localizations": {
         "vi": {
@@ -2701,6 +2971,16 @@
         }
       }
     },
+    "Name": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên"
+          }
+        }
+      }
+    },
     "Needs an account to be connected": {
       "localizations": {
         "vi": {
@@ -2777,6 +3057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa cấp quyền nào trên thiết bị này"
+          }
+        }
+      }
+    },
+    "No agent can hold a document yet.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có agent nào để giữ tài liệu."
           }
         }
       }
@@ -3341,6 +3631,26 @@
         }
       }
     },
+    "Only a workspace owner or admin can add a document for the whole workspace.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ chủ sở hữu hoặc quản trị viên mới thêm được tài liệu cho cả không gian làm việc."
+          }
+        }
+      }
+    },
+    "Only a workspace owner or admin can change budgets.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ chủ sở hữu hoặc quản trị viên mới đổi được ngân sách."
+          }
+        }
+      }
+    },
     "Only a workspace owner or admin can see spend caps.": {
       "localizations": {
         "vi": {
@@ -3757,6 +4067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đọc giấy phép"
+          }
+        }
+      }
+    },
+    "Reading the documents needs access that you don't have in this workspace.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn chưa có quyền đọc các tài liệu trong không gian làm việc này."
           }
         }
       }
@@ -4181,6 +4501,26 @@
         }
       }
     },
+    "Runs this cap covers are no longer stopped by it. Other caps still apply.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn mức này không còn chặn các lượt chạy nó bao gồm. Các hạn mức khác vẫn áp dụng."
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu"
+          }
+        }
+      }
+    },
     "Save or share": {
       "localizations": {
         "vi": {
@@ -4277,6 +4617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang tìm…"
+          }
+        }
+      }
+    },
+    "See the full trace": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem toàn bộ nhật ký hoạt động"
           }
         }
       }
@@ -4401,6 +4751,16 @@
         }
       }
     },
+    "Set at least one limit, above 0. Leave the other empty for no limit.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt ít nhất một giới hạn lớn hơn 0. Để trống ô còn lại nếu không giới hạn."
+          }
+        }
+      }
+    },
     "Shared with everyone": {
       "localizations": {
         "vi": {
@@ -4511,12 +4871,32 @@
         }
       }
     },
+    "Sign out and sign in again to add documents.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng xuất rồi đăng nhập lại để thêm tài liệu."
+          }
+        }
+      }
+    },
     "Sign out and sign in again to allow this on your device.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Đăng xuất rồi đăng nhập lại để cho phép mục này trên thiết bị của bạn."
+          }
+        }
+      }
+    },
+    "Sign out and sign in again to change budgets.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng xuất rồi đăng nhập lại để đổi ngân sách."
           }
         }
       }
@@ -5101,6 +5481,16 @@
         }
       }
     },
+    "Text": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung"
+          }
+        }
+      }
+    },
     "That code has expired. Ask for a new one.": {
       "localizations": {
         "vi": {
@@ -5311,6 +5701,16 @@
         }
       }
     },
+    "The document wasn't added. Try again in a moment.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài liệu chưa được thêm. Hãy thử lại sau giây lát."
+          }
+        }
+      }
+    },
     "The draft changed after this was requested, so it can't be approved. You can still deny it.": {
       "localizations": {
         "vi": {
@@ -5407,6 +5807,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Máy chủ chưa phản hồi được lúc này. Hãy thử lại sau ít phút."
+          }
+        }
+      }
+    },
+    "The server didn't accept these limits.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ không chấp nhận các giới hạn này."
+          }
+        }
+      }
+    },
+    "The server didn't accept this document.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ không chấp nhận tài liệu này."
           }
         }
       }
@@ -5681,6 +6101,16 @@
         }
       }
     },
+    "This agent isn't available any more. Choose another one.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent này không còn dùng được. Hãy chọn agent khác."
+          }
+        }
+      }
+    },
     "This app contains no third-party packages or fonts.": {
       "localizations": {
         "vi": {
@@ -5741,12 +6171,42 @@
         }
       }
     },
+    "This cap couldn't be confirmed as unchanged, so nothing was sent. Check the current values, then try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xác nhận được hạn mức còn nguyên nên chưa gửi gì. Hãy xem giá trị hiện tại rồi thử lại."
+          }
+        }
+      }
+    },
+    "This cap follows an agent's monthly budget. Change it on the agent.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn mức này theo ngân sách tháng của một agent. Hãy đổi ở agent đó."
+          }
+        }
+      }
+    },
     "This cap is 0, so the runs it covers are refused when they would cost money. Once any spend counts against it, free runs can be refused too.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Hạn mức này bằng 0, nên các lượt chạy thuộc hạn mức sẽ bị từ chối nếu tốn chi phí. Khi đã có chi tiêu tính vào hạn mức, lượt chạy miễn phí cũng có thể bị từ chối."
+          }
+        }
+      }
+    },
+    "This cap no longer exists.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn mức này không còn nữa."
           }
         }
       }
@@ -5981,12 +6441,12 @@
         }
       }
     },
-    "This question has set options, and this app can't send one yet. Pick one in the chat where the agent asked.": {
+    "This question has set options, and they can't be shown here. Pick one in the chat where the agent asked.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Câu hỏi này có sẵn các lựa chọn và ứng dụng chưa gửi được lựa chọn. Hãy chọn trong cuộc trò chuyện nơi agent đã hỏi."
+            "value": "Câu hỏi này có sẵn các lựa chọn nhưng không hiển thị được ở đây. Hãy chọn trong cuộc trò chuyện nơi agent đã hỏi."
           }
         }
       }
@@ -6271,12 +6731,42 @@
         }
       }
     },
+    "Token limit": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giới hạn token"
+          }
+        }
+      }
+    },
     "Too many attempts. Wait a while, then try again.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Quá nhiều lần thử. Hãy đợi một lúc rồi thử lại."
+          }
+        }
+      }
+    },
+    "Too many changes at once. Wait a minute, then try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thay đổi quá nhiều trong một lúc. Đợi một phút rồi thử lại."
+          }
+        }
+      }
+    },
+    "Too many documents at once. Wait a minute, then try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm quá nhiều tài liệu trong một lúc. Đợi một phút rồi thử lại."
           }
         }
       }
@@ -6831,6 +7321,16 @@
         }
       }
     },
+    "What is this document called?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài liệu này tên là gì?"
+          }
+        }
+      }
+    },
     "What it would do": {
       "localizations": {
         "vi": {
@@ -6901,6 +7401,16 @@
         }
       }
     },
+    "Whoever may use this agent's knowledge can read it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ai được dùng kiến thức của agent này đều đọc được."
+          }
+        }
+      }
+    },
     "Whole workspace": {
       "localizations": {
         "vi": {
@@ -6927,6 +7437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lý do kết thúc"
+          }
+        }
+      }
+    },
+    "Window": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kỳ"
           }
         }
       }
@@ -7007,6 +7527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Các không gian làm việc của bạn trên máy chủ này."
+          }
+        }
+      }
+    },
+    "Write or paste the text": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viết hoặc dán nội dung"
           }
         }
       }
@@ -7101,6 +7631,16 @@
         }
       }
     },
+    "You can add documents here": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn có thể thêm tài liệu ở đây"
+          }
+        }
+      }
+    },
     "You can change this at any time in More, under Privacy and AI.": {
       "localizations": {
         "vi": {
@@ -7127,6 +7667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bạn có thể bật mục này trong cài đặt không gian làm việc trên web."
+          }
+        }
+      }
+    },
+    "You can't add a document for this agent.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn không thể thêm tài liệu cho agent này."
           }
         }
       }

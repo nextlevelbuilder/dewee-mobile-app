@@ -84,16 +84,16 @@ Every screen of the Android app and where it opens. Routes are in `navigation/Ap
 | `AgentChat`, `Composer` | `Chat`, `NewChat` with setup cards; dialogs for AI data consent, links that name another site, reporting an answer; opening or saving a delivered file | Chats, a task, an approval, an agent | `chat`; answering a card needs `actions` | Voice to draft, slash commands, thumbs up or down (the relay has no feedback route) |
 | `Consent` | AI data consent dialog; withdrawn under Privacy | First message, Privacy | None | Microphone, camera and screen: the app asks for none of them |
 | `Inbox` | Inbox tab, `DecidedApprovals` | Tab, Inbox | `work` | Snooze |
-| `Approve` | `Approval`, `Case` | Inbox | `work` | Biometric step-up |
+| `Approve` | `Approval`, `Case` (also private choices) | Inbox | `work` | Biometric step-up |
 | `Tasks` | Tasks tab | Tab | `work` | |
-| `Task` | `Task`, `Run` | Tasks, Search; a run from its task or case | `work`; stopping also needs owner or admin, `task_stop` and the `workspace_controls` scope | MCP forms ([#3232](https://github.com/nextlevelbuilder/dewee/issues/3232)) |
+| `Task` | `Task`, `Run` | Tasks, Search; a run from its task or case, a trace from a run that names one | `work`; stopping also needs owner or admin, `task_stop` and the `workspace_controls` scope | MCP forms ([#3232](https://github.com/nextlevelbuilder/dewee/issues/3232)) |
 | `Review` | `TeamTask` | Tasks, Search | `work`, owner or admin | Revision comparison |
 | `More` | More tab | Tab | None; each entry has its own capability | |
 | `Search` | `Search` | More | `search` | Search on the device (rule 4) |
 | `Agent` | `Agents`, `Agent` | More, Search | `chat` | Editing an agent's model or instructions |
 | None | `NewAgent`, `AgentTools`, `AgentOversight` | `Agents`, `Agent` | `agents`, owner or admin | Finer tool and oversight rules |
-| `Knowledge` | `Knowledge`, `Document`, `Entities` | More, Search | `knowledge` | Editing, the graph drawing |
-| `Admin` | `Usage` | More | `usage` | Member management, changing a limit, any purchase link |
+| `Knowledge` | `Knowledge`, `Document`, `Entities`, `NewDocument` | More, Search | `knowledge`; adding needs `document_create` and works without browsing | Editing, the graph drawing |
+| `Admin` | `Usage` (with spend cap changes) | More | `usage`; changing a cap needs `caps_write` | Member management, caps on one agent or model, any purchase link |
 | `Controls` | `Automations` (Pause all, Resume, today's spend); `Features` | Every tab's header and More; More | `automation_controls` in `/meta`; `feature_flags` with owner or admin | Changing the daily limit |
 | `Devices` | `Devices` | More | `devices` | Remote control and Emergency Stop |
 | `DevBox` | `DevBoxes`, `DevBox` | More | `devbox`; wake, sleep and stop need `devbox_control` and a box that allows it | Terminal, files, creating a box |

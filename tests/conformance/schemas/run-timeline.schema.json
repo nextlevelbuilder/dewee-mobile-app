@@ -55,6 +55,9 @@
         },
         "has_more": {
           "type": "boolean"
+        },
+        "trace_id": {
+          "type": "string"
         }
       }
     }

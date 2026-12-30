@@ -253,7 +253,8 @@ private struct ChatMessages: View {
         switch message.role {
         case .user:
             OwnMessageRow(
-                message: message, isUnsent: message.id == unsentID,
+                message: message, isUnsent: message.id == unsentID, sessionKey: conversation.sessionKey,
+                files: store.files,
                 quote: { quote(message) })
         case .assistant:
             AnswerRow(

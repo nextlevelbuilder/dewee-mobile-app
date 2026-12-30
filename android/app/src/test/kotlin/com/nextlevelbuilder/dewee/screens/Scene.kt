@@ -521,6 +521,52 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         tap(R.string.rooms_new_direct)
         sees(sample.rooms.other)
     }),
+    ROOM_DETAILS({
+        openRoom()
+        tap(R.string.rooms_members)
+        tap(R.string.rooms_details)
+        sees(R.string.rooms_visibility_hint)
+    }),
+    SPEND_CAPS_EDITABLE({
+        allow("usage", "caps_write")
+        openMore(R.string.more_usage)
+        waitUntilGone(R.string.state_loading)
+        sees(R.string.cap_add)
+    }),
+    SPEND_CAP_NEW({
+        allow("usage", "caps_write")
+        openMore(R.string.more_usage)
+        waitUntilGone(R.string.state_loading)
+        tap(R.string.cap_add)
+        sees(R.string.cap_save)
+    }),
+    SPEND_CAP_REMOVE_CONFIRM({
+        allow("usage", "caps_write")
+        openMore(R.string.more_usage)
+        waitUntilGone(R.string.state_loading)
+        tap(firstCapRemoval())
+        sees(R.string.cap_remove_title)
+    }),
+    NEW_DOCUMENT({
+        openNewDocument()
+    }),
+    DOCUMENT_CONSENT({
+        openNewDocument()
+        type(R.string.document_title_label, t("Opening hours", "Giờ mở cửa"))
+        type(R.string.document_text_label, t("Monday to Saturday, 8 to 17.", "Thứ Hai đến thứ Bảy, 8 đến 17 giờ."))
+        tap(R.string.document_save)
+        sees(R.string.chat_consent_title)
+    }),
+    PRIVATE_CHOICE({
+        servePrivateChoice()
+        openPrivateChoice()
+    }),
+    RUN_WITH_TRACE({
+        sample.timeline = sample.timeline.with("trace_id" to SampleWorkspace.uuid(31))
+        openTask()
+        tap(R.string.task_open_run)
+        sees(R.string.run_open_trace)
+    }),
     OFFLINE({
         server.isOffline = true
         launch()
@@ -541,6 +587,51 @@ internal val ScreenRobot.question: String get() = t("Compare the two suppliers f
 internal val ScreenRobot.secondQuestion: String get() = t("Also ask them about delivery to Da Nang", "Hỏi thêm họ về việc giao hàng tới Đà Nẵng")
 
 private val ScreenRobot.thirdQuestion: String get() = t("Who is cheaper for ten shelves?", "Bên nào rẻ hơn nếu mua mười cái kệ?")
+
+/** Turns on one part of a group, the way the server names a write it offers. */
+internal fun ScreenRobot.allow(group: String, child: String) {
+    sample.features = sample.features + (group to obj("state" to "on", "children" to obj(child to obj("state" to "on", "reason" to null))))
+}
+
+/** The button that removes the first spend cap, named by the cap. */
+internal fun ScreenRobot.firstCapRemoval(): String {
+    val cap = string(R.string.more_cap_title, string(R.string.more_window_day), string(R.string.more_cap_workspace))
+    val tokens = java.text.NumberFormat.getIntegerInstance(Locale.forLanguageTag(string(R.string.language_tag))).format(2_000_000)
+    return "${string(R.string.cap_remove)}: $cap · ${string(R.string.more_tokens, tokens)}"
+}
+
+internal fun ScreenRobot.openNewDocument() {
+    allow("knowledge", "document_create")
+    openMore(R.string.more_knowledge)
+    tap(R.string.document_add)
+    sees(R.string.document_title_label)
+}
+
+/** The first waiting question, asked as a private choice between two tones. */
+internal fun ScreenRobot.servePrivateChoice() {
+    val id = SampleWorkspace.uuid(11)
+    val choice = sample.cases.first().with(
+        "action_kind" to "ui_action.choice",
+        "choice" to obj(
+            "title" to t("Which tone?", "Giọng điệu nào?"),
+            "body" to "",
+            "multi" to false,
+            "options" to arr(
+                obj("id" to "opt_a", "label" to t("Friendly", "Thân thiện"), "description" to ""),
+                obj("id" to "opt_b", "label" to t("Formal", "Trang trọng"), "description" to t("For business customers", "Cho khách doanh nghiệp")),
+            ),
+        ),
+    )
+    server.on("GET interactions/$id") { Answer.ok(obj("case" to choice)) }
+    server.on("POST interactions/$id/resolve") { Answer.ok(obj("case" to choice.with("state" to "responded", "response" to "opt_b"))) }
+}
+
+internal fun ScreenRobot.openPrivateChoice() {
+    launch()
+    tapTab(ShellTab.INBOX)
+    tapRow(sample.questionSummary)
+    sees(t("For business customers", "Cho khách doanh nghiệp"))
+}
 
 internal fun ScreenRobot.openRooms() {
     sample.features += "collab" to sample.on("agent_adapter")

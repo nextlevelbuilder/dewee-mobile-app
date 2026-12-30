@@ -24,6 +24,7 @@ class RoomContractTest {
         "SendMessage" to RoomSendRequest.serializer(),
         "ReadState" to RoomReadRequest.serializer(),
         "AcceptResult" to RoomAcceptRequest.serializer(),
+        "UpdateRoom" to RoomUpdateRequest.serializer(),
     )
     private val answers: Map<String, KSerializer<*>> = mapOf(
         "CollabMessage" to RoomMessage.serializer(),

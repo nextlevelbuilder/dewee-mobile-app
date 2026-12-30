@@ -9,7 +9,7 @@ private val CONNECTOR_ID = Regex("^(mcp|channel)_[0-9a-fA-F]{8}(-[0-9a-fA-F]{4})
 /** A screen reached from another screen, not from a row of More. */
 val MoreRoute.isNested: Boolean
     get() = this is MoreRoute.Document || this is MoreRoute.Connector || this is MoreRoute.Source || this is MoreRoute.Trace ||
-        this == MoreRoute.Skills || this == MoreRoute.Entities
+        this == MoreRoute.Skills || this == MoreRoute.Entities || this == MoreRoute.NewDocument
 
 /** What the open workspace holds beside chats and work. Reached from More, and from a search result. */
 @Serializable
@@ -30,6 +30,11 @@ sealed interface MoreRoute : AppRoute {
     @Serializable
     @SerialName("knowledge")
     data object Knowledge : MoreRoute
+
+    /** Writing a new knowledge document. */
+    @Serializable
+    @SerialName("new_document")
+    data object NewDocument : MoreRoute
 
     @Serializable
     @SerialName("document")

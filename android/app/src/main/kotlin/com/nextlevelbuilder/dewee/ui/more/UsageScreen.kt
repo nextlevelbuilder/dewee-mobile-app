@@ -10,6 +10,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import com.nextlevelbuilder.dewee.ui.outdented
+import com.nextlevelbuilder.dewee.ui.SignInAgainDialog
+import com.nextlevelbuilder.dewee.more.capsWriteState
+import com.nextlevelbuilder.dewee.more.SpendCapStore
+import com.nextlevelbuilder.dewee.core.followsAgentBudget
+import com.nextlevelbuilder.dewee.core.FeatureState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,12 +61,19 @@ import com.nextlevelbuilder.dewee.workspace.LoadState
 import com.nextlevelbuilder.dewee.workspace.Problem
 import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 
-/** What the workspace used, its spend caps and today's requests. Read only: nothing is changed or bought here. */
+/**
+ * What the workspace used, its spend caps and today's requests. An owner or admin changes the caps
+ * here; nothing is bought here.
+ */
 @Composable
-fun UsageScreen(session: WorkspaceSession, stores: MoreStores, onBack: () -> Unit) {
+fun UsageScreen(session: WorkspaceSession, stores: MoreStores, onSignIn: () -> Unit, onBack: () -> Unit) {
     val access by session.access.collectAsStateWithLifecycle()
     val shown by stores.usage.spend.shown.collectAsStateWithLifecycle()
     LaunchedEffect(stores) { if (stores.usage.spend.shown.value == null) stores.usage.spend.choose(UsageChoice()) }
+    var askSignIn by rememberSaveable { mutableStateOf(false) }
+    if (askSignIn) SignInAgainDialog(onDismiss = { askSignIn = false }, onSignIn = onSignIn)
+    val write = capsWriteState(access.capabilities)
+    SpendCapDialog(stores.spendCaps)
     val choice = shown?.choice ?: UsageChoice()
     MoreDetail(stringResource(R.string.more_usage), onBack) {
         ScrollingText {
@@ -73,7 +94,14 @@ fun UsageScreen(session: WorkspaceSession, stores: MoreStores, onBack: () -> Uni
             HorizontalDivider()
             Subheading(stringResource(R.string.more_caps))
             if (access.role.canManageWorkspace) {
-                Part(stores.usage.caps) { Caps(it) }
+                if (write == FeatureState.SCOPE_REQUIRED) {
+                    OutlinedButton(onClick = { askSignIn = true }) { Text(stringResource(R.string.cap_sign_in)) }
+                }
+                val editor = stores.spendCaps.takeIf { write == FeatureState.ON }
+                Part(stores.usage.caps) { Caps(it, editor) }
+                if (editor != null) {
+                    Button(onClick = editor::add) { Text(stringResource(R.string.cap_add)) }
+                }
             } else {
                 Supporting(stringResource(R.string.more_caps_admin_only))
             }
@@ -148,35 +176,34 @@ private fun Spend(usage: Usage, choice: UsageChoice, names: Map<String, String>,
 private fun rowName(row: UsageBreakdownRow, names: Map<String, String>): String =
     if (row.isUnattributed) stringResource(R.string.more_usage_unattributed) else names[row.key] ?: row.key
 
+/** Every cap, and for who may change them the two buttons of each; [editor] is null for who may not. */
 @Composable
-private fun Caps(caps: UsageCaps) {
+private fun Caps(caps: UsageCaps, editor: SpendCapStore?) {
     if (caps.policies.isEmpty()) {
         Supporting(stringResource(R.string.more_caps_none))
         return
     }
-    caps.policies.forEach { policy -> Cap(policy, caps.windowOf(policy)) }
+    caps.policies.forEach { policy ->
+        Cap(policy, caps.windowOf(policy))
+        if (editor == null) return@forEach
+        if (policy.followsAgentBudget) {
+            Supporting(stringResource(R.string.cap_agent_budget))
+            return@forEach
+        }
+        val name = capName(policy)
+        val change = stringResource(R.string.cap_change)
+        val remove = stringResource(R.string.cap_remove)
+        FlowRow(Modifier.outdented()) {
+            TextButton(onClick = { editor.edit(policy) }, modifier = Modifier.semantics { contentDescription = "$change: $name" }) { Text(change) }
+            TextButton(onClick = { editor.askRemove(policy) }, modifier = Modifier.semantics { contentDescription = "$remove: $name" }) { Text(remove) }
+        }
+    }
 }
 
 @Composable
 private fun Cap(policy: UsageCapPolicy, window: UsageCapWindow?) {
     val locale = appLocale()
-    val title = stringResource(
-        R.string.more_cap_title,
-        when (policy.window) {
-            "hour" -> stringResource(R.string.more_window_hour)
-            "day" -> stringResource(R.string.more_window_day)
-            "week" -> stringResource(R.string.more_window_week)
-            "month" -> stringResource(R.string.more_window_month)
-            else -> stringResource(R.string.more_window_other, policy.window)
-        },
-        when {
-            policy.agentId != null -> stringResource(R.string.more_cap_one_agent)
-            policy.modelId != null -> stringResource(R.string.more_cap_model, policy.modelId.orEmpty())
-            policy.providerId != null -> stringResource(R.string.more_cap_one_provider)
-            policy.providerType != null -> stringResource(R.string.more_cap_provider, policy.providerType.orEmpty())
-            else -> stringResource(R.string.more_cap_workspace)
-        },
-    )
+    val title = capTitle(policy)
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         policy.runOrigin?.let { Supporting(stringResource(runOrigin(it))) }
@@ -203,6 +230,41 @@ private fun Cap(policy: UsageCapPolicy, window: UsageCapWindow?) {
             wireInstantOrNull(window.windowEnd)?.let { Supporting(stringResource(R.string.more_cap_ends, formatUtc(it, locale))) }
         }
     }
+}
+
+/** When it counts over and what it covers. */
+@Composable
+internal fun capTitle(policy: UsageCapPolicy): String = stringResource(
+    R.string.more_cap_title,
+    windowName(policy.window),
+    when {
+        policy.agentId != null -> stringResource(R.string.more_cap_one_agent)
+        policy.modelId != null -> stringResource(R.string.more_cap_model, policy.modelId.orEmpty())
+        policy.providerId != null -> stringResource(R.string.more_cap_one_provider)
+        policy.providerType != null -> stringResource(R.string.more_cap_provider, policy.providerType.orEmpty())
+        else -> stringResource(R.string.more_cap_workspace)
+    },
+)
+
+@Composable
+internal fun windowName(window: String): String = when (window) {
+    "hour" -> stringResource(R.string.more_window_hour)
+    "day" -> stringResource(R.string.more_window_day)
+    "week" -> stringResource(R.string.more_window_week)
+    "month" -> stringResource(R.string.more_window_month)
+    else -> stringResource(R.string.more_window_other, window)
+}
+
+/** A cap named so that it can't be taken for another: what it covers, its runs and its limits. */
+@Composable
+internal fun capName(policy: UsageCapPolicy): String {
+    val locale = appLocale()
+    return listOfNotNull(
+        capTitle(policy),
+        policy.runOrigin?.let { stringResource(runOrigin(it)) },
+        policy.maxCostMicros?.let { formatMicros(it, locale) },
+        policy.maxTokens?.let { stringResource(R.string.more_tokens, formatCount(it, locale)) },
+    ).joinToString(" · ")
 }
 
 @Composable

@@ -21,6 +21,14 @@ enum RoomCopy {
         }
     }
 
+    static func listing(_ listing: RoomListing) -> String {
+        switch listing {
+        case .membersOnly: String(localized: "Members only", table: "Rooms")
+        case .workspace: String(localized: "Workspace", table: "Rooms")
+        case .unknown: String(localized: "Not known", table: "Rooms")
+        }
+    }
+
     static func history(_ history: RoomHistory) -> String {
         switch history {
         case .newOnly: String(localized: "Only new messages", table: "Rooms")

@@ -10,6 +10,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import com.nextlevelbuilder.dewee.core.InteractionChoice
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -78,6 +91,8 @@ private fun CaseContent(
     val stillOpen = case.state == InteractionState.PENDING && !expired
 
     var answer by rememberSaveable(case.id) { mutableStateOf("") }
+    // The picked option ids; they go back to the server and are never shown.
+    var picked by rememberSaveable(case.id) { mutableStateOf(listOf<String>()) }
     // Not saved: after the process died the case is read, and confirmed, again.
     var confirming by remember { mutableStateOf<CaseConfirm?>(null) }
     var changed by remember { mutableStateOf(false) }
@@ -111,7 +126,9 @@ private fun CaseContent(
         // Asking for more leaves the case open, so it can still be decided afterwards.
         val mayDecide = attempt == null ||
             (attempt.outcome == DecisionOutcome.Resolved && attempt.decision.decision == InteractionDecision.ASK_MORE)
-        if (stillOpen && mayDecide) CaseActions(case, offered, now, answer, onAnswer = { answer = it }, ask)
+        if (stillOpen && mayDecide) {
+            CaseActions(case, offered, now, answer, onAnswer = { answer = it }, picked, onPick = { picked = it }, ask)
+        }
         if (!stillOpen || attempt?.outcome == DecisionOutcome.Resolved) NextItem(features, AppRoute.Case(case.id), now, navigator)
         case.runId?.let(AppRoute::Run)?.takeIf { it.isValid }?.let { run ->
             OutlinedButton(onClick = { navigator.open(run) }) { Text(stringResource(R.string.case_open_run)) }
@@ -145,9 +162,41 @@ private fun CaseFacts(case: InteractionCase, agent: String, now: Instant) {
     riskLabel(case.risk)?.let { Fact(R.string.approval_risk, stringResource(it)) }
     case.deadlineAt?.let { Fact(R.string.case_deadline, relativeTime(it, now)) }
     if (case.state != InteractionState.PENDING) {
-        Fact(R.string.case_response, case.response.orEmpty())
+        // A choice is answered with option ids: their names are shown, or nothing.
+        val response = case.response.orEmpty()
+        Fact(R.string.case_response, if (case.isChoice) case.choice?.labels(response).orEmpty().joinToString(", ") else response)
         case.commandExecution?.let { Fact(R.string.case_execution, stringResource(executionText(it.outcome))) }
         Fact(R.string.case_result, case.executionResult.orEmpty())
+    }
+}
+
+/** The options of a private choice, one or several as the agent asked. */
+@Composable
+private fun ChoiceOptions(choice: InteractionChoice, picked: List<String>, onPick: (List<String>) -> Unit) {
+    if (choice.title.isNotBlank()) Text(choice.title, style = MaterialTheme.typography.titleMedium)
+    if (choice.body.isNotBlank()) Text(choice.body, style = MaterialTheme.typography.bodyLarge)
+    Text(
+        stringResource(if (choice.multi) R.string.case_choice_many else R.string.case_choice_one),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    Column(if (choice.multi) Modifier else Modifier.selectableGroup()) {
+        choice.options.forEach { option ->
+            val on = option.id in picked
+            val row = if (choice.multi) {
+                Modifier.toggleable(value = on, role = Role.Checkbox) { onPick(if (it) picked + option.id else picked - option.id) }
+            } else {
+                Modifier.selectable(selected = on, role = Role.RadioButton) { onPick(listOf(option.id)) }
+            }
+            Row(Modifier.fillMaxWidth().then(row).heightIn(min = 48.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (choice.multi) Checkbox(checked = on, onCheckedChange = null) else RadioButton(selected = on, onClick = null)
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(option.label, style = MaterialTheme.typography.bodyLarge)
+                    if (option.description.isNotBlank()) {
+                        Text(option.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -159,6 +208,8 @@ private fun CaseActions(
     now: Instant,
     answer: String,
     onAnswer: (String) -> Unit,
+    picked: List<String>,
+    onPick: (List<String>) -> Unit,
     ask: (InteractionDecision, String?) -> Unit,
 ) {
     when {
@@ -167,7 +218,16 @@ private fun CaseActions(
         case.mustChooseElsewhere(now) -> Notice(stringResource(R.string.case_choice_body), title = stringResource(R.string.case_choice_title))
         offered == InteractionActions() -> Notice(stringResource(R.string.case_no_action))
     }
-    if (offered.canRespond) {
+    val choice = case.choice?.takeIf { case.isChoice }
+    if (offered.canRespond && choice != null) {
+        // An option that is gone from the live case is no longer picked.
+        val selected = picked.filter { id -> choice.options.any { it.id == id } }
+        ChoiceOptions(choice, selected, onPick)
+        val response = choice.response(selected)
+        Button(onClick = { ask(InteractionDecision.RESPOND, response) }, enabled = response != null) {
+            Text(stringResource(R.string.case_send))
+        }
+    } else if (offered.canRespond) {
         DecisionTextField(
             value = answer,
             onChange = onAnswer,
@@ -213,7 +273,8 @@ private fun ConfirmCase(confirm: CaseConfirm, agent: String, onCancel: () -> Uni
         onConfirm = onConfirm,
         dismissLabel = stringResource(R.string.decision_cancel),
         onDismiss = onCancel,
-        exact = confirm.response ?: confirmedAction(confirm.read),
+        exact = confirm.response?.let { confirm.read.choice?.labels(it)?.joinToString("\n")?.ifEmpty { null } ?: it }
+            ?: confirmedAction(confirm.read),
         exactIsCommand = confirm.response == null && confirm.read.commandExecution != null,
         isDestructive = confirm.decision == InteractionDecision.DENY,
         secure = true,

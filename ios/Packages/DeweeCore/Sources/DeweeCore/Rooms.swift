@@ -12,6 +12,16 @@ public enum RoomStatus: String, WireEnum, CaseIterable {
     case unknown
 }
 
+/// Whether a group is kept to its members or marked for the workspace. The Gateway stores the mark;
+/// reading and writing need membership either way.
+public enum RoomListing: String, WireEnum, CaseIterable, Encodable {
+    case membersOnly = "private"
+    case workspace
+    case unknown
+
+    public static let choices: [RoomListing] = [.membersOnly, .workspace]
+}
+
 /// What a member may do in one room. Used only to choose what to show: the Gateway checks again.
 public enum RoomRole: String, WireEnum, CaseIterable {
     case owner, admin, member, viewer, suggest
@@ -39,6 +49,8 @@ public struct Room: Decodable, Equatable, Identifiable, Sendable {
     public let kind: RoomKind
     /// Empty for a direct message, which is named by the other person.
     public let name: String
+    public let topic: String
+    public let visibility: RoomListing
     public let status: RoomStatus
     public let role: RoomRole
     public let peerUserID: String?
@@ -52,7 +64,7 @@ public struct Room: Decodable, Equatable, Identifiable, Sendable {
     public var unread: Int { max(0, lastPublicSeq - lastReadPublicSeq) }
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, name, status, role, version
+        case id, kind, name, topic, visibility, status, role, version
         case peerUserID = "dm_peer_user_id"
         case lastPublicSeq = "last_public_seq"
         case lastReadPublicSeq = "last_read_public_seq"
@@ -66,6 +78,8 @@ public struct Room: Decodable, Equatable, Identifiable, Sendable {
         id = try container.decodeID(.id)
         kind = try container.decode(RoomKind.self, forKey: .kind)
         name = container.readable(String.self, .name) ?? ""
+        topic = container.readable(String.self, .topic) ?? ""
+        visibility = container.readable(RoomListing.self, .visibility) ?? .unknown
         status = container.readable(RoomStatus.self, .status) ?? .unknown
         role = container.readable(RoomRole.self, .role) ?? .unknown
         peerUserID = container.readable(String.self, .peerUserID)

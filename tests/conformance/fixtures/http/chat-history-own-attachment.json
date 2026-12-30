@@ -1,0 +1,23 @@
+{
+  "session_key": "agent:assistant:app:direct:usr_synthetic_0001-s1",
+  "cursor": "c1",
+  "next_cursor": "c1",
+  "reset": false,
+  "messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "content": "Tóm tắt tệp này",
+      "created_at": "2026-12-29T00:00:00Z",
+      "attachments": [
+        {
+          "filename": "Báo cáo Q4.pdf",
+          "mime_type": "application/pdf",
+          "kind": "document",
+          "size": 2048,
+          "path": "/v1/files/~ref/synthetic-sealed-reference/attachment"
+        }
+      ]
+    }
+  ]
+}
