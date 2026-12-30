@@ -30,6 +30,8 @@ public struct RunStep: Equatable, Identifiable, Sendable {
 public struct RunView: Equatable, Sendable {
     public let steps: [RunStep]
     public let state: RunState
+    /// The run's trace, when the server named one.
+    public let traceID: String?
 
     /// Items carry no call id, so a result belongs to the earliest call of the same tool that still
     /// waits for one. Items are recorded in order, so this is exact unless one tool runs in parallel
@@ -79,6 +81,7 @@ public struct RunView: Equatable, Sendable {
         }
         self.steps = steps
         state = run
+        traceID = timeline.traceID
     }
 
     private static func runState(_ status: String?) -> RunState {

@@ -219,14 +219,27 @@ public struct RunTimeline: Decodable, Equatable, Sendable {
     public let runID: String
     public let items: ReadableList<RunTimelineItem>
     public let hasMore: Bool
+    /// The run's trace, named only when this sign-in may read it.
+    public let traceID: String?
 
     enum CodingKeys: String, CodingKey {
         case items
+        case traceID = "trace_id"
         case runID = "run_id"
         case hasMore = "has_more"
     }
 
-    public init(runID: String, items: [RunTimelineItem], hasMore: Bool) {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        runID = try container.decode(String.self, forKey: .runID)
+        items = try container.decode(ReadableList<RunTimelineItem>.self, forKey: .items)
+        hasMore = try container.decode(Bool.self, forKey: .hasMore)
+        // Anything but a trace id is no link, and never hides the steps.
+        traceID = container.readable(String.self, .traceID).flatMap { UUID(uuidString: $0) == nil ? nil : $0.lowercased() }
+    }
+
+    public init(runID: String, items: [RunTimelineItem], hasMore: Bool, traceID: String? = nil) {
+        self.traceID = traceID
         self.runID = runID
         self.items = ReadableList(items)
         self.hasMore = hasMore
