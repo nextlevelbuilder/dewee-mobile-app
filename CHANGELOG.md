@@ -11,12 +11,12 @@ iOS and Android:
 - Pause all and Resume with today's spend and daily limit.
 - Group and direct messages.
 - The AI consent names the processor and asks again when it changes.
-- Gateway client relay contract `2026-12-29`.
-
-Android:
-
-- Spend limits: owners and admins add, change and remove them, confirming a removal by name.
+- Spend caps, which only limit spending: owners and admins add, change and remove them,
+  confirming a removal by name. Nothing is sold.
 - Adding a document to an agent's knowledge, for yourself or, as owner or admin, for the team.
+  The AI consent is asked before the first one.
 - A file you attached to a chat can be opened or saved again while the server keeps it.
 - Private choices are answered in the app, by their names.
 - A run links to its full trace.
+- Owners and admins change a group's name, topic and visibility.
+- Gateway client relay contract `2026-12-29`.

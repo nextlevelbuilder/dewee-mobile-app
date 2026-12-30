@@ -10,7 +10,7 @@ THEO DÕI CÔNG VIỆC
 Xem các công việc của bạn và trạng thái hiện tại, mở từng việc để xem chi tiết và dừng việc đang chạy của mình khi không nên tiếp tục. Nếu vai trò của bạn cho phép, bạn còn xem được công việc của các nhóm.
 
 NẮM RÕ MỨC SỬ DỤNG
-Nếu vai trò của bạn cho phép, hãy xem không gian làm việc đã dùng bao nhiêu và các giới hạn đang áp dụng. Ứng dụng chỉ hiển thị, không bán gì cả.
+Nếu vai trò của bạn cho phép, hãy xem không gian làm việc đã dùng bao nhiêu và các giới hạn đang áp dụng. Chủ sở hữu và quản trị viên có thể đặt, đổi hoặc xoá hạn mức chi tiêu; hạn mức chỉ giới hạn việc chi. Ứng dụng không bán gì cả.
 
 BẠN CHỌN ĐIỀU AI ĐƯỢC ĐỌC
 Trước khi tin nhắn đầu tiên trong một không gian làm việc được gửi đi, Dewee giải thích rằng một mô hình AI sẽ đọc tin nhắn và xin phép bạn. Bạn có thể đổi câu trả lời bất cứ lúc nào trong mục Thêm, phần Quyền riêng tư và AI.

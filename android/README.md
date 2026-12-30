@@ -164,6 +164,10 @@ before the server offered `collab` to phones is offered to sign in again.
 - A draft keeps its words together with who may read them, so a private one is never offered again as
   a public one.
 - The first message that agents can read asks for the same AI data consent as a chat.
+- An owner or admin changes a group's name, topic and visibility (`rooms/update`, never for a direct
+  message). Only changed fields are sent with the room's `version`, so a change made meanwhile is
+  refused and shown instead of being overwritten. Visibility is stored by the Gateway; reading and
+  writing need membership either way, and the screen says so.
 
 ## More
 
@@ -193,7 +197,7 @@ pages for privacy, support and account deletion. Stores are in `more/`, screens 
   the limit of one agent's own budget is not edited here.
 - With `document_create`, a member adds a document to an agent's knowledge (`more/NewDocumentStore`),
   also without permission to browse it; only an owner or admin may share it with the team. The draft
-  and its `Idempotency-Key` are kept until the server answers.
+  and its `Idempotency-Key` are kept until the server answers. The first one asks for the AI consent.
 - Revoking a device or its access is confirmed by name and keeps one idempotency key until the
   server answers. After an unknown outcome the list is read first, and the revoke can be repeated
   only with the same key and only while the item is still listed.
