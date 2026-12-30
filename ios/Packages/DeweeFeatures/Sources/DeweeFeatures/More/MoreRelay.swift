@@ -29,6 +29,9 @@ public protocol MoreRelay: Sendable {
     func knowledgeDocument(
         workspaceID: String, documentID: String, tokens: AccessTokenProviding
     ) async throws -> KnowledgeDocument
+    func createKnowledgeDocument(
+        workspaceID: String, _ draft: KnowledgeDocumentDraft, idempotencyKey: String, tokens: AccessTokenProviding
+    ) async throws -> KnowledgeDocument
     func searchKnowledge(
         workspaceID: String, query: String, limit: Int?, tokens: AccessTokenProviding
     ) async throws -> KnowledgeSearchResults

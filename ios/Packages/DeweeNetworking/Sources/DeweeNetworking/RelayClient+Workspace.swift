@@ -53,6 +53,22 @@ extension RelayClient {
         return envelope.document
     }
 
+    /// `POST /workspaces/{id}/knowledge/documents`: adds one text document. The server chooses its path.
+    /// The same request with the same key answers with the first result.
+    public func createKnowledgeDocument(
+        workspaceID: String, _ draft: KnowledgeDocumentDraft, idempotencyKey: String, tokens: AccessTokenProviding
+    ) async throws -> KnowledgeDocument {
+        guard RelayInput.isPrintable(draft.agentID, maxLength: 128), draft.isSendable else {
+            throw RelayError.invalidInput("document")
+        }
+        try RelayInput.checkIdempotencyKey(idempotencyKey)
+        let envelope: KnowledgeDocumentEnvelope = try await send(RelayCall(
+            method: "POST", path: ["workspaces", workspaceID, "knowledge", "documents"],
+            body: try JSONEncoder().encode(draft), idempotencyKey: idempotencyKey
+        ), tokens: tokens)
+        return envelope.document
+    }
+
     /// `GET /workspaces/{id}/knowledge/entities`
     public func knowledgeEntities(
         workspaceID: String, query: String? = nil, limit: Int? = nil, tokens: AccessTokenProviding

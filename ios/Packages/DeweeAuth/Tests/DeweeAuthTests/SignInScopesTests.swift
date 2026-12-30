@@ -49,6 +49,14 @@ final class SignInScopesTests: XCTestCase {
         XCTAssertNil(SignInScope(rawValue: "computer"), "the phone never asks to be a controlled computer")
     }
 
+    func testTheWriteScopesAreAskedForOnlyWhereMetaNamesThem() throws {
+        let writes = try supports(#"{"knowledge_write":true}"#)
+        XCTAssertEqual(SignInScopes.request(supports: writes, remembered: []), SignInScopes.base + [.knowledgeWrite])
+        XCTAssertEqual(SignInScope.knowledgeWrite.rawValue, "knowledge_write")
+        let off = try supports(#"{"knowledge_write":"true"}"#)
+        XCTAssertEqual(SignInScopes.request(supports: off, remembered: []), SignInScopes.base)
+    }
+
     func testAServerThatCanPauseIsAskedForTheScopeThatPausingNeeds() throws {
         let first = try supports(#"{"workspace_search":true,"automation_controls":true}"#)
         XCTAssertEqual(

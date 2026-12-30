@@ -13,7 +13,9 @@ public enum MoreEntry: String, CaseIterable, Hashable, Identifiable, Sendable {
         let capabilities = context.capabilities
         switch self {
         case .search: return capabilities.state(of: .search)
-        case .knowledge: return capabilities.state(of: .knowledge)
+        case .knowledge:
+            // Someone who may not browse the documents may still add one.
+            return capabilities.documentCreate.isUsable ? .on : capabilities.state(of: .knowledge)
         // Reading the agents one may chat with is part of chat; the `agents` group is about creating them.
         case .agents: return capabilities.state(of: .chat)
         case .connectors: return capabilities.state(of: .connectors)
