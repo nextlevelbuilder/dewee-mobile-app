@@ -1,0 +1,31 @@
+{
+  "source": {
+    "binding_id": "00000000-0000-4000-8000-000000000005",
+    "name": "n",
+    "kind": "calendar",
+    "scope": "personal",
+    "title": "Lịch của tôi",
+    "source": "google"
+  },
+  "snapshot_at": "2026-12-29T09:00:00Z",
+  "from": "2026-12-29T00:00:00Z",
+  "to": "2027-01-05T00:00:00Z",
+  "truncated": false,
+  "events": [
+    {
+      "title": "Họp nhóm",
+      "start": "2026-12-30T02:00:00Z",
+      "end": "2026-12-30T03:00:00Z",
+      "all_day": false,
+      "location": "Phòng 2",
+      "attendees_count": 4
+    },
+    {
+      "title": "Nghỉ lễ",
+      "start": "2027-01-01",
+      "end": "2027-01-02",
+      "all_day": true,
+      "attendees_count": 0
+    }
+  ]
+}

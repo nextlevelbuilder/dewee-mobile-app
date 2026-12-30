@@ -38,6 +38,8 @@ import com.nextlevelbuilder.dewee.core.Workspace
 import com.nextlevelbuilder.dewee.more.MoreEntry
 import com.nextlevelbuilder.dewee.more.moreEntries
 import com.nextlevelbuilder.dewee.navigation.AccountRoute
+import com.nextlevelbuilder.dewee.navigation.AppRoute
+import com.nextlevelbuilder.dewee.ui.automation.AutomationEntry
 import com.nextlevelbuilder.dewee.navigation.MoreRoute
 import com.nextlevelbuilder.dewee.ui.ConfirmDialog
 import com.nextlevelbuilder.dewee.ui.FailureBanner
@@ -67,6 +69,9 @@ fun MoreScreen(graph: AppGraph, state: WorkspaceStore.State<WorkspaceFeatures>) 
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).semantics { heading() },
         )
         notice?.let { FailureBanner(stringResource(it), requestId = null, actionLabel = null, onAction = null) }
+        if (open != null) {
+            Column(Modifier.padding(horizontal = 16.dp)) { AutomationEntry(open) { graph.navigator.open(AppRoute.Automations) } }
+        }
         SectionHeading(R.string.more_account)
         Account(state.account, graph.workspaces::refresh)
         HorizontalDivider()
@@ -130,10 +135,13 @@ private val MoreEntry.title: Int
     get() = when (route) {
         MoreRoute.Search -> R.string.more_search
         MoreRoute.Agents -> R.string.more_agents
-        MoreRoute.Knowledge, is MoreRoute.Document -> R.string.more_knowledge
+        MoreRoute.Knowledge, is MoreRoute.Document, MoreRoute.Entities -> R.string.more_knowledge
         MoreRoute.Usage -> R.string.more_usage
-        MoreRoute.Connectors -> R.string.more_connectors
+        MoreRoute.Connectors, is MoreRoute.Connector, MoreRoute.Skills -> R.string.more_connectors
+        MoreRoute.Sources, is MoreRoute.Source -> R.string.sources_title
+        MoreRoute.Activity, is MoreRoute.Trace -> R.string.activity_title
         MoreRoute.Devices -> R.string.more_devices
+        MoreRoute.DevBoxes, is MoreRoute.DevBox -> R.string.devbox_title
         MoreRoute.Features -> R.string.more_features
     }
 
@@ -142,10 +150,13 @@ private val MoreEntry.body: Int
     get() = when (route) {
         MoreRoute.Search -> R.string.more_search_body
         MoreRoute.Agents -> R.string.more_agents_body
-        MoreRoute.Knowledge, is MoreRoute.Document -> R.string.more_knowledge_body
+        MoreRoute.Knowledge, is MoreRoute.Document, MoreRoute.Entities -> R.string.more_knowledge_body
         MoreRoute.Usage -> R.string.more_usage_body
-        MoreRoute.Connectors -> R.string.more_connectors_body
+        MoreRoute.Connectors, is MoreRoute.Connector, MoreRoute.Skills -> R.string.more_connectors_body
+        MoreRoute.Sources, is MoreRoute.Source -> R.string.sources_title_body
+        MoreRoute.Activity, is MoreRoute.Trace -> R.string.activity_title_body
         MoreRoute.Devices -> R.string.more_devices_body
+        MoreRoute.DevBoxes, is MoreRoute.DevBox -> R.string.devbox_more_body
         MoreRoute.Features -> R.string.more_features_body
     }
 

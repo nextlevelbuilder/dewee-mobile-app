@@ -116,5 +116,5 @@ private fun ShellTab.lists(route: AppRoute): Boolean = when (this) {
     ShellTab.CHATS -> route is AppRoute.Chat
     ShellTab.INBOX -> route is AppRoute.Approval || route is AppRoute.Case
     ShellTab.TASKS -> route is AppRoute.Task || route is AppRoute.TeamTask
-    ShellTab.MORE -> route is MoreRoute && route !is MoreRoute.Document || route is AccountRoute && route != AccountRoute.Licences
+    ShellTab.MORE -> route is MoreRoute && !route.isNested || route is AccountRoute && route != AccountRoute.Licences
 }

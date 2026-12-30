@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/automation.schema.json",
+  "title": "GET /api/client/v1/workspaces/{id}/automation/status and the pause-all and resume answers",
+  "description": "can_manage is a permission and is never assumed. cap_known false means the daily limit is unknown, never unlimited. running and spend are absent from a write's answer. Unknown categories are tolerated.",
+  "type": "object",
+  "required": [
+    "active",
+    "paused_at",
+    "partial_failure",
+    "can_manage",
+    "coverage",
+    "totals",
+    "categories"
+  ],
+  "properties": {
+    "active": {
+      "type": "boolean"
+    },
+    "paused_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "partial_failure": {
+      "type": "boolean"
+    },
+    "can_manage": {
+      "type": "boolean"
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "totals": {
+      "type": "object",
+      "required": [
+        "paused",
+        "failed",
+        "restored",
+        "skipped_modified",
+        "restore_failed"
+      ],
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "categories": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "running",
+          "paused",
+          "cancelled"
+        ],
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "running": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "spend": {
+      "type": "object",
+      "required": [
+        "today_usd",
+        "daily_cap_usd",
+        "cap_known",
+        "budget_paused"
+      ],
+      "properties": {
+        "today_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "daily_cap_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "cap_known": {
+          "type": "boolean"
+        },
+        "budget_paused": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "state": {
+      "type": "object",
+      "required": [
+        "active",
+        "partial_failure",
+        "can_manage",
+        "coverage",
+        "totals",
+        "categories"
+      ],
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "paused_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "partial_failure": {
+          "type": "boolean"
+        },
+        "can_manage": {
+          "type": "boolean"
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "totals": {
+          "type": "object",
+          "required": [
+            "paused",
+            "failed",
+            "restored",
+            "skipped_modified",
+            "restore_failed"
+          ],
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "categories": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "running",
+              "paused",
+              "cancelled"
+            ]
+          }
+        },
+        "running": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "spend": {
+          "type": "object",
+          "required": [
+            "cap_known",
+            "budget_paused"
+          ],
+          "properties": {
+            "today_usd": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "daily_cap_usd": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cap_known": {
+              "type": "boolean"
+            },
+            "budget_paused": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "pause-request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    }
+  }
+}

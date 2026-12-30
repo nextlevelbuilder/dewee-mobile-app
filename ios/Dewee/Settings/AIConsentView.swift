@@ -1,3 +1,4 @@
+import DeweeCore
 import SwiftUI
 
 /// The one-screen question asked before the first message in a workspace leaves the device.
@@ -5,6 +6,8 @@ import SwiftUI
 /// "Not now" keeps it in the composer and sends nothing.
 struct AIConsentView: View {
     let workspaceName: String?
+    /// Who the data goes to, when the server says.
+    var processor: AIProcessor?
     let allow: () -> Void
     let decline: () -> Void
 
@@ -34,6 +37,9 @@ struct AIConsentView: View {
                     .font(.body)
                     .foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                if let processor {
+                    AIProcessorNames(processor: processor)
+                }
                 Text("You can change this at any time in More, under Privacy and AI.")
                     .font(.body)
                     .foregroundStyle(theme.inkSecondary)

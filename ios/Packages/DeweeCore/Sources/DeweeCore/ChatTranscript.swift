@@ -90,6 +90,19 @@ public struct ChatTranscript: Equatable, Sendable {
         local.append(ChatMessage(id: nextLocalID(), role: .assistant, content: "", delivery: .streaming))
     }
 
+    /// Opens an empty streaming reply that no message of the person asked for, such as the one
+    /// after a setup card was answered.
+    public mutating func beginReply() {
+        local.append(ChatMessage(id: nextLocalID(), role: .assistant, content: "", delivery: .streaming))
+    }
+
+    /// Ends such a reply without an answer: what arrived stays, marked, and no message of the
+    /// person is touched.
+    public mutating func failReply() {
+        guard let index = local.lastIndex(where: { $0.delivery == .streaming }) else { return }
+        if local[index].content.isEmpty { local.remove(at: index) } else { local[index].delivery = .notConfirmed }
+    }
+
     /// Applies one stream event and the files that came with it to the open reply.
     public mutating func apply(_ update: ChatStreamUpdate) {
         if !update.files.isEmpty, let index = local.lastIndex(where: { $0.delivery == .streaming }) {

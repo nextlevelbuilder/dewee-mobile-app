@@ -53,4 +53,13 @@ class SignInScopesTest {
         assertEquals(SignInScopes.BASE, SignInScopes.request(supports("""{"devbox_control":true}"""), emptySet()))
         assertEquals(SignInScopes.BASE + "collab", SignInScopes.request(supports("""{"collab_mobile":true}"""), emptySet()))
     }
+
+    @Test
+    fun aServerWithPauseAllIsAskedForWorkspaceControlsOnce() {
+        val supports = RelaySupports(workspaceSearch = true, automationControls = true)
+        for (seen in listOf(emptySet(), setOf(KnownServer.WORKSPACE_CONTROLS))) {
+            assertEquals(1, SignInScopes.request(supports, seen).count { it == KnownServer.WORKSPACE_CONTROLS })
+        }
+        assertFalse(KnownServer.WORKSPACE_CONTROLS in SignInScopes.request(RelaySupports(workspaceSearch = true), emptySet()))
+    }
 }

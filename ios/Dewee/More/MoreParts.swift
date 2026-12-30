@@ -95,15 +95,17 @@ struct LiveReadRows<Value: Sendable, Content: View>: View {
 struct EmptyNote: View {
     let title: LocalizedStringKey
     var message: LocalizedStringKey?
+    /// The string catalog of the title and message; nil is the app's own.
+    var table: String?
     @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
+            Text(title, tableName: table)
                 .font(.body.weight(.medium))
                 .foregroundStyle(theme.ink)
             if let message {
-                Text(message)
+                Text(message, tableName: table)
                     .font(.callout)
                     .foregroundStyle(theme.inkSecondary)
             }

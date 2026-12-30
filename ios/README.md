@@ -12,11 +12,11 @@ debug builds only; signing and store work are owner gates (see `docs/RELEASE.md`
 | `Config/Debug.xcconfig` | Run and test. Put the staging relay in an untracked `Config/Local.xcconfig`; never point it at production. |
 | `Config/Release.xcconfig` | Archives. Its server comes from an untracked `Config/Release.local.xcconfig`; `Local.xcconfig` is not read. |
 | `Config/check-release-config.sh` | Build phase that stops an archive whose server settings cannot work, such as a placeholder host. |
-| `Packages/DeweeCore` | Wire models (meta, workspaces, capabilities, error envelope, chat stream events, sessions, chat history, abort), design tokens, the chat transcript reducer, the Markdown/code-fence splitter and the per-chat draft store. Tolerant of unknown fields; unknown capability states fail closed. `DeweeTestSupport` loads `tests/conformance/`. |
+| `Packages/DeweeCore` | Wire models (group and direct messages, meta, workspaces, capabilities, error envelope, chat stream events, sessions, chat history, abort), design tokens, the chat transcript reducer, the Markdown/code-fence splitter and the per-chat draft store. Tolerant of unknown fields; unknown capability states fail closed. `DeweeTestSupport` loads `tests/conformance/`. |
 | `Packages/DeweeNetworking` | `RelayClient` over `URLSession` (ephemeral, no cache), `X-Request-Id` + W3C `traceparent` on every call, typed `RelayError` with request id, byte-level SSE parser. |
 | `Packages/DeweeAuth` | PKCE S256, `ASWebAuthenticationSession` (https callback, iOS 17.4+), Keychain store (`AfterFirstUnlockThisDeviceOnly`, no sync), single-flight refresh `AuthSession`, revoke on sign-out, `SessionScope`. |
-| `Packages/DeweeFeatures` | Everything between the relay client and the views, compiled and tested on Linux too. `Shell/`: `WorkspaceShell` (account, workspaces, the open one), `OpenWorkspace` (one `WorkspaceContext`, feature flags and the feature stores that live and end with it), routes, `LiveRead`. `Inbox/` and `Tasks/`: the stores and decision rules of those tabs. `Work/`: `DecisionReview`, the one way an answer is sent: read again right before sending, never sent twice as new, checked live when its outcome is unknown. `Chat/`: the chats store, one conversation, attachments, delivered files, run status, Markdown, suggestions and the answer report. `More/`: which entries More offers, usage and spend caps, devices and revocation, knowledge, workspace search, connectors, feature flags, account deletion and the diagnostics text. |
-| `Dewee/` | App: four tabs, Chats, Inbox, Tasks and More, as a tab bar, or at regular width a `NavigationSplitView` with the tab's list beside what is open (`StepLink` rows, one `ShellNavigator` path for both layouts), EN/VI String Catalog, empty/offline/error states. `Shell/`: tabs and navigation, `WorkspaceGate` (every state before a workspace is usable, and one sentence for a feature that is not on), the privacy cover shown while the app is inactive. `Inbox/`: what needs an answer, one approval, one agent request, own requests decided recently. `Tasks/`: own tasks, one task and its stop, team tasks and their review, one run. `Work/`: the routes and decision views both share. `Settings/`, the first screen of More: account (person, server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support with the details to copy, and the AI consent prompt. `More/`: search, knowledge, agents, connectors, usage, devices, workspace features, account deletion, about and licence. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, agent choice, photos and files, delivered files in Quick Look, Markdown, history, stop, retry, per-chat drafts, "Report this answer". |
+| `Packages/DeweeFeatures` | Everything between the relay client and the views, compiled and tested on Linux too. `Shell/`: `WorkspaceShell` (account, workspaces, the open one), `OpenWorkspace` (one `WorkspaceContext`, feature flags and the feature stores that live and end with it), routes, `LiveRead`. `Inbox/` and `Tasks/`: the stores and decision rules of those tabs. `Work/`: `DecisionReview`, the one way an answer is sent: read again right before sending, never sent twice as new, checked live when its outcome is unknown. `Chat/`: the chats store, one conversation, attachments, delivered files, run status, Markdown, suggestions and the answer report. `More/`: which entries More offers, usage and spend caps, devices and revocation, knowledge, workspace search, connectors, feature flags, account deletion and the diagnostics text. `DevBox/`: the DevBox list, wake, sleep and stop. |
+| `Dewee/` | App: four tabs, Chats, Inbox, Tasks and More, as a tab bar, or at regular width a `NavigationSplitView` with the tab's list beside what is open (`StepLink` rows, one `ShellNavigator` path for both layouts), EN/VI String Catalog, empty/offline/error states. `Shell/`: tabs and navigation, `WorkspaceGate` (every state before a workspace is usable, and one sentence for a feature that is not on), the privacy cover shown while the app is inactive. `Inbox/`: what needs an answer, one approval, one agent request, own requests decided recently. `Tasks/`: own tasks, one task and its stop, team tasks and their review, one run. `Work/`: the routes and decision views both share. `Settings/`, the first screen of More: account (person, server and workspaces of the sign-in, sign out confirmed by name), Privacy and AI, Help and support with the details to copy, and the AI consent prompt. `More/`: search, knowledge, agents, connectors, usage, devices, workspace features, account deletion, about and licence. `DevBox/`: DevBox list, one box and its tasks, the controls. `Chat/`: Super Agent chat gated on the workspace's `chat` capability (anything but `on` stays closed), own chats list, agent choice, photos and files, delivered files in Quick Look, Markdown, history, stop, retry, per-chat drafts, "Report this answer". |
 | `DeweeTests/` | Hosted unit tests: server states, sign-in and sign-out (drafts, AI answers and account deletion belong to one sign-in), bundled config, tokens, Vietnamese catalog, Keychain round trip, navigation between tabs. Stores and rules are tested in the packages. `Screens/` renders the app with synthetic data (below). |
 
 Tests read the shared synthetic fixtures in `tests/conformance/fixtures/` in place.
@@ -98,6 +98,40 @@ type is passive (pictures, PDF, plain text), and its copy is removed when it is 
 exact text, with nothing from the chat in it unless the person adds it, then copies it and opens the
 support page or hands it to the share sheet. Suggestions follow fixed local rules; no model is called.
 
+## Setup cards and how a reply ended
+
+A setup card (`dewee.ui-action.v1`) is answered only as `GET actions?session_key=` lists it, never as
+a stream showed it. A question, a command preview, a connection test and a file request have fields;
+every other kind, and a card with a field this app does not know, is read-only and links to the chat
+on the server's console. The app never sends a password or a key. An answer is sent once per press;
+when its outcome is unknown the card is read again before the person may decide. The agent then gets
+the answer in a chat turn with `setup_action_id` and no message, and that turn is offered again only
+while the list says `continuation_owed`. Answering waits for the same AI consent as a message.
+
+A reply followed without its stream says how it ended only from `last_run` of the same `run_id`
+(`session_last_run`). Without it the app says it cannot tell, never that the reply finished.
+
+## Background work
+
+On a server whose `/meta` names `automation_controls`, every tab (and a chat on a phone) has one button
+for the workspace's background work: its state, today's spend and daily limit, and Pause all or Resume.
+It is not shown while the workspace has the controls switched off. A member reads; owners and admins
+change. A pause is asked once. Each action gets a new idempotency key; after an unclear answer the state
+is read, and only "Try again" repeats the request with the same key. A limit the server could not read is
+never shown as no limit.
+
+## Group and direct messages
+
+Under Chats, where the workspace reports `collab` as `on`; agents take part only with its
+`agent_adapter` child. A sign-in made before the server offered `collab` to phones says to sign in
+again. An open room is read once and then followed with `sync` every 3 seconds while it is on screen
+and the app is in front, backing off to 30 seconds while the server cannot answer. Messages are kept
+in memory only: leaving the room drops them, and lost access, an expired cursor (410) or a changed
+`policy_epoch` purges them before anything is read again. Drafts are kept in memory only too, since a
+restored one could lose whom it was meant for. A send whose outcome is unknown is retried only as the
+same message with the same `client_message_id`, after looking whether it arrived. A public message in a
+group with agents asks for the AI consent first.
+
 ## Shell
 
 `WorkspaceShell` reads the account, the workspaces and the open workspace's capabilities once and
@@ -107,7 +141,8 @@ every store of the open workspace. A feature store conforms to `WorkspaceStore` 
 `open.store { ... }`; a screen opens another one with `ShellNavigator.open(_:)`. A new sign-in asks
 for the scopes of `SignInScopes`: a fixed set every server knows; `devices` and `search` where `/meta`
 offers workspace search; `actions`, `devbox`, `devbox_control` and `collab` where `/meta` names them
-(`setup_actions`, `devbox`, `devbox_control`, `collab_mobile`); and `workspace_controls`, `agents` and
+(`setup_actions`, `devbox`, `devbox_control`, `collab_mobile`); `workspace_controls` also where `/meta`
+names `automation_controls`; and `workspace_controls`, `agents` and
 `activity`, which `/meta` does not speak of, once this server has reported those features
 (`KnownServerScopes`). A
 sign-in without a scope says so on the screens that need it until the person signs out and in again, so
@@ -139,11 +174,35 @@ is never sent again by itself. Deletion works without a workspace; signed out, t
 to `https://dewee.sh/delete-account`. The details in Help and support are built by `DiagnosticsText`
 from named facts only: no token, email, name, workspace name or message.
 
+DevBoxes (`devbox`) lists boxes, one box and its recent tasks; reading never wakes one. Wake, sleep
+and stop show only with `devbox_control` and a box that says `can_control`. Each press is sent once
+with the box's `revision`, also after a refused token. Running work is interrupted only after the
+person confirms a `devbox_tasks_running` answer. After a refusal or an unknown result the box is read
+again before anything is offered, and a woken box is read every 5 seconds until it is ready or
+failed, for up to 10 minutes while its screen is up.
+Owners and admins create agents and change their tools and human oversight from Agents. Each of these
+may wait for approval: the request is kept with its idempotency key and sent again with the approval
+id once the case is approved, and nothing is reported done before the server says so. Waiting requests
+are held in memory only; after a relaunch the approval stays in the inbox and the change is sent anew.
+The client API has no read of the current oversight settings, so the app saves over an unset one and
+asks before replacing anything else.
+
+Signing a connector in again, connecting Google and choosing a spreadsheet happen in the system
+browser. A console link is opened only on `meta.console_origin`, Google sign-in only on
+`accounts.google.com`, and every link only over HTTPS. What happened is read from the server when the
+person comes back.
+
+Installed skills and the activity log are read-only; activity rows open their trace. Knowledge links
+to the people, places and things it names.
+
 ## AI consent
 
 Before the first message in a workspace leaves the device, one screen explains in plain words that
 what the person types and the files they add are sent to the AI model their workspace uses. "Allow and send" sends the
-message already written; "Not now" keeps it in the composer and sends nothing. The answer is kept
+message already written; "Not now" keeps it in the composer and sends nothing. When the server names the workspace's AI processor
+(`ai_processor` in the capabilities, with any fallbacks), the screen and Privacy and AI name them, and
+say there are others they cannot name with `other_providers`; otherwise nobody is named. A yes covers
+the processors named when it was given, so a new name, or `other_providers` appearing, asks again. The answer is kept
 per workspace and server, can be changed in More under Privacy and AI, and is removed with the
 drafts when the sign-in ends, so the next account on the device is asked again. The account id
 from `GET /me` guards the same boundary: when a sign-in turns out to belong to someone else than the

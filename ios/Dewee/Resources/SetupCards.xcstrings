@@ -1,0 +1,1006 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "A workspace policy does not allow this." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chính sách của workspace không cho phép việc này."
+          }
+        }
+      }
+    },
+    "Accepted: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chấp nhận: %@"
+          }
+        }
+      }
+    },
+    "Answer: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trả lời: %@"
+          }
+        }
+      }
+    },
+    "Cancelled" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hủy"
+          }
+        }
+      }
+    },
+    "Channel pairing" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép nối kênh"
+          }
+        }
+      }
+    },
+    "Check again" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra lại"
+          }
+        }
+      }
+    },
+    "Checking whether your answer arrived…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang kiểm tra câu trả lời đã đến chưa…"
+          }
+        }
+      }
+    },
+    "Checks the connection to %@." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra kết nối tới %@."
+          }
+        }
+      }
+    },
+    "Choose files" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn tệp"
+          }
+        }
+      }
+    },
+    "Choose photos" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn ảnh"
+          }
+        }
+      }
+    },
+    "Command preview" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem trước lệnh"
+          }
+        }
+      }
+    },
+    "Command: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lệnh: %@"
+          }
+        }
+      }
+    },
+    "Confirm command" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xác nhận lệnh"
+          }
+        }
+      }
+    },
+    "Connection test" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra kết nối"
+          }
+        }
+      }
+    },
+    "Dewee can't tell how this reply ended. Check the messages above before you ask again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dewee không biết câu trả lời này kết thúc ra sao. Hãy xem các tin nhắn phía trên trước khi hỏi lại."
+          }
+        }
+      }
+    },
+    "Dewee couldn't check for questions from the agent." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dewee chưa kiểm tra được câu hỏi từ agent."
+          }
+        }
+      }
+    },
+    "Dewee couldn't take this answer. Check it, and leave out passwords and keys." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dewee không nhận được câu trả lời này. Hãy xem lại và bỏ mật khẩu hoặc khóa nếu có."
+          }
+        }
+      }
+    },
+    "Dewee didn't confirm your answer, and the card couldn't be read again. Check before you answer." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dewee chưa xác nhận câu trả lời của bạn và chưa đọc lại được thẻ. Hãy kiểm tra trước khi trả lời."
+          }
+        }
+      }
+    },
+    "Dewee didn't confirm your answer, and the card is still open. You can send it again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dewee chưa xác nhận câu trả lời của bạn và thẻ vẫn đang mở. Bạn có thể gửi lại."
+          }
+        }
+      }
+    },
+    "Dewee on the web has the details." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dewee trên web có thông tin chi tiết."
+          }
+        }
+      }
+    },
+    "Didn't succeed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thành công"
+          }
+        }
+      }
+    },
+    "Don't run it" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không chạy lệnh"
+          }
+        }
+      }
+    },
+    "Don't type passwords or keys here." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đừng nhập mật khẩu hoặc khóa ở đây."
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xong"
+          }
+        }
+      }
+    },
+    "Expired" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hết hạn"
+          }
+        }
+      }
+    },
+    "File request" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu gửi tệp"
+          }
+        }
+      }
+    },
+    "Finish this one in Dewee on the web." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy hoàn tất mục này trong Dewee trên web."
+          }
+        }
+      }
+    },
+    "Giving your answer to the agent…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang chuyển câu trả lời cho agent…"
+          }
+        }
+      }
+    },
+    "In progress" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang diễn ra"
+          }
+        }
+      }
+    },
+    "Incoming messages are not confirmed yet." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xác nhận được tin nhắn đến."
+          }
+        }
+      }
+    },
+    "Install request" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu cài đặt"
+          }
+        }
+      }
+    },
+    "Next step" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bước tiếp theo"
+          }
+        }
+      }
+    },
+    "No credential is saved yet." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có thông tin xác thực nào được lưu."
+          }
+        }
+      }
+    },
+    "Nothing here waits for you." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ở đây không có gì đang chờ bạn."
+          }
+        }
+      }
+    },
+    "One file, up to %@." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một tệp, tối đa %@."
+          }
+        }
+      }
+    },
+    "Only a workspace owner or admin can answer this." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ chủ sở hữu hoặc quản trị viên workspace trả lời được mục này."
+          }
+        }
+      }
+    },
+    "Open in Dewee on the web" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở trong Dewee trên web"
+          }
+        }
+      }
+    },
+    "Pairing request" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu ghép nối"
+          }
+        }
+      }
+    },
+    "Permission request" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu cấp quyền"
+          }
+        }
+      }
+    },
+    "Question" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câu hỏi"
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa %@"
+          }
+        }
+      }
+    },
+    "Request from the agent" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu từ agent"
+          }
+        }
+      }
+    },
+    "Run test" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạy kiểm tra"
+          }
+        }
+      }
+    },
+    "Secure form" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biểu mẫu bảo mật"
+          }
+        }
+      }
+    },
+    "Send answer" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi câu trả lời"
+          }
+        }
+      }
+    },
+    "Send files" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi tệp"
+          }
+        }
+      }
+    },
+    "Sending your answer…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang gửi câu trả lời…"
+          }
+        }
+      }
+    },
+    "Setup plan" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kế hoạch thiết lập"
+          }
+        }
+      }
+    },
+    "Setup progress" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiến độ thiết lập"
+          }
+        }
+      }
+    },
+    "Sign out and sign in again to answer this in the app." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy đăng xuất rồi đăng nhập lại để trả lời trong ứng dụng."
+          }
+        }
+      }
+    },
+    "Sign-in" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đăng nhập"
+          }
+        }
+      }
+    },
+    "Start a new chat to keep going." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy bắt đầu cuộc trò chuyện mới để tiếp tục."
+          }
+        }
+      }
+    },
+    "Status unknown" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không rõ trạng thái"
+          }
+        }
+      }
+    },
+    "Support report" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Báo cáo hỗ trợ"
+          }
+        }
+      }
+    },
+    "Tell the agent" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Báo cho agent"
+          }
+        }
+      }
+    },
+    "Test again" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra lại"
+          }
+        }
+      }
+    },
+    "The agent asked you something. Answer it in Dewee on the web." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent đã hỏi bạn một điều. Hãy trả lời trong Dewee trên web."
+          }
+        }
+      }
+    },
+    "The agent asked you something. Sign out and sign in again to answer it here." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent đã hỏi bạn một điều. Hãy đăng xuất rồi đăng nhập lại để trả lời ở đây."
+          }
+        }
+      }
+    },
+    "The agent gets your answer once it is free." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent sẽ nhận câu trả lời của bạn khi rảnh."
+          }
+        }
+      }
+    },
+    "The agent has your answer, but its reply didn't finish." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent đã nhận câu trả lời của bạn nhưng chưa trả lời xong."
+          }
+        }
+      }
+    },
+    "The agent may not have your answer yet." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có thể agent chưa nhận được câu trả lời của bạn."
+          }
+        }
+      }
+    },
+    "The channel is not running." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kênh chưa chạy."
+          }
+        }
+      }
+    },
+    "The channel is starting." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kênh đang khởi động."
+          }
+        }
+      }
+    },
+    "The connection test didn't pass." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra kết nối chưa đạt."
+          }
+        }
+      }
+    },
+    "The credential was rejected." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thông tin xác thực bị từ chối."
+          }
+        }
+      }
+    },
+    "The item to check no longer exists." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mục cần kiểm tra không còn tồn tại."
+          }
+        }
+      }
+    },
+    "The model is not available with this provider." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mô hình không có ở nhà cung cấp này."
+          }
+        }
+      }
+    },
+    "The provider refused this model." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhà cung cấp từ chối mô hình này."
+          }
+        }
+      }
+    },
+    "The provider reports no credit or quota left on this account." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhà cung cấp báo tài khoản đã hết số dư hoặc hạn mức."
+          }
+        }
+      }
+    },
+    "The reply didn't finish." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câu trả lời chưa hoàn tất."
+          }
+        }
+      }
+    },
+    "The reply finished." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã trả lời xong."
+          }
+        }
+      }
+    },
+    "The reply is no longer running." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câu trả lời không còn đang chạy."
+          }
+        }
+      }
+    },
+    "The reply was stopped." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã dừng câu trả lời."
+          }
+        }
+      }
+    },
+    "The saved server settings are not valid." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt máy chủ đã lưu không hợp lệ."
+          }
+        }
+      }
+    },
+    "The server doesn't allow you to answer this." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy chủ không cho phép bạn trả lời mục này."
+          }
+        }
+      }
+    },
+    "The service could not be reached." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không kết nối được tới dịch vụ."
+          }
+        }
+      }
+    },
+    "The test message has not arrived yet." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin nhắn kiểm tra chưa đến."
+          }
+        }
+      }
+    },
+    "The tool is not installed on the workstation." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Công cụ chưa được cài trên máy trạm."
+          }
+        }
+      }
+    },
+    "The workspace has reached its usage limit." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspace đã dùng hết hạn mức sử dụng."
+          }
+        }
+      }
+    },
+    "The workspace's AI provider needs attention in workspace settings." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhà cung cấp AI của workspace cần được xử lý trong phần cài đặt workspace."
+          }
+        }
+      }
+    },
+    "This asks for a password or key. Dewee apps never take one: enter it in Dewee on the web." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mục này cần mật khẩu hoặc khóa. Ứng dụng Dewee không bao giờ nhận: hãy nhập trong Dewee trên web."
+          }
+        }
+      }
+    },
+    "This card changed or was answered elsewhere. Look at it again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thẻ này đã thay đổi hoặc đã được trả lời ở nơi khác. Hãy xem lại."
+          }
+        }
+      }
+    },
+    "This card is no longer available." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thẻ này không còn nữa."
+          }
+        }
+      }
+    },
+    "This check cannot run right now." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện chưa chạy được bước kiểm tra này."
+          }
+        }
+      }
+    },
+    "This command can't be confirmed here: the workspace's policy blocks it, or it can't be shown in full." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không xác nhận được lệnh này ở đây: chính sách của workspace chặn lệnh, hoặc không hiển thị được đầy đủ."
+          }
+        }
+      }
+    },
+    "This model has no known price, so the workspace spend limit blocks it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa biết giá của mô hình này nên hạn mức chi tiêu của workspace đã chặn nó."
+          }
+        }
+      }
+    },
+    "This one is finished in Dewee on the web." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mục này được hoàn tất trong Dewee trên web."
+          }
+        }
+      }
+    },
+    "This provider is turned off or not fully set up." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhà cung cấp này đang tắt hoặc chưa được thiết lập đầy đủ."
+          }
+        }
+      }
+    },
+    "This workspace doesn't take answers in the app right now." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspace này hiện không nhận câu trả lời trong ứng dụng."
+          }
+        }
+      }
+    },
+    "Too many requests. Wait a moment, then send your answer again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có quá nhiều yêu cầu. Hãy đợi một chút rồi gửi lại câu trả lời."
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thử lại"
+          }
+        }
+      }
+    },
+    "Up to 10 files, %@ each." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tối đa 10 tệp, mỗi tệp %@."
+          }
+        }
+      }
+    },
+    "Wait a moment, then ask again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy đợi một chút rồi hỏi lại."
+          }
+        }
+      }
+    },
+    "Waiting for you" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang chờ bạn"
+          }
+        }
+      }
+    },
+    "You can ask again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn có thể hỏi lại."
+          }
+        }
+      }
+    },
+    "You can send it again in" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn có thể gửi lại sau"
+          }
+        }
+      }
+    },
+    "You're offline. Nothing was sent." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn đang ngoại tuyến. Chưa gửi gì."
+          }
+        }
+      }
+    },
+    "Your answer is too long. Shorten it and send it again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câu trả lời quá dài. Hãy rút ngắn rồi gửi lại."
+          }
+        }
+      }
+    },
+    "Your own answer" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câu trả lời của bạn"
+          }
+        }
+      }
+    },
+    "Your sign-in has ended. Sign in again to answer." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại để trả lời."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

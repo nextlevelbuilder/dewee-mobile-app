@@ -20,8 +20,8 @@ Requirements and compatibility rules, not claims about shipped route names. Upst
 
 ## Client relay schema (`/api/client/v1`)
 
-The Gateway publishes the client relay as OpenAPI 3.1, contract version `2026-12-28`
-(`apps/dewee-app/contracts/client-api/v1/openapi.json` at `nextlevelbuilder/dewee@19b5be8`).
+The Gateway publishes the client relay as OpenAPI 3.1, contract version `2026-12-29`
+(`apps/dewee-app/contracts/client-api/v1/openapi.json` at `nextlevelbuilder/dewee@33f72ab`).
 `contracts/manifest.json` pins its path, commit, SHA-256 digest and URL. Compatibility within v1 is
 additive: clients ignore unknown response fields, skip unknown chat stream events, and read an
 unknown capability `state` or `reason` as not usable.
@@ -45,8 +45,17 @@ unknown capability `state` or `reason` as not usable.
   its `run_id`; a missing or unreadable one is unknown, never completed.
 - **DevBoxes:** offer controls only when `can_control` is true, send the last read `revision`, and
   send `interrupt_tasks` only after the person confirms a `devbox_tasks_running` conflict.
-- **Rooms:** `collab-v0.schema.json` is pinned and its vectors are mirrored, but the relay refuses
-  the `collab` scope to the mobile clients, so the apps do not request it.
+- **Rooms:** `collab-v0.schema.json` is pinned and its vectors are mirrored. The apps ask for the
+  `collab` scope only when `/meta` says `collab_mobile`; agents take part only with the
+  `agent_adapter` child. Room content that was read stays in memory. A send of unknown outcome is
+  retried only with the identical request. Android keeps the person's own draft and that request in
+  app-private storage until sign-out or lost access; iOS keeps them in memory.
+- **Pause all:** offered when `/meta` says `automation_controls`. `running` and `spend` are optional
+  (a member may get no spend, a write answers neither). A new action sends a new `Idempotency-Key`,
+  and the status is read after every write. `client_unavailable` means the switch is off; 403
+  `workspace_inactive` ends access to the workspace.
+- **AI processor:** consent names `ai_processor.name` and `fallback_names`. With `other_providers` the
+  names are never presented as complete. A new name, or `other_providers` appearing, asks again.
 - **Mobile sign-in is not advertised in `/meta`.** The server decides at the authorize step and at
   the token exchange (see [AUTH-SYNC.md](AUTH-SYNC.md)). The earlier proposal of a
   `sign_in.mobile_clients` field was not adopted and is retired.

@@ -43,6 +43,7 @@ import com.nextlevelbuilder.dewee.chat.ChatAgent
 import com.nextlevelbuilder.dewee.chat.ChatConversation
 import com.nextlevelbuilder.dewee.chat.ChatFailure
 import com.nextlevelbuilder.dewee.chat.ChatFileOpener
+import com.nextlevelbuilder.dewee.chat.ChatSetup
 import com.nextlevelbuilder.dewee.chat.ChatStore
 import com.nextlevelbuilder.dewee.chat.ChatSuggestion
 import com.nextlevelbuilder.dewee.ui.DetailHeader
@@ -59,12 +60,14 @@ fun ChatScreen(
     onBack: () -> Unit,
     onNewChat: () -> Unit,
     onSessionKey: (String) -> Unit,
+    onSignIn: () -> Unit,
 ) {
     val state by conversation.state.collectAsStateWithLifecycle()
     val list by store.state.collectAsStateWithLifecycle()
     val agents by store.agents.collectAsStateWithLifecycle()
     val opening by store.fileOpener.state.collectAsStateWithLifecycle()
     val supports = store.tools.supports()
+    val setup by conversation.setup.state.collectAsStateWithLifecycle()
 
     // Opening the chat and returning to the app both read what happened meanwhile.
     LifecycleStartEffect(conversation) {
@@ -95,6 +98,8 @@ fun ChatScreen(
         DetailHeader(state.title.ifEmpty { stringResource(R.string.chat_new) }, onBack, stringResource(R.string.chat_back))
         Messages(
             state = state,
+            setup = setup,
+            setupActions = setupCardActions(conversation, { store.tools.setup?.canUpload?.invoke() == true }, onSignIn),
             agentName = agentName,
             suggestions = ChatSuggestion.offers(state, isSuperAgent = agent == ChatAgent.Super),
             canOpenFiles = supports.chatFiles && state.sessionKey != null,
@@ -119,6 +124,7 @@ fun ChatScreen(
                 onDismiss = store.fileOpener::close,
             )
         }
+        state.runEnd?.let { RunEndNotice(it, onNewChat, conversation::dismissRunEnd) }
         state.failure?.let { failure -> ChatFailureBanner(state, failure, conversation, onBack, onNewChat) }
         ReturnedMessages(state, onUse = conversation::useReturned, onRemove = conversation::discardReturned)
         // Super Agent chosen by its own key is the same choice as naming nobody.
@@ -132,6 +138,7 @@ fun ChatScreen(
             request = request,
             workspaceName = workspaceName,
             mentionsFiles = supports.chatAttachments,
+            processor = store.tools.aiProcessor(),
             onAllow = conversation::allowConsent,
             onDecline = conversation::declineConsent,
         )
@@ -142,6 +149,8 @@ fun ChatScreen(
 @Composable
 private fun Messages(
     state: ChatConversation.State,
+    setup: ChatSetup.State,
+    setupActions: SetupCardActions,
     agentName: String,
     suggestions: List<ChatSuggestion>,
     canOpenFiles: Boolean,
@@ -180,8 +189,9 @@ private fun Messages(
     }
     // A banner, picked files or the keyboard make the list shorter: its end stays in view then too.
     val height by remember { derivedStateOf { listState.layoutInfo.viewportSize.height } }
-    LaunchedEffect(state.messages.size, last?.content?.length, last?.delivery, suggestions.size, follow, height) {
-        val count = state.messages.size + if (suggestions.isEmpty()) 0 else 1
+    val extra = setup.cards.size + (if (setup.needsSignIn) 1 else 0) + (if (suggestions.isEmpty()) 0 else 1)
+    LaunchedEffect(state.messages.size, last?.content?.length, last?.delivery, extra, follow, height) {
+        val count = state.messages.size + extra
         // Never while the list moves under a finger or still glides from it: new words would undo the swipe.
         if (follow && !listState.isScrollInProgress && state.messages.isNotEmpty()) listState.scrollToItem(count - 1, END_OFFSET)
     }
@@ -208,6 +218,8 @@ private fun Messages(
             items(state.messages, key = { it.id }) { message ->
                 MessageBubble(message, agentName, state.activity, canOpenFiles, opening, actions)
             }
+            items(setup.cards, key = { "setup-${it.id}" }) { card -> SetupCard(card, setup, state, setupActions) }
+            if (setup.needsSignIn) item(key = "setup-sign-in") { SetupSignIn(setupActions.onSignIn) }
             if (suggestions.isNotEmpty()) item(key = "suggestions") { Suggestions(suggestions, onSuggestion) }
         }
         // Under the messages, never over their words.
@@ -331,6 +343,8 @@ private fun failureMessage(kind: ChatFailure.Kind): Int = when (kind) {
     ChatFailure.Kind.RUN_IN_PROGRESS -> R.string.chat_failure_run_in_progress
     ChatFailure.Kind.FILES_USED -> R.string.chat_failure_files_used
     ChatFailure.Kind.AGENT_UNAVAILABLE -> R.string.chat_failure_agent_unavailable
+    ChatFailure.Kind.HAND_OVER_UNFINISHED -> R.string.setup_hand_over_unfinished
+    ChatFailure.Kind.HAND_OVER_BUSY -> R.string.setup_hand_over_busy
 }
 
 @StringRes

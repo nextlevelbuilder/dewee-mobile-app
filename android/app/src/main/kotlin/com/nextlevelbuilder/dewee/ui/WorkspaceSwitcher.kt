@@ -24,7 +24,13 @@ import com.nextlevelbuilder.dewee.core.Workspace
 
 /** The heading of a tab's own list, with the workspace it belongs to and the way to change it. */
 @Composable
-fun TabHeader(tab: ShellTab, selected: Workspace?, workspaces: List<Workspace>, onSelect: (String) -> Unit) {
+fun TabHeader(
+    tab: ShellTab,
+    selected: Workspace?,
+    workspaces: List<Workspace>,
+    onSelect: (String) -> Unit,
+    below: @Composable () -> Unit = {},
+) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
         Text(
             text = stringResource(tab.label),
@@ -32,6 +38,7 @@ fun TabHeader(tab: ShellTab, selected: Workspace?, workspaces: List<Workspace>, 
             modifier = Modifier.semantics { heading() },
         )
         if (selected != null) WorkspaceSwitcher(selected, workspaces, onSelect)
+        below()
     }
 }
 

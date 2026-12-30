@@ -1,0 +1,7 @@
+{
+  "schema": "AgentCreateRequest",
+  "valid": true,
+  "body": {
+    "name": "Customer support"
+  }
+}

@@ -34,7 +34,7 @@ import java.time.Instant
 
 /** The member's own chats: the root of the Chats tab, under the shell's header. */
 @Composable
-fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () -> Unit) {
+fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () -> Unit, onRooms: (() -> Unit)? = null) {
     val state by store.state.collectAsStateWithLifecycle()
     val agents by store.agents.collectAsStateWithLifecycle()
     LaunchedEffect(store) { store.ensureLoaded() }
@@ -72,13 +72,14 @@ fun ChatsScreen(store: ChatStore, onOpen: (AppRoute) -> Unit, onAccessRetry: () 
             onOpen = onOpen,
             onNewChat = { store.newConversation()?.let { onOpen(AppRoute.NewChat(it.id)) } },
             onRefresh = store::refresh,
+            onRooms = onRooms,
         )
     }
 }
 
 /** An open chat, or a new one that has no session key yet. */
 @Composable
-fun ChatRoute(store: ChatStore, workspaceName: String, route: AppRoute, navigator: ShellNavigator) {
+fun ChatRoute(store: ChatStore, workspaceName: String, route: AppRoute, navigator: ShellNavigator, onSignIn: () -> Unit) {
     val state by store.state.collectAsStateWithLifecycle()
     LaunchedEffect(store) { store.ensureLoaded() }
     // A key opens at once; a new chat needs the list read first, because only then may one start.
@@ -107,6 +108,7 @@ fun ChatRoute(store: ChatStore, workspaceName: String, route: AppRoute, navigato
             onNewChat = { store.newConversation()?.let { navigator.replace(route, AppRoute.NewChat(it.id)) } },
             // A new chat named by the Gateway reopens under its key after a relaunch.
             onSessionKey = { key -> if (route is AppRoute.NewChat) navigator.replace(route, AppRoute.Chat(key)) },
+            onSignIn = onSignIn,
         )
     }
 }
@@ -118,6 +120,7 @@ private fun ChatList(
     onOpen: (AppRoute) -> Unit,
     onNewChat: () -> Unit,
     onRefresh: () -> Unit,
+    onRooms: (() -> Unit)?,
 ) {
     val now by rememberNow()
     Column(Modifier.fillMaxSize()) {
@@ -126,6 +129,7 @@ private fun ChatList(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(onClick = onNewChat) { Text(stringResource(R.string.chat_new)) }
+            onRooms?.let { open -> TextButton(onClick = open) { Text(stringResource(R.string.rooms_title)) } }
             TextButton(onClick = onRefresh, enabled = !state.isRefreshing) {
                 Text(stringResource(if (state.isRefreshing) R.string.chat_refreshing else R.string.chat_refresh))
             }

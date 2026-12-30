@@ -229,6 +229,7 @@ private struct TabList: View {
     var body: some View {
         TabRoot(tab: tab)
             .navigationTitle(tab.title)
+            .automationControls()
             .toolbar {
                 if let shell = model.shell, shell.workspaces.count > 1 {
                     ToolbarItem(placement: .topBarLeading) {
@@ -248,6 +249,7 @@ private struct StepScreen: View {
         case .work(let route): WorkRouteScreen(route: route)
         case .chat(let route): OpenChatScreen(route: route)
         case .more(let route): MoreRouteScreen(route: route)
+        case .room(let id): RoomRouteScreen(roomID: id)
         }
     }
 }
@@ -260,7 +262,7 @@ private struct TabRoot: View {
         switch tab {
         case .chats:
             WorkspaceGate(tab: tab) { open in
-                if let chat = model.chat(in: open) { ChatsScreen(store: chat) }
+                ChatsHome(open: open)
             }
         case .inbox:
             WorkspaceGate(tab: tab) { open in

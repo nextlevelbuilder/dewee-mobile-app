@@ -1,0 +1,7 @@
+{
+  "schema": "AutomationPauseRequest",
+  "valid": true,
+  "body": {
+    "reason": "Holding for the weekend"
+  }
+}

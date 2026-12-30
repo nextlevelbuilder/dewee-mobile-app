@@ -21,6 +21,7 @@ final class ControlledTransport: HTTPTransport, @unchecked Sendable {
     private var continuations: [AsyncThrowingStream<Data, Error>.Continuation] = []
     private var cancelledStreams: Set<Int> = []
     private var streamFailures: [Error] = []
+    private var streamRefusals: [(Int, Data)] = []
     private var heldRoutes: Set<String> = []
     private var heldRequests: [CheckedContinuation<Void, Never>] = []
     /// The cursor each history answer ended at, so asking on from there gets the server's empty page.
@@ -46,6 +47,11 @@ final class ControlledTransport: HTTPTransport, @unchecked Sendable {
     /// Makes the next stream request fail before any response (for example offline).
     func failNextStream(_ error: Error) {
         lock.withLock { streamFailures.append(error) }
+    }
+
+    /// Answers the next stream request with an error status instead of a stream.
+    func refuseNextStream(status: Int, json: String) {
+        lock.withLock { streamRefusals.append((status, Data(json.utf8))) }
     }
 
     /// Holds every request to `route` until `release()`, to order a late answer after other work.
@@ -125,6 +131,10 @@ final class ControlledTransport: HTTPTransport, @unchecked Sendable {
             return streamFailures.isEmpty ? nil : streamFailures.removeFirst()
         }
         if let failure { throw failure }
+        if let refusal = lock.withLock({ streamRefusals.isEmpty ? nil : streamRefusals.removeFirst() }) {
+            let body = AsyncThrowingStream<Data, Error> { $0.yield(refusal.1); $0.finish() }
+            return (HTTPURLResponse(url: request.url!, statusCode: refusal.0, httpVersion: "HTTP/1.1", headerFields: nil)!, body)
+        }
         var captured: AsyncThrowingStream<Data, Error>.Continuation!
         let stream = AsyncThrowingStream<Data, Error> { captured = $0 }
         let index: Int = lock.withLock {

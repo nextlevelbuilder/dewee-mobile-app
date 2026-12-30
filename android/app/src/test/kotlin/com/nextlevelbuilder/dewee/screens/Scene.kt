@@ -2,7 +2,9 @@ package com.nextlevelbuilder.dewee.screens
 
 import com.nextlevelbuilder.dewee.BuildConfig
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.more.formatMoney
 import com.nextlevelbuilder.dewee.ui.ShellTab
+import java.util.Locale
 
 /** One state of the app worth asserting and worth looking at, reached the way a person gets there. */
 enum class Scene(val run: ScreenRobot.() -> Unit) {
@@ -49,6 +51,42 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
     }),
     CONVERSATION({
         openConversation()
+    }),
+    SETUP_CHOICE({
+        sample.actions = listOf(sample.choiceCard())
+        openChatWithCard()
+        sees(R.string.setup_send_answer)
+    }),
+    SETUP_COMMAND({
+        sample.actions = listOf(sample.commandCard())
+        openChatWithCard()
+        sees(R.string.setup_run_command)
+    }),
+    SETUP_SECRET({
+        sample.actions = listOf(sample.secretCard())
+        openChatWithCard()
+        sees(R.string.setup_open_console)
+    }),
+    SETUP_OWED({
+        sample.actions = listOf(sample.choiceCard(status = "resolved", owed = true))
+        openChatWithCard()
+        sees(R.string.setup_send_to_agent)
+    }),
+    RUN_ENDED({
+        server.on("POST chat/stream") { sample.reply(t("The two suppliers", "Hai nhà cung cấp"), Answer.Events.End.BROKEN) }
+        openConversation()
+        server.on("GET sessions/${sample.chat}/status") {
+            Answer.ok(
+                obj(
+                    "running" to false,
+                    "run_id" to "",
+                    "last_run" to obj("run_id" to SampleWorkspace.RUN, "outcome" to "failed", "recovery_action" to "retry"),
+                ),
+            )
+        }
+        send(question)
+        tap(R.string.chat_retry_check)
+        sees(R.string.setup_run_failed_retry)
     }),
     REPORT_ANSWER({
         openConversation()
@@ -259,6 +297,78 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         openMore(R.string.more_connectors)
         sees(sample.connector)
     }),
+    NEW_AGENT({
+        openMore(R.string.more_agents)
+        tap(R.string.agent_new_title)
+        sees(R.string.agent_new_note)
+    }),
+    AGENT_TOOLS({
+        openAgentScreen(R.string.agent_tools_title)
+        sees(R.string.agent_tools_note)
+    }),
+    AGENT_OVERSIGHT({
+        openAgentScreen(R.string.agent_oversight_title)
+        sees(R.string.agent_oversight_unread)
+    }),
+    AGENT_CHANGE_WAITING({
+        server.on("POST agents/bookkeeper/oversight") {
+            Answer.Body(
+                202,
+                obj(
+                    "approval" to obj(
+                        "status" to "pending",
+                        "approval_id" to SampleWorkspace.uuid(11),
+                        "decision_deadline" to sample.now.plusSeconds(3_600).toString(),
+                        "self_decided" to true,
+                        "interaction_path" to "interactions/${SampleWorkspace.uuid(11)}",
+                    ),
+                ),
+            )
+        }
+        openAgentScreen(R.string.agent_oversight_title)
+        tap(R.string.agent_oversight_ask)
+        sees(R.string.agent_oversight_ask_title)
+        tap(R.string.agent_oversight_ask)
+        sees(R.string.agent_approval_finish)
+    }),
+    CONNECTOR({
+        openMore(R.string.more_connectors)
+        tapRow(sample.t("Delivery calendar", "Lịch giao hàng"))
+        sees(R.string.connector_reconnect)
+    }),
+    SKILLS({
+        openMore(R.string.more_connectors)
+        tapRow(string(R.string.skills_title))
+        sees(sample.skill)
+    }),
+    SOURCES({
+        openMore(R.string.sources_title)
+        sees(sample.calendar)
+    }),
+    SOURCE_EVENTS({
+        openMore(R.string.sources_title)
+        tapRow(sample.calendar)
+        sees(sample.delivery)
+    }),
+    SOURCE_ROWS({
+        openMore(R.string.sources_title)
+        tapRow(sample.stockSheet)
+        sees(sample.timber)
+    }),
+    ACTIVITY({
+        openMore(R.string.activity_title)
+        sees(R.string.activity_see_trace)
+    }),
+    TRACE({
+        openMore(R.string.activity_title)
+        tapRow(string(R.string.activity_see_trace))
+        sees(R.string.trace_steps)
+    }),
+    ENTITIES({
+        openMore(R.string.more_knowledge)
+        tap(R.string.entities_title)
+        sees(sample.supplier)
+    }),
     FEATURES({
         openMore(R.string.more_features)
         sees(sample.feature)
@@ -277,6 +387,27 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
     DEVICES({
         openMore(R.string.more_devices)
         sees(sample.browser)
+    }),
+    DEVBOXES({
+        openMore(R.string.devbox_title)
+        sees(sample.designBox)
+    }),
+    DEVBOX({
+        openMore(R.string.devbox_title)
+        tapRow(sample.buildBox)
+        sees(R.string.devbox_task_succeeded)
+    }),
+    DEVBOX_ASLEEP({
+        openMore(R.string.devbox_title)
+        tapRow(sample.designBox)
+        sees(R.string.devbox_wake)
+    }),
+    DEVBOX_INTERRUPT_CONFIRM({
+        server.on("POST devboxes/${SampleWorkspace.uuid(93)}/stop") { Answer.error(409, "devbox_tasks_running") }
+        openMore(R.string.devbox_title)
+        tapRow(sample.buildBox)
+        tap(R.string.devbox_stop)
+        sees(R.string.devbox_keep_running)
     }),
     REVOKE_CONFIRM({
         openMore(R.string.more_devices)
@@ -309,11 +440,86 @@ enum class Scene(val run: ScreenRobot.() -> Unit) {
         openMore(R.string.more_delete_account)
         sees(R.string.more_deletion_blocked_title)
     }),
+    AUTOMATIONS({
+        openAutomations()
+        sees(R.string.automation_pause)
+    }),
+    AUTOMATION_PAUSE_CONFIRM({
+        openAutomations()
+        tap(R.string.automation_pause)
+        sees(R.string.automation_pause_title)
+    }),
+    AUTOMATIONS_PAUSED({
+        sample.automationsPaused = true
+        openAutomations()
+        sees(R.string.automation_resume)
+    }),
+    AUTOMATION_UNCONFIRMED({
+        openAutomations()
+        server.on("POST automation/pause-all") { Answer.Lost }
+        tap(R.string.automation_pause)
+        tap(R.string.automation_pause)
+        sees(R.string.automation_problem_unconfirmed)
+    }),
     CAPABILITY_OFF({
         sample.features += "work" to sample.state("off")
         launch()
         tapTab(ShellTab.INBOX)
         sees(R.string.feature_reason_off)
+    }),
+    ROOMS({
+        openRooms()
+        sees(sample.rooms.person)
+    }),
+    ROOMS_EMPTY({
+        sample.rooms.rooms = emptyList()
+        openRooms()
+        sees(R.string.rooms_empty_body)
+    }),
+    ROOM({
+        openRoom()
+        sees(sample.rooms.private)
+    }),
+    ROOM_CONSENT({
+        openRoom()
+        type(R.string.rooms_message, question)
+        tap(R.string.rooms_send)
+        sees(R.string.chat_consent_title)
+    }),
+    ROOM_READERS({
+        openRoom()
+        tap(R.string.rooms_to_everyone)
+        tap(R.string.rooms_to_some)
+        sees(sample.rooms.person)
+    }),
+    ROOM_SEND_UNCONFIRMED({
+        openRoom()
+        onActivity { graph.aiConsent.setAllowed(SampleWorkspace.HOME, true) }
+        server.on("POST rooms/send") { Answer.Lost }
+        type(R.string.rooms_message, question)
+        tap(R.string.rooms_send)
+        sees(R.string.rooms_send_unknown)
+    }),
+    ROOM_MEMBERS({
+        openRoom()
+        tap(R.string.rooms_members)
+        sees(R.string.rooms_add)
+    }),
+    ROOM_LEAVE_CONFIRM({
+        openRoom()
+        tap(R.string.rooms_members)
+        tap(R.string.rooms_remove, sample.rooms.person)
+        sees(R.string.rooms_remove_title, sample.rooms.person)
+    }),
+    NEW_GROUP({
+        openRooms()
+        tap(R.string.rooms_new_group)
+        sees(sample.rooms.other)
+    }),
+    NEW_DIRECT({
+        openRooms()
+        tap(R.string.rooms_new_direct)
+        sees(sample.rooms.other)
     }),
     OFFLINE({
         server.isOffline = true
@@ -336,6 +542,19 @@ internal val ScreenRobot.secondQuestion: String get() = t("Also ask them about d
 
 private val ScreenRobot.thirdQuestion: String get() = t("Who is cheaper for ten shelves?", "Bên nào rẻ hơn nếu mua mười cái kệ?")
 
+internal fun ScreenRobot.openRooms() {
+    sample.features += "collab" to sample.on("agent_adapter")
+    sample.rooms.serve(server)
+    launch()
+    tap(R.string.rooms_title)
+}
+
+internal fun ScreenRobot.openRoom() {
+    openRooms()
+    tapRow(sample.rooms.group)
+    sees(sample.rooms.hello)
+}
+
 internal fun ScreenRobot.writeFirstMessage() {
     tap(R.string.chat_new)
     type(R.string.chat_message_label, question)
@@ -347,6 +566,13 @@ internal fun ScreenRobot.openConversation() {
     onActivity { graph.aiConsent.setAllowed(SampleWorkspace.HOME, true) }
     tapRow(sample.titles.first())
     sees(sample.lastWordsOfAnswer)
+}
+
+/** A card below the answer can push it off the screen, so this waits for nothing in particular. */
+private fun ScreenRobot.openChatWithCard() {
+    launch()
+    onActivity { graph.aiConsent.setAllowed(SampleWorkspace.HOME, true) }
+    tapRow(sample.titles.first())
 }
 
 internal fun ScreenRobot.send(message: String) {
@@ -387,6 +613,22 @@ internal fun ScreenRobot.openMore(entry: Int) {
     launch()
     tapTab(ShellTab.MORE)
     tapRowTitled(string(entry))
+}
+
+private fun ScreenRobot.openAgentScreen(button: Int) {
+    openMore(R.string.more_agents)
+    tapRow(sample.bookkeeper)
+    tap(button)
+}
+
+private fun ScreenRobot.openAutomations() {
+    launch()
+    if (sample.automationsPaused) {
+        tap(R.string.automation_entry_paused)
+    } else {
+        tap(R.string.automation_entry_spend, formatMoney(1.25, "USD", Locale.forLanguageTag(string(R.string.language_tag))))
+    }
+    sees(R.string.automation_daily_limit)
 }
 
 internal fun ScreenRobot.search(words: String) {

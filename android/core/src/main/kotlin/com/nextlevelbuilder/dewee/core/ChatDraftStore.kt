@@ -72,6 +72,26 @@ class ChatDraftStore(private val file: File?) {
     private fun put(key: String, text: String): Boolean =
         if (text.isBlank()) drafts.remove(key) != null else drafts.put(key, text) != text
 
+    /** Every entry whose key starts with [prefix], by the rest of the key. */
+    fun entries(prefix: String): Map<String, String> = synchronized(lock) {
+        drafts.filterKeys { it.startsWith(prefix) }.mapKeys { it.key.removePrefix(prefix) }
+    }
+
+    /**
+     * Forgets the other unfinished work (room drafts, agent changes) of workspaces that are not in
+     * [workspaceIds] any more. Chat drafts keep their own rules.
+     */
+    fun removeSavedWork(workspaceIds: Set<String>) = synchronized(lock) {
+        val gone = drafts.keys.filter { key ->
+            val parts = key.split('\u001F')
+            parts.size > 2 && parts[1] in SAVED_WORK && parts[0] !in workspaceIds
+        }
+        if (gone.isNotEmpty()) {
+            drafts.keys.removeAll(gone.toSet())
+            persist()
+        }
+    }
+
     /** The agent chosen for a new chat; null is the workspace's Super Agent, also in a file of an older version. */
     fun agent(key: String): String? = synchronized(lock) { drafts[agentSlot(key)]?.takeIf(AgentKeys::isValid) }
 
@@ -183,6 +203,12 @@ class ChatDraftStore(private val file: File?) {
 
         /** The one slot all new chats of a workspace shared in older versions, still read as one chat. */
         const val EARLIER_NEW_CHAT = "new"
+
+        /** Marks of the other unfinished work kept here, after the workspace id. */
+        const val ROOM_DRAFT = "room-draft"
+        const val AGENT_CHANGE = "agent-change"
+
+        private val SAVED_WORK = setOf(ROOM_DRAFT, AGENT_CHANGE)
 
         private const val TURN_MARK = "\u001Fsent"
         private const val AGENT_MARK = "\u001Fagent"

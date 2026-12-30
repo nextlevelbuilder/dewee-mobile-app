@@ -8,7 +8,7 @@
     <string name="more_needs_sign_in">Sign in again to use this</string>
     <string name="more_sign_in_again_title">Sign in again?</string>
     <string name="more_sign_in_again_body">This app now needs a permission your current sign-in doesn\'t include. The sign-in page opens in your browser and lists what is asked.</string>
-    <string name="more_sign_in_again_drafts">Unsent drafts and your AI choices are removed from this device. Your chats stay in your workspace.</string>
+    <string name="more_sign_in_again_drafts">Unsent drafts, agent changes waiting for approval and your AI choices are removed from this device. Your chats stay in your workspace.</string>
     <string name="more_not_now">Not now</string>
     <string name="more_sign_out">Sign out</string>
     <string name="more_sign_out_title">Sign out of %1$s?</string>

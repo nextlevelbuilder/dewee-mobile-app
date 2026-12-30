@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import com.nextlevelbuilder.dewee.auth.CustomTabsBrowserLauncher
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,14 +43,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.AppGraph
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.ui.automation.AutomationEntry
+import com.nextlevelbuilder.dewee.ui.automation.AutomationScreen
 import com.nextlevelbuilder.dewee.core.CapabilityGroup
+import com.nextlevelbuilder.dewee.core.FeatureState
 import com.nextlevelbuilder.dewee.navigation.AccountRoute
 import com.nextlevelbuilder.dewee.navigation.AppRoute
 import com.nextlevelbuilder.dewee.navigation.MoreRoute
 import com.nextlevelbuilder.dewee.navigation.ShellNavigator
 import com.nextlevelbuilder.dewee.ui.more.AccountRouteContent
+import com.nextlevelbuilder.dewee.ui.more.AgentOversightScreen
+import com.nextlevelbuilder.dewee.ui.more.AgentToolsScreen
 import com.nextlevelbuilder.dewee.ui.more.MoreRouteContent
+import com.nextlevelbuilder.dewee.ui.more.NewAgentScreen
 import com.nextlevelbuilder.dewee.ui.more.MoreScreen
+import com.nextlevelbuilder.dewee.ui.rooms.RoomRouteContent
+import com.nextlevelbuilder.dewee.ui.rooms.RoomsNeedSignIn
+import com.nextlevelbuilder.dewee.ui.rooms.RoomsScreen
 import com.nextlevelbuilder.dewee.ui.theme.LocalAttentionColors
 import com.nextlevelbuilder.dewee.ui.work.AgentScreen
 import com.nextlevelbuilder.dewee.ui.work.ApprovalScreen
@@ -211,7 +222,9 @@ private fun TabRoot(graph: AppGraph, tab: ShellTab, state: ShellState) {
         MoreScreen(graph, state)
         return
     }
-    TabHeader(tab, state.selected, state.workspaces, graph.workspaces::select)
+    TabHeader(tab, state.selected, state.workspaces, graph.workspaces::select) {
+        (state.access as? OpenWorkspace)?.let { open -> AutomationEntry(open) { graph.navigator.open(AppRoute.Automations) } }
+    }
     when (val access = state.access) {
         WorkspaceStore.Access.NotLoaded, WorkspaceStore.Access.Loading -> LoadingView()
         WorkspaceStore.Access.NoWorkspace -> StatusMessage(
@@ -235,12 +248,28 @@ private fun TabRoot(graph: AppGraph, tab: ShellTab, state: ShellState) {
 private fun OpenTab(graph: AppGraph, tab: ShellTab, open: OpenWorkspace) {
     val access by open.session.access.collectAsStateWithLifecycle()
     val closed = tabGate(tab, access.capabilities)
+    // Rooms are their own capability: with chat off they are still the Chats tab.
+    if (tab == ShellTab.CHATS && closed != null && access.isOn(CapabilityGroup.COLLAB)) {
+        RoomsScreen(open.features.rooms, onOpen = { graph.navigator.open(it) }, onBack = null)
+        return
+    }
+    if (tab == ShellTab.CHATS && access.capabilities.feature(CapabilityGroup.COLLAB).state == FeatureState.SCOPE_REQUIRED &&
+        access.supports.collabMobile
+    ) {
+        val context = LocalContext.current
+        RoomsNeedSignIn { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) }
+    }
     if (closed != null) {
         UnavailableMessage(closed)
         return
     }
     when (tab) {
-        ShellTab.CHATS -> ChatsScreen(open.features.chats, onOpen = { graph.navigator.open(it) }, onAccessRetry = graph.workspaces::refresh)
+        ShellTab.CHATS -> ChatsScreen(
+            open.features.chats,
+            onOpen = { graph.navigator.open(it) },
+            onAccessRetry = graph.workspaces::refresh,
+            onRooms = if (access.isOn(CapabilityGroup.COLLAB)) ({ graph.navigator.open(AppRoute.Rooms) }) else null,
+        )
         ShellTab.INBOX -> InboxScreen(open.session, open.features.inbox, onOpen = { graph.navigator.open(it) })
         ShellTab.TASKS -> TasksScreen(open.session, open.features.tasks, open.features.relay, onOpen = { graph.navigator.open(it) })
         ShellTab.MORE -> Unit
@@ -261,14 +290,40 @@ private fun RouteContent(graph: AppGraph, open: OpenWorkspace, route: AppRoute, 
     }
     val features = open.features
     when (route) {
-        is AppRoute.Chat, is AppRoute.NewChat -> ChatRoute(features.chats, access.workspace.name, route, navigator)
+        is AppRoute.Chat, is AppRoute.NewChat -> {
+            val context = LocalContext.current
+            ChatRoute(features.chats, access.workspace.name, route, navigator) {
+                graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports)
+            }
+        }
         is AppRoute.Run -> key(route) { RunScreen(open.session, features.relay, route.runId, back) }
         is AppRoute.Approval -> key(route) { ApprovalScreen(features, route.id, userId, navigator) }
         is AppRoute.Case -> key(route) { CaseScreen(features, route.id, navigator) }
         AppRoute.DecidedApprovals -> DecidedApprovalsScreen(features.inbox, onOpen = { navigator.open(it) }, back)
         is AppRoute.Task -> key(route) { TaskScreen(features, route.id, navigator) }
         is AppRoute.TeamTask -> key(route) { TeamTaskScreen(features, route.teamId, route.id, back) }
-        is AppRoute.Agent -> key(route) { AgentScreen(open.session, features.relay, route.key, onOpen = { navigator.open(it) }, back) }
+        AppRoute.Automations -> AutomationScreen(graph, open.session, features.automation, back)
+        AppRoute.Rooms, is AppRoute.Room, is AppRoute.NewRoom, is AppRoute.RoomMembers ->
+            key(route) { RoomRouteContent(open, route, navigator) }
+        is AppRoute.Agent -> key(route) {
+            val access by open.session.access.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            AgentScreen(
+                open.session,
+                features.relay,
+                route.key,
+                onOpen = { navigator.open(it) },
+                onSignIn = { graph.startSignIn(CustomTabsBrowserLauncher(context), access.supports) },
+                back,
+            )
+        }
+        AppRoute.NewAgent -> NewAgentScreen(open.session, features.agentAdmin, onOpen = { navigator.open(it) }, back)
+        is AppRoute.AgentTools -> key(route) {
+            AgentToolsScreen(open.session, features, route.key, onOpen = { navigator.open(it) }, back)
+        }
+        is AppRoute.AgentOversight -> key(route) {
+            AgentOversightScreen(open.session, features.agentAdmin, route.key, onOpen = { navigator.open(it) }, back)
+        }
         is MoreRoute -> MoreRouteContent(graph, open.session, features, route)
         is AccountRoute -> Unit // Drawn by AccountRouteContent, with or without a workspace.
     }

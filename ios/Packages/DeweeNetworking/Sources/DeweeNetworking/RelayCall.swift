@@ -19,6 +19,8 @@ struct RelayCall {
     var idempotencyKey: String?
     var maxResponseBytes = RelayClient.maxJSONBytes
     var timeout: TimeInterval?
+    /// The request is not sent again with a renewed token; the refusal is thrown instead.
+    var sendsOnce = false
     /// `path` is percent-encoded already.
     var isPathEncoded = false
 

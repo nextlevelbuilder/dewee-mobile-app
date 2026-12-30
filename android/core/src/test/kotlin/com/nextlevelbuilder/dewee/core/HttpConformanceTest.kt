@@ -1,6 +1,11 @@
 package com.nextlevelbuilder.dewee.core
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,7 +52,55 @@ class HttpConformanceTest {
         "schemas/agents.schema.json#/$DEFS/list" to AgentList.serializer(),
         "schemas/media-upload.schema.json#/$DEFS/upload" to ChatMediaRef.serializer(),
         "schemas/session-status.schema.json#/$DEFS/status" to ChatSessionStatus.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/agent-pending" to AgentApprovalEnvelope.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/agent-create-result" to AgentCreated.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/connector-reconnect" to ConnectorHandoff.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/google-status" to GoogleStatus.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/google-connect-start" to GoogleConnectStart.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/google-sheet-pick-status" to SheetPickStatus.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/sources-bindings" to SourceBindingList.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/sources-events" to SourceEvents.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/sources-rows" to SourceRows.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/knowledge-entities" to KnowledgeEntityList.serializer(),
+        "schemas/automation.schema.json#/$DEFS/state" to AutomationState.serializer(),
+        "schemas/automation.schema.json" to AutomationState.serializer(),
+        "schemas/agent-changes.schema.json#/$DEFS/created" to AgentCreated.serializer(),
+        "schemas/agent-changes.schema.json#/$DEFS/pending" to AgentApprovalEnvelope.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/reconnect" to ConnectorHandoff.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/googleStatus" to GoogleStatus.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/googleConnect" to GoogleConnectStart.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/pickStart" to SheetPickStart.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/pickStatus" to SheetPickStatus.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/bindings" to SourceBindingList.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/events" to SourceEvents.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/rows" to SourceRows.serializer(),
+        "schemas/integrations.schema.json#/$DEFS/entities" to KnowledgeEntityList.serializer(),
     )
+
+    /** Answers read by a parser of their own rather than a serializer. */
+    private val parsers: Map<String, (JsonObject) -> Any> = mapOf(
+        "schemas/workspace-admin.schema.json#/$DEFS/agent-tools-preview" to ToolPolicy::parse,
+        "schemas/workspace-admin.schema.json#/$DEFS/connector-detail" to ConnectorDetail::parse,
+        "schemas/workspace-admin.schema.json#/$DEFS/installed" to InstalledList::parse,
+        "schemas/workspace-admin.schema.json#/$DEFS/activity" to ActivityPage::parse,
+        "schemas/workspace-admin.schema.json#/$DEFS/trace" to Trace::parse,
+        "schemas/agent-changes.schema.json#/$DEFS/toolsPreview" to ToolPolicy::parse,
+        "schemas/agent-changes.schema.json#/$DEFS/oversight" to AgentChangeAnswer::parse,
+        "schemas/integrations.schema.json#/$DEFS/connector" to ConnectorDetail::parse,
+        "schemas/integrations.schema.json#/$DEFS/installed" to InstalledList::parse,
+        "schemas/integrations.schema.json#/$DEFS/activity" to ActivityPage::parse,
+    )
+
+    /** What the app writes itself: a mirror here pins the fields it may send. */
+    private val requests: Map<String, KSerializer<*>> = mapOf(
+        "schemas/workspace-admin.schema.json#/$DEFS/agent-create-request" to SentAgent.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/agent-tools-request" to SentTools.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/agent-oversight-request" to SentOversight.serializer(),
+        "schemas/workspace-admin.schema.json#/$DEFS/google-sheet-pick-request" to SheetPickRequest.serializer(),
+        "schemas/automation.schema.json#/$DEFS/pause-request" to AutomationPauseRequest.serializer(),
+    )
+
+    private val strict = Json { ignoreUnknownKeys = false }
 
     private fun serializer(entry: ConformanceSuite.Entry): KSerializer<*> =
         serializers[entry.schema] ?: error("No decoder for ${entry.schema}")
@@ -72,7 +125,10 @@ class HttpConformanceTest {
         val http = ConformanceSuite.entries.filter { it.file.startsWith("fixtures/http/") }
         assertTrue("the suite has HTTP fixtures", http.size >= 20)
         (http + ConformanceSuite.relayEntries).forEach { entry ->
-            check(entry) { RelayJson.json.decodeFromString(serializer(entry), ConformanceSuite.read(entry)) }
+            check(entry) {
+                parsers[entry.schema]?.invoke(RelayJson.json.parseToJsonElement(ConformanceSuite.read(entry)).jsonObject)
+                    ?: RelayJson.json.decodeFromString(serializer(entry), ConformanceSuite.read(entry))
+            }
         }
     }
 
@@ -83,6 +139,7 @@ class HttpConformanceTest {
             val body = ConformanceSuite.readUpstream(entry)
             check(entry) {
                 when {
+                    entry.schema in requests -> strict.decodeFromJsonElement(requests.getValue(entry.schema), body)
                     // The request this app sends itself; it only ever writes it.
                     entry.schema.startsWith("schemas/auth-exchange-request.") -> Unit
                     entry.schema == "schemas/chat-stream-frame.schema.json" -> {
@@ -98,10 +155,10 @@ class HttpConformanceTest {
     @Test
     fun everyIndexEntryIsHandledByAPlatformTest() {
         val unhandled = ConformanceSuite.entries.filterNot {
-            (it.file.startsWith("fixtures/http/") && it.schema in serializers) || it.file.startsWith("fixtures/sse/")
+            (it.file.startsWith("fixtures/http/") && (it.schema in serializers || it.schema in parsers)) || it.file.startsWith("fixtures/sse/")
         }
         assertEquals(emptyList<ConformanceSuite.Entry>(), unhandled)
-        assertEquals(emptyList<ConformanceSuite.Entry>(), ConformanceSuite.relayEntries.filterNot { it.schema in serializers })
+        assertEquals(emptyList<ConformanceSuite.Entry>(), ConformanceSuite.relayEntries.filterNot { it.schema in serializers || it.schema in parsers })
     }
 
     @Test
@@ -134,6 +191,26 @@ class HttpConformanceTest {
         val token = RelayJson.json.decodeFromString(TokenResponse.serializer(), ConformanceSuite.read("fixtures/http/auth-exchange-ok.json"))
         assertFalse(token.toString().contains(token.accessToken))
         assertFalse(token.toString().contains(token.refreshToken))
+    }
+
+    @Test
+    fun aiProcessorIsOnlyEverWhatTheServerNamed() {
+        fun read(file: String) = RelayJson.json.decodeFromJsonElement(
+            WorkspaceCapabilities.serializer(),
+            ConformanceSuite.readUpstream(ConformanceSuite.upstreamEntries.first { it.file.endsWith("/$file") }),
+        )
+        assertEquals(AiProcessor("Anthropic", listOf("OpenAI"), otherProviders = true), read("capabilities-ai-processor.json").aiProcessor)
+        assertNull(read("capabilities-reject-unnamed-ai-processor.json").aiProcessor)
+        assertNull(read("capabilities-ok.json").aiProcessor)
+    }
+
+    @Test
+    fun anUnreadDailyLimitIsNotNoLimit() {
+        fun limit(cap: String, known: Boolean) =
+            RelayJson.json.decodeFromString(AutomationSpend.serializer(), """{"daily_cap_usd":$cap,"cap_known":$known,"budget_paused":false}""").limit
+        assertEquals(DailyLimit.Unknown, limit("null", known = false))
+        assertEquals(DailyLimit.None, limit("null", known = true))
+        assertEquals(DailyLimit.Amount(10.0), limit("10", known = true))
     }
 
     @Test
@@ -170,3 +247,30 @@ class HttpConformanceTest {
         const val DEFS = "\$defs"
     }
 }
+
+@Serializable
+private data class SentAgent(
+    val name: String,
+    val emoji: String? = null,
+    @SerialName("agent_description") val description: String? = null,
+    @SerialName("budget_monthly_cents") val budget: Long? = null,
+    @SerialName("approval_id") val approvalId: String? = null,
+)
+
+@Serializable
+private data class SentTools(
+    val profile: String? = null,
+    @SerialName("deny_add") val denyAdd: List<String>? = null,
+    @SerialName("deny_remove") val denyRemove: List<String>? = null,
+    @SerialName("expected_version") val expectedVersion: String? = null,
+    @SerialName("validate_only") val validateOnly: Boolean? = null,
+    @SerialName("approval_id") val approvalId: String? = null,
+)
+
+@Serializable
+private data class SentOversight(
+    val action: String,
+    val config: JsonObject? = null,
+    @SerialName("expected_hash") val expectedHash: String? = null,
+    @SerialName("approval_id") val approvalId: String? = null,
+)

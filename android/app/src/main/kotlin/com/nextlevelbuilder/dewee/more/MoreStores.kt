@@ -14,6 +14,7 @@ class MoreStores(session: WorkspaceSession, data: WorkspaceDataRelay, control: W
     val knowledge = KnowledgeStore(session, data)
     val devices = DevicesStore(session, control)
     val features = FeatureFlagsStore(session, control)
+    val activity = ActivityStore(session, data)
 
     val agents = LiveRead<AgentList>(session, isEmpty = { it.agents.isEmpty() }) { data.agents(session.workspaceId) }
 

@@ -28,7 +28,7 @@ response, and every token value is a non-functional placeholder.
 | `relay_fixtures` | Approvals, interactions, tasks, teams, run timeline, account deletion, usage, search, devices, feature flags, agents, media upload, session status | A loader reads an entry once its app decodes that route |
 | `upstream_fixtures` | The upstream mirrors of routes the apps decode | Decode `body` of the file, not the file itself. For `ChatStreamFrame`, `body` is `{event, data}` |
 | `staged_fixtures` | Setup cards, the continuation turn and DevBoxes, hand-written and mirrored (`upstream_sha256`, read `body`) | No app has to decode them yet. A loader picks entries by `schema` once its app decodes that route |
-| `vectors` | Room contract vectors | None yet: the apps cannot request the `collab` scope |
+| `vectors` | Room contract vectors | Both apps check their room models against them |
 
 Entries share one shape: `file`, `route`, `schema`, `component` (the published OpenAPI component),
 `expect`, `case`, and for a `reject` entry `expect_error`. `expect` is always what the **client** does.
@@ -36,9 +36,9 @@ Where the published schema gives another answer, `published` holds that answer a
 why the client differs. The names of mirrored files follow upstream, so a file named `…-reject-…` can
 have `expect: accept`. `upstream_sha256` pins each mirror; never edit one, mirror it again.
 
-Upstream golden files for routes the apps do not call are left out: creating agents, agent tools and
-oversight (with their pending approvals), feature change requests, sources and Google connections. Add
-them with the change that first calls those routes.
+Upstream golden files for routes the apps do not call are left out, such as feature change requests.
+Add them with the change that first calls those routes. The `*-request` mirrors of agent changes and of
+the Google sheet picker pin what an app may send, so there is nothing for it to decode.
 
 ## What the platforms must do with each fixture
 

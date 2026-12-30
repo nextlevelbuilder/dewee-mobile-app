@@ -49,6 +49,15 @@ final class SignInScopesTests: XCTestCase {
         XCTAssertNil(SignInScope(rawValue: "computer"), "the phone never asks to be a controlled computer")
     }
 
+    func testAServerThatCanPauseIsAskedForTheScopeThatPausingNeeds() throws {
+        let first = try supports(#"{"workspace_search":true,"automation_controls":true}"#)
+        XCTAssertEqual(
+            SignInScopes.request(supports: first, remembered: []),
+            SignInScopes.base + [.devices, .search, .workspaceControls])
+        XCTAssertEqual(
+            SignInScopes.request(supports: first, remembered: [.workspaceControls]).filter { $0 == .workspaceControls }.count, 1)
+    }
+
     func testRememberedScopesAreAskedForOnceTheServerShowedThem() throws {
         let search = try supports(#"{"workspace_search":true}"#)
         XCTAssertEqual(
@@ -60,6 +69,10 @@ final class SignInScopesTests: XCTestCase {
         let defaults = try defaults()
         let known = KnownServerScopes(server: "one.example.invalid", defaults: defaults)
         known.note(try capabilities(#"{"contract_version":"1","features":{}}"#))
+        XCTAssertEqual(known.scopes, [])
+        // A state this build cannot read shows nothing, the same as on Android.
+        known.note(try capabilities(
+            #"{"contract_version":"1","features":{"agents":{"state":"something_new"},"activity":{"state":"on","reason":"new"}}}"#))
         XCTAssertEqual(known.scopes, [])
         known.note(try capabilities(#"{"contract_version":"1","features":{},"feature_flags":{"state":"scope_required"}}"#))
         XCTAssertEqual(known.scopes, [.workspaceControls])

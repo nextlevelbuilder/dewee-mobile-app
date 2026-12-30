@@ -1,0 +1,8 @@
+{
+  "authorization_url": "https://accounts.google.com/o/oauth2/v2/auth?state=synthetic",
+  "scope": "personal",
+  "products": [
+    "calendar"
+  ],
+  "expires_at": "2026-12-29T10:00:00Z"
+}

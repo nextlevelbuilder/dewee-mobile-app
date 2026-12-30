@@ -1,0 +1,14 @@
+{
+  "bindings": [
+    {
+      "id": "00000000-0000-4000-8000-000000000031",
+      "name": "deliveries",
+      "source": "google",
+      "kind": "calendar",
+      "scope": "workspace",
+      "title": "Workshop deliveries",
+      "owned": false,
+      "owner_name": "Workshop owner"
+    }
+  ]
+}

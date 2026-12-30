@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/agent-changes.schema.json",
+  "title": "Creating agents and changing their tools and oversight",
+  "$defs": {
+    "pending": {
+      "type": "object",
+      "required": [
+        "approval"
+      ],
+      "properties": {
+        "approval": {
+          "type": "object",
+          "required": [
+            "status",
+            "approval_id",
+            "decision_deadline"
+          ],
+          "properties": {
+            "status": {
+              "const": "pending"
+            },
+            "approval_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision_deadline": {
+              "type": "string"
+            },
+            "interaction_path": {
+              "type": "string"
+            },
+            "self_decided": {
+              "type": "boolean"
+            },
+            "deny_only": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "created": {
+      "type": "object",
+      "required": [
+        "ok",
+        "agentId"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "agentId": {
+          "type": "string"
+        }
+      }
+    },
+    "toolsPreview": {
+      "type": "object",
+      "required": [
+        "validateOnly",
+        "version",
+        "changed",
+        "current",
+        "result"
+      ],
+      "properties": {
+        "validateOnly": {
+          "const": true
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "current": {
+          "type": "object"
+        },
+        "result": {
+          "type": "object"
+        }
+      }
+    },
+    "oversight": {
+      "type": "object",
+      "required": [
+        "set"
+      ],
+      "properties": {
+        "set": {
+          "type": "boolean"
+        },
+        "hash": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

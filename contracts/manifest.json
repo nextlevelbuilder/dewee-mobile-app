@@ -6,10 +6,10 @@
       "status": "pinned",
       "upstream_repo": "nextlevelbuilder/dewee",
       "upstream_path": "apps/dewee-app/contracts/client-api/v1/openapi.json",
-      "upstream_commit": "19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e",
-      "schema_digest": "sha256:3af79462b2b2a8359d1de03bae07adde6bc2ab7e00088a4364d8953819a68980",
-      "contract_version": "2026-12-28",
-      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e/apps/dewee-app/contracts/client-api/v1/openapi.json",
+      "upstream_commit": "33f72aba39ceee919a6dcdb23810338ace76d495",
+      "schema_digest": "sha256:454673be85d55e1a5edd54c1e8421a03e7761c959888d5a10792ac3b5ad49f06",
+      "contract_version": "2026-12-29",
+      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/33f72aba39ceee919a6dcdb23810338ace76d495/apps/dewee-app/contracts/client-api/v1/openapi.json",
       "tracking_issue": "nextlevelbuilder/dewee-mobile-app#46",
       "modeled_from": {
         "commit": "da9126bd51154c37e95c55d7a9915e9be36bfbbe",
@@ -28,13 +28,13 @@
       "status": "pinned",
       "upstream_repo": "nextlevelbuilder/dewee",
       "upstream_path": "apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json",
-      "upstream_commit": "19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e",
+      "upstream_commit": "33f72aba39ceee919a6dcdb23810338ace76d495",
       "schema_digest": "sha256:2e1c885768159f9b7168f394fd90897b53b88b5a639a804270f193cd6da1b202",
-      "contract_version": "2026-12-28",
-      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e/apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json",
+      "contract_version": "2026-12-29",
+      "schema_url": "https://github.com/nextlevelbuilder/dewee/blob/33f72aba39ceee919a6dcdb23810338ace76d495/apps/dewee-app/contracts/client-api/v1/collab-v0.schema.json",
       "tracking_issue": "nextlevelbuilder/dewee#3230",
       "modeled_from": {
-        "commit": "19b5be8e7aa6ca4001bc5ae52ac36e6cd06cbe3e",
+        "commit": "33f72aba39ceee919a6dcdb23810338ace76d495",
         "paths": [
           "apps/dewee-app/src/lib/client-api/client-api-rooms.ts",
           "docs/native-group-chat.md"
@@ -45,6 +45,6 @@
   ],
   "golden_fixtures": {
     "path": "tests/conformance",
-    "digest": "sha256:d8fcb2c54138d467e1a694c04cce3ff0fcd78ce26a1ecc3d52c3756453528bb0"
+    "digest": "sha256:fa5cec519dc68bfd072eff0e557c6b69ab8237c04a5b414fc93f58a56eb4bcd6"
   }
 }

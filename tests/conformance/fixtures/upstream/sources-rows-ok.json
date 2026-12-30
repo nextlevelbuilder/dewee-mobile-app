@@ -1,0 +1,16 @@
+{
+  "schema": "SourceRows",
+  "valid": true,
+  "description": "A stock table read: typed by its declared columns, with the source and snapshot time a widget shows.",
+  "body": {
+    "source": { "binding_id": "3f0c1d2e-4b5a-4c6d-8e7f-90a1b2c3d4e5", "name": "stock", "kind": "table", "scope": "personal", "title": "Kho hàng", "source": "google" },
+    "snapshot_at": "2026-12-18T08:00:00Z",
+    "range": "A1:Z",
+    "columns": [{ "name": "sku", "type": "string" }, { "name": "qty", "type": "number" }],
+    "rows": [{ "sku": "A-01", "qty": 4 }, { "sku": "A-02", "qty": null }],
+    "total_rows": 2,
+    "offset": 0,
+    "limit": 200,
+    "cell_errors": [{ "row": 3, "column": "qty", "reason": "not_a_number" }]
+  }
+}

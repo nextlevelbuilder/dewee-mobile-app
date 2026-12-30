@@ -109,7 +109,7 @@ jobs:
         run: |
           status=0
           phone=${{ steps.sim.outputs.udid }}
-          scripts/render-screens.sh "$phone" iphone-light-en en light large ScreenRenderTests || status=1
+          scripts/render-screens.sh "$phone" iphone-light-en en light large ScreenRenderTests WorkspaceScreenRenderTests || status=1
           scripts/render-screens.sh "$phone" iphone-dark-vi vi dark large ScreenRenderTests || status=1
           scripts/render-screens.sh "$phone" iphone-large-text-vi vi light accessibility-large ScreenRenderTests || status=1
           xcrun simctl shutdown "$phone" || true

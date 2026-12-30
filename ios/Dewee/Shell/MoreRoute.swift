@@ -8,6 +8,26 @@ enum MoreRoute: Hashable {
     case entry(MoreEntry)
     case document(id: String)
     case feature(id: String)
+    case devbox(DevBoxRoute)
+    case agent(AgentRoute)
+    case integration(IntegrationRoute)
+    case activity(ActivityRoute)
+}
+
+enum AgentRoute: Hashable {
+    case new
+    case manage(key: String, name: String)
+}
+
+enum IntegrationRoute: Hashable {
+    case connector(id: String)
+    case addSheet
+    case source(id: String)
+}
+
+enum ActivityRoute: Hashable {
+    case trace(id: String)
+    case entities
 }
 
 struct MoreRouteScreen: View {
@@ -20,9 +40,41 @@ struct MoreRouteScreen: View {
         case .about: AboutScreen()
         case .deleteAccount: AccountDeletionScreen()
         case .entry(let entry): MoreEntryScreen(entry: entry)
+        case .devbox(let route): OpenWorkspaceScreen { DevBoxRouteScreen(route: route, open: $0) }
         case .document(let id): OpenWorkspaceScreen { DocumentScreen(id: id, open: $0) }
         case .feature(let id):
             OpenWorkspaceScreen { FeatureScreen(id: id, store: $0.store { FeatureControlsStore($0) }, open: $0) }
+        case .agent(let route): OpenWorkspaceScreen { agent(route, $0) }
+        case .integration(let route): OpenWorkspaceScreen { integration(route, $0) }
+        case .activity(let route): OpenWorkspaceScreen { activity(route, $0) }
+        }
+    }
+
+    private func agent(_ route: AgentRoute, _ open: OpenWorkspace) -> some View {
+        StillOpen(open: open) {
+            switch route {
+            case .new: NewAgentScreen(open: open)
+            case .manage(let key, let name): ManageAgentScreen(key: key, name: name, open: open)
+            }
+        }
+    }
+
+    private func integration(_ route: IntegrationRoute, _ open: OpenWorkspace) -> some View {
+        StillOpen(open: open) {
+            switch route {
+            case .connector(let id): ConnectorScreen(id: id, open: open)
+            case .addSheet: AddSheetScreen(open: open)
+            case .source(let id): SourceScreen(id: id, open: open)
+            }
+        }
+    }
+
+    private func activity(_ route: ActivityRoute, _ open: OpenWorkspace) -> some View {
+        StillOpen(open: open) {
+            switch route {
+            case .trace(let id): TraceScreen(id: id, open: open)
+            case .entities: EntitiesScreen(open: open)
+            }
         }
     }
 }

@@ -262,7 +262,7 @@ final class WorkspaceShellTests: XCTestCase {
         var heard: [CapabilityState] = []
         let shell = WorkspaceShell(
             relay: try relay(transport), tokens: SyntheticTokens(), scopes: scopes, defaults: defaults,
-            onCapabilities: { heard.append($0.featureFlags.state) })
+            onCapabilities: { heard.append($1.featureFlags.state) })
         await shell.load()
         capabilities("ws1", work: "on", flags: "scope_required")
         await shell.refresh()
@@ -284,5 +284,18 @@ final class WorkspaceShellTests: XCTestCase {
         let failing = try await loaded()
         guard case .failed = failing.open?.featureFlags else { return XCTFail("expected a failure") }
         XCTAssertEqual(failing.open?.featureFlags.isOn("synthetic.feature"), false, "an unread feature is not on")
+    }
+}
+
+final class RoomsTabTests: XCTestCase {
+    func testChatsStayOpenForRoomsWhereAgentChatIsOff() {
+        let rooms = WorkspaceCapabilities(contractVersion: "1", features: [
+            "chat": .init(state: .off), "collab": .init(state: .on),
+        ])
+        XCTAssertNil(ShellTab.chats.closedState(in: rooms))
+        let neither = WorkspaceCapabilities(contractVersion: "1", features: [
+            "chat": .init(state: .off), "collab": .init(state: .scopeRequired),
+        ])
+        XCTAssertEqual(ShellTab.chats.closedState(in: neither), .off)
     }
 }

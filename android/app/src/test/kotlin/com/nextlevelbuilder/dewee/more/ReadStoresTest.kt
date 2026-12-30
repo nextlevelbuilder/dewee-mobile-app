@@ -1,5 +1,11 @@
 package com.nextlevelbuilder.dewee.more
 
+import kotlinx.coroutines.test.runCurrent
+import com.nextlevelbuilder.dewee.core.ReadableRows
+import com.nextlevelbuilder.dewee.core.ActivityPage
+import com.nextlevelbuilder.dewee.core.ActivityTarget
+import com.nextlevelbuilder.dewee.core.ActivityOutcome
+import com.nextlevelbuilder.dewee.core.ActivityRow
 import com.nextlevelbuilder.dewee.core.KnowledgeDocument
 import com.nextlevelbuilder.dewee.core.KnowledgeDocumentList
 import com.nextlevelbuilder.dewee.core.KnowledgeFilter
@@ -215,5 +221,31 @@ class ReadStoresTest {
         assertEquals(AppRoute.TeamTask(team, id), SearchTarget.TeamTask(team, id).route)
         val unknown = fixture("search-unknown-status-and-kind.json", WorkspaceSearchResults.serializer()).shown()
         assertTrue(unknown.flatMap { it.results }.all { it.target == null })
+    }
+
+    @Test
+    fun aRefreshOfTheActivityLogReadsTheNewestPageOnly() = runTest {
+        fun row(n: Int) = ActivityRow("2026-12-28T0$n:00:00Z", "a$n", ActivityOutcome.entries.first(), ActivityTarget("t", null), emptyList(), null)
+        var newest = listOf(row(3), row(2))
+        val cursors = mutableListOf<String?>()
+        val data = object : WorkspaceDataRelay by unexpected<WorkspaceDataRelay>() {
+            override suspend fun activity(workspaceId: String, outcome: ActivityOutcome?, limit: Int, cursor: String?): ActivityPage {
+                cursors += cursor
+                val rows = if (cursor == null) newest else listOf(row(1))
+                return ActivityPage(ReadableRows(rows, 0), "older".takeIf { cursor == null }, emptyList())
+            }
+        }
+        val account = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val store = ActivityStore(session(account), data)
+        store.log.ensureLoaded()
+        runCurrent()
+        store.older()
+        runCurrent()
+        cursors.clear()
+        newest = listOf(row(4), row(3))
+        store.log.refresh()
+        runCurrent()
+        assertEquals(listOf<String?>(null), cursors)
+        assertEquals(listOf("a4", "a3", "a2", "a1"), (store.log.state.value as LoadState.Content).value.rows.map { it.action })
     }
 }

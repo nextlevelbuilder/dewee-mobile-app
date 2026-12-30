@@ -39,13 +39,16 @@ interface AccessTokenSource {
 
 @Serializable
 data class ChatTurn(
-    val message: String,
+    /** Null only for the turn that hands a setup card's answer to the agent. */
+    val message: String? = null,
     @SerialName("agent_key") val agentKey: String? = null,
     @SerialName("session_key") val sessionKey: String? = null,
     /** Files uploaded with [ChatFilesRelay.uploadChatFile], sent back as the server answered them. */
     val media: List<ChatMediaRef>? = null,
+    @SerialName("setup_action_id") val setupActionId: String? = null,
 ) {
     init {
+        require((message == null) != (setupActionId == null)) { "a turn carries a message or a setup action" }
         require(media == null || media.size in 1..ChatFiles.MAX_UPLOADS_PER_MESSAGE) { "too many files in one message" }
     }
 }
@@ -101,11 +104,17 @@ class RelayClient private constructor(
 ) : WorkspaceRelay,
     ChatRelay,
     ChatFilesRelay by ChatFilesRoutes(calls),
+    SetupActionsRelay by SetupActionRoutes(calls),
+    DevBoxRelay by DevBoxRoutes(calls),
     AccountRelay by AccountRoutes(calls),
     InboxRelay by InboxRoutes(calls),
     WorkRelay by WorkRoutes(calls),
     WorkspaceDataRelay by WorkspaceDataRoutes(calls),
-    WorkspaceControlRelay by WorkspaceControlRoutes(calls) {
+    WorkspaceControlRelay by WorkspaceControlRoutes(calls),
+    AgentAdminRelay by AgentAdminRoutes(calls),
+    IntegrationRelay by IntegrationRoutes(calls),
+    AutomationRelay by AutomationRoutes(calls),
+    RoomRelay by RoomRoutes(calls) {
     constructor(transport: RelayTransport, tokens: AccessTokenSource) :
         this(transport, tokens, MemberCalls(transport, tokens))
 

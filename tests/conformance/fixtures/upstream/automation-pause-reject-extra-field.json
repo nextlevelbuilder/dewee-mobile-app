@@ -1,0 +1,7 @@
+{
+  "schema": "AutomationPauseRequest",
+  "valid": false,
+  "body": {
+    "workspace_id": "wsp_synthetic"
+  }
+}

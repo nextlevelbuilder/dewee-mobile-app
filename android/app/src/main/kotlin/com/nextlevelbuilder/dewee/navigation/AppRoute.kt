@@ -62,6 +62,11 @@ sealed interface AppRoute {
     @SerialName("decided_approvals")
     data object DecidedApprovals : AppRoute
 
+    /** What runs by itself, today's spend, and Pause all / Resume. */
+    @Serializable
+    @SerialName("automations")
+    data object Automations : AppRoute
+
     /** One of the member's own agent tasks. */
     @Serializable
     @SerialName("task")
@@ -73,6 +78,46 @@ sealed interface AppRoute {
     @SerialName("team_task")
     data class TeamTask(val teamId: String, val id: String) : AppRoute {
         override val isValid: Boolean get() = WorkIds.isUuid(teamId) && WorkIds.isUuid(id)
+    }
+
+    /** The form that creates an agent. */
+    @Serializable
+    @SerialName("new_agent")
+    data object NewAgent : AppRoute
+
+    /** Which tools one agent may use. */
+    @Serializable
+    @SerialName("agent_tools")
+    data class AgentTools(val key: String) : AppRoute {
+        override val isValid: Boolean get() = AgentKeys.isValid(key)
+    }
+
+    /** Whether a person is asked before one agent's connected tools act. */
+    @Serializable
+    @SerialName("agent_oversight")
+    data class AgentOversight(val key: String) : AppRoute {
+        override val isValid: Boolean get() = AgentKeys.isValid(key)
+    }
+
+    /** Group rooms and direct messages. */
+    @Serializable
+    @SerialName("rooms")
+    data object Rooms : AppRoute
+
+    @Serializable
+    @SerialName("room")
+    data class Room(val id: String) : AppRoute {
+        override val isValid: Boolean get() = WorkIds.isUuid(id)
+    }
+
+    @Serializable
+    @SerialName("new_room")
+    data class NewRoom(val isDirect: Boolean) : AppRoute
+
+    @Serializable
+    @SerialName("room_members")
+    data class RoomMembers(val id: String) : AppRoute {
+        override val isValid: Boolean get() = WorkIds.isUuid(id)
     }
 
     @Serializable

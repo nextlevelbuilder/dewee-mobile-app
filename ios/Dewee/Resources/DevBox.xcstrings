@@ -1,0 +1,1096 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Added %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm %@"
+          }
+        }
+      }
+    },
+    "Another agent tool" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Công cụ agent khác"
+          }
+        }
+      }
+    },
+    "Asleep" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang ngủ"
+          }
+        }
+      }
+    },
+    "Cancelled" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hủy"
+          }
+        }
+      }
+    },
+    "Check the state above to see where the DevBox is now." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy xem trạng thái ở trên để biết DevBox đang thế nào."
+          }
+        }
+      }
+    },
+    "Controls" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều khiển"
+          }
+        }
+      }
+    },
+    "DevBox" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox"
+          }
+        }
+      }
+    },
+    "DevBoxes aren't available here now" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện không dùng được DevBox ở đây"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xong"
+          }
+        }
+      }
+    },
+    "Failed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bị lỗi"
+          }
+        }
+      }
+    },
+    "Finished %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết thúc %@"
+          }
+        }
+      }
+    },
+    "Finished work on this DevBox still waits for its checks. They run when the DevBox is awake." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc đã xong trên DevBox này còn chờ được kiểm tra. Phần kiểm tra sẽ chạy khi DevBox thức."
+          }
+        }
+      }
+    },
+    "Interrupt and put to sleep" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Làm gián đoạn và cho ngủ"
+          }
+        }
+      }
+    },
+    "Interrupt and stop" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Làm gián đoạn và dừng"
+          }
+        }
+      }
+    },
+    "Interrupted" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bị gián đoạn"
+          }
+        }
+      }
+    },
+    "It may have been removed, or it isn't shared with you any more." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có thể DevBox đã bị xóa hoặc không còn được chia sẻ với bạn."
+          }
+        }
+      }
+    },
+    "It runs until someone puts it to sleep. It never goes to sleep by itself." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox chạy cho đến khi có người cho ngủ. DevBox không bao giờ tự ngủ."
+          }
+        }
+      }
+    },
+    "It stays off until someone starts it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox tắt cho đến khi có người khởi động."
+          }
+        }
+      }
+    },
+    "It stays off until someone starts it. Once started, it runs until someone puts it to sleep." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox tắt cho đến khi có người khởi động. Khi đã khởi động, DevBox chạy cho đến khi có người cho ngủ."
+          }
+        }
+      }
+    },
+    "It was no longer in the state you saw, so nothing was done." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox không còn ở trạng thái bạn thấy, nên chưa có gì được thực hiện."
+          }
+        }
+      }
+    },
+    "Keep it running" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để DevBox chạy tiếp"
+          }
+        }
+      }
+    },
+    "No DevBoxes to show" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có DevBox nào"
+          }
+        }
+      }
+    },
+    "No tasks yet. Tasks that run on this DevBox will appear here." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có việc nào. Các việc chạy trên DevBox này sẽ hiện ở đây."
+          }
+        }
+      }
+    },
+    "Not done yet" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa thực hiện"
+          }
+        }
+      }
+    },
+    "Not sent" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa gửi"
+          }
+        }
+      }
+    },
+    "Not set up" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa cài đặt"
+          }
+        }
+      }
+    },
+    "Not started yet" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa bắt đầu"
+          }
+        }
+      }
+    },
+    "Nothing listed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa liệt kê được"
+          }
+        }
+      }
+    },
+    "Nothing was changed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi"
+          }
+        }
+      }
+    },
+    "Nothing was changed." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Another DevBox has to go to sleep or stop first." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Cần có một DevBox khác ngủ hoặc dừng trước."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Check the state above before you try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Hãy xem trạng thái ở trên trước khi thử lại."
+          }
+        }
+      }
+    },
+    "Nothing was changed. It may have been removed, or it isn't shared with you any more." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Có thể DevBox đã bị xóa hoặc không còn được chia sẻ với bạn."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Sign out and sign in again to control DevBoxes on this device." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Hãy đăng xuất rồi đăng nhập lại để điều khiển DevBox trên thiết bị này."
+          }
+        }
+      }
+    },
+    "Nothing was changed. They may have been turned off for this workspace." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Có thể tính năng đã bị tắt cho workspace này."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Try again in a few seconds." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Hãy thử lại sau vài giây."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Try again in a moment." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Hãy thử lại sau giây lát."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Try again later." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Hãy thử lại sau."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Wait a minute, then try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Hãy đợi một phút rồi thử lại."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Your sign-in or your role doesn't allow it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có gì thay đổi. Phiên đăng nhập hoặc vai trò của bạn không cho phép."
+          }
+        }
+      }
+    },
+    "One more permission needed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cần thêm một quyền"
+          }
+        }
+      }
+    },
+    "Only the first %lld DevBoxes are listed. You can open more that aren't shown here." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danh sách chỉ có %lld DevBox đầu tiên. Bạn còn mở được những DevBox khác chưa hiện ở đây."
+          }
+        }
+      }
+    },
+    "Put %@ to sleep and interrupt its work?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho %@ ngủ và làm gián đoạn việc đang chạy?"
+          }
+        }
+      }
+    },
+    "Put to sleep" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho ngủ"
+          }
+        }
+      }
+    },
+    "Putting the DevBox to sleep" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang cho DevBox ngủ"
+          }
+        }
+      }
+    },
+    "Queued work can wake this DevBox too. Once awake, it runs until someone puts it to sleep." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc đang chờ cũng có thể đánh thức DevBox này. Khi đã thức, DevBox chạy cho đến khi có người cho ngủ."
+          }
+        }
+      }
+    },
+    "Read again" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đọc lại"
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sẵn sàng"
+          }
+        }
+      }
+    },
+    "Recent tasks" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc gần đây"
+          }
+        }
+      }
+    },
+    "Running" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang chạy"
+          }
+        }
+      }
+    },
+    "Setting up" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang cài đặt"
+          }
+        }
+      }
+    },
+    "Sign out and sign in again to wake, put to sleep or stop DevBoxes on this device." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy đăng xuất rồi đăng nhập lại để đánh thức, cho ngủ hoặc dừng DevBox trên thiết bị này."
+          }
+        }
+      }
+    },
+    "Size: extra large" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cỡ: rất lớn"
+          }
+        }
+      }
+    },
+    "Size: large" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cỡ: lớn"
+          }
+        }
+      }
+    },
+    "Size: medium" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cỡ: vừa"
+          }
+        }
+      }
+    },
+    "Size: small" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cỡ: nhỏ"
+          }
+        }
+      }
+    },
+    "Something went wrong while it was starting. Ask a workspace admin to check it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có lỗi xảy ra khi DevBox đang khởi động. Hãy nhờ quản trị viên workspace kiểm tra."
+          }
+        }
+      }
+    },
+    "Something went wrong with this DevBox. Ask a workspace admin to check it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox này gặp sự cố. Hãy nhờ quản trị viên workspace kiểm tra."
+          }
+        }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khởi động"
+          }
+        }
+      }
+    },
+    "Started %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu %@"
+          }
+        }
+      }
+    },
+    "Starting the DevBox" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang khởi động DevBox"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dừng"
+          }
+        }
+      }
+    },
+    "Stop %@ and interrupt its work?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dừng %@ và làm gián đoạn việc đang chạy?"
+          }
+        }
+      }
+    },
+    "Stopped" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã dừng"
+          }
+        }
+      }
+    },
+    "Stopping the DevBox" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang dừng DevBox"
+          }
+        }
+      }
+    },
+    "The DevBox can't be reached right now" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện chưa kết nối được với DevBox"
+          }
+        }
+      }
+    },
+    "The DevBox didn't start" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox chưa khởi động được"
+          }
+        }
+      }
+    },
+    "The DevBox had already changed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox đã thay đổi từ trước"
+          }
+        }
+      }
+    },
+    "The DevBox has to be read again before you do anything else." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cần đọc lại DevBox trước khi làm việc khác."
+          }
+        }
+      }
+    },
+    "The DevBox is asleep" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox đang ngủ"
+          }
+        }
+      }
+    },
+    "The DevBox is busy" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox đang bận"
+          }
+        }
+      }
+    },
+    "The DevBox is on" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox đang bật"
+          }
+        }
+      }
+    },
+    "The DevBox is starting" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox đang khởi động"
+          }
+        }
+      }
+    },
+    "The DevBox is still starting" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox vẫn đang khởi động"
+          }
+        }
+      }
+    },
+    "The DevBox is stopped" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox đã dừng"
+          }
+        }
+      }
+    },
+    "The result isn't known" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa rõ kết quả"
+          }
+        }
+      }
+    },
+    "The work on this DevBox was not interrupted." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc trên DevBox này không bị gián đoạn."
+          }
+        }
+      }
+    },
+    "There are DevBoxes you can open, but your server didn't list any of them here." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có những DevBox bạn mở được, nhưng máy chủ chưa liệt kê DevBox nào ở đây."
+          }
+        }
+      }
+    },
+    "There is no room to turn it on" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không còn chỗ để bật DevBox"
+          }
+        }
+      }
+    },
+    "These are the most recent tasks. Older ones aren't shown here." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đây là những việc gần nhất. Những việc cũ hơn không hiện ở đây."
+          }
+        }
+      }
+    },
+    "This DevBox can't be found" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy DevBox này"
+          }
+        }
+      }
+    },
+    "This DevBox hasn't been set up yet, so nothing can run on it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox này chưa được cài đặt nên chưa chạy được việc gì."
+          }
+        }
+      }
+    },
+    "This DevBox is asleep. Looking at it here doesn't wake it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox này đang ngủ. Xem ở đây không đánh thức DevBox."
+          }
+        }
+      }
+    },
+    "This DevBox is being set up. It isn't ready for work yet." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox này đang được cài đặt và chưa sẵn sàng để làm việc."
+          }
+        }
+      }
+    },
+    "This DevBox is no longer in the list" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox này không còn trong danh sách"
+          }
+        }
+      }
+    },
+    "This DevBox is on and ready for work." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox này đang bật và sẵn sàng làm việc."
+          }
+        }
+      }
+    },
+    "This DevBox is stopped. Looking at it here doesn't start it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox này đã dừng. Xem ở đây không khởi động lại DevBox."
+          }
+        }
+      }
+    },
+    "This can take several minutes. This screen checks every few seconds." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc này có thể mất vài phút. Màn hình này kiểm tra lại sau mỗi vài giây."
+          }
+        }
+      }
+    },
+    "This can take up to two minutes." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc này có thể mất đến hai phút."
+          }
+        }
+      }
+    },
+    "This is taking longer than usual. Pull down to check again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lần này lâu hơn bình thường. Kéo xuống để kiểm tra lại."
+          }
+        }
+      }
+    },
+    "This workspace has no DevBox you can open. If you expected one, ask a workspace admin." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspace này không có DevBox nào bạn mở được. Nếu bạn nghĩ phải có, hãy hỏi quản trị viên workspace."
+          }
+        }
+      }
+    },
+    "Too many requests" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quá nhiều yêu cầu"
+          }
+        }
+      }
+    },
+    "Turns the DevBox off for now. Work that is queued for it can wake it again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm tắt DevBox. Việc đang chờ có thể đánh thức DevBox trở lại."
+          }
+        }
+      }
+    },
+    "Turns the DevBox off. It stays off until someone starts it, even when work is queued for it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt DevBox. DevBox tắt cho đến khi có người khởi động, kể cả khi có việc đang chờ."
+          }
+        }
+      }
+    },
+    "Unknown state" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trạng thái chưa rõ"
+          }
+        }
+      }
+    },
+    "Unnamed DevBox" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevBox chưa đặt tên"
+          }
+        }
+      }
+    },
+    "Waiting" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang chờ"
+          }
+        }
+      }
+    },
+    "Waiting for your answer" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang chờ bạn quyết định"
+          }
+        }
+      }
+    },
+    "Wake" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đánh thức"
+          }
+        }
+      }
+    },
+    "Waking the DevBox" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang đánh thức DevBox"
+          }
+        }
+      }
+    },
+    "Work is still running on this DevBox, or finished work is being checked. Going on interrupts that work." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vẫn còn việc đang chạy trên DevBox này, hoặc việc đã xong đang được kiểm tra. Tiếp tục sẽ làm gián đoạn việc đó."
+          }
+        }
+      }
+    },
+    "Work that is queued for it can wake it again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc đang chờ có thể đánh thức DevBox trở lại."
+          }
+        }
+      }
+    },
+    "You can't control this DevBox" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn không điều khiển được DevBox này"
+          }
+        }
+      }
+    },
+    "You need to sign in again" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn cần đăng nhập lại"
+          }
+        }
+      }
+    },
+    "Your request may or may not have worked. It was not sent again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu của bạn có thể đã được thực hiện hoặc chưa. Yêu cầu không được gửi lại."
+          }
+        }
+      }
+    },
+    "Your server didn't accept this" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy chủ không chấp nhận yêu cầu này"
+          }
+        }
+      }
+    },
+    "Your server reports a state this version of Dewee doesn't know yet." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy chủ báo một trạng thái mà phiên bản Dewee này chưa biết."
+          }
+        }
+      }
+    },
+    "Your server took the request" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy chủ đã nhận yêu cầu"
+          }
+        }
+      }
+    },
+    "Your sign-in had to be renewed, and the request was not sent again. If you still want this, press the button again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên đăng nhập của bạn vừa được gia hạn và yêu cầu không được gửi lại. Nếu vẫn muốn, hãy bấm nút lần nữa."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

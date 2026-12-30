@@ -219,3 +219,20 @@ internal fun ConfirmDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
     )
 }
+
+/** Signing in again removes what was not sent, so it is always confirmed first. */
+@Composable
+fun SignInAgainDialog(onDismiss: () -> Unit, onSignIn: () -> Unit) {
+    ConfirmDialog(
+        title = stringResource(R.string.more_sign_in_again_title),
+        paragraphs = listOf(stringResource(R.string.more_sign_in_again_body), stringResource(R.string.more_sign_in_again_drafts)),
+        dismissLabel = stringResource(R.string.more_not_now),
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.signin_button),
+        isDestructive = false,
+        onConfirm = {
+            onDismiss()
+            onSignIn()
+        },
+    )
+}

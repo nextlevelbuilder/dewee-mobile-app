@@ -1,12 +1,22 @@
 package com.nextlevelbuilder.dewee.workspace
 
+import com.nextlevelbuilder.dewee.agents.AgentAdminStore
+import com.nextlevelbuilder.dewee.automation.AutomationStore
 import com.nextlevelbuilder.dewee.chat.AiConsentStore
 import com.nextlevelbuilder.dewee.chat.ChatFileCache
 import com.nextlevelbuilder.dewee.chat.ChatStore
+import com.nextlevelbuilder.dewee.chat.SetupAccess
+import com.nextlevelbuilder.dewee.core.CapabilityGroup
+import com.nextlevelbuilder.dewee.core.FeatureState
 import com.nextlevelbuilder.dewee.chat.ChatTools
+import com.nextlevelbuilder.dewee.chat.SetupTools
 import com.nextlevelbuilder.dewee.core.ChatDraftStore
+import com.nextlevelbuilder.dewee.devbox.DevBoxStore
+import com.nextlevelbuilder.dewee.integrations.ReconnectStore
+import com.nextlevelbuilder.dewee.integrations.SourcesStore
 import com.nextlevelbuilder.dewee.more.MoreStores
 import com.nextlevelbuilder.dewee.network.RelayClient
+import com.nextlevelbuilder.dewee.rooms.RoomsStore
 import com.nextlevelbuilder.dewee.work.ApprovalDesk
 import com.nextlevelbuilder.dewee.work.CaseDesk
 import com.nextlevelbuilder.dewee.work.InboxStore
@@ -33,7 +43,16 @@ class WorkspaceFeatures(
         consent = consent,
         fileCache = chatFiles,
         supports = { session.access.value.supports },
+        aiProcessor = { session.access.value.capabilities.aiProcessor },
         readAgents = { relay.agents(session.workspaceId) },
+        setup = SetupTools(
+            relay = relay,
+            access = { session.access.value.setupAccess },
+            isManager = { session.access.value.role.canManageWorkspace },
+            consoleOrigin = { session.access.value.consoleOrigin },
+            upload = { relay.uploadChatFile(session.workspaceId, it) },
+            canUpload = { session.access.value.supports.chatAttachments },
+        ),
     )
     val chats = ChatStore(session.workspaceId, relay, drafts, session.scope, chatTools)
     val inbox = InboxStore(session, relay)
@@ -42,6 +61,12 @@ class WorkspaceFeatures(
     val caseDesk = CaseDesk(session, relay)
     val taskDesk = TaskDesk(session, relay)
     val more = MoreStores(session, relay, relay)
+    val devBoxes = DevBoxStore(session, relay)
+    val agentAdmin = AgentAdminStore(session, relay, drafts)
+    val reconnect = ReconnectStore(session, relay, consoleOrigin = { relay.meta().consoleOrigin })
+    val sources = SourcesStore(session, relay)
+    val automation = AutomationStore(session, relay)
+    val rooms = RoomsStore(session, relay, relay, consent, drafts)
 
     init {
         session.onRefresh { chats.onForeground() }
@@ -52,3 +77,12 @@ class WorkspaceFeatures(
         chats.shutdown()
     }
 }
+
+/** Cards need the server's switch and the workspace's group; only the sign-in's lack is named. */
+private val WorkspaceAccess.setupAccess: SetupAccess
+    get() = when {
+        !supports.setupActions -> SetupAccess.OFF
+        feature(CapabilityGroup.ACTIONS) == FeatureState.ON -> SetupAccess.ON
+        feature(CapabilityGroup.ACTIONS) == FeatureState.SCOPE_REQUIRED -> SetupAccess.SIGN_IN
+        else -> SetupAccess.OFF
+    }

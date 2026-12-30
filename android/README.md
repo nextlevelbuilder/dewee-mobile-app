@@ -53,6 +53,17 @@ person's own tasks and, for owners and admins, the tasks their teams hand in for
   scope. Where one is missing, the task says which.
 - A task links to its chat and run only when the server names them.
 
+## Pause all
+
+Every tab's header and More open the Automations screen while the server's `/meta` has
+`automation_controls` (stores in `automation/`, screens in `ui/automation/`). It shows what is
+running and today's spend; owners and admins pause and resume after confirming. Each action has a
+new idempotency key, which only its own Retry sends again, and the status is read after every write.
+A daily limit the server could not read is shown as not known, never as no limit. The consent
+question names the workspace's AI processor and fallbacks when `capabilities.ai_processor` does, says
+there are others it cannot name with `other_providers`, and names nobody otherwise. A member whose
+status carries no spend is told it is not shown.
+
 ## Chat
 
 The Chats tab opens only when the workspace's `chat` capability is exactly `on`. `ChatStore` owns
@@ -93,7 +104,8 @@ History cursors are opaque: they are only sent back and compared for equality. R
 next cursor stops moving; a chat longer than one load says so and reads on when asked.
 
 - **Consent.** Nothing the person writes or picks is sent before they agree. `AiConsentStore` keeps
-  the answer per server and workspace, and signing out removes it.
+  the answer per server and workspace, and signing out removes it. The answer covers the processors
+  named when it was given: a new name, or `other_providers` appearing, asks again.
 - **Attachments** use the system photo and document pickers, so the app asks for no storage
   permission. At most 10 files of 10 MB each go with a message (`ChatAttachments`).
 - **Delivered files** open only from a relay file path, through the relay, into
@@ -108,13 +120,72 @@ next cursor stops moving; a chat longer than one load says so and reads on when 
   sees the exact text, chooses what it includes, and the app copies it and opens the public contact
   page. Nothing is sent by the app.
 
+### Setup cards
+
+Where the server says `setup_actions` and the workspace's `actions` capability is `on`, a chat lists
+its cards (`GET actions?session_key=`) below the messages (`ChatSetup`). The list is the one truth: it
+is read when the chat is shown, when a reply ends or streams a card, after each answer, and while an
+open card is on screen. A card is never answered from the stream. A sign-in without the scope is
+shown a one-line prompt to sign in again in each chat, as it cannot tell whether a card waits.
+
+A card whose kind or payload holds anything this build does not know is read-only and points to the
+Dewee console. So does a secret request: a password or key is never typed into the app, and a console
+link is followed only under the `console_origin` the server names. A member answers only an open
+`choice_request`. A command is confirmed a second time, by its exact text. Answers and files are sent
+only after the chat's AI consent.
+
+A taken answer reaches the agent through its own turn (`chat/stream` with `setup_action_id` and no
+message). Such a turn is never resent by the app. The card offers it again only while the list says
+`continuation_owed`, including after the 409 reasons `continuation_sent`, `continuation_in_progress`
+and `action_closed`.
+
+### How a run ended
+
+A run that was not seen to its end is described from `last_run` of the session status
+(`supports.session_last_run`), and only when its `run_id` is the one followed here. An absent
+`last_run` means unknown, never completed.
+## Rooms and direct messages
+
+The Chats tab offers **Rooms** only while the workspace's `collab` capability is exactly `on`; agents
+are offered in them only while its `agent_adapter` child is. `RoomsStore` and `RoomConversation` are
+in `rooms/`, screens in `ui/rooms/`. With chat off the Chats tab is the room list, and a sign-in made
+before the server offered `collab` to phones is offered to sign in again.
+
+- Nothing read from a room is written to the device; it lives in memory, and leaving a room drops it.
+  The person's own unsent draft, and a send of unknown outcome with its `client_message_id`, are kept
+  in `noBackupFilesDir/chat-drafts.json` under the workspace, so they survive process death. They are
+  removed on sign-out, on lost access to the room or workspace.
+- A group or direct message is created by `RoomsStore`, not by the screen, so a recreated screen
+  cannot make a second one.
+- A room asks for what is new only while it is on screen: every 3 seconds, backing off to 30 after
+  failures. Lost access, an expired cursor (410) or a new `policy_epoch` drops everything read.
+- A send whose outcome is unknown is retried only by the person, with the identical request and
+  `client_message_id`, after the newest messages were read.
+- A draft keeps its words together with who may read them, so a private one is never offered again as
+  a public one.
+- The first message that agents can read asks for the same AI data consent as a chat.
+
 ## More
 
-The More tab holds search, usage, agents, knowledge, connectors, devices and features, each shown
+The More tab holds search, usage, agents, knowledge, connectors, calendars and tables, the activity
+log, devices and features, each shown
 only when its capability is `on` or a new sign-in would turn it on. The account screens (privacy,
 account deletion, support, about, licences) need no workspace. The sign-in screen links to the web
 pages for privacy, support and account deletion. Stores are in `more/`, screens in `ui/more/`.
 
+- Owners and admins create agents, change an agent's tools and set human oversight
+  (`agents/AgentAdminStore`). Each change keeps one idempotency key; when the server answers with a
+  pending approval, the same change is sent again with its id and key once the person says it was
+  decided. An unfinished change (body, key and approval id, no secrets) is kept beside the drafts
+  under its workspace, so it survives process death, and is removed on sign-out or when the
+  workspace is lost. Retry is offered for a conflict only while the same change is still running.
+  An owner or admin whose sign-in lacks `agents` sees the same entries, which lead to signing in again.
+  The relay
+  has no read of oversight rules, so the screen offers "ask a person first" and "use the workspace
+  rule" and replaces existing rules only after saying so.
+- Sign-in pages (connector reconnect, Google, the sheet picker) open in the system browser, and only
+  when `core/HandoffLinks` accepts the host.
+- The activity log reads older pages once; a refresh reads only the newest page.
 - Usage, caps and quota are read-only. The app has no purchase or top-up link.
 - Revoking a device or its access is confirmed by name and keeps one idempotency key until the
   server answers. After an unknown outcome the list is read first, and the revoke can be repeated
@@ -128,6 +199,21 @@ pages for privacy, support and account deletion. Stores are in `more/`, screens 
   withdrawn under Privacy, and is removed when the sign-in ends.
 - The diagnostics text holds the app, Android, server host and contract versions and whether someone
   is signed in. It never holds a token, an email address or an identifier of a person.
+
+### DevBoxes
+
+DevBoxes are listed under More when the workspace's `devbox` capability allows it (`devbox/`,
+`ui/devbox/`). A box shows its state, size and recent tasks; a state this build does not know is
+shown as unknown, and a cut list says so.
+
+- Wake, sleep and stop appear only when `supports.devbox_control` and the `devbox_control`
+  capability are on and the box says `can_control`. A sign-in without the scope is offered to sign
+  in again.
+- Each action carries the `revision` last read. `interrupt_tasks` is sent only after the person
+  confirmed a `devbox_tasks_running` refusal, with the revision they acted on.
+- Nothing is sent again by itself. After a refusal or a lost answer the box is read before another
+  action is offered. A box that is starting is read every few seconds while it is on screen, for at
+  most ten minutes.
 
 `SignInScopes` in `:auth` lists the scopes a sign-in asks for;
 [AUTH-SYNC.md](../docs/AUTH-SYNC.md) explains why newer ones depend on the server. `actions`,

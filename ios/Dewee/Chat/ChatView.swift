@@ -15,8 +15,11 @@ struct ChatView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @FocusState private var composerFocused: Bool
     @State private var askingAIConsent = false
+    /// An answer to a setup card that waits for the AI consent; nil when the draft waits for it.
+    @State private var pendingAnswer: (@MainActor () async -> Void)?
     @State private var reported: ReportedAnswer?
 
     private struct ReportedAnswer: Identifiable {
@@ -35,6 +38,8 @@ struct ChatView: View {
         .background(theme.paper)
         .navigationTitle(conversation.title.isEmpty ? String(localized: "New chat") : conversation.title)
         .navigationBarTitleDisplayMode(.inline)
+        // On a wide window the list beside the chat already has the button.
+        .automationControls(isShown: horizontalSizeClass != .regular)
         .task {
             if !Task.isCancelled { await conversation.open() }
         }
@@ -52,7 +57,8 @@ struct ChatView: View {
         if conversation.transcript.messages.isEmpty && conversation.failure == nil && !conversation.historyLoaded {
             ProgressView("Loading messages…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if conversation.transcript.messages.isEmpty && conversation.failure == nil && !conversation.isRunning {
+        } else if conversation.transcript.messages.isEmpty && conversation.failure == nil && !conversation.isRunning
+            && conversation.setup.cards.isEmpty {
             ChatStartView(
                 store: store, conversation: conversation, agentName: agentName, choose: chooseAgent,
                 picked: { composerFocused = true })
@@ -63,7 +69,8 @@ struct ChatView: View {
                     conversation.quote(message)
                     composerFocused = true
                 },
-                report: { reported = ReportedAnswer(id: $0.id, report: conversation.report(on: $0)) })
+                report: { reported = ReportedAnswer(id: $0.id, report: conversation.report(on: $0)) },
+                answer: answerCard)
         }
     }
 
@@ -76,18 +83,54 @@ struct ChatView: View {
     private var consentQuestion: some View {
         AIConsentView(
             workspaceName: workspaceName,
+            processor: aiProcessor,
             allow: {
                 askingAIConsent = false
-                conversation.allowAIAndSend()
+                if let pending = pendingAnswer {
+                    pendingAnswer = nil
+                    // Only the answer goes; what is in the composer stays there.
+                    conversation.allowAI()
+                    Task { await pending() }
+                } else {
+                    conversation.allowAIAndSend()
+                }
             },
             // The message stays in the composer; nothing was sent.
-            decline: { askingAIConsent = false }
+            decline: {
+                pendingAnswer = nil
+                askingAIConsent = false
+            }
         )
         .presentationDetents([.large])
     }
 
+    private func answerCard(_ answer: @escaping @MainActor () async -> Void) {
+        if conversation.needsAIConsent {
+            pendingAnswer = answer
+            askingAIConsent = true
+        } else {
+            Task { await answer() }
+        }
+    }
+
+    /// The processor of this chat's workspace, never of another one.
+    private var aiProcessor: AIProcessor? {
+        guard let open = model.shell?.open, open.workspace.id == conversation.workspaceID else { return nil }
+        return open.context.capabilities.aiProcessor
+    }
+
     private func send() {
+        pendingAnswer = nil
         if conversation.needsAIConsent { askingAIConsent = true } else { conversation.send() }
+    }
+
+    private static func spoken(_ ending: ChatRunEnding) -> String {
+        switch ending {
+        case .completed: String(localized: "Reply finished.")
+        case .cancelled: String(localized: "Reply stopped.")
+        case .failed: String(localized: "The reply didn't finish.")
+        case .unknown: String(localized: "The reply is no longer running.", table: "SetupCards")
+        }
     }
 
     /// Says how a turn ended, once, instead of reading out every piece of text.
@@ -98,10 +141,15 @@ struct ChatView: View {
         case .streaming, .following, .stopping:
             if conversation.failure != nil {
                 sentence = String(localized: "The reply didn't finish.")
+            } else if let ending = conversation.runEnding {
+                sentence = Self.spoken(ending)
             } else if conversation.transcript.messages.last?.delivery == .stopped {
                 sentence = String(localized: "Reply stopped.")
-            } else {
+            } else if old == .streaming {
                 sentence = String(localized: "Reply finished.")
+            } else {
+                // Followed without its stream and not told how it ended: never claimed as finished.
+                sentence = String(localized: "The reply is no longer running.", table: "SetupCards")
             }
         case .uploading:
             guard let problem = conversation.attachmentProblems.first else { return }
@@ -132,6 +180,7 @@ private struct ChatMessages: View {
     let agentName: String
     let quote: (ChatMessage) -> Void
     let report: (ChatMessage) -> Void
+    let answer: SetupAnswerRunner
 
     @State private var follower = ChatScrollFollower()
     @State private var touch = ScrollTouch()
@@ -159,6 +208,8 @@ private struct ChatMessages: View {
                     keepEnd(proxy)
                 }
                 .onChange(of: conversation.failure) { keepEnd(proxy) }
+                .onChange(of: conversation.setup.cards) { keepEnd(proxy) }
+                .onChange(of: conversation.runEnding) { keepEnd(proxy) }
                 .onChange(of: visible.size.height) { keepEnd(proxy) }
                 .overlay(alignment: .bottom) {
                     if !follower.isFollowing { jumpButton(proxy) }
@@ -173,6 +224,11 @@ private struct ChatMessages: View {
                 row(message)
             }
             if conversation.phase == .following { FollowingLabel() }
+            if let ending = shownEnding { RunEndingNote(ending: ending) }
+            ForEach(conversation.setup.cards) { card in
+                SetupCardView(card: card, setup: conversation.setup, answer: answer)
+            }
+            SetupCardsNotice(setup: conversation.setup)
             if let failure = conversation.failure {
                 FailureBanner(
                     failure: failure, retryDate: conversation.retryDate, retry: { conversation.retry() },
@@ -183,6 +239,14 @@ private struct ChatMessages: View {
         .padding(16)
         .frame(maxWidth: 760)
         .frame(maxWidth: .infinity)
+    }
+
+    /// An unknown end matters only when no answer is there to read.
+    private var shownEnding: ChatRunEnding? {
+        let ending = conversation.runEnding
+        let last = conversation.transcript.messages.last
+        if ending == .unknown, last?.role == .assistant, last?.delivery == .stored { return nil }
+        return ending
     }
 
     @ViewBuilder private func row(_ message: ChatMessage) -> some View {
@@ -257,7 +321,7 @@ private struct ChatMessages: View {
 /// Whether a person may be scrolling. SwiftUI only tells this from iOS 18 on, so it is read from the
 /// scroll view around the messages.
 @MainActor
-private final class ScrollTouch {
+final class ScrollTouch {
     weak var scrollView: UIScrollView?
     private var isWaiting = false
 
@@ -282,7 +346,7 @@ private final class ScrollTouch {
     }
 }
 
-private struct ScrollTouchReader: UIViewRepresentable {
+struct ScrollTouchReader: UIViewRepresentable {
     let touch: ScrollTouch
 
     func makeUIView(context: Context) -> Probe {

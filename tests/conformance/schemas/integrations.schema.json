@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dewee-mobile/conformance/integrations.schema.json",
+  "title": "Connector reconnect, installed skills, the Google connection and sources",
+  "$defs": {
+    "reconnect": {
+      "type": "object",
+      "required": [
+        "handoff_url"
+      ],
+      "properties": {
+        "handoff_url": {
+          "type": "string"
+        }
+      }
+    },
+    "installed": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "googleStatus": {
+      "type": "object",
+      "required": [
+        "connections",
+        "connectable_products",
+        "handoff_available",
+        "picker_available"
+      ],
+      "properties": {
+        "connections": {
+          "type": "array"
+        },
+        "connectable_products": {
+          "type": "array"
+        },
+        "handoff_available": {
+          "type": "boolean"
+        },
+        "picker_available": {
+          "type": "boolean"
+        }
+      }
+    },
+    "googleConnect": {
+      "type": "object",
+      "required": [
+        "authorization_url"
+      ],
+      "properties": {
+        "authorization_url": {
+          "type": "string"
+        }
+      }
+    },
+    "pickStart": {
+      "type": "object",
+      "required": [
+        "pick_id",
+        "picker_url"
+      ],
+      "properties": {
+        "pick_id": {
+          "type": "string"
+        },
+        "picker_url": {
+          "type": "string"
+        }
+      }
+    },
+    "pickStatus": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "connector": {
+      "type": "object",
+      "required": [
+        "connector"
+      ],
+      "properties": {
+        "connector": {
+          "type": "object",
+          "required": [
+            "id"
+          ]
+        }
+      }
+    },
+    "activity": {
+      "type": "object",
+      "required": [
+        "rows"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "action"
+            ]
+          }
+        },
+        "next_cursor": {
+          "type": "string"
+        }
+      }
+    },
+    "entities": {
+      "type": "object",
+      "required": [
+        "entities"
+      ],
+      "properties": {
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "required": [
+        "bindings"
+      ],
+      "properties": {
+        "bindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "scope",
+              "title",
+              "owned"
+            ]
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "required": [
+        "events",
+        "truncated"
+      ],
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "start",
+              "all_day"
+            ]
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "rows": {
+      "type": "object",
+      "required": [
+        "columns",
+        "rows",
+        "total_rows",
+        "offset"
+      ],
+      "properties": {
+        "columns": {
+          "type": "array"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "total_rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

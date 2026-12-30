@@ -99,9 +99,13 @@ class AppGraph(
         readAccount = relay::me,
         preference = SharedPreferencesWorkspacePreference(context),
         parent = appScope,
+        onCapabilities = { workspaceId, capabilities ->
+            knownServer.note(capabilities)
+            aiConsent.note(workspaceId, capabilities.aiProcessor)
+        },
+        onWorkspaces = drafts::removeSavedWork,
     ) { opened ->
         navigator.enterWorkspace(opened.workspaceId)
-        knownServer.note(opened.access.value.capabilities)
         WorkspaceFeatures(opened, relay, drafts, aiConsent, chatFiles)
     }
 
@@ -144,6 +148,11 @@ class AppGraph(
         if (navigator.place.value == ShellNavigator.Place()) navigator.restore(saved)
     }
 
+    private val mutableMetaGeneration = MutableStateFlow(0)
+
+    /** Moves on when the server has to be asked again what it serves. */
+    val metaGeneration: StateFlow<Int> = mutableMetaGeneration.asStateFlow()
+
     private val signInFlow = SignInFlow(oauthConfig)
     private val pending = PendingSignInSlot()
 
@@ -182,6 +191,11 @@ class AppGraph(
             }
             is SignInCallback.Refused -> {
                 knownServer.noteRefusedSignIn(callback.error)
+                // What `/meta` said is read again too, so the next try asks for what the server knows now.
+                if (callback.error == "invalid_scope") {
+                    mutableMetaGeneration.value += 1
+                    workspaces.readMetaAgain()
+                }
                 // The server pauses new mobile sign-ins while first_party_clients_mobile is off.
                 if (callback.error == "temporarily_unavailable") R.string.signin_paused else R.string.signin_refused
             }

@@ -3,6 +3,7 @@ package com.nextlevelbuilder.dewee.workspace
 import com.nextlevelbuilder.dewee.core.Me
 import com.nextlevelbuilder.dewee.core.RelaySupports
 import com.nextlevelbuilder.dewee.core.Workspace
+import com.nextlevelbuilder.dewee.core.WorkspaceCapabilities
 import com.nextlevelbuilder.dewee.network.RelayError
 import com.nextlevelbuilder.dewee.network.WorkspaceRelay
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,10 @@ class WorkspaceStore<F : WorkspaceScoped>(
     private val readAccount: suspend () -> Me,
     private val preference: WorkspacePreference,
     private val parent: CoroutineScope,
+    /** Every capabilities answer that is taken over: what this server knows and where data goes. */
+    private val onCapabilities: (String, WorkspaceCapabilities) -> Unit = { _, _ -> },
+    /** The workspaces the account belongs to, each time the list is read. */
+    private val onWorkspaces: (Set<String>) -> Unit = {},
     private val open: (WorkspaceSession) -> F,
 ) {
     sealed interface Access<out F> {
@@ -74,6 +79,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
     private var account = accountScope()
     private var generation = 0
     private var supports: RelaySupports? = null
+    private var consoleOrigin: String? = null
 
     private fun accountScope() = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext.job))
 
@@ -136,6 +142,7 @@ class WorkspaceStore<F : WorkspaceScoped>(
             try {
                 val list = relay.workspaces().workspaces
                 if (current != generation) return@launch
+                onWorkspaces(list.map { it.id }.toSet())
                 val now = list.firstOrNull { it.id == shown.session.workspaceId }
                 if (now == null || !now.isOpen) {
                     val lost = if (now == null) shown.session.access.value.workspace.name else null
@@ -148,7 +155,8 @@ class WorkspaceStore<F : WorkspaceScoped>(
                 update { it.copy(workspaces = list, selected = now) }
                 val capabilities = relay.capabilities(now.id)
                 if (current != generation) return@launch
-                shown.session.update(WorkspaceAccess(now, capabilities, supports ?: RelaySupports()))
+                onCapabilities(now.id, capabilities)
+                shown.session.update(WorkspaceAccess(now, capabilities, supports ?: RelaySupports(), consoleOrigin))
             } catch (e: RelayError) {
                 val problem = problemOf(e)
                 if (current != generation || !problem.endsAccess) return@launch
@@ -157,6 +165,16 @@ class WorkspaceStore<F : WorkspaceScoped>(
                 update { it.copy(access = Access.Failed(problem)) }
             }
         }
+    }
+
+    /**
+     * The server refused what a sign-in asked for, so what `/meta` said may no longer hold. It is read
+     * again; until then the open workspace keeps what it had.
+     */
+    fun readMetaAgain() {
+        if (ready == null) return
+        supports = null
+        readIdentity()
     }
 
     fun dismissLostWorkspace() = update { it.copy(lostWorkspace = null) }
@@ -171,10 +189,12 @@ class WorkspaceStore<F : WorkspaceScoped>(
         account.cancel()
         account = accountScope()
         supports = null
+        consoleOrigin = null
         mutableState.value = State()
     }
 
     private suspend fun choose(list: List<Workspace>, current: Int) {
+        onWorkspaces(list.map { it.id }.toSet())
         update { it.copy(workspaces = list) }
         val saved = preference.selectedWorkspaceId
         val chosen = list.firstOrNull { it.id == saved } ?: list.firstOrNull { it.isOpen } ?: list.firstOrNull()
@@ -195,7 +215,8 @@ class WorkspaceStore<F : WorkspaceScoped>(
         try {
             val capabilities = relay.capabilities(chosen.id)
             if (current != generation) return
-            val session = WorkspaceSession(WorkspaceAccess(chosen, capabilities, supports ?: RelaySupports()), account)
+            onCapabilities(chosen.id, capabilities)
+            val session = WorkspaceSession(WorkspaceAccess(chosen, capabilities, supports ?: RelaySupports(), consoleOrigin), account)
             update { it.copy(access = Access.Ready(session, open(session))) }
         } catch (e: RelayError) {
             if (current == generation) update { it.copy(access = Access.Failed(problemOf(e))) }
@@ -214,14 +235,15 @@ class WorkspaceStore<F : WorkspaceScoped>(
         if (supports == null) {
             scope.launch {
                 val read = try {
-                    relay.meta().supports
+                    relay.meta()
                 } catch (_: RelayError) {
                     // Unknown stays closed; the next refresh asks again.
                     return@launch
                 }
                 if (scope !== account) return@launch
-                supports = read
-                ready?.session?.let { it.update(it.access.value.copy(supports = read)) }
+                supports = read.supports
+                consoleOrigin = read.consoleOrigin
+                ready?.session?.let { it.update(it.access.value.copy(supports = read.supports, consoleOrigin = read.consoleOrigin)) }
             }
         }
     }

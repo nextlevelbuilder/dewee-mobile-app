@@ -53,7 +53,8 @@ fun DeweeApp(graph: AppGraph, widthSizeClass: WindowWidthSizeClass) {
 private fun SignInScreen(graph: AppGraph, reason: SignOutReason) {
     val context = LocalContext.current
     val notice by graph.signInNotice.collectAsStateWithLifecycle()
-    val server by produceState<LoadState<RelayMeta>>(LoadState.Loading, graph) {
+    val metaGeneration by graph.metaGeneration.collectAsStateWithLifecycle()
+    val server by produceState<LoadState<RelayMeta>>(LoadState.Loading, graph, metaGeneration) {
         value = loadStateOf { graph.relay.meta() }
     }
     Column(

@@ -160,23 +160,28 @@ public struct WorkspaceCapabilities: Decodable, Equatable, Sendable {
     public let computerUse: FeatureCapability.ChildCapability
     /// Changing the workspace's feature flags. Unreported is `.unsupported`.
     public let featureFlags: FeatureCapability.ChildCapability
+    /// Who the Super Agent sends data to; nil when the server does not say.
+    public let aiProcessor: AIProcessor?
 
     enum CodingKeys: String, CodingKey {
         case contractVersion = "contract_version"
         case features
         case computerUse = "computer_use"
         case featureFlags = "feature_flags"
+        case aiProcessor = "ai_processor"
     }
 
     public init(
         contractVersion: String, features: [String: FeatureCapability],
         computerUse: FeatureCapability.ChildCapability = .init(state: .unsupported),
-        featureFlags: FeatureCapability.ChildCapability = .init(state: .unsupported)
+        featureFlags: FeatureCapability.ChildCapability = .init(state: .unsupported),
+        aiProcessor: AIProcessor? = nil
     ) {
         self.contractVersion = contractVersion
         self.features = features
         self.computerUse = computerUse
         self.featureFlags = featureFlags
+        self.aiProcessor = aiProcessor
     }
 
     public init(from decoder: Decoder) throws {
@@ -187,6 +192,7 @@ public struct WorkspaceCapabilities: Decodable, Equatable, Sendable {
         let unsupported = FeatureCapability.ChildCapability(state: .unsupported)
         computerUse = container.readable(FeatureCapability.ChildCapability.self, .computerUse) ?? unsupported
         featureFlags = container.readable(FeatureCapability.ChildCapability.self, .featureFlags) ?? unsupported
+        aiProcessor = container.readable(AIProcessor.self, .aiProcessor)
     }
 
     private struct ReadableFeature: Decodable {
