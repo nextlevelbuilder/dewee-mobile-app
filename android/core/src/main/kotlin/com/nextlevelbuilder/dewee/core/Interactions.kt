@@ -63,6 +63,46 @@ data class InteractionDelivery(
 )
 
 @Serializable
+data class InteractionOption(
+    val id: String,
+    val label: String,
+    val description: String,
+)
+
+/**
+ * A private choice. The server sends it with a single case only, and only to the person it asks.
+ * Option ids are sent back and never shown.
+ */
+@Serializable
+data class InteractionChoice(
+    val title: String,
+    val body: String,
+    val multi: Boolean,
+    val options: List<InteractionOption>,
+) {
+    /** False for a choice this app could not send back as it was meant. */
+    val isAnswerable: Boolean
+        get() {
+            val ids = options.map { it.id }
+            return ids.isNotEmpty() && ids.toSet().size == ids.size && ids.none { it.isBlank() || (multi && ',' in it) }
+        }
+
+    /** The selected ids in the order offered, as `response` takes them; null when nothing valid is selected. */
+    fun response(selected: Collection<String>): String? {
+        if (!isAnswerable) return null
+        val chosen = options.map { it.id }.filter { it in selected }
+        if (chosen.isEmpty() || chosen.size != selected.toSet().size || (!multi && chosen.size != 1)) return null
+        return chosen.joinToString(",")
+    }
+
+    /** The names behind a `response`; empty when it names an option this case does not have. */
+    fun labels(response: String): List<String> {
+        val ids = if (multi) response.split(',') else listOf(response)
+        return ids.map { id -> options.firstOrNull { it.id == id }?.label ?: return emptyList() }
+    }
+}
+
+@Serializable
 data class InteractionExecution(
     val outcome: String,
     @SerialName("executed_at") val executedAt: String,
@@ -107,6 +147,7 @@ data class InteractionCase(
     @SerialName("executed_at") val executedAt: String? = null,
     @SerialName("closed_reason") val closedReason: String? = null,
     @SerialName("closed_at") val closedAt: String? = null,
+    val choice: InteractionChoice? = null,
 ) {
     init {
         require(id.isNotEmpty()) { "id is empty" }
@@ -125,9 +166,13 @@ data class InteractionCase(
     val mirrorsApproval: Boolean
         get() = actionKind == "exec.command"
 
-    /** A question with set options; the relay does not serve the options, so a typed answer is refused. */
-    val needsChoiceElsewhere: Boolean
+    /** A question with set options; only the options answer it, never typed words. */
+    val isChoice: Boolean
         get() = actionKind == "ui_action.choice"
+
+    /** The options are not in this answer (a list row, or an older server), so none can be picked from it. */
+    val needsChoiceElsewhere: Boolean
+        get() = isChoice && choice?.isAnswerable != true
 
     val deadlineAt: Instant?
         get() = wireInstantOrNull(deadline)
@@ -222,7 +267,9 @@ fun InteractionCase.actionsAt(now: Instant): InteractionActions {
     if (closed) return InteractionActions()
     return when (kind) {
         InteractionKind.APPROVAL -> InteractionActions(canApprove = !hasWithheldFact, canDeny = true, canAskMore = canAskMore)
-        InteractionKind.CONSULTATION -> InteractionActions(canRespond = !needsChoiceElsewhere, canAskMore = canAskMore)
+        // A private choice takes one of its options and nothing else.
+        InteractionKind.CONSULTATION ->
+            InteractionActions(canRespond = !needsChoiceElsewhere, canAskMore = canAskMore && !isChoice)
         else -> InteractionActions()
     }
 }
@@ -240,6 +287,11 @@ object InteractionDecisions {
             return if (response == null) InteractionResolveBody(decision, case.actionHash) else null
         }
         val text = TextRules.paragraph(response.orEmpty(), RESPONSE_MAX) ?: return null
+        if (case.isChoice) {
+            val choice = case.choice ?: return null
+            val selected = if (choice.multi) text.split(',') else listOf(text)
+            if (choice.response(selected) != text) return null
+        }
         return InteractionResolveBody(decision, case.actionHash, text)
     }
 }

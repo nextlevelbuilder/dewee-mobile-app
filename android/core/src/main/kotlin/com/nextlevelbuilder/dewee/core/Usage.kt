@@ -156,3 +156,42 @@ data class QuotaWindow(
     val used: WireCount,
     val limit: WireCount,
 )
+
+/** What `POST`, `PATCH` answer: the cap as it now is. */
+@Serializable
+data class UsageCapWritten(val policy: UsageCapPolicy)
+
+/** `DELETE /usage/caps/{id}`. */
+@Serializable
+data class UsageCapDeleted(val status: String) {
+    init {
+        require(status == "deleted") { "status is not deleted" }
+    }
+}
+
+/** The server keeps this cap from an agent's monthly budget, where it is changed. */
+val UsageCapPolicy.followsAgentBudget: Boolean
+    get() = source == "agent_budget_monthly_cents"
+
+/** The windows a new cap can count over. */
+enum class CapWindow(override val wire: String) : WireValue {
+    HOUR("hour"),
+    DAY("day"),
+    WEEK("week"),
+    MONTH("month"),
+}
+
+/** Reads the limits a person types. Grouping marks are refused rather than guessed at. */
+object CapAmounts {
+    private val MONEY = Regex("([0-9]{1,9})(?:[.,]([0-9]{1,2}))?")
+    private val COUNT = Regex("[0-9]{1,15}")
+
+    /** US dollars with at most two decimals, after a point or a comma, in millionths; above zero. */
+    fun costMicros(text: String): Long? {
+        val match = MONEY.matchEntire(text.trim()) ?: return null
+        val (whole, cents) = match.destructured
+        return (whole.toLong() * 1_000_000 + cents.padEnd(2, '0').toLong() * 10_000).takeIf { it > 0 }
+    }
+
+    fun tokens(text: String): Long? = text.trim().takeIf(COUNT::matches)?.toLong()?.takeIf { it > 0 }
+}

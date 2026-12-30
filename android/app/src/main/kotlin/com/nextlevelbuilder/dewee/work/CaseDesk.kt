@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** Whether the case waits for this person at [now], here or where the agent asked it. */
 fun InteractionCase.waitsForMe(now: Instant): Boolean = offeredAt(now) != InteractionActions() || mustChooseElsewhere(now)
 
-/** A question with set options waits for this person, but only the chat it was asked in can take the choice. */
+/** A question with set options waits for this person, and this answer does not carry the options. */
 fun InteractionCase.mustChooseElsewhere(now: Instant): Boolean =
     needsChoiceElsewhere && state == InteractionState.PENDING && canDecide && kind.isShown && deadlineAt?.isAfter(now) != false
 
@@ -28,7 +28,7 @@ fun InteractionCase.offeredAt(now: Instant): InteractionActions = if (mirrorsApp
 /** Whether both are the same case to the person who read it. */
 fun InteractionCase.isSameCaseAs(other: InteractionCase): Boolean =
     id == other.id && kind == other.kind && actionKind == other.actionKind && actionHash == other.actionHash &&
-        actionSummary == other.actionSummary && actionFacts == other.actionFacts
+        actionSummary == other.actionSummary && actionFacts == other.actionFacts && choice == other.choice
 
 /**
  * Reads and answers single cases an agent opened. An answer takes the case as the person read it:

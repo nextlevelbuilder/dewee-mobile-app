@@ -12,6 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.nextlevelbuilder.dewee.navigation.MoreRoute
+import com.nextlevelbuilder.dewee.navigation.AppRoute
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +32,7 @@ import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 
 /** What one run did, step by step, as the server recorded it. */
 @Composable
-fun RunScreen(session: WorkspaceSession, relay: WorkRelay, runId: String, onBack: () -> Unit) {
+fun RunScreen(session: WorkspaceSession, relay: WorkRelay, runId: String, onOpen: (AppRoute) -> Unit, onBack: () -> Unit) {
     val timeline = rememberLiveRead(session, runId) { relay.runTimeline(session.workspaceId, runId) }
     Column(Modifier.fillMaxSize()) {
         DetailHeader(stringResource(R.string.run_title), onBack)
@@ -44,6 +47,14 @@ fun RunScreen(session: WorkspaceSession, relay: WorkRelay, runId: String, onBack
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(16.dp),
                     )
+                }
+                // The server names a trace only when this person can read it now.
+                value.traceId?.let(MoreRoute::Trace)?.takeIf { it.isValid }?.let { trace ->
+                    item(key = "trace") {
+                        OutlinedButton(onClick = { onOpen(trace) }, modifier = Modifier.padding(horizontal = 16.dp)) {
+                            Text(stringResource(R.string.run_open_trace))
+                        }
+                    }
                 }
                 items(run.steps, key = { it.key }) { step ->
                     ListItem(

@@ -32,7 +32,7 @@ val MoreRoute.capabilityGroup: String?
         MoreRoute.Usage -> CapabilityGroup.USAGE
         // Listing the agents one may chat with comes with chat; the agents group is about creating them.
         MoreRoute.Agents -> CapabilityGroup.CHAT
-        MoreRoute.Knowledge, is MoreRoute.Document, MoreRoute.Entities -> CapabilityGroup.KNOWLEDGE
+        MoreRoute.Knowledge, MoreRoute.NewDocument, is MoreRoute.Document, MoreRoute.Entities -> CapabilityGroup.KNOWLEDGE
         MoreRoute.Connectors, is MoreRoute.Connector, MoreRoute.Skills -> CapabilityGroup.CONNECTORS
         MoreRoute.Sources, is MoreRoute.Source -> CapabilityGroup.SOURCES
         MoreRoute.Activity, is MoreRoute.Trace -> CapabilityGroup.ACTIVITY
@@ -42,8 +42,28 @@ val MoreRoute.capabilityGroup: String?
     }
 
 /** What the Gateway says about a screen of More in this workspace; anything but `on` keeps it closed. */
-fun MoreRoute.state(capabilities: WorkspaceCapabilities): FeatureState =
-    capabilityGroup?.let { capabilities.feature(it).state } ?: capabilities.featureFlags.state
+fun MoreRoute.state(capabilities: WorkspaceCapabilities): FeatureState {
+    val group = capabilityGroup?.let { capabilities.feature(it).state } ?: capabilities.featureFlags.state
+    return when (this) {
+        MoreRoute.NewDocument -> documentAddState(capabilities)
+        // Someone who may not browse the documents may still add one, from the same screen.
+        MoreRoute.Knowledge -> documentAddState(capabilities)
+            .takeIf { group != FeatureState.ON && (it == FeatureState.ON || it == FeatureState.SCOPE_REQUIRED) } ?: group
+        else -> group
+    }
+}
+
+/**
+ * Whether this person may add a knowledge document. The server reports it whatever the knowledge
+ * group's own state; a server that does not report it does not take one.
+ */
+fun documentAddState(capabilities: WorkspaceCapabilities): FeatureState =
+    capabilities.feature(CapabilityGroup.KNOWLEDGE).children["document_create"]?.state ?: FeatureState.UNSUPPORTED
+
+/** Whether this person may change spend caps; only an owner or admin is ever answered `on`. */
+fun capsWriteState(capabilities: WorkspaceCapabilities): FeatureState = capabilities.feature(CapabilityGroup.USAGE).let {
+    if (it.isUsable) it.children["caps_write"]?.state ?: FeatureState.UNSUPPORTED else FeatureState.UNSUPPORTED
+}
 
 /**
  * The entries worth showing. A feature the workspace or the server does not offer is left out; one

@@ -3,6 +3,13 @@ package com.nextlevelbuilder.dewee.network
 import com.nextlevelbuilder.dewee.core.ActivityOutcome
 import com.nextlevelbuilder.dewee.core.ActivityPage
 import com.nextlevelbuilder.dewee.core.AgentList
+import com.nextlevelbuilder.dewee.core.UsageCapWritten
+import com.nextlevelbuilder.dewee.core.UsageCapPolicy
+import com.nextlevelbuilder.dewee.core.UsageCapDeleted
+import com.nextlevelbuilder.dewee.core.NewKnowledgeDocument
+import com.nextlevelbuilder.dewee.core.KnowledgeDocumentCreated
+import com.nextlevelbuilder.dewee.core.IdempotencyKey
+import com.nextlevelbuilder.dewee.core.AddedDocument
 import com.nextlevelbuilder.dewee.core.ConnectorList
 import com.nextlevelbuilder.dewee.core.KnowledgeDocument
 import com.nextlevelbuilder.dewee.core.KnowledgeDocumentEnvelope
@@ -19,8 +26,12 @@ import com.nextlevelbuilder.dewee.core.UsageQuota
 import com.nextlevelbuilder.dewee.core.UsageRange
 import com.nextlevelbuilder.dewee.core.WorkspaceSearchQuery
 import com.nextlevelbuilder.dewee.core.WorkspaceSearchResults
+import kotlinx.serialization.json.JsonObject
 
-/** What a member may read about the workspace. Nothing here changes anything. */
+/**
+ * What a member may read about the workspace, and the two things a member may write there: a new
+ * knowledge document and, for an owner or admin, spend caps.
+ */
 interface WorkspaceDataRelay {
     suspend fun agents(workspaceId: String): AgentList
 
@@ -33,6 +44,17 @@ interface WorkspaceDataRelay {
     ): Usage
 
     suspend fun usageCaps(workspaceId: String): UsageCaps
+
+    /** Takes no idempotency key: after an unknown outcome read the caps before asking again. */
+    suspend fun createUsageCap(workspaceId: String, body: JsonObject): UsageCapPolicy
+
+    /** Only the fields in [body] change; a null clears a limit. */
+    suspend fun updateUsageCap(workspaceId: String, policyId: String, body: JsonObject): UsageCapPolicy
+
+    suspend fun deleteUsageCap(workspaceId: String, policyId: String)
+
+    /** The same [key] with the same [document] answers the first result again. */
+    suspend fun addKnowledgeDocument(workspaceId: String, document: NewKnowledgeDocument, key: IdempotencyKey): AddedDocument
 
     suspend fun usageQuota(workspaceId: String): UsageQuota
 
@@ -77,6 +99,33 @@ internal class WorkspaceDataRoutes(private val calls: MemberCalls) : WorkspaceDa
 
     override suspend fun usageCaps(workspaceId: String): UsageCaps =
         calls.get(calls.workspaceUrl(workspaceId, "usage", "caps"), UsageCaps.serializer())
+
+    override suspend fun createUsageCap(workspaceId: String, body: JsonObject): UsageCapPolicy = calls.post(
+        calls.workspaceUrl(workspaceId, "usage", "caps"),
+        jsonBody(JsonObject.serializer(), body),
+        UsageCapWritten.serializer(),
+    ).policy
+
+    override suspend fun updateUsageCap(workspaceId: String, policyId: String, body: JsonObject): UsageCapPolicy = calls.patch(
+        calls.workspaceUrl(workspaceId, "usage", "caps", uuid(policyId)),
+        jsonBody(JsonObject.serializer(), body),
+        UsageCapWritten.serializer(),
+    ).policy
+
+    override suspend fun deleteUsageCap(workspaceId: String, policyId: String) {
+        calls.delete(calls.workspaceUrl(workspaceId, "usage", "caps", uuid(policyId)), UsageCapDeleted.serializer())
+    }
+
+    override suspend fun addKnowledgeDocument(
+        workspaceId: String,
+        document: NewKnowledgeDocument,
+        key: IdempotencyKey,
+    ): AddedDocument = calls.post(
+        calls.workspaceUrl(workspaceId, "knowledge", "documents"),
+        jsonBody(NewKnowledgeDocument.serializer(), document),
+        KnowledgeDocumentCreated.serializer(),
+        key,
+    ).document
 
     override suspend fun usageQuota(workspaceId: String): UsageQuota =
         calls.get(calls.workspaceUrl(workspaceId, "usage", "quota"), UsageQuota.serializer())

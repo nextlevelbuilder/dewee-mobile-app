@@ -271,3 +271,18 @@ data class RoomReadRequest(@SerialName("room_id") val roomId: String, @SerialNam
 
 @Serializable
 data class RoomAcceptRequest(@SerialName("room_id") val roomId: String, @SerialName("task_id") val taskId: String)
+
+/** `POST /rooms/update`: an owner or admin renames a room. At least one of name, topic and visibility is sent. */
+@Serializable
+data class RoomUpdateRequest(
+    @SerialName("room_id") val roomId: String,
+    @SerialName("expected_version") val expectedVersion: Long,
+    val name: String? = null,
+    val topic: String? = null,
+    val visibility: String? = null,
+) {
+    init {
+        require(expectedVersion >= 1) { "expected_version is out of range" }
+        require(name != null || topic != null || visibility != null) { "nothing to change" }
+    }
+}

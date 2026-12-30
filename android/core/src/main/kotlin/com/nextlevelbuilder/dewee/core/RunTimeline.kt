@@ -9,6 +9,8 @@ data class RunTimeline(
     @SerialName("run_id") val runId: String,
     val items: List<RunTimelineItem>,
     @SerialName("has_more") val hasMore: Boolean,
+    /** The run's trace; served only when this person could read it with this sign-in. */
+    @SerialName("trace_id") val traceId: String? = null,
 )
 
 @Serializable

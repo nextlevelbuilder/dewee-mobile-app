@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "dewee-mobile/conformance/chat-history.schema.json",
   "title": "POST /api/client/v1/workspaces/{id}/chat/history",
-  "description": "One page of one of the member's own app chats (body {session_key, cursor?, limit?}), read forward from cursor. cursor and next_cursor are opaque strings of at most 512 characters (a client bound; the published schema sets none): the client sends next_cursor back unchanged to follow. reset true means the stored session was replaced, so the client drops what it holds. Message ids are stable across follows. role is closed: a message of an unknown role is never shown. attachments describes what the person attached and never opens a file; a media_refs path goes back unchanged to chat/files/open.",
+  "description": "One page of one of the member's own app chats (body {session_key, cursor?, limit?}), read forward from cursor. cursor and next_cursor are opaque strings of at most 512 characters (a client bound; the published schema sets none): the client sends next_cursor back unchanged to follow. reset true means the stored session was replaced, so the client drops what it holds. Message ids are stable across follows. role is closed: a message of an unknown role is never shown. attachments describes what the person attached and opens only through its path, when the server sends one; a media_refs path goes back unchanged to chat/files/open.",
   "type": "object",
   "required": ["session_key", "cursor", "next_cursor", "reset", "messages"],
   "properties": {
@@ -29,7 +29,8 @@
                 "filename": {"type": "string"},
                 "mime_type": {"type": "string"},
                 "kind": {"type": "string"},
-                "size": {"type": "integer", "minimum": 0}
+                "size": {"type": "integer", "minimum": 0},
+                "path": {"type": "string", "minLength": 1}
               }
             }
           },

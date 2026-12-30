@@ -24,7 +24,11 @@
         "setup_actions": {"type": "boolean"},
         "devbox": {"type": "boolean"},
         "devbox_control": {"type": "boolean"},
-        "collab": {"type": "boolean"}
+        "collab": {"type": "boolean"},
+        "collab_mobile": {"type": "boolean"},
+        "automation_controls": {"type": "boolean"},
+        "usage_write": {"type": "boolean"},
+        "knowledge_write": {"type": "boolean"}
       },
       "additionalProperties": {"type": "boolean"}
     },
