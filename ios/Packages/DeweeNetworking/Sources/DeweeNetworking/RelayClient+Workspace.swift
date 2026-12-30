@@ -19,6 +19,39 @@ extension RelayClient {
         try await read(workspaceID, ["usage", "caps"], [], tokens)
     }
 
+    /// `POST /workspaces/{id}/usage/caps`. Not idempotent: after an unknown outcome, read the caps
+    /// before anything else is sent.
+    public func createUsageCap(
+        workspaceID: String, _ input: UsageCapInput, tokens: AccessTokenProviding
+    ) async throws -> UsageCapPolicy {
+        guard input.maxTokens != nil || input.maxCostMicros != nil else { throw RelayError.invalidInput("cap limit") }
+        let result: UsageCapWriteResult = try await send(RelayCall(
+            method: "POST", path: ["workspaces", workspaceID, "usage", "caps"], body: try JSONEncoder().encode(input)
+        ), tokens: tokens)
+        return result.policy
+    }
+
+    /// `PATCH /workspaces/{id}/usage/caps/{policyId}`
+    public func updateUsageCap(
+        workspaceID: String, policyID: String, _ patch: UsageCapPatch, tokens: AccessTokenProviding
+    ) async throws -> UsageCapPolicy {
+        try RelayInput.checkUUID(policyID, "cap id")
+        guard !patch.isEmpty else { throw RelayError.invalidInput("cap change") }
+        let result: UsageCapWriteResult = try await send(RelayCall(
+            method: "PATCH", path: ["workspaces", workspaceID, "usage", "caps", policyID],
+            body: try JSONEncoder().encode(patch)
+        ), tokens: tokens)
+        return result.policy
+    }
+
+    /// `DELETE /workspaces/{id}/usage/caps/{policyId}`
+    public func deleteUsageCap(workspaceID: String, policyID: String, tokens: AccessTokenProviding) async throws {
+        try RelayInput.checkUUID(policyID, "cap id")
+        let _: UsageCapDeleteResult = try await send(RelayCall(
+            method: "DELETE", path: ["workspaces", workspaceID, "usage", "caps", policyID]
+        ), tokens: tokens)
+    }
+
     /// `GET /workspaces/{id}/usage/quota`
     public func usageQuota(workspaceID: String, tokens: AccessTokenProviding) async throws -> UsageQuota {
         try await read(workspaceID, ["usage", "quota"], [], tokens)
@@ -50,6 +83,22 @@ extension RelayClient {
     ) async throws -> KnowledgeDocument {
         try RelayInput.checkUUID(documentID, "document id")
         let envelope: KnowledgeDocumentEnvelope = try await read(workspaceID, ["knowledge", "documents", documentID], [], tokens)
+        return envelope.document
+    }
+
+    /// `POST /workspaces/{id}/knowledge/documents`: adds one text document. The server chooses its path.
+    /// The same request with the same key answers with the first result.
+    public func createKnowledgeDocument(
+        workspaceID: String, _ draft: KnowledgeDocumentDraft, idempotencyKey: String, tokens: AccessTokenProviding
+    ) async throws -> KnowledgeDocument {
+        guard RelayInput.isPrintable(draft.agentID, maxLength: 128), draft.isSendable else {
+            throw RelayError.invalidInput("document")
+        }
+        try RelayInput.checkIdempotencyKey(idempotencyKey)
+        let envelope: KnowledgeDocumentEnvelope = try await send(RelayCall(
+            method: "POST", path: ["workspaces", workspaceID, "knowledge", "documents"],
+            body: try JSONEncoder().encode(draft), idempotencyKey: idempotencyKey
+        ), tokens: tokens)
         return envelope.document
     }
 

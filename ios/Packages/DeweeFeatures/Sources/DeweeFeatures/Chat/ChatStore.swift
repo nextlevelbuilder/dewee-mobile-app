@@ -85,6 +85,7 @@ public final class ChatStore: WorkspaceStore {
 
     private func takeAccess() {
         services.actions = context.capabilities.state(of: .actions)
+        services.ownAttachments = context.capabilities.state(of: .chat, child: "own_attachments")
         services.role = context.role
     }
 

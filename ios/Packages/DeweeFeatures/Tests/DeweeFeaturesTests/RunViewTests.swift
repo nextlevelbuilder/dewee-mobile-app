@@ -13,6 +13,18 @@ final class RunViewTests: XCTestCase {
         RunView(RunTimeline(runID: "run-1", items: items, hasMore: hasMore))
     }
 
+    func testOnlyATraceIDOfTheRightShapeIsKept() throws {
+        func trace(_ value: String) throws -> String? {
+            let json = #"{"run_id": "r", "items": [], "has_more": false\#(value)}"#
+            return RunView(try JSONDecoder().decode(RunTimeline.self, from: Data(json.utf8))).traceID
+        }
+        let id = "7B0F7A34-52C1-4B8E-9D55-0C1F6F2A9D10"
+        XCTAssertEqual(try trace(#", "trace_id": "\#(id)""#), id.lowercased())
+        XCTAssertNil(try trace(""))
+        XCTAssertNil(try trace(#", "trace_id": "../x""#))
+        XCTAssertNil(try trace(#", "trace_id": 7"#))
+    }
+
     func testResultJoinsTheEarliestWaitingCallOfItsTool() {
         let run = view([
             item(5, "tool.result", "failed", tool: "search"), item(1, "run.status", "running"),

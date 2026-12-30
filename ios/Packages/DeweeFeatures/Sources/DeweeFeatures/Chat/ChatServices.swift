@@ -22,6 +22,8 @@ final class ChatServices {
     var consoleOrigin: URL?
     /// Whether this sign-in may answer setup cards here.
     var actions: CapabilityState = .unsupported
+    /// Whether files the person attached can be downloaded again.
+    var ownAttachments: CapabilityState = .unsupported
     /// Chooses what is offered; the server checks again.
     var role: WorkspaceRole = .unknown
 

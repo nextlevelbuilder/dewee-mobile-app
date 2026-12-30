@@ -92,7 +92,9 @@ the app sends one back unchanged and never reads meaning into it.
 Photos and files come from the system pickers, so no permission is asked. They are read into memory,
 uploaded only on Send and only after the AI consent, at most 10 per message and 10 MB each. A file an
 agent delivered is fetched through the relay each time it is opened, shown in Quick Look only when its
-type is passive (pictures, PDF, plain text), and its copy is removed when it is closed.
+type is passive (pictures, PDF, plain text), and its copy is removed when it is closed. A file the person attached
+opens the same way when history gives its reference and the workspace reports `own_attachments`;
+otherwise only its name shows.
 
 "Report this answer" is on every agent answer. The relay has no feedback route, so the app shows the
 exact text, with nothing from the chat in it unless the person adds it, then copies it and opens the
@@ -141,7 +143,8 @@ every store of the open workspace. A feature store conforms to `WorkspaceStore` 
 `open.store { ... }`; a screen opens another one with `ShellNavigator.open(_:)`. A new sign-in asks
 for the scopes of `SignInScopes`: a fixed set every server knows; `devices` and `search` where `/meta`
 offers workspace search; `actions`, `devbox`, `devbox_control` and `collab` where `/meta` names them
-(`setup_actions`, `devbox`, `devbox_control`, `collab_mobile`); `workspace_controls` also where `/meta`
+(`setup_actions`, `devbox`, `devbox_control`, `collab_mobile`); `knowledge_write` and `usage_write` where
+`/meta` names them; `workspace_controls` also where `/meta`
 names `automation_controls`; and `workspace_controls`, `agents` and
 `activity`, which `/meta` does not speak of, once this server has reported those features
 (`KnownServerScopes`). A
@@ -165,7 +168,22 @@ workspace features and stopping a task open with the second sign-in on a server 
 
 More lists a workspace feature only while the server reports it `on`; Usage, Devices and the others
 check again when they open. When one is missing only because this sign-in has no permission for it, More
-says to sign in again. Usage and spend caps are read-only and link to no purchase.
+says to sign in again. Usage links to no purchase.
+
+Owners and admins add, change and delete spend caps where the workspace reports `usage` child
+`caps_write`. A new cap covers the whole workspace; caps that follow an agent's monthly budget are
+read-only. The routes take no idempotency key: a new cap is never sent again after an unclear answer,
+and a change or delete is sent only when the cap, read just before, is still the one shown. Delete asks
+by name.
+
+A text document is added under Knowledge where the workspace reports `knowledge` child
+`document_create`, also to someone who may not browse the documents. Each document keeps one
+idempotency key for as long as the same text is tried again. The draft is held in memory while the
+workspace is open and is not written to disk; the first one asks for the AI consent.
+
+A question with set options is answered from the Inbox when the case detail carries `choice`, which the
+server sends only to the person asked; option ids are never shown. A run links to its trace when the
+timeline names `trace_id` and Activity is on.
 
 Revoking a device or access and changing a feature are confirmed first, and the result shown is the
 server's. A request whose answer is unclear is repeated only with the same idempotency key, or not

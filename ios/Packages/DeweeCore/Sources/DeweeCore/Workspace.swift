@@ -207,6 +207,14 @@ public struct WorkspaceCapabilities: Decodable, Equatable, Sendable {
 
     public func state(of group: CapabilityGroup) -> CapabilityState { state(of: group.rawValue) }
 
+    /// Adding a document to Knowledge. It is open to every member who may chat, also to one who may not
+    /// browse the documents, so the server reports it beside a `knowledge` group that is not `on`.
+    public var documentCreate: CapabilityState {
+        guard let knowledge = features[CapabilityGroup.knowledge.rawValue],
+              [.on, .forbidden, .scopeRequired].contains(knowledge.state) else { return .unsupported }
+        return knowledge.children["document_create"]?.state ?? .unsupported
+    }
+
     /// A part of a group; unreported is `.unsupported`, and nothing is usable while the group is not.
     public func state(of group: CapabilityGroup, child: String) -> CapabilityState {
         features[group.rawValue]?.state(ofChild: child) ?? .unsupported

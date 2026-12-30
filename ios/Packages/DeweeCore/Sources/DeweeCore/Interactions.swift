@@ -124,6 +124,75 @@ public struct InteractionCaseList: Decodable, Equatable, Sendable {
     }
 }
 
+/// The set options of a private question (`ui_action.choice`). The server sends them only to the person
+/// it asks, in the detail of the case, and takes their ids as the answer.
+public struct InteractionChoice: Equatable, Sendable {
+    public struct Option: Decodable, Equatable, Identifiable, Sendable {
+        public let id: String
+        public let label: String
+        public let description: String
+
+        public init(id: String, label: String, description: String = "") {
+            self.id = id
+            self.label = label
+            self.description = description
+        }
+    }
+
+    public static let maxOptions = 100
+
+    public let title: String
+    public let body: String
+    /// More than one option may be picked.
+    public let multi: Bool
+    public let options: [Option]
+
+    public init(title: String, body: String, multi: Bool, options: [Option]) {
+        self.title = title
+        self.body = body
+        self.multi = multi
+        self.options = options
+    }
+
+    /// The answer for the picked options, their ids in the server's order joined by commas. Nil when
+    /// nothing is picked, or more than the question takes.
+    public func response(for picked: Set<String>) -> String? {
+        let ids = options.map(\.id).filter(picked.contains)
+        guard !ids.isEmpty, multi || ids.count == 1 else { return nil }
+        return ids.joined(separator: ",")
+    }
+
+    /// The names of the options an answer picked; nil when it names one that is not here.
+    public func labels(of response: String) -> [String]? {
+        let labels = response.split(separator: ",", omittingEmptySubsequences: false).map { id in
+            options.first { $0.id == id }.map(\.label)
+        }
+        return labels.contains(nil) ? nil : labels.compactMap { $0 }
+    }
+
+    /// All options or none: one that cannot be shown or sent would hide a real answer.
+    var isAnswerable: Bool {
+        (1...Self.maxOptions).contains(options.count)
+            && Set(options.map(\.id)).count == options.count
+            && options.allSatisfy {
+                !$0.id.isEmpty && !$0.id.contains(",") && !$0.label.isEmpty
+                    && $0.id == $0.id.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+    }
+}
+
+extension InteractionChoice: Decodable {
+    enum CodingKeys: String, CodingKey { case title, body, multi, options }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        title = try container.decode(String.self, forKey: .title)
+        body = try container.decode(String.self, forKey: .body)
+        multi = try container.decode(Bool.self, forKey: .multi)
+        options = try container.decode([Option].self, forKey: .options)
+    }
+}
+
 /// One case in full. `summary` holds the fields the list also carries.
 public struct InteractionCaseDetail: Decodable, Equatable, Identifiable, Sendable {
     public let summary: InteractionCase
@@ -135,11 +204,13 @@ public struct InteractionCaseDetail: Decodable, Equatable, Identifiable, Sendabl
     public let executedAt: RelayTime
     public let closedReason: String
     public let closedAt: RelayTime
+    /// Nil for any other case, for anyone but the person asked, and when it cannot be answered here.
+    public let choice: InteractionChoice?
 
     public var id: String { summary.id }
 
     enum CodingKeys: String, CodingKey {
-        case response
+        case response, choice
         case requesterUserID = "requester_user_id"
         case runID = "run_id"
         case grantExpiresAt = "grant_expires_at"
@@ -160,6 +231,7 @@ public struct InteractionCaseDetail: Decodable, Equatable, Identifiable, Sendabl
         executedAt = try container.decode(RelayTime.self, forKey: .executedAt)
         closedReason = try container.decode(String.self, forKey: .closedReason)
         closedAt = try container.decode(RelayTime.self, forKey: .closedAt)
+        choice = container.readable(InteractionChoice.self, .choice).flatMap { $0.isAnswerable ? $0 : nil }
     }
 }
 

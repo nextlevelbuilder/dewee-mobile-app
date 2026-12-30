@@ -62,21 +62,25 @@ public struct ChatFileRef: Decodable, Equatable, Hashable, Identifiable, Sendabl
     }
 }
 
-/// A file the person attached to their own message: what to show, and nothing that opens it.
+/// A file the person attached to their own message: what to show and, when the server kept a copy,
+/// the reference that opens it again.
 public struct ChatAttachment: Decodable, Equatable, Hashable, Sendable {
     /// Nil when the file had no name that can be shown.
     public let fileName: String?
     public let mimeType: String
     public let kind: ChatFileKind
     public let size: Int?
+    /// Opaque; sent to the open route with the chat's key, exactly as received.
+    public let path: String?
 
     enum CodingKeys: String, CodingKey {
-        case kind, size
+        case kind, size, path
         case fileName = "filename"
         case mimeType = "mime_type"
     }
 
-    public init(fileName: String?, mimeType: String, kind: ChatFileKind, size: Int? = nil) {
+    public init(fileName: String?, mimeType: String, kind: ChatFileKind, size: Int? = nil, path: String? = nil) {
+        self.path = path.flatMap { ChatFileSafety.isAgentFilePath($0) ? $0 : nil }
         self.fileName = fileName.map(ChatFileSafety.shownFileName).flatMap { $0.isEmpty ? nil : $0 }
         self.mimeType = mimeType
         self.kind = kind
@@ -90,8 +94,14 @@ public struct ChatAttachment: Decodable, Equatable, Hashable, Sendable {
             fileName: container.readable(String.self, .fileName),
             mimeType: mimeType,
             kind: .reading(try container.decode(String.self, forKey: .kind), mimeType: mimeType),
-            size: container.readable(Int.self, .size)
+            size: container.readable(Int.self, .size),
+            path: container.readable(String.self, .path)
         )
+    }
+
+    /// The file to open again; nil when the server gave no reference.
+    public var file: ChatFileRef? {
+        path.flatMap { ChatFileRef(path: $0, fileName: fileName ?? "", mimeType: mimeType, kind: kind, size: size) }
     }
 }
 

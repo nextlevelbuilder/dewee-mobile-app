@@ -87,9 +87,10 @@ extension DecisionRules where Subject == InteractionCaseDetail, Answer == Intera
                     workspaceID: context.workspaceID, caseID: id, tokens: context.tokens)
             },
             isSameRequest: { read, live in
+                let picks = read.choice == live.choice
                 let (read, live) = (read.summary, live.summary)
                 return live.state != .pending
-                    || (read.actionHash == live.actionHash && read.actionSummary == live.actionSummary
+                    || (read.actionHash == live.actionHash && read.actionSummary == live.actionSummary && picks
                         && read.actionFacts == live.actionFacts && read.kind == live.kind && read.risk == live.risk)
             },
             settled: { answer, live in
@@ -99,7 +100,14 @@ extension DecisionRules where Subject == InteractionCaseDetail, Answer == Intera
                 }
             },
             blocked: { _, answer, live, now in
-                if live.summary.decisions(at: now).contains(answer.decision) { return nil }
+                if live.decisions(at: now).contains(answer.decision) {
+                    // Only the options asked about are an answer.
+                    if case .respond(let text) = answer, let choice = live.answerableChoice,
+                       choice.response(for: Set(text.split(separator: ",").map(String.init))) != text {
+                        return .refused(.invalid, reason: nil)
+                    }
+                    return nil
+                }
                 if let deadline = live.summary.deadline.date, deadline <= now { return .expired }
                 return live.summary.state == .pending ? .refused(.denied, reason: nil) : .withdrawn
             },

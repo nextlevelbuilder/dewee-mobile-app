@@ -13,13 +13,54 @@ struct KnowledgeScreen: View {
     let open: OpenWorkspace
     @State private var text = ""
     @State private var searched: SearchKey?
+    @State private var isAdding = false
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        let adding = open.store { KnowledgeAddStore($0) }
+        Group {
+            if mayAdd, !open.context.capabilities.state(of: .knowledge).isUsable {
+                // Adding is open to someone who may not read the documents.
+                ScreenList {
+                    Section {
+                        EmptyNote(
+                            title: "You can add documents here",
+                            message: "Reading the documents needs access that you don't have in this workspace."
+                        )
+                        addButton
+                    }
+                }
+            } else {
+                browser(adding)
+            }
+        }
+        .toolbar {
+            if mayAdd {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { isAdding = true } label: { Label("Add document", systemImage: "plus") }
+                }
+            }
+        }
+        .sheet(isPresented: $isAdding) { KnowledgeAddSheet(store: adding, open: open) }
+    }
+
+    private var mayAdd: Bool { open.context.capabilities.documentCreate.isUsable }
+
+    private var addButton: some View {
+        Button { isAdding = true } label: {
+            Label("Add document", systemImage: "plus").frame(minHeight: 44)
+        }
+    }
+
+    private func browser(_ adding: KnowledgeAddStore) -> some View {
         let store = open.store { KnowledgeStore($0) }
         let key = SearchKey(store: ObjectIdentifier(store), text: text)
-        ScreenList {
+        return ScreenList {
+            if open.context.capabilities.documentCreate == .scopeRequired, model.asksAtSignIn(.knowledgeWrite) {
+                Section { ExplanationRow(text: "Sign out and sign in again to add documents.") }
+            }
             if case .idle = store.search {
-                KnowledgeList(store: store)
+                KnowledgeList(store: store, add: mayAdd ? { isAdding = true } : nil)
             } else {
                 KnowledgeMatches(store: store)
             }
@@ -30,6 +71,7 @@ struct KnowledgeScreen: View {
             if store.phase == .loading { await store.refresh() }
         }
         .task(id: key) { await find(key, store) }
+        .onChange(of: adding.addedCount) { _, _ in Task { await store.refresh() } }
     }
 
     private func readAgain(_ store: KnowledgeStore) async {
@@ -47,6 +89,8 @@ struct KnowledgeScreen: View {
 
 private struct KnowledgeList: View {
     let store: KnowledgeStore
+    /// Nil when the person may not add a document.
+    let add: (() -> Void)?
 
     var body: some View {
         Section {
@@ -99,6 +143,11 @@ private struct KnowledgeList: View {
                 title: "No documents yet",
                 message: "Documents your workspace adds to Knowledge appear here once you may read them."
             )
+            if let add {
+                Button(action: add) {
+                    Label("Add document", systemImage: "plus").frame(minHeight: 44)
+                }
+            }
         } else {
             EmptyNote(title: "No documents for this filter.")
         }
