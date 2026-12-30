@@ -176,7 +176,7 @@ private struct CapsSection: View {
                         row(policy, window: caps.window(of: policy))
                     }
                     if mayChange {
-                        Button { editing = CapEditing(editor: store.capEditor(nil), name: "") } label: {
+                        Button { editing = CapEditing(editor: store.capEditor(nil)) } label: {
                             Label("Add a cap", systemImage: "plus").frame(minHeight: 44)
                         }
                     }
@@ -189,7 +189,7 @@ private struct CapsSection: View {
             }
         }
         .sheet(item: $editing) { editing in
-            StillOpen(open: open) { CapEditSheet(editor: editing.editor, name: editing.name) }
+            StillOpen(open: open) { CapEditSheet(editor: editing.editor, describe: name(of:)) }
         }
     }
 
@@ -198,7 +198,7 @@ private struct CapsSection: View {
     @ViewBuilder private func row(_ policy: UsageCapPolicy, window: UsageCapWindow?) -> some View {
         let row = CapRow(policy: policy, window: window, agentNames: store.agentNames)
         if mayChange, !policy.followsAgentBudget {
-            Button { editing = CapEditing(editor: store.capEditor(policy), name: name(of: policy)) } label: {
+            Button { editing = CapEditing(editor: store.capEditor(policy)) } label: {
                 row.contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -224,7 +224,6 @@ private struct CapsSection: View {
 private struct CapEditing: Identifiable {
     let id = UUID()
     let editor: SpendCapEditor
-    let name: String
 }
 
 private struct CapRow: View {

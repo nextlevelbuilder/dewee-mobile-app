@@ -119,5 +119,8 @@ final class KnowledgeAddStoreTests: XCTestCase {
         XCTAssertEqual(try state("on", "forbidden"), .on)
         XCTAssertEqual(try state("forbidden", "forbidden"), .forbidden)
         XCTAssertEqual(try state("on", "off"), .off)
+        // A sign-in made before adding was offered still reaches the screen that says to sign in again.
+        XCTAssertEqual(try state("scope_required", "forbidden"), .on)
+        XCTAssertEqual(try state("scope_required", "off"), .off)
     }
 }

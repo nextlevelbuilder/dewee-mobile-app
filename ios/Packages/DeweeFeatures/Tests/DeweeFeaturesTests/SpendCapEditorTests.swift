@@ -95,6 +95,7 @@ final class SpendCapEditorTests: XCTestCase {
         await editor.save()
         XCTAssertEqual(editor.problem, .stale)
         XCTAssertEqual(editor.tokens, "5")
+        XCTAssertEqual(editor.cap?.maxTokens, 5, "the delete question names the cap as it is now")
         XCTAssertTrue(transport.requests(update).isEmpty)
     }
 

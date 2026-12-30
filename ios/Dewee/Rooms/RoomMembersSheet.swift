@@ -11,6 +11,7 @@ struct RoomMembersSheet: View {
     @Environment(\.theme) private var theme
     @State private var asksToConfirm = false
     @State private var removal: Removal?
+    @State private var editing: EditedRoom?
 
     private enum Removal {
         case person(RoomMember, name: String)
@@ -21,6 +22,10 @@ struct RoomMembersSheet: View {
     var body: some View {
         NavigationStack {
             content
+                // Outside the list, so what is typed survives the room being read again.
+                .sheet(item: $editing) { editing in
+                    GroupDetailsScreen(room: room, saved: editing.room)
+                }
                 .navigationTitle(Text("Members", tableName: "Rooms"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -78,9 +83,7 @@ struct RoomMembersSheet: View {
                     }
                     .frame(minHeight: theme.minimumTouchTarget)
                     if room.mayEditDetails {
-                        NavigationLink {
-                            GroupDetailsScreen(room: room, saved: feed.room)
-                        } label: {
+                        Button { editing = EditedRoom(room: feed.room) } label: {
                             Label { Text("Name, topic and visibility", tableName: "Rooms") } icon: { Image(systemName: "pencil") }
                         }
                         .frame(minHeight: theme.minimumTouchTarget)
@@ -293,40 +296,59 @@ private struct AddMembersScreen: View {
     }
 }
 
+private struct EditedRoom: Identifiable {
+    let room: Room
+    var id: String { room.id }
+}
+
 private struct GroupDetailsScreen: View {
     let room: RoomConversation
-    /// The room as it was when editing began.
-    @State private var saved: Room
 
     @Environment(\.dismiss) private var dismiss
-    @State private var name: String
-    @State private var topic: String
-    @State private var visibility: RoomListing
+    @Environment(\.theme) private var theme
+    @State private var draft: RoomDetailsDraft
 
     init(room: RoomConversation, saved: Room) {
         self.room = room
-        _saved = State(initialValue: saved)
-        _name = State(initialValue: saved.name)
-        _topic = State(initialValue: saved.topic)
-        _visibility = State(initialValue: saved.visibility)
+        _draft = State(initialValue: RoomDetailsDraft(saved))
     }
 
     var body: some View {
+        NavigationStack { form }
+            .interactiveDismissDisabled(room.isChanging)
+            .onChange(of: room.feed?.room.version) { _, _ in
+                if let latest = room.feed?.room { draft.rebase(on: latest) }
+            }
+    }
+
+    private var form: some View {
         ScreenList {
+            if room.changeWasStale {
+                Section {
+                    Text("The group changed. Check it, then try again.", tableName: "Rooms")
+                        .foregroundStyle(theme.ink)
+                }
+            }
+            if room.changeFailed {
+                Section {
+                    Text("The change wasn't confirmed. Check the members and your access before trying again.", tableName: "Rooms")
+                        .foregroundStyle(theme.ink)
+                }
+            }
             Section {
-                TextField(text: $name) { Text("Group name", tableName: "Rooms") }
+                TextField(text: $draft.name) { Text("Group name", tableName: "Rooms") }
             } header: {
                 Text("Group name", tableName: "Rooms")
             }
             Section {
-                TextField(text: $topic, axis: .vertical) { Text("Topic", tableName: "Rooms") }
+                TextField(text: $draft.topic, axis: .vertical) { Text("Topic", tableName: "Rooms") }
                     .lineLimit(2...8)
             } header: {
                 Text("Topic", tableName: "Rooms")
             }
-            if visibility != .unknown {
+            if draft.visibility != .unknown {
                 Section {
-                    Picker(selection: $visibility) {
+                    Picker(selection: $draft.visibility) {
                         ForEach(RoomListing.choices, id: \.self) { choice in
                             Text(verbatim: RoomCopy.listing(choice)).tag(choice)
                         }
@@ -339,24 +361,32 @@ private struct GroupDetailsScreen: View {
                 }
             }
         }
+        .disabled(room.isChanging)
+        .overlay { if room.isChanging { ProgressView() } }
         .navigationTitle(Text("Name, topic and visibility", tableName: "Rooms"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { dismiss() } label: { Text("Cancel", tableName: "Rooms") }
+                    .disabled(room.isChanging)
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
-                    let base = saved
-                    let next = (name: name, topic: topic, visibility: visibility)
+                    let edited = draft
                     Task {
-                        await room.updateDetails(
-                            from: base, name: next.name, topic: next.topic, visibility: next.visibility)
+                        if await room.updateDetails(
+                            from: edited.base, name: edited.name, topic: edited.topic, visibility: edited.visibility) {
+                            dismiss()
+                        }
                     }
-                    dismiss()
                 } label: {
                     Text("Save", tableName: "Rooms")
                 }
-                .disabled(!RoomConversation.mayUpdate(saved, name: name, topic: topic, visibility: visibility))
+                .disabled(room.isChanging || !RoomConversation.mayUpdate(
+                    draft.base, name: draft.name, topic: draft.topic, visibility: draft.visibility))
             }
         }
+        .onAppear { room.dismissChangeFailure() }
     }
 }
 

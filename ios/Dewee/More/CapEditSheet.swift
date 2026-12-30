@@ -5,11 +5,14 @@ import SwiftUI
 /// One spend cap being added or changed. Deleting asks first, naming the cap.
 struct CapEditSheet: View {
     @Bindable var editor: SpendCapEditor
-    /// The cap being changed, in words; empty for a new one.
-    let name: String
+    /// Words for a cap.
+    let describe: @MainActor (UsageCapPolicy) -> String
     @State private var isConfirmingDelete = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
+
+    /// The cap being changed, as last read, so the delete question names what would be deleted.
+    private var name: String { editor.cap.map(describe) ?? "" }
 
     var body: some View {
         NavigationStack {

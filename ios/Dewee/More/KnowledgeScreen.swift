@@ -30,6 +30,16 @@ struct KnowledgeScreen: View {
                         addButton
                     }
                 }
+            } else if open.context.capabilities.documentCreate == .scopeRequired,
+                      open.context.capabilities.state(of: .knowledge) == .forbidden {
+                ScreenList {
+                    Section {
+                        ExplanationRow(
+                            text: model.asksAtSignIn(.knowledgeWrite)
+                                ? "Sign out and sign in again to add documents."
+                                : "This isn't included in this sign-in. You can use it in Dewee on the web.")
+                    }
+                }
             } else {
                 browser(adding)
             }
