@@ -491,6 +491,16 @@
         }
       }
     },
+    "An option was chosen.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn một mục."
+          }
+        }
+      }
+    },
     "Another kind of device": {
       "localizations": {
         "vi": {
@@ -1117,6 +1127,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chọn agent khác"
+          }
+        }
+      }
+    },
+    "Choose one option.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn một mục."
+          }
+        }
+      }
+    },
+    "Choose one or more options.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn một hoặc nhiều mục."
           }
         }
       }
@@ -5981,12 +6011,12 @@
         }
       }
     },
-    "This question has set options, and this app can't send one yet. Pick one in the chat where the agent asked.": {
+    "This question has set options, and they can't be shown here. Pick one in the chat where the agent asked.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Câu hỏi này có sẵn các lựa chọn và ứng dụng chưa gửi được lựa chọn. Hãy chọn trong cuộc trò chuyện nơi agent đã hỏi."
+            "value": "Câu hỏi này có sẵn các lựa chọn nhưng không hiển thị được ở đây. Hãy chọn trong cuộc trò chuyện nơi agent đã hỏi."
           }
         }
       }
