@@ -105,7 +105,7 @@ class AgentAdminStore(
             failed != null && failed.problem.canRetry && change.mayHaveRun -> store(id, change.copy(isHidden = true))
             else -> {
                 mutableChanges.update { it - id }
-                saved?.setDraft("", prefix + id)
+                save(id, "")
             }
         }
     }
@@ -136,7 +136,12 @@ class AgentAdminStore(
 
     private fun store(id: String, change: AgentChange) {
         mutableChanges.update { it + (id to change) }
-        saved?.setDraft(encode(change), prefix + id)
+        save(id, encode(change))
+    }
+
+    /** A workspace that was left has nothing more to keep on this device. */
+    private fun save(id: String, value: String) {
+        if (session.isOpen) saved?.setDraft(value, prefix + id)
     }
 
     /** Blank for a change that is over, which removes what was saved of it. */

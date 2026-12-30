@@ -8,7 +8,7 @@
     <string name="more_needs_sign_in">Đăng nhập lại để dùng mục này</string>
     <string name="more_sign_in_again_title">Đăng nhập lại?</string>
     <string name="more_sign_in_again_body">Ứng dụng cần một quyền mà lần đăng nhập hiện tại chưa có. Trang đăng nhập mở trong trình duyệt và liệt kê các quyền được yêu cầu.</string>
-    <string name="more_sign_in_again_drafts">Bản nháp chưa gửi và lựa chọn về AI của bạn sẽ được xóa khỏi thiết bị này. Các cuộc trò chuyện vẫn còn trong không gian làm việc.</string>
+    <string name="more_sign_in_again_drafts">Bản nháp chưa gửi, thay đổi agent đang chờ duyệt và lựa chọn về AI của bạn sẽ được xóa khỏi thiết bị này. Các cuộc trò chuyện vẫn còn trong không gian làm việc.</string>
     <string name="more_not_now">Để sau</string>
     <string name="more_sign_out">Đăng xuất</string>
     <string name="more_sign_out_title">Đăng xuất khỏi %1$s?</string>
