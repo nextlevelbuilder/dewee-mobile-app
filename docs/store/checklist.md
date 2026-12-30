@@ -55,10 +55,9 @@
 
 - [ ] The privacy policy describes the mobile app: account data, messages, attachments, AI providers, deletion. It
       does not mention the app today
-- [ ] A public web page to request account deletion without the app. Play requires it, because sign-in can create an
+- [x] A public web page to request account deletion without the app. Play requires it, because sign-in can create an
       account. Both the Android sign-in screen and its Delete account screen link to `https://dewee.sh/delete-account`,
-      which answered 404 on 2026-12-23. The page is ready on `https://staging.dewee.sh/delete-account`. Publish it on
-      production before submitting, or the app opens an error page
+      which answers in English and Vietnamese since 2026-12-24
 - [ ] The production server publishes the mobile sign-in clients, and its association files name this app: Team ID and
       bundle ID for iOS; for Android the **app signing** certificate from Play Console, not the upload or staging key
 - [ ] A review workspace with sample data that keeps working during review, and an account whose sign-in does not
