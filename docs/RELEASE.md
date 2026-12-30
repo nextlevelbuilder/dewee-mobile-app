@@ -27,7 +27,7 @@ Verify current Apple App Store Review Guidelines and Google Play policies at M0 
 
 1. **Ownership & signing:** Owner-controlled Bundle ID / Application ID, Apple Developer & Google Play accounts, protected CI signing secrets, zero secrets in repo.
 2. **Native value (App Store 4.2):** Demonstrate clear native mobile value in V1 (push-to-live-approval workflow, native Face ID / BiometricPrompt confirmation, native incremental Markdown chat & composer, adaptive iPad/tablet split view, Keychain/Keystore isolation).
-3. **Billing & entitlement (App Store 3.1.1):** V1 keeps workspace plan/usage views **read-only** with no in-app links to external web checkout or Router top-up unless explicitly reviewed for regional external-link entitlements.
+3. **Billing & entitlement (App Store 3.1.1):** V1 keeps workspace plan/usage views **read-only** (spend caps, which only limit spending, can be changed by owners and admins) with no in-app links to external web checkout or Router top-up unless explicitly reviewed for regional external-link entitlements.
 4. **Account deletion (App Store 5.1.1(v) & Google Play):**
    - **V1 (M5):** Restricts sign-in to existing entitled accounts (no in-app account creation) so account creation is not exposed prematurely; confirm reviewer guidance and provide demo test credentials.
    - **V2 (M6 — Hard Blocker):** Opening in-app signup/account creation **mandates** an in-app account deletion flow before M6 release.
