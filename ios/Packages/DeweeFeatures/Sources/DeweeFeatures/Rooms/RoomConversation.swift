@@ -125,6 +125,8 @@ public final class RoomConversation {
 
     public func enter() { viewers += 1 }
 
+    var isOnScreen: Bool { viewers > 0 }
+
     /// The room went off screen. Its messages are dropped; what is being written stays.
     public func leave() {
         viewers = max(0, viewers - 1)
@@ -384,6 +386,12 @@ public final class RoomConversation {
     /// Whether agents can read what is sent now, so the person is asked before the first such message.
     public var reachesAgents: Bool {
         context.hasRoomAgents && !isDirect && !isPrivate && feed?.agents.isEmpty == false
+    }
+
+    /// Whether the person must be asked before this goes out. A retry is asked again: access can be
+    /// withdrawn, or the AI processor change, after the first attempt.
+    public func needsAIConsent(_ consent: any ChatAIConsent) -> Bool {
+        reachesAgents && !consent.isAllowed(workspaceID: context.workspaceID)
     }
 
     /// Who a private message can be addressed to.

@@ -154,7 +154,10 @@ public final class ChatSetupCards {
 
     /// How handing the stored answer to the agent stands; nil when there is nothing to say.
     public func handOver(of card: SetupAction) -> SetupHandOver? {
-        if let state = handOvers[card.id] { return state }
+        if let state = handOvers[card.id] {
+            // Nothing sends it while the AI question is open, so it is offered and pressing asks.
+            return state == .queued && conversation?.needsAIConsent == true ? .offered : state
+        }
         // During a reply the agent may be taking it right now.
         return card.continuationOwed && conversation?.isRunning != true ? .offered : nil
     }
@@ -422,7 +425,7 @@ public final class ChatSetupCards {
 
     /// The person asks to hand a stored answer over.
     public func tellAgent(_ cardID: String) {
-        guard !isClosed, handOvers[cardID] == nil, listed.contains(where: { $0.id == cardID && $0.continuationOwed })
+        guard !isClosed, handOvers[cardID] == nil || handOvers[cardID] == .queued, listed.contains(where: { $0.id == cardID && $0.continuationOwed })
         else { return }
         refusals[cardID] = nil
         queue(cardID)
