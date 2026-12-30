@@ -8,6 +8,8 @@ struct OwnMessageRow: View {
     let message: ChatMessage
     /// The app knows that this message never left the device.
     let isUnsent: Bool
+    let sessionKey: String?
+    let files: ChatFileOpener
     let quote: @MainActor () -> Void
     @Environment(\.theme) private var theme
 
@@ -22,7 +24,12 @@ struct OwnMessageRow: View {
                     .padding(12)
                     .background(theme.accentSoft, in: RoundedRectangle(cornerRadius: 14))
                 ForEach(Array(message.attachments.enumerated()), id: \.offset) { _, attachment in
-                    AttachmentName(attachment: attachment)
+                    if files.opensOwnAttachments, let file = attachment.file {
+                        DeliveredFileRow(
+                            file: file, sessionKey: sessionKey, opener: files, isUnnamed: attachment.fileName == nil)
+                    } else {
+                        AttachmentName(attachment: attachment)
+                    }
                 }
                 if isUnsent {
                     Text("Not sent").font(.footnote).foregroundStyle(theme.warning)
@@ -37,8 +44,13 @@ struct OwnMessageRow: View {
             }
             Button(action: quote) { Label("Quote", systemImage: "text.quote") }
         }
-        .accessibilityElement(children: .combine)
+        // The download buttons stay reachable on their own.
+        .accessibilityElement(children: opensAFile ? .contain : .combine)
         .accessibilityHint(Text("Your message"))
+    }
+
+    private var opensAFile: Bool {
+        files.opensOwnAttachments && message.attachments.contains { $0.path != nil }
     }
 }
 
@@ -152,11 +164,13 @@ private struct AnswerActions: View {
     }
 }
 
-/// A file the agent delivered. The server is asked again every time it is opened.
+/// A file of the chat, delivered by the agent or attached by the person. The server is asked again every
+/// time it is opened.
 private struct DeliveredFileRow: View {
     let file: ChatFileRef
     let sessionKey: String?
     let opener: ChatFileOpener
+    var isUnnamed = false
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -185,7 +199,9 @@ private struct DeliveredFileRow: View {
                 .foregroundStyle(theme.accent)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: file.fileName)
+                Group {
+                    if isUnnamed { Text("Attached file") } else { Text(verbatim: file.fileName) }
+                }
                     .foregroundStyle(theme.ink)
                     .lineLimit(3)
                 if let size = file.size {

@@ -214,7 +214,7 @@ class ChatRuleTestCase: XCTestCase {
 
     func chatStore(
         runStatus: Bool = false, attachments: Bool = false, files: Bool = false, agents: String? = nil,
-        drafts: ChatDraftStore? = nil
+        ownAttachments: Bool = false, drafts: ChatDraftStore? = nil
     ) async throws -> ChatStore {
         let base = try XCTUnwrap(URL(string: "https://relay.staging.example.invalid/api/client/v1"))
         let client = RelayClient(configuration: try RelayConfiguration(baseURL: base, clientID: "dewee-ios"), transport: transport)
@@ -228,7 +228,8 @@ class ChatRuleTestCase: XCTestCase {
         let store = ChatStore(
             context: WorkspaceContext(
                 workspaceID: "ws_synthetic_0001", userID: "usr_synthetic_0001", role: .member,
-                capabilities: WorkspaceCapabilities(contractVersion: "1", features: ["chat": .init(state: .on)]),
+                capabilities: WorkspaceCapabilities(contractVersion: "1", features: ["chat": .init(
+                    state: .on, children: ownAttachments ? ["own_attachments": .init(state: .on)] : [:])]),
                 relay: client, tokens: ChatTestTokens(), isCurrent: { true }),
             client: client, drafts: drafts ?? self.drafts, consent: consent,
             now: { [clock] in clock.now }, sleep: { [clock] in try await clock.sleep($0) })
