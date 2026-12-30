@@ -20,6 +20,7 @@ import com.nextlevelbuilder.dewee.core.RoomMemberHistoryRequest
 import com.nextlevelbuilder.dewee.core.RoomMemberRequest
 import com.nextlevelbuilder.dewee.core.RoomRole
 import com.nextlevelbuilder.dewee.core.RoomSendRequest
+import com.nextlevelbuilder.dewee.core.RoomUpdateRequest
 import com.nextlevelbuilder.dewee.network.RelayError
 import com.nextlevelbuilder.dewee.network.RoomRelay
 import com.nextlevelbuilder.dewee.network.WorkspaceDataRelay
@@ -246,6 +247,14 @@ class RoomsStore(
 
     suspend fun setDefaults(room: Room, newMembers: RoomHistory, returning: RoomHistory): RoomWrite = write {
         relay.roomDefaults(session.workspaceId, RoomDefaultsRequest(room.id, newMembers, returning, room.version))
+    }
+
+    /**
+     * Name, topic and visibility; a null one stays as it is. [version] is the room's when editing
+     * started, so a change made meanwhile is not overwritten.
+     */
+    suspend fun update(roomId: String, version: Long, name: String?, topic: String?, visibility: String?): RoomWrite = write {
+        relay.updateRoom(session.workspaceId, RoomUpdateRequest(roomId, version, name, topic, visibility))
     }
 
     private suspend fun write(block: suspend () -> Unit): RoomWrite = try {

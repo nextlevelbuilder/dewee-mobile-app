@@ -2,7 +2,6 @@ package com.nextlevelbuilder.dewee.screens
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import com.nextlevelbuilder.dewee.R
-import com.nextlevelbuilder.dewee.ui.ShellTab
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -14,10 +13,6 @@ import org.junit.Test
 
 /** Spend cap edits, adding a document, private choices, run traces and reading one's own file back. */
 class RelayWritesScreensTest : ScreenTest() {
-    private fun ScreenRobot.allow(group: String, child: String, state: String = "on") {
-        sample.features = sample.features + (group to obj("state" to "on", "children" to obj(child to obj("state" to state, "reason" to state.takeIf { it != "on" }))))
-    }
-
     @Test
     fun aSpendCapIsRemovedOnlyAfterItIsNamed() = with {
         allow("usage", "caps_write")
@@ -69,6 +64,12 @@ class RelayWritesScreensTest : ScreenTest() {
         type(R.string.document_title_label, "Opening hours")
         type(R.string.document_text_label, "Monday to Saturday, 8 to 17.")
         tap(R.string.document_save)
+        // The first document asks before anything leaves the phone.
+        sees(R.string.chat_consent_title)
+        tap(R.string.chat_consent_not_now)
+        assertTrue(server.sent("POST knowledge/documents").isEmpty())
+        tap(R.string.document_save)
+        tap(R.string.chat_consent_allow)
         sees(R.string.document_added, "Opening hours")
         val sent = server.sent("POST knowledge/documents").single()
         assertNotNull(sent.idempotencyKey)
@@ -80,24 +81,8 @@ class RelayWritesScreensTest : ScreenTest() {
     @Test
     fun aPrivateChoiceIsAnsweredByItsNamesAndSentByItsIds() = with {
         val id = SampleWorkspace.uuid(11)
-        val choice = sample.cases.first().with(
-            "action_kind" to "ui_action.choice",
-            "choice" to obj(
-                "title" to "Which tone?",
-                "body" to "",
-                "multi" to false,
-                "options" to arr(
-                    obj("id" to "opt_a", "label" to "Friendly", "description" to ""),
-                    obj("id" to "opt_b", "label" to "Formal", "description" to "For business customers"),
-                ),
-            ),
-        )
-        server.on("GET interactions/$id") { Answer.ok(obj("case" to choice)) }
-        server.on("POST interactions/$id/resolve") { Answer.ok(obj("case" to choice.with("state" to "responded", "response" to "opt_b"))) }
-        launch()
-        tapTab(ShellTab.INBOX)
-        tapRow(sample.questionSummary)
-        sees("For business customers")
+        servePrivateChoice()
+        openPrivateChoice()
         button(R.string.case_send).assertIsNotEnabled()
         tapRow("Formal")
         tap(R.string.case_send)

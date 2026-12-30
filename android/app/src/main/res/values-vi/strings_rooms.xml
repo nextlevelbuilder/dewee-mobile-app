@@ -107,4 +107,11 @@
     </plurals>
     <string name="rooms_done">Xong</string>
     <string name="rooms_needs_sign_in">Đăng nhập lại để xem tin nhắn nhóm và tin nhắn riêng.</string>
+    <string name="rooms_details">Sửa tên, chủ đề và chế độ hiển thị</string>
+    <string name="rooms_topic">Chủ đề</string>
+    <string name="rooms_visibility">Chế độ hiển thị</string>
+    <string name="rooms_visibility_private">Chỉ thành viên</string>
+    <string name="rooms_visibility_workspace">Không gian làm việc</string>
+    <string name="rooms_visibility_hint">Dù chọn chế độ nào, chỉ thành viên mới đọc và viết được ở đây.</string>
+    <string name="rooms_details_save">Lưu nhóm</string>
 </resources>

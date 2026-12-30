@@ -60,7 +60,7 @@ fun MoreRouteContent(graph: AppGraph, session: WorkspaceSession, features: Works
                 onBack = back,
             )
         }
-        MoreRoute.NewDocument -> NewDocumentScreen(session, more, back)
+        MoreRoute.NewDocument -> NewDocumentScreen(session, more, graph.aiConsent, back)
         is MoreRoute.Document -> key(route) { DocumentScreen(session, features.relay, route.id, back) }
         MoreRoute.Connectors -> ConnectorsScreen(session, more.connectors, open, back)
         is MoreRoute.Connector -> key(route) {

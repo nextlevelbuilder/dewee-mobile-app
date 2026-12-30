@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,11 +23,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.core.Room
 import com.nextlevelbuilder.dewee.core.RoomDetails
 import com.nextlevelbuilder.dewee.core.RoomDirectory
 import com.nextlevelbuilder.dewee.core.RoomHistory
@@ -41,6 +44,10 @@ import com.nextlevelbuilder.dewee.ui.outdented
 import com.nextlevelbuilder.dewee.ui.rememberLiveRead
 import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 import kotlinx.coroutines.launch
+
+private val VISIBILITIES = listOf("private" to R.string.rooms_visibility_private, "workspace" to R.string.rooms_visibility_workspace)
+private const val MAX_NAME = 160
+private const val MAX_TOPIC = 4096
 
 private data class Removal(val name: String, val userId: String? = null, val agentKey: String? = null, val isLeaving: Boolean = false)
 
@@ -190,6 +197,7 @@ private fun Members(
             HorizontalDivider()
         }
         if (manages) {
+            GroupDetails(room, store, busy, onChange)
             AddMembers(details, people, store, hasAgents, isOwner, busy, onChange)
             if (isOwner) Defaults(details, store, busy, onChange)
         }
@@ -201,6 +209,66 @@ private fun Members(
             }
         }
     }
+}
+
+/** Name, topic and visibility of a group, for its owner and admins. */
+@Composable
+private fun GroupDetails(
+    room: Room,
+    store: RoomsStore,
+    busy: Boolean,
+    onChange: (onDone: () -> Unit, write: suspend () -> RoomWrite) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (!open) {
+        TextButton(onClick = { open = true }, modifier = Modifier.outdented()) { Text(stringResource(R.string.rooms_details)) }
+        return
+    }
+    // Keyed by the version, so a change made elsewhere is shown before it can be overwritten.
+    var name by rememberSaveable(room.version) { mutableStateOf(room.name) }
+    var topic by rememberSaveable(room.version) { mutableStateOf(room.topic) }
+    var visibility by rememberSaveable(room.version) { mutableStateOf(room.visibility) }
+    OutlinedTextField(
+        value = name,
+        onValueChange = { name = it.take(MAX_NAME) },
+        enabled = !busy,
+        label = { Text(stringResource(R.string.rooms_name)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = topic,
+        onValueChange = { topic = it.take(MAX_TOPIC) },
+        enabled = !busy,
+        label = { Text(stringResource(R.string.rooms_topic)) },
+        minLines = 2,
+        maxLines = 8,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    SectionTitle(stringResource(R.string.rooms_visibility))
+    Column(Modifier.fillMaxWidth()) {
+        VISIBILITIES.forEach { (value, label) ->
+            PickRow(stringResource(label), value == visibility, !busy, single = true) { visibility = value }
+        }
+    }
+    Text(stringResource(R.string.rooms_visibility_hint), style = MaterialTheme.typography.bodySmall)
+    val newName = name.trim()
+    val newTopic = topic.trim()
+    val changed = newName != room.name || newTopic != room.topic || visibility != room.visibility
+    Button(
+        enabled = !busy && newName.isNotEmpty() && changed,
+        onClick = {
+            onChange({ open = false }) {
+                store.update(
+                    room.id,
+                    room.version,
+                    name = newName.takeIf { it != room.name },
+                    topic = newTopic.takeIf { it != room.topic },
+                    visibility = visibility.takeIf { it != room.visibility },
+                )
+            }
+        },
+    ) { Text(stringResource(R.string.rooms_details_save)) }
 }
 
 @Composable

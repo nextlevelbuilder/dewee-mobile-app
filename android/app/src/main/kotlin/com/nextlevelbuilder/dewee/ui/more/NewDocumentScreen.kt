@@ -9,11 +9,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nextlevelbuilder.dewee.R
+import com.nextlevelbuilder.dewee.chat.AiConsentStore
+import com.nextlevelbuilder.dewee.chat.ChatConversation
 import com.nextlevelbuilder.dewee.core.AgentList
 import com.nextlevelbuilder.dewee.core.NewKnowledgeDocument
 import com.nextlevelbuilder.dewee.more.MoreStores
@@ -21,12 +26,14 @@ import com.nextlevelbuilder.dewee.more.NewDocumentState
 import com.nextlevelbuilder.dewee.more.NewDocumentStore
 import com.nextlevelbuilder.dewee.ui.FailureBanner
 import com.nextlevelbuilder.dewee.ui.LiveReadView
+import com.nextlevelbuilder.dewee.ui.chat.ConsentDialog
+import com.nextlevelbuilder.dewee.workspace.WorkspaceAccess
 import com.nextlevelbuilder.dewee.workspace.WorkspaceSession
 import com.nextlevelbuilder.dewee.workspace.WriteProblem
 
 /** One new text document: a title, the text, the agent it is for and who else may use it. */
 @Composable
-fun NewDocumentScreen(session: WorkspaceSession, stores: MoreStores, onBack: () -> Unit) {
+fun NewDocumentScreen(session: WorkspaceSession, stores: MoreStores, consent: AiConsentStore, onBack: () -> Unit) {
     val access by session.access.collectAsStateWithLifecycle()
     val state by stores.newDocument.state.collectAsStateWithLifecycle()
     LaunchedEffect(stores) { stores.agents.ensureLoaded() }
@@ -41,13 +48,21 @@ fun NewDocumentScreen(session: WorkspaceSession, stores: MoreStores, onBack: () 
             return@MoreDetail
         }
         LiveReadView(stores.agents, stringResource(R.string.document_add), stringResource(R.string.document_no_agent)) { agents ->
-            DocumentForm(stores.newDocument, state, agents, access.role.canManageWorkspace)
+            DocumentForm(stores.newDocument, state, agents, access, consent)
         }
     }
 }
 
 @Composable
-private fun DocumentForm(store: NewDocumentStore, state: NewDocumentState, agents: AgentList, mayShare: Boolean) {
+private fun DocumentForm(
+    store: NewDocumentStore,
+    state: NewDocumentState,
+    agents: AgentList,
+    access: WorkspaceAccess,
+    consent: AiConsentStore,
+) {
+    val mayShare = access.role.canManageWorkspace
+    var asksConsent by rememberSaveable { mutableStateOf(false) }
     val draft = state.draft
     // An agent that is gone falls back to the Super Agent, shown as chosen before anything is sent.
     val agent = agents.agents.firstOrNull { it.id == draft.agentId }
@@ -97,9 +112,27 @@ private fun DocumentForm(store: NewDocumentStore, state: NewDocumentState, agent
             FailureBanner(stringResource(documentProblem(it, state.needsAdminForShared)), state.requestId, actionLabel = null, onAction = null)
         }
         if (state.isSending) Busy(stringResource(R.string.write_busy))
-        Button(onClick = { store.add(agent.id, mayShare) }, enabled = state.canSend) {
+        // The text goes to the workspace's AI model to be searched, so the person agrees first.
+        val add = {
+            if (consent.isAllowed(access.workspace.id)) store.add(agent.id, mayShare) else asksConsent = true
+        }
+        Button(onClick = add, enabled = state.canSend) {
             Text(stringResource(if (state.problem?.canRetry == true) R.string.action_retry else R.string.document_save))
         }
+    }
+    if (asksConsent) {
+        ConsentDialog(
+            request = ChatConversation.ConsentRequest.FILES,
+            processor = access.capabilities.aiProcessor,
+            workspaceName = access.workspace.name,
+            mentionsFiles = false,
+            onAllow = {
+                asksConsent = false
+                consent.setAllowed(access.workspace.id, true)
+                store.add(agent.id, mayShare)
+            },
+            onDecline = { asksConsent = false },
+        )
     }
 }
 
