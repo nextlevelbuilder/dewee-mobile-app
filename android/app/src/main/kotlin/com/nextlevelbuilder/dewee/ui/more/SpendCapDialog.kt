@@ -53,6 +53,7 @@ internal fun SpendCapDialog(store: SpendCapStore) {
         // What can't be sent again has no button to send it.
         confirmLabel = if (change.problem != null && !change.canSend && change.inputProblem == null) null else stringResource(confirm),
         canConfirm = change.canSend,
+        canDismiss = !change.isSending,
         isDestructive = change.isRemoval,
         exact = change.policy?.let { capName(it) },
         note = note,

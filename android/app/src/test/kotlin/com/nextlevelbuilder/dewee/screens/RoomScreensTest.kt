@@ -91,6 +91,8 @@ class RoomScreensTest : ScreenTest() {
             val sent = server.sent("POST rooms/update").single().json()
             assertEquals("Weekly review", sent.getValue("topic").jsonPrimitive.content)
             assertEquals(setOf("room_id", "expected_version", "topic"), sent.keys)
+            // What was typed is still there to send again.
+            sees("Weekly review")
         }
     }
 

@@ -224,10 +224,22 @@ private fun GroupDetails(
         TextButton(onClick = { open = true }, modifier = Modifier.outdented()) { Text(stringResource(R.string.rooms_details)) }
         return
     }
-    // Keyed by the version, so a change made elsewhere is shown before it can be overwritten.
-    var name by rememberSaveable(room.version) { mutableStateOf(room.name) }
-    var topic by rememberSaveable(room.version) { mutableStateOf(room.topic) }
-    var visibility by rememberSaveable(room.version) { mutableStateOf(room.visibility) }
+    var name by rememberSaveable { mutableStateOf(room.name) }
+    var topic by rememberSaveable { mutableStateOf(room.topic) }
+    var visibility by rememberSaveable { mutableStateOf(room.visibility) }
+    // The room as the fields were last filled from it. When it changes elsewhere, what the person has
+    // not edited follows, so it is not overwritten; what they typed stays.
+    var baseName by rememberSaveable { mutableStateOf(room.name) }
+    var baseTopic by rememberSaveable { mutableStateOf(room.topic) }
+    var baseVisibility by rememberSaveable { mutableStateOf(room.visibility) }
+    LaunchedEffect(room.version) {
+        if (name == baseName) name = room.name
+        if (topic == baseTopic) topic = room.topic
+        if (visibility == baseVisibility) visibility = room.visibility
+        baseName = room.name
+        baseTopic = room.topic
+        baseVisibility = room.visibility
+    }
     OutlinedTextField(
         value = name,
         onValueChange = { name = it.take(MAX_NAME) },

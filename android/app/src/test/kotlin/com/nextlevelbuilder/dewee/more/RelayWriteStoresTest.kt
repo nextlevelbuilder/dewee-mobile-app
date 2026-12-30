@@ -13,6 +13,7 @@ import com.nextlevelbuilder.dewee.workspace.offline
 import com.nextlevelbuilder.dewee.workspace.refused
 import com.nextlevelbuilder.dewee.workspace.session
 import com.nextlevelbuilder.dewee.workspace.unexpected
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +40,15 @@ class RelayWriteStoresTest {
 
         override suspend fun usageCaps(workspaceId: String) = UsageCaps(live, emptyList())
 
+        val creates = mutableListOf<JsonObject>()
+        val createAnswer = CompletableDeferred<Unit>()
+
+        override suspend fun createUsageCap(workspaceId: String, body: JsonObject): UsageCapPolicy {
+            creates += body
+            createAnswer.await()
+            throw refused(503, "runtime_unavailable")
+        }
+
         override suspend fun updateUsageCap(workspaceId: String, policyId: String, body: JsonObject): UsageCapPolicy {
             changes += body
             return policy
@@ -64,6 +74,25 @@ class RelayWriteStoresTest {
         advanceUntilIdle()
         assertEquals(listOf(JsonObject(mapOf("max_tokens" to JsonNull))), relay.changes)
         assertNull(store.change.value)
+    }
+
+    @Test
+    fun aCapOnItsWayCanNeitherBeDismissedNorStartedAgain() = runTest {
+        val store = SpendCapStore(session(scope(), "owner"), relay)
+        store.add()
+        store.confirm()
+        advanceUntilIdle()
+        store.dismiss()
+        store.add()
+        store.confirm()
+        advanceUntilIdle()
+        assertEquals(1, relay.creates.size)
+        assertTrue(store.change.value!!.isSending)
+
+        // The outcome still reaches the person.
+        relay.createAnswer.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(WriteProblem.UNCONFIRMED, store.change.value?.problem)
     }
 
     @Test

@@ -165,6 +165,7 @@ internal fun ConfirmDialog(
     onDismiss: () -> Unit,
     confirmLabel: String? = null,
     canConfirm: Boolean = true,
+    canDismiss: Boolean = true,
     isDestructive: Boolean = true,
     note: DialogNote? = null,
     exact: String? = null,
@@ -221,7 +222,7 @@ internal fun ConfirmDialog(
                 ) { Text(confirmLabel) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = canDismiss) { Text(dismissLabel) } },
     )
 }
 

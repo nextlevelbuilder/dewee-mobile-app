@@ -97,7 +97,9 @@ class SpendCapStore(private val session: WorkspaceSession, private val relay: Wo
         mutableChange.value = now.copy(input = input, problem = now.problem.takeIf { keeps }, requestId = now.requestId.takeIf { keeps })
     }
 
+    /** Kept while a request is on its way: its outcome is still to be told, and no second cap is started. */
     fun dismiss() {
+        if (change.value?.isSending == true) return
         mutableChange.value = null
     }
 
