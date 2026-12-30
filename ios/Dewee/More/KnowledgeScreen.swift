@@ -19,9 +19,7 @@ struct KnowledgeScreen: View {
     var body: some View {
         let adding = open.store { KnowledgeAddStore($0) }
         Group {
-            if open.context.capabilities.state(of: .knowledge).isUsable {
-                browser(adding)
-            } else {
+            if mayAdd, !open.context.capabilities.state(of: .knowledge).isUsable {
                 // Adding is open to someone who may not read the documents.
                 ScreenList {
                     Section {
@@ -32,6 +30,8 @@ struct KnowledgeScreen: View {
                         addButton
                     }
                 }
+            } else {
+                browser(adding)
             }
         }
         .toolbar {
